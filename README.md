@@ -6,7 +6,9 @@ The bundled `Hekili_JasnahMage` module contains our [Frost](https://www.wowhead.
 
 Edit `src/Hekili_JasnahMage/Priorities.lua` to change the recommendations. When shipping a change, bump the module version in its TOC and the pack version in `Register.lua`. Keep existing pack IDs so saved priority settings carry over.
 
-Run `make bootstrap` once, then `scripts/busted_lj.sh tests/Forever/jasnah_mage_spec.lua` to test the custom priorities. `make package-check` builds and verifies the installable ZIP. The fork follows the `forever` branch of `zmsl/hekili`.
+Run `make bootstrap` once. On macOS, run `MACOSX_DEPLOYMENT_TARGET="$(sw_vers -productVersion | cut -d. -f1-2)" make bootstrap`.
+
+Run `scripts/busted_lj.sh tests/Forever/jasnah_mage_spec.lua` to test the custom priorities. `make package-check` builds and verifies the installable ZIP. The fork follows the `forever` branch of `zmsl/hekili`.
 
 ## What is Hekili Forever?
 Hekili Forever is a priority helper that can make recommendations several steps into the future. It collects information about the game's current state, uses a SimulationCraft-style action priority list to recommend the next ability, then advances the game state and makes the next prediction.

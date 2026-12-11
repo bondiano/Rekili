@@ -141,15 +141,14 @@ describe("readme", function()
         assert.falsy(read("README.md"):lower():find("wiki", 1, true))
     end)
 
-    it("credits the original, states the permission, the fork's tracker and the licence", function()
+    it("credits the original, links the fork's package and tracker, and states the licence", function()
         local s = read("README.md")
         for _, want in ipairs({
-            "docs/publishing/icon-512.png",
             "based on the original work by Hekili",
             "explicit permission",
             "https://github.com/Hekili/hekili",
-            "https://github.com/zmsl/hekili/issues",
-            "https://github.com/zmsl/hekili/releases",
+            "https://github.com/bondiano/relili/issues",
+            "https://github.com/bondiano/relili/actions/workflows/relili-package.yml",
             "GNU General Public License version 3 or later",
             "Modified for WoW Forever by defzach",
             "Libs/CREDITS.md",
@@ -161,16 +160,19 @@ end)
 
 describe("tocs", function()
     it("name the fork, its author and the original in every TOC", function()
-        for _, toc in ipairs(TOCS) do
+        for i, toc in ipairs(TOCS) do
             assert.are.equal("defzach", field(toc, "Author"), toc)
-            assert.truthy(field(toc, "Title"):find("^Hekili Forever"), toc)
             assert.truthy(field(toc, "Notes"):lower():find("based on the original work by hekili", 1, true), toc)
-            assert.are.equal("https://github.com/zmsl/hekili", field(toc, "X-Website"), toc)
             assert.are.equal("Interface\\AddOns\\Hekili\\Textures\\HekiliForever", field(toc, "IconTexture"), toc)
+            assert.is_nil(field(toc, "X-Curse-Project-ID"), toc)
+            if i > 1 then
+                assert.truthy(field(toc, "Title"):find("^Hekili Forever"), toc)
+                assert.are.equal("https://github.com/zmsl/hekili", field(toc, "X-Website"), toc)
+            end
         end
-        assert.are.equal("Hekili Forever", field(TOCS[1], "Title"))
+        assert.are.equal("relili", field(TOCS[1], "Title"))
+        assert.are.equal("https://github.com/bondiano/relili", field(TOCS[1], "X-Website"))
         assert.are.equal("Hekili Forever - Shared", field(TOCS[2], "Title"))
-        assert.are.equal("1753387", field(TOCS[1], "X-Curse-Project-ID"))
         assert.truthy(io.open("src/Hekili/Textures/HekiliForever.tga"))
     end)
 

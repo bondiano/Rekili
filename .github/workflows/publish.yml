@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   curseforge:
+    if: github.repository == 'zmsl/hekili'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4 # the tag's tools/cf_upload.py
@@ -33,7 +34,7 @@ jobs:
   # reposts without touching CurseForge, and a CurseForge failure does not hold the post back.
   discord:
     needs: curseforge
-    if: ${{ always() }}
+    if: ${{ github.repository == 'zmsl/hekili' && always() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,7 +52,7 @@ jobs:
   # never edited by hand for a release. A workflow pushing to forever is the user's decision (2026-10-19).
   changelog:
     needs: curseforge
-    if: ${{ !github.event.release.prerelease && !contains(github.event.release.tag_name, '-') }}
+    if: ${{ github.repository == 'zmsl/hekili' && !github.event.release.prerelease && !contains(github.event.release.tag_name, '-') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # the push to forever

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Checks a packager zip: the eleven addon folders at the root, LICENSE in Hekili/, the embedded libraries, no dev paths,
-# TOC versions stamped.
+# Checks the addon folders at the zip root, LICENSE in Hekili/, the embedded libraries, no dev paths and TOC versions.
 set -euo pipefail
 zip=${1:?usage: check_package.sh <zip>}
 list=$(unzip -Z1 "$zip")
 fail=0
 need() { grep -qx "$1" <<<"$list" || { echo "missing: $1"; fail=1; }; }
 for a in Hekili Hekili_Shared Hekili_Druid Hekili_Warrior Hekili_Rogue Hekili_Paladin Hekili_Shaman Hekili_Hunter Hekili_Mage Hekili_Priest Hekili_Warlock; do need "$a/$a.toc"; done
+for f in Hekili_JasnahMage.toc Priorities.lua Register.lua; do need "Hekili_JasnahMage/$f"; done
 need Hekili/LICENSE
 need Hekili/embeds.xml
 # The embedded libraries (integration design 5.5): each one's main file and licence, and embeds.xml's guard opened by
@@ -24,5 +24,8 @@ for a in Hekili Hekili_Shared Hekili_Druid Hekili_Warrior Hekili_Rogue Hekili_Pa
     v=$(unzip -p "$zip" "$a/$a.toc" | tr -d '\r' | sed -n 's/^## Version: //p')
     [ "$v" = "$ver" ] || { echo "$a.toc Version '$v' != zip version '$ver'"; fail=1; }
 done
+# The companion addon retains its own version across upstream releases.
+jasnah_version=$(unzip -p "$zip" Hekili_JasnahMage/Hekili_JasnahMage.toc 2>/dev/null | tr -d '\r' | sed -n 's/^## Version: //p' || true)
+[[ "$jasnah_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Hekili_JasnahMage.toc has an invalid Version: '$jasnah_version'"; fail=1; }
 [ $fail -eq 0 ] && echo "package ok: $zip"
 exit $fail

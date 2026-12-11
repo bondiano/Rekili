@@ -1,14 +1,12 @@
-<p align="center"><img src="https://raw.githubusercontent.com/zmsl/hekili/forever/docs/publishing/icon-512.png" alt="Hekili Forever" width="160"></p>
+# relili
 
-# Hekili Forever
+relili is a WoW Forever fork with independently maintained Mage priorities. Its upstream, Hekili Forever by defzach, is based on the original work by Hekili. [Hekili Forever](https://github.com/zmsl/hekili)
 
-[![Discord](https://img.shields.io/discord/1561791635220725912?logo=discord&logoColor=white&label=Discord&color=5865F2)](https://discord.gg/JaC6W4Pkur)
+The bundled `Hekili_JasnahMage` module contains our [Frost](https://www.wowhead.com/forever/guide/classes/mage/frost/rotation-cooldowns-pve-dps) and [Arcane Fire](https://www.wowhead.com/forever/guide/classes/mage/arcane/rotation-cooldowns-pve-dps) priorities, plus the Pure Arcane and Fire packs. In `/hekili` → `Priorities`, look for packs named `Jasnah …`.
 
-Hekili Forever is a fork of the Hekili priority helper, rebuilt for WoW Forever. It is based on the original work by Hekili and is published with the original author's explicit permission.
+Edit `src/Hekili_JasnahMage/Priorities.lua` to change the recommendations. When shipping a change, bump the module version in its TOC and the pack version in `Register.lua`. Keep existing pack IDs so saved priority settings carry over.
 
-> <span style="color:#e03e2d">**This addon is not maintained by the original Hekili project. Please do not report Hekili Forever issues to the original project. Bugs, questions and requests go to the GitHub issue tracker:**</span> [https://github.com/zmsl/hekili/issues](https://github.com/zmsl/hekili/issues)
->
-> **Help and feedback: the Hekili Forever Discord:** [https://discord.gg/JaC6W4Pkur](https://discord.gg/JaC6W4Pkur)
+Run `make bootstrap` once, then `scripts/busted_lj.sh tests/Forever/jasnah_mage_spec.lua` to test the custom priorities. `make package-check` builds and verifies the installable ZIP. The fork follows the `forever` branch of `zmsl/hekili`.
 
 ## What is Hekili Forever?
 Hekili Forever is a priority helper that can make recommendations several steps into the future. It collects information about the game's current state, uses a SimulationCraft-style action priority list to recommend the next ability, then advances the game state and makes the next prediction.
@@ -45,16 +43,13 @@ Cooldowns, Minor Cooldowns, Defensives, Interrupts and Potions can each be switc
 3. **Old data**: If you have used Hekili before, reset your profile under /hekili > Profiles and reload your UI.
 
 ## Install
-- **CurseForge:** install **Hekili Forever** (https://www.curseforge.com/wow/addons/hekili-forever).
-- **GitHub:** download the zip from https://github.com/zmsl/hekili/releases and extract it into
-  `_forever_\Interface\AddOns\` in the World of Warcraft folder. It holds eleven folders: `Hekili`,
-  `Hekili_Shared`, `Hekili_Druid`, `Hekili_Warrior`, `Hekili_Rogue`, `Hekili_Paladin`, `Hekili_Shaman`,
-  `Hekili_Hunter`, `Hekili_Mage`, `Hekili_Priest`, `Hekili_Warlock`.
-- Remove any old `Hekili` folder first. Hekili Forever keeps the original's folder name and saved settings (`HekiliDB`),
-  so your settings carry over. `/hekili` opens the options.
+
+Download the `relili` artifact from the latest successful [Relili package run](https://github.com/bondiano/relili/actions/workflows/relili-package.yml). Extract the addon ZIP inside it into `_forever_/Interface/AddOns` in the World of Warcraft folder. The package includes `Hekili`, its class modules and `Hekili_JasnahMage`.
+
+Replace the previous addon folders as a set. relili uses the existing `HekiliDB` saved settings and the `/hekili` command.
 
 ## Reporting a problem
-Open an issue at https://github.com/zmsl/hekili/issues.
+Open an issue at https://github.com/bondiano/relili/issues.
 - **Lua errors:** install BugSack and BugGrabber, reproduce the error, and paste BugSack's text into the issue.
 - **A wrong recommendation:** take a snapshot while it is happening: type `/hek snap` (or press the snapshot keybind,
   set under `/hekili` > Toggles; or the pause keybind). Then open `/hekili` > **Snapshots (Troubleshooting)**, pick

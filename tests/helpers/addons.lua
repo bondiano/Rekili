@@ -24,6 +24,7 @@ M.ADDONS = { M.CORE }
 for _, name in ipairs(M.CONTENT) do
     M.ADDONS[#M.ADDONS + 1] = name
 end
+M.ADDONS[#M.ADDONS + 1] = "Hekili_JasnahMage"
 
 --- The class pack addon of a class ("Warrior": Hekili_Warrior) and its one file.
 function M.pack(class)

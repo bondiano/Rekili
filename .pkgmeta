@@ -2,7 +2,7 @@ package-as: Hekili
 
 enable-nolib-creation: no
 
-# The ten addons live in src/; move them to the zip root (src/Hekili replaces the package folder itself, so
+# Addon folders live in src/; move them to the zip root (src/Hekili replaces the package folder itself, so
 # root files such as the licence do not survive: the copy in src/Hekili/ is the shipped one, beside the wowsims/forever
 # MIT notice that covers the class packs' translated (wowsims.com) priorities). LibHiddenValues and LibTimeToDie ship
 # inside the core as Libs/ (each with its licence, Testing/ ignored below), after the core's move; embeds.xml includes
@@ -19,6 +19,7 @@ move-folders:
     Hekili/src/Hekili_Shaman: Hekili_Shaman
     Hekili/src/Hekili_Hunter: Hekili_Hunter
     Hekili/src/Hekili_Mage: Hekili_Mage
+    Hekili/src/Hekili_JasnahMage: Hekili_JasnahMage
     Hekili/src/Hekili_Priest: Hekili_Priest
     Hekili/src/Hekili_Warlock: Hekili_Warlock
 

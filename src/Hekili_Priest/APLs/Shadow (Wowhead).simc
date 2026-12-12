@@ -1,0 +1,29 @@
+# Shadow Priest single-target and AoE openers and priority for WoW Forever 1.60.1.
+# Source: https://www.wowhead.com/forever/guide/classes/priest/shadow/rotation-cooldowns-pve-dps
+
+actions.precombat=shadowform,if=buff.shadowform.down
+actions.precombat+=/fade_spell,if=group&target.exists&!target.is_friendly&!target.is_dead&buff.fade_buff.down&action.mind_blast.known&cooldown.mind_blast.ready&!action.mind_blast.executing
+actions.precombat+=/mind_blast
+
+actions=power_word_shield,if=health.known&health.pct<=settings.power_word_shield_health
+actions+=/desperate_prayer,if=health.known&health.pct<=settings.desperate_prayer_health
+actions+=/stoneform,if=health.known&health.pct<=settings.stoneform_health
+actions+=/healthstone,use_off_gcd=1,if=health.known&health.pct<=settings.healthstone_health
+actions+=/healing_potion,use_off_gcd=1,if=health.known&health.pct<=settings.healing_potion_health
+actions+=/use_defensive_items,use_off_gcd=1,if=health.known&health.pct<=settings.use_defensive_items_health
+actions+=/silence,if=target.casting
+actions+=/shadowform,if=buff.shadowform.down
+# Wait for the second Mind Blast even if the opening globals finish before its cooldown.
+# An interrupted or unaffordable opener falls through to the regular priority after 15 seconds.
+actions+=/sequence,name=shadow_opener,mode=wait,if=time>0&time<15&(time<=3|window.shadow_opener.up)&action.shadow_word_pain.known&action.devouring_plague.known&action.shadow_word_death.known&action.vampiric_embrace.known&action.mind_blast.known:shadow_word_pain:devouring_plague:shadow_word_death:vampiric_embrace:mind_blast
+actions+=/call_action_list,name=opener_finish,if=time<15&window.shadow_opener.done
+actions+=/shadow_word_pain,focus=2,if=debuff.shadow_word_pain.down
+actions+=/devouring_plague,focus=2,if=debuff.devouring_plague.down
+actions+=/mind_blast
+actions+=/shadow_word_death
+actions+=/vampiric_embrace,if=group&debuff.vampiric_embrace.down
+actions+=/mind_flay
+actions+=/smite,if=!action.mind_flay.known
+
+actions.opener_finish=shadow_word_pain,other_target=1,cycle_aura=shadow_word_pain,if=active_enemies>1
+actions.opener_finish+=/mind_flay,if=active_enemies=1&prev_gcd.1.mind_blast

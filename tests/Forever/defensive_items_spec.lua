@@ -180,7 +180,7 @@ describe("the Defensive Item Threshold", function()
                 end
             end
         end
-        assert.are.equal(31, packs)
+        assert.are.equal(32, packs)
         assert.is_true(specs >= 18, specs)
     end)
 end)

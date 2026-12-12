@@ -34,7 +34,7 @@ local function statCall(api, name, arg)
     elseif name == "GetCritChance" then
         return api.GetCritChance() -- secret: readStat tests every return
     elseif name == "GetSpellCritChance" then
-        return api.GetSpellCritChance("player") -- secret: readStat tests every return
+        return api.GetSpellCritChance() -- secret: readStat tests every return
     elseif name == "GetRangedCritChance" then
         return api.GetRangedCritChance() -- secret: readStat tests every return
     elseif name == "GetCombatRating" then

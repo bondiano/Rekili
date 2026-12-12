@@ -1257,13 +1257,14 @@ end
 -- This will also factor in target caps and TTD restrictions.
 state.spell_targets = setmetatable( {}, {
     __index = function( t, k )
-        if state.active_enemies == 1 then return 1 end
-        if k == "any" then return state.active_enemies end
+        local active = state.active_enemies
+        if k == "any" then return active end
 
         local ability = class.abilities[ k ]
-        if not ability then return state.active_enemies end
+        if not ability then return active end
 
-        local n = state.active_enemies
+        local n = ns.spellTargetsAfterImmunity( ability.school, active )
+        if active == 1 then return n end
         if ability.max_ttd then n = min( n, Hekili:GetNumTTDsBefore( ability.max_ttd + state.offset + state.delay ) ) end
         if ability.min_ttd then n = min( n, Hekili:GetNumTTDsAfter( ability.min_ttd + state.offset + state.delay ) ) end
         if ability.max_targets then n = min( n, ability.max_targets ) end
@@ -2970,7 +2971,7 @@ local mt_stat = {
             t[k] = 0
 
         elseif k == "crit" then
-            t[k] = ( max( Facade.GetCritChance(), Facade.GetSpellCritChance( "player" ), Facade.GetRangedCritChance() ) + ( t.mod_crit_pct or 0 ) )
+            t[k] = ( max( Facade.GetCritChance(), Facade.GetSpellCritChance(), Facade.GetRangedCritChance() ) + ( t.mod_crit_pct or 0 ) )
 
         end
 

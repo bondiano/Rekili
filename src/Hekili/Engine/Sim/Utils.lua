@@ -833,15 +833,16 @@ do
         end
 
         local a = C_Texture.GetAtlasInfo( atlas )
-        if not a then return atlas end
+        local file = a and ( a.file or a.filename )
+        if not file then return atlas end
 
-        AddTexString( atlas, a.file, a.width, a.height, a.leftTexCoord, a.rightTexCoord, a.topTexCoord, a.bottomTexCoord )
+        AddTexString( atlas, file, a.width, a.height, a.leftTexCoord, a.rightTexCoord, a.topTexCoord, a.bottomTexCoord )
         return GetTexString( atlas, width, height, x, y, r, g, b )
     end
 
     local function GetAtlasFile( atlas )
         local a = C_Texture.GetAtlasInfo( atlas )
-        return a and a.file or atlas
+        return a and ( a.file or a.filename ) or atlas
     end
 
     local function GetAtlasCoords( atlas )

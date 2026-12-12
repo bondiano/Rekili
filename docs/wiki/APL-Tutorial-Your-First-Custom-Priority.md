@@ -16,34 +16,26 @@ Read [APL overview](APL-Overview) first if lists, lines and conditions are new t
 
 ## Copy a built-in priority
 
-1. Type `/hekili` to open the options.
-2. Open **Priorities**, then Feral, then Feral (wowsims.com). The **Summary** tab opens, with a note that this is a default priority.
-3. Click the copy icon to the right of **Priority Name**. It is the same copy icon the note on a built-in priority shows, and its tooltip reads Copy Priority.
-4. Confirm. The copy, named "Feral (wowsims.com) (2)", opens on its own **Summary** tab.
-5. Check **Active**. Hekili Forever now uses the copy for Feral.
-
-![The Summary tab of the built-in Feral (wowsims.com) priority, Active checked, with the copy icon to the right of Priority Name circled in magenta](images/APL-Tutorial-Your-First-Custom-Priority-1.png)
-<!-- Hekili Forever 0.11.0; Druid Feral; options, Priorities, Feral, Feral (wowsims.com), Summary tab (the built-in priority, before copying) -->
-
-The copy is yours. It does not change when the addon updates the built-in priority ([Next steps](#next-steps)).
+1. Type `/hekili`, open **Priorities → Feral → Feral (wowsims.com)** and select the Faerie Fire row in the `default` **Action List**. The first tab is **Rotation Editor**. If the Feral priority is already active, you can also open it through **Esc → Settings → AddOns → relili → Open Rotation Editor**.
+2. Select **Edit a copy**. The editor opens the copy with the same rule selected. The first copy is called `Feral (wowsims.com) (2)` if that name is available. The original stays active while you edit.
 
 ## Change a line
 
-1. Open the **Action Lists** tab of the copy.
-2. In **Action List**, choose `default`. In **Entry**, choose the first entry, Faerie Fire.
-3. The **Conditions** box shows the line's condition:
+1. In the expanded Faerie Fire row, find **APL expression**. Its condition reads:
 
    ```simc
    (action.faerie_fire.known&debuff.faerie_fire.remains<=0)&(!action.prowl.known|!buff.prowl.up)
    ```
 
-4. Add `&combo_points.current<5` at the end, so that the box reads:
+2. Add `&combo_points.current<5` at the end, so that the box reads:
 
    ```simc
    (action.faerie_fire.known&debuff.faerie_fire.remains<=0)&(!action.prowl.known|!buff.prowl.up)&combo_points.current<5
    ```
 
-5. Click Accept under the box. The change takes effect at once.
+3. Click **Apply condition** under the box to save. **Restore original condition** appears if you want to undo the edit.
+4. Select **Check condition** to see how the expression evaluates right now. The check starts collapsed. Select **Hide check** to close it again.
+5. Click Activate to use the copy for Feral.
 
 Written as a line of text, the entry is now:
 
@@ -53,7 +45,7 @@ actions=faerie_fire,if=(action.faerie_fire.known&debuff.faerie_fire.remains<=0)&
 
 If the condition has a typing error, an error appears in **Warnings** and the line is never chosen. Check the text against the box above.
 
-## Test it
+## Test it in combat
 
 1. Close the options and attack an enemy in the open world. Forever has no target dummies.
 2. Build five combo points while Faerie Fire is missing from the target, so that the edited line matters.
@@ -89,7 +81,8 @@ Another player imports it in **/hekili > Priorities > Import / Export**, on the 
 ## Next steps
 
 - **Your copy does not follow updates.** When a new version of the addon changes the built-in Feral priority, the copy keeps its old lines. Compare it with the built-in one after an update, and copy again if you want the new version ([wowsims priorities explained](APL-wowsims-Packs-Explained#a-copy-freezes)).
-- **Write a priority from scratch.** In **/hekili > Priorities**, enter a **Priority Name**, choose the **Specialization** and click **Create New Pack**. Then paste text into **Priority (SimulationCraft Action Priority List)** on its **Source** tab and click **Import**. This short Feral priority imports with no warnings:
+- **Build a priority from scratch.** On a Feral priority’s **Rotation Editor** tab, choose **Start from scratch**, then **Add base ability** and pick Claw. Select its row, click **Insert above** and pick Faerie Fire. Choose **APL expression** in **Condition**, enter `!debuff.faerie_fire.up&combo_points.current<5`, and click **Apply condition**. The editor now places Faerie Fire ahead of Claw when the condition is met. Click Activate when you are ready to try it.
+- **Import a longer example.** To try the following Feral priority, start another empty priority. On its **Source** tab, paste the text into **Priority (SimulationCraft Action Priority List)** and click **Import**. The import replaces that priority’s lists.
 
   ```simc
   actions.precombat=cat_form,if=!buff.cat_form.up

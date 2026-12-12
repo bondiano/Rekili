@@ -8,8 +8,14 @@ local function line(action, criteria, options)
     return entry
 end
 
-local function aoe()
-    return line("call_action_list", "active_enemies>=3", { list_name = "aoe" })
+local frostTargets = "spell_targets.blizzard>=3"
+local arcaneTargets = "spell_targets.arcane_explosion>=3"
+local fireTargets = "spell_targets.flamestrike>=3"
+local frostOrArcaneTargets = "(" .. frostTargets .. "||" .. arcaneTargets .. ")"
+local anyMageTargets = "(" .. frostTargets .. "||" .. arcaneTargets .. "||" .. fireTargets .. ")"
+
+local function aoe(criteria)
+    return line("call_action_list", criteria, { list_name = "aoe" })
 end
 
 -- Hekili's within check alone also accepts an unknown distance.
@@ -27,7 +33,8 @@ local function flamestrike()
     -- Wait briefly after the pull and give the ground effect time to run.
     return line(
         "flamestrike",
-        "time>=2&target.time_to_die>=7&(!group||!aggro)&action.flamestrike.time_since>=8&"
+        fireTargets
+            .. "&time>=2&target.time_to_die>=7&(!group||!aggro)&action.flamestrike.time_since>=8&"
             .. "!action.flamestrike.executing&"
             .. stationary
     )
@@ -54,12 +61,16 @@ local queueLance = fingers .. ".stack=1&action.frostbolt.executing&buff.casting.
 
 local function frostAoE()
     return {
-        line("cold_snap", fingers .. ".up&" .. near .. "&cooldown.cone_of_cold.remains>5", { use_off_gcd = 1 }),
-        line("cone_of_cold", fingers .. ".up&" .. coneRange, { focus = 1 }),
-        line("ice_lance", fingers .. ".up", { focus = 1 }),
+        line(
+            "cold_snap",
+            frostTargets .. "&" .. fingers .. ".up&" .. near .. "&cooldown.cone_of_cold.remains>5",
+            { use_off_gcd = 1 }
+        ),
+        line("cone_of_cold", frostTargets .. "&" .. fingers .. ".up&" .. coneRange, { focus = 1 }),
+        line("ice_lance", frostTargets .. "&" .. fingers .. ".up", { focus = 1 }),
         line("ice_barrier", frostBarrier, { focus = 2 }),
-        line("blizzard", stationary),
-        line("arcane_explosion", near),
+        line("blizzard", frostTargets .. "&" .. stationary),
+        line("arcane_explosion", arcaneTargets .. "&" .. near),
     }
 end
 
@@ -68,14 +79,17 @@ local function frost(canCone)
     addBurstItems(actions, fingers .. ".up")
     actions[#actions + 1] = manaGem("mana.deficit>=1200")
     actions[#actions + 1] = evocation(15, 20)
-    actions[#actions + 1] = aoe()
+    actions[#actions + 1] = aoe(frostOrArcaneTargets)
     if canCone then
         actions[#actions + 1] = line("cold_snap", near .. "&cooldown.cone_of_cold.remains>7", { use_off_gcd = 1 })
         actions[#actions + 1] = line("cone_of_cold", fullChill .. "&" .. coneRange, { focus = 1 })
     end
     -- Check before the cast completes, when the final Fingers of Frost stack is still visible.
-    actions[#actions + 1] =
-        line("ice_lance", "active_enemies<3&" .. queueLance, { use_while_casting = 1, label = "Queue", focus = 1 })
+    actions[#actions + 1] = line(
+        "ice_lance",
+        "!" .. frostOrArcaneTargets .. "&" .. queueLance,
+        { use_while_casting = 1, label = "Queue", focus = 1 }
+    ) -- l10n: verbatim
     actions[#actions + 1] = line(
         "frostbolt",
         fingers
@@ -96,8 +110,8 @@ end
 local function arcaneAoE()
     return {
         flamestrike(),
-        line("arcane_explosion", near),
-        line("blizzard", "target.time_to_die>=5&" .. stationary),
+        line("arcane_explosion", arcaneTargets .. "&" .. near),
+        line("blizzard", frostTargets .. "&target.time_to_die>=5&" .. stationary),
     }
 end
 
@@ -112,7 +126,7 @@ local setUpWrath = fourStacks .. "&" .. wrathReady
 
 local arcanePyro = {
     precombat = {
-        line("flamestrike", "active_enemies>=3&!aggro&!action.flamestrike.executing&" .. stationary),
+        line("flamestrike", fireTargets .. "&!aggro&!action.flamestrike.executing&" .. stationary),
         line("arcane_blast"),
     },
     default = {
@@ -122,16 +136,16 @@ local arcanePyro = {
         line("blood_fury", "buff.arcane_power.up", { use_off_gcd = 1 }),
         line("berserking", "buff.arcane_power.up", { use_off_gcd = 1 }),
         line("use_items", "buff.arcane_power.up", { use_off_gcd = 1 }),
-        aoe(),
+        aoe(arcaneTargets),
         line("pyroblast", heating .. "=3&!action.pyroblast.executing", { focus = 1 }),
         line("fire_blast"),
         line("arcane_missiles", procMissiles, { focus = 1 }),
         line("arcane_blast", arcaneStacks .. "<4"),
         line("presence_of_mind", setUpWrath, { use_off_gcd = 1 }),
         line("arcane_wrath"),
-        line("fireball", nil, { label = "Rank 1" }),
+        line("fireball", nil, { label = "Rank 1" }), -- l10n: verbatim
     },
-    aoe = { line("arcane_explosion", near) },
+    aoe = { line("arcane_explosion", arcaneTargets .. "&" .. near) },
 }
 
 local arcanePure = {
@@ -143,7 +157,7 @@ local arcanePure = {
         line("blood_fury", "buff.arcane_power.up", { use_off_gcd = 1 }),
         line("berserking", "buff.arcane_power.up", { use_off_gcd = 1 }),
         line("use_items", "buff.arcane_power.up", { use_off_gcd = 1 }),
-        aoe(),
+        aoe(anyMageTargets),
         line("presence_of_mind", setUpWrath, { use_off_gcd = 1 }),
         line("arcane_wrath", "buff.presence_of_mind.up||(" .. spendStacks .. ")"),
         line("arcane_missiles", procMissiles, { focus = 1 }),
@@ -159,7 +173,7 @@ local fire = {
     default = {
         manaGem(),
         evocation(10, 15),
-        aoe(),
+        aoe(anyMageTargets),
         line("combustion", "debuff.fire_vulnerability.stack=5", { use_off_gcd = 1 }),
         line("blood_fury", "buff.combustion.up", { use_off_gcd = 1 }),
         line("berserking", "buff.combustion.up", { use_off_gcd = 1 }),
@@ -186,7 +200,7 @@ local fire = {
 
 addon.packs = {
     {
-        name = "Jasnah Frost 9/5/37",
+        name = "Jasnah Frost 9/5/37", -- l10n: verbatim
         id = "jasnah-mage-frost-9-5-37",
         spec = "frost",
         description = "Wowhead deep Frost. Queue Ice Lance after Frostbolt on the last Fingers of Frost stack. Spend five Winter's Chill stacks on Cone of Cold.",
@@ -196,7 +210,7 @@ addon.packs = {
         lists = frost(true),
     },
     {
-        name = "Jasnah Frost 18/0/33",
+        name = "Jasnah Frost 18/0/33", -- l10n: verbatim
         id = "jasnah-mage-frost-18-0-33",
         spec = "frost",
         description = "Wowhead deep Frost with Meditation, five-stack Cone of Cold and Frostbolt into Ice Lance.",
@@ -206,14 +220,14 @@ addon.packs = {
         lists = frost(true),
     },
     {
-        name = "Jasnah Frost Incineration ST",
+        name = "Jasnah Frost Incineration ST", -- l10n: verbatim
         id = "jasnah-mage-frost-incineration",
         spec = "frost",
         description = "Ranged Frost. Frostbolt into Ice Lance on the last Fingers of Frost stack. Cone of Cold is in the AoE list.",
         lists = frost(false),
     },
     {
-        name = "Jasnah Arcane/Pyroblast 32/16/3",
+        name = "Jasnah Arcane/Pyroblast 32/16/3", -- l10n: verbatim
         id = "jasnah-mage-arcane-pyroblast-32-16-3",
         spec = "arcane",
         description = "Wowhead Arcane Fire. Pyroblast at three Heating Up stacks, Fire Blast, Missile Barrage, Arcane Blast to four stacks, Arcane Wrath, then rank 1 Fireball.",
@@ -223,7 +237,7 @@ addon.packs = {
         lists = arcanePyro,
     },
     {
-        name = "Jasnah Pure Arcane 38/10/3",
+        name = "Jasnah Pure Arcane 38/10/3", -- l10n: verbatim
         id = "jasnah-mage-pure-arcane-38-10-3",
         spec = "arcane",
         description = "Arcane Blast and Arcane Wrath, with Missile Barrage and mana management.",
@@ -233,7 +247,7 @@ addon.packs = {
         lists = arcanePure,
     },
     {
-        name = "Jasnah Fireball/Arcane 16/32/3",
+        name = "Jasnah Fireball/Arcane 16/32/3", -- l10n: verbatim
         id = "jasnah-mage-fireball-arcane-16-32-3",
         spec = "fire",
         description = "Fire Vulnerability, Heating Up and Fireball. Flamestrike and Arcane Explosion on packs.",

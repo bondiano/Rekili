@@ -45,8 +45,19 @@ local unitIDs = { "target", "targettarget", "focus", "focustarget", "boss1", "bo
 local npGUIDs = {}
 local npUnits = {}
 -- T1 (plate count plan v2 §3): the plate tokens whose GUID answered nothing at ADDED (the Map restriction), [token] =
--- true. Presence only: tokens are recycled, so nothing per mob is kept by them. A token is in npGUIDs or here, never both.
+-- true. A token is in npGUIDs or here, never both.
 local npTokens = {}
+
+local mage = class.file == "MAGE"
+local mageSchools = { fire = 4, frost = 16, arcane = 64 }
+local mageSchoolMasks = { [4] = true, [16] = true, [64] = true }
+local mageImmuneNPCs = {
+    [10485] = true, -- Scholomance: Risen Aberration, immune to non-Holy magic.
+}
+local observedImmunity = {}
+local schoolExclusions = {}
+-- UNIT_COMBAT can also report temporary immunities. Keep evidence only while it is recent.
+local IMMUNITY_WINDOW = 10
 
 Hekili.unitIDs = unitIDs
 Hekili.npGUIDs = npGUIDs
@@ -259,11 +270,84 @@ local function plain( v )
     return v
 end
 
+if mage then
+    local recentAoE = {}
+    local impactWindows = { arcane_explosion = 0.5, blizzard = 8.5, flamestrike = 8.5 }
+    RegisterEvent( "UNIT_SPELLCAST_SUCCEEDED", function( _, unit, _, spellID )
+        if plain( unit ) ~= "player" then return end
+        local ability = class.abilities[ plain( spellID ) ]
+        local window = ability and impactWindows[ ability.key ]
+        local school = window and mageSchools[ ability.school ]
+        if school then recentAoE[ school ] = GetTime() + window end
+    end )
+
+    RegisterEvent( "UNIT_COMBAT", function( _, unit, action, _, amount, school )
+        action = plain( action )
+        if action ~= "IMMUNE" and ( action ~= "WOUND" or not next( observedImmunity ) ) then return end
+
+        unit, school = plain( unit ), plain( school )
+        if not mageSchoolMasks[ school ] or ( unit ~= "target" and not npGUIDs[ unit ] and not npTokens[ unit ] ) then return end
+
+        if action == "IMMUNE" then
+            -- The event has no caster or spell ID. Require a recent damage cast of the same school.
+            local now = GetTime()
+            if ( recentAoE[ school ] or 0 ) <= now or not plain( UnitCanAttack( "player", unit ) )
+                or plain( UnitIsPlayer( unit ) ) then return end
+
+            local schools = observedImmunity[ unit ]
+            if not schools then
+                schools = {}
+                observedImmunity[ unit ] = schools
+            end
+            if ( schools[ school ] or 0 ) <= now then ns.Output.Acted() end
+            schools[ school ] = now + IMMUNITY_WINDOW
+        elseif action == "WOUND" then
+            amount = plain( amount )
+            if type( amount ) ~= "number" or amount <= 0 then return end
+
+            for token, schools in pairs( observedImmunity ) do
+                if token == unit or ( unit == "target" and UnitIsUnit( "target", token ) )
+                    or ( token == "target" and UnitIsUnit( "target", unit ) ) then
+                    if schools[ school ] then ns.Output.Acted() end
+                    schools[ school ] = nil
+                    if not next( schools ) then observedImmunity[ token ] = nil end
+                end
+            end
+        end
+    end )
+
+    RegisterEvent( "PLAYER_TARGET_CHANGED", function()
+        observedImmunity.target = nil
+    end )
+
+    local function clearImmunity()
+        wipe( observedImmunity )
+        wipe( recentAoE )
+    end
+    RegisterEvent( "PLAYER_REGEN_ENABLED", clearImmunity )
+    RegisterEvent( "PLAYER_ENTERING_WORLD", clearImmunity )
+end
+
+-- UNIT_COMBAT may report the same mob through both tokens. Count each school once per mob.
+local function countSchoolImmunities( unit, isTarget )
+    local schools = observedImmunity[ unit ]
+    local targetSchools = isTarget and observedImmunity.target
+    if not schools and not targetSchools then return end
+
+    local now = GetTime()
+    for school in pairs( mageSchoolMasks ) do
+        if ( schools and ( schools[ school ] or 0 ) > now ) or ( targetSchools and ( targetSchools[ school ] or 0 ) > now ) then
+            schoolExclusions[ school ] = ( schoolExclusions[ school ] or 0 ) + 1
+        end
+    end
+end
+
 -- Under the Map addon restriction a unit's identity is secret, which the facade answers as nil (unknown): a nil GUID
 -- keys nothing, and a plate whose GUID turned secret is dropped by the GUID stored while it was plain. Such a plate is
 -- kept by its token (npTokens, T1), so the count still sees it.
 local function plateAdded( unit )
     local old = npGUIDs[ unit ]
+    observedImmunity[ unit ] = nil
     npGUIDs[ unit ], npTokens[ unit ] = nil, nil
     if old ~= nil and npUnits[ old ] == unit then npUnits[ old ] = nil end
 
@@ -302,6 +386,7 @@ RegisterEvent( "NAME_PLATE_UNIT_REMOVED", function( event, unit )
     local storedGUID = npGUIDs[ unit ]
     local id = UnitGUID( unit )
 
+    observedImmunity[ unit ] = nil
     npGUIDs[ unit ], npTokens[ unit ] = nil, nil -- never UnitExists here: it still answers true during the event
 
     if npUnits[ id ] and npUnits[ id ] == unit then npUnits[ id ] = nil end
@@ -312,6 +397,7 @@ RegisterEvent( "UNIT_FLAGS", function( event, unit )
     if unit == "player" or UnitIsUnit( unit, "player" ) then return end
 
     if plain( UnitIsFriend( "player", unit ) ) then
+        observedImmunity[ unit ] = nil
         local id = UnitGUID( unit ) or npGUIDs[ unit ] -- secret: the GUID stored while it was plain
         if id ~= nil then
             ns.eliminateUnit( id )
@@ -333,6 +419,13 @@ local lastCount = 1
 local lastStationary = 1
 local heldLow = false -- the token count's fall held this update (T1)
 local unheldCount = 1 -- the count before the hold: what target swaps read (integ/dot I1)
+
+function ns.spellTargetsAfterImmunity( school, count )
+    local excluded = mage and schoolExclusions[ mageSchools[ school ] ]
+    if excluded then return min( count, max( 0, unheldCount - excluded ) ) end
+    return count
+end
+
 local several, sawSeveral = false, false -- time to die's one or several enemies (B8 I2), and the last update's
 -- (X5 H-MT2) the forced count's enemies for the time-to-die join, written in place: [1..n] the counted plate tokens that
 -- are not the target, `target` whether the target was counted, `other` the counted enemies with no plate token.
@@ -439,9 +532,13 @@ do
         local showNPs = GetCVar( "nameplateShowEnemies" ) == "1" and GetCVar( "nameplateShowAll" ) == "1"
 
         wipe( counted )
+        wipe( schoolExclusions )
         join.n, join.target, join.other = 0, false, 0
 
         local count, stationary = 0, 0
+        local targetGUID = UnitGUID( "target" )
+        local targetNPC = mage and targetGUID and tonumber( targetGUID:match( "(%d+)-%x-$" ) )
+        local immuneTarget = mage and mageImmuneNPCs[ targetNPC ]
         -- T1: a plate counted as the target; a target compare answered secret; token plates counted (the hold's mode)
         local targetSeen, unknown, tokenMode = false, false, false
         if debugging then details = format( "Nameplates are %s.", showNPs and "enabled" or "disabled" ) end
@@ -471,7 +568,10 @@ do
                 for unit, guid in pairs( npGUIDs ) do
                     local npcid = tonumber( guid:match( "(%d+)-%x-$" ) or 0 )
 
-                    if UnitExists( unit ) and not UnitIsDead( unit ) and UnitCanAttack( "player", unit ) and UnitInPhase( unit ) and ( UnitHealth( unit ) > 1 or TargetDummies[ npcid ] ) and ( not inGroup or not FriendCheck( unit ) ) and ( UnitIsPVP( "player" ) or not UnitIsPlayer( unit ) ) then
+                    if mage and mageImmuneNPCs[ npcid ] then
+                        -- The GUID can stay cached on a plate after the current target's live GUID becomes secret.
+                        if UnitIsUnit( "target", unit ) then targetSeen = true end
+                    elseif UnitExists( unit ) and not UnitIsDead( unit ) and UnitCanAttack( "player", unit ) and UnitInPhase( unit ) and ( UnitHealth( unit ) > 1 or TargetDummies[ npcid ] ) and ( not inGroup or not FriendCheck( unit ) ) and ( UnitIsPVP( "player" ) or not UnitIsPlayer( unit ) ) then
                         local isT = UnitIsUnit( unit, "target" ) -- nil: secret (an identity turned secret since ADDED)
                         local excluded = not isT
                         if isT then targetSeen = true elseif isT == nil then unknown = true end
@@ -538,6 +638,7 @@ do
                         if not excluded then
                             local rate, n = Hekili:GetTTD( unit )
                             count = count + 1
+                            if mage then countSchoolImmunities( unit, isT ) end
                             counted[ guid ] = true
                             if isT then join.target = true else join.n = join.n + 1; join[ join.n ] = unit end
 
@@ -568,7 +669,7 @@ do
                         local isT = UnitIsUnit( "target", unit ) -- true / false / nil (secret); the measured order
                         if isT == true then targetSeen = true elseif isT == nil then unknown = true end
 
-                        local excluded = false
+                        local excluded = isT == true and immuneTarget
                         if isT ~= true and checkPets then excluded = plain( Hekili:TargetIsNearPet( unit ) ) == false end
                         if isT ~= true and not excluded and checkPlates then
                             local _, maxR = RC:GetRange( unit ) -- nil: unknown, kept
@@ -585,6 +686,7 @@ do
 
                         if not excluded then
                             count = count + 1
+                            if mage then countSchoolImmunities( unit, isT ) end
                             stationary = stationary + 1
                             if isT == true then join.target = true else join.n = join.n + 1; join[ join.n ] = unit end
                         end
@@ -599,7 +701,10 @@ do
                     if guid and counted[ guid ] == nil then
                         local npcid = tonumber( guid:match( "(%d+)-%x-$" ) or 0 )
 
-                        if UnitExists( unit ) and not UnitIsDead( unit ) and UnitCanAttack( "player", unit ) and UnitAffectingCombat( unit ) and UnitInPhase( unit ) and ( UnitHealth( unit ) > 1 or TargetDummies[ npcid ] ) and ( not inGroup or not FriendCheck( unit ) ) and ( UnitIsPVP( "player" ) or not UnitIsPlayer( unit ) ) then
+                        if mage and mageImmuneNPCs[ npcid ] then
+                            if UnitIsUnit( "target", unit ) then targetSeen = true end
+                            counted[ guid ] = false
+                        elseif UnitExists( unit ) and not UnitIsDead( unit ) and UnitCanAttack( "player", unit ) and UnitAffectingCombat( unit ) and UnitInPhase( unit ) and ( UnitHealth( unit ) > 1 or TargetDummies[ npcid ] ) and ( not inGroup or not FriendCheck( unit ) ) and ( UnitIsPVP( "player" ) or not UnitIsPlayer( unit ) ) then
                             local excluded = not UnitIsUnit( unit, "target" )
 
                             local _, range = nil, -1
@@ -644,8 +749,10 @@ do
                             if not excluded then
                                 local rate, n = Hekili:GetTTD(unit)
                                 count = count + 1
+                                local isTarget = UnitIsUnit( "target", unit ) == true
+                                if mage then countSchoolImmunities( unit, isTarget ) end
                                 counted[ guid ] = true
-                                if plain( UnitIsUnit( unit, "target" ) ) == true then join.target = true else join.other = join.other + 1 end
+                                if isTarget then join.target = true else join.other = join.other + 1 end
 
                                 local moving = GetUnitSpeed( unit ) > 0
 
@@ -672,9 +779,9 @@ do
                     npcid = tonumber( npcid )
 
                     local unit = Hekili:GetUnitByGUID( guid ) or UnitTokenFromGUID( guid )
-                    local excluded = false
+                    local excluded = mage and mageImmuneNPCs[ npcid ]
 
-                    if unit and not UnitIsUnit( unit, "target" ) then
+                    if not excluded and unit and not UnitIsUnit( unit, "target" ) then
                         excluded = enemyExclusions[ npcid ]
 
                         if debugging then details = format( "%s\n - Checking %s [ %s ] #%s.", details, unit, guid, UnitName( unit ) or "Unknown" ) end
@@ -709,8 +816,10 @@ do
 
                     if not excluded then
                         count = count + 1
+                        local isTarget = unit and UnitIsUnit( "target", unit ) == true
+                        if mage and unit then countSchoolImmunities( unit, isTarget ) end
                         counted[ guid ] = true
-                        if unit and plain( UnitIsUnit( unit, "target" ) ) == true then join.target = true else join.other = join.other + 1 end
+                        if isTarget then join.target = true else join.other = join.other + 1 end
 
                         local moving = unit and GetUnitSpeed( unit ) > 0
 
@@ -726,10 +835,10 @@ do
             end
         end
 
-        local targetGUID = UnitGUID( "target" )
         if targetGUID then
-            if not targetSeen and counted[ targetGUID ] == nil and UnitExists( "target" ) and not UnitIsDead( "target" ) and UnitCanAttack( "player", "target" ) and UnitInPhase( "target" ) and ( UnitIsPVP( "player" ) or not UnitIsPlayer( "target" ) ) then
+            if not immuneTarget and not targetSeen and counted[ targetGUID ] == nil and UnitExists( "target" ) and not UnitIsDead( "target" ) and UnitCanAttack( "player", "target" ) and UnitInPhase( "target" ) and ( UnitIsPVP( "player" ) or not UnitIsPlayer( "target" ) ) then
                 count = count + 1
+                if mage then countSchoolImmunities( "target" ) end
                 counted[ targetGUID ] = true
                 join.target = true
 
@@ -749,6 +858,7 @@ do
             if not targetSeen and ( not unknown or count == 0 ) and plain( UnitCanAttack( "player", "target" ) )
                 and plain( UnitIsDead( "target" ) ) ~= true and ( plain( UnitIsPVP( "player" ) ) or not plain( UnitIsPlayer( "target" ) ) ) then
                 count = count + 1
+                if mage then countSchoolImmunities( "target" ) end
                 stationary = stationary + 1
                 join.target = true
                 if debugging then details = format( "%s\n    %-12s - token", details, "target" ) end

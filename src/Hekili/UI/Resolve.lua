@@ -96,7 +96,7 @@ function ns.UI.Resolve( d, conf, out, now )
             if def.itemCd or rec.item then
                 unusable = not IsUsableItem( def.itemCd or rec.item )
             else
-                _, unusable = IsUsableSpell( def.actualName or def.name )
+                _, unusable = IsUsableSpell( rec.actionID )
             end
             r.usable = not unusable
 

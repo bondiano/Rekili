@@ -10,7 +10,7 @@ if class ~= "MAGE" then
     return
 end
 
-local VERSION = 20261211001
+local VERSION = 20261211002
 local registered = false
 
 local function mutePackBanners()

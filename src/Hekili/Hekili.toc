@@ -5,7 +5,7 @@
 ## IconTexture: Interface\AddOns\Hekili\Textures\HekiliForever
 ## Category: Combat
 ## Notes: A priority helper for WoW Forever, forked from Hekili Forever and based on the original work by Hekili.
-## X-Website: https://github.com/bondiano/relili
+## X-Website: https://github.com/bondiano/relili-forever
 ## SavedVariables: HekiliDB
 ## SavedVariablesPerCharacter: HekiliCDMProof, HekiliCDMLayout
 ## OptionalDeps: ConsolePort, ElvUI, LibDualSpec-1.0, LibHiddenValues, LibTimeToDie, Masque, WeakAuras
@@ -71,6 +71,7 @@ Locales\deDE.lua
 Locales\esES.lua
 Locales\frFR.lua
 Locales\itIT.lua
+Locales\ruRU.lua
 Locales\zhCN.lua
 Locales\Locales.lua
 
@@ -109,6 +110,8 @@ Options\DevTools.lua
 Options\ChatCommands.lua
 Options\StyleOptions.lua
 Options\CooldownManagerLayout.lua
+Options\RotationConditions.lua
+Options\RotationEditor.lua
 Options\Options.lua
 Options\Profile.lua
 Engine\Driver.lua
@@ -136,6 +139,10 @@ UI\Kit\Gallery.lua
 Options\SettingsPage.lua
 Options\SettingsPageView.lua
 Options\CdmPanelView.lua
+Options\RotationEditorTheme.lua
+Options\RotationEditorView.lua
+Options\RotationEditorWindow.lua
+Options\BlizzardSettings.lua
 Integrations\Recommendations.lua
 Engine\Sim\AplThresholds.lua
 Engine\Sim\Scripts.lua

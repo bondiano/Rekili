@@ -4,17 +4,15 @@ Type: Reference
 Audience: theorycrafters
 Prerequisites: [APL overview](APL-Overview).
 -->
-The **priority editor** is the part of the options where a priority is viewed, copied, edited, imported and exported. Each priority has its own page under **/hekili > Priorities**, inside its specialization, with four tabs: **Summary**, **Source**, **Action Lists** and **Export**. This page lists every field of those tabs and marks the ones that have no effect on Forever. The text form behind the fields is described in [APL syntax reference](APL-Syntax-Reference).
+Open **Esc → Settings → AddOns → relili → Open Rotation Editor** to edit the active priority. The left side of the window lists your priorities by specialization. You can also reach the editor from `/hekili` under **Priorities → your specialization → the priority**.
 
-A built-in priority is replaced by the shipped version whenever the addon updates, so changes made to it are not kept, and its name and specialization are locked. To change one, copy it first ([APL tutorial: your first custom priority](APL-Tutorial-Your-First-Custom-Priority)).
-
-![The Action Lists tab of a copied Feral priority with entry 6, Ferocious Bite, selected: Enabled checked, its condition shown in the Conditions box](images/APL-Priority-Editor-1.png)
-<!-- Hekili Forever 0.11.0; Druid Feral; options, Priorities, Feral copy, Action Lists tab -->
+A built-in priority receives updates with the addon. Select **Edit a copy** to keep your changes in a separate priority, or **Start from scratch** for an empty priority in the same specialization. Both open in the editor immediately. Select Activate when you want the engine to use the new priority. For a worked example, see [Your first custom priority](APL-Tutorial-Your-First-Custom-Priority).
 
 ## The tabs
 
 | Tab | What it holds |
 |---|---|
+| **Rotation Editor** | The ordered rules, their conditions, and controls for copying, building and activating a priority |
 | **Summary** | Whether the priority is active, its name and specialization, its description, and buttons to copy it and to reload a built-in priority or delete a custom one |
 | **Source** | The author, the date, the source link, and the SimulationCraft text with its **Import** button and **Import Log** |
 | **Action Lists** | One list and one entry at a time, with the fields of the selected entry |
@@ -24,16 +22,29 @@ The buttons beside **Priority Name** on the **Summary** tab are icons. Hover ove
 
 The **Priorities** page itself has **Create a New Priority**, with **Priority Name**, **Specialization** and **Create New Pack**, and **Import / Export** for share strings.
 
-## Every field
+## Editing rules in the Rotation Editor
 
-The table below lists every field, shown for the Warrior's Arms priority: list names such as `cd_racials`, the action counts and the **Specialization** choices are that priority's. The Shown column is taken with the first line of the Arms `default` list selected, a `call_action_list` line, so the second **Action List** field (the list that line names) reads Yes; it shows only on a `call_action_list` or `run_action_list` line. The **Action Lists** fields shown depend on the entry's action, and the Shown column marks those that appear only in some cases: for example **Variable Name** appears only on a `variable` line. **Stress Test Results** has no description: it shows the automatic stress test's result and the warnings about this priority, made when the export string is built. The field that pools for the next entry is shown as "Pool for Next Entry" followed by the next line's ability.
+Choose an **Action List** or use **Search rules** to find entries across lists. Click a row to expand it. In a copy, choose the comparison and value for a stack count or edit a compound rule in **APL expression**. Click **Apply condition** to save. **Restore original condition** brings back the previous expression.
+
+An empty list starts with **Add base ability**. Choose the spell that should be used when earlier rules do not match. Select its row and use **Insert above** to give a conditional ability higher priority. **Move up** and **Move down** change the order without retyping the rule. **Add rule at end** appends a lower-priority rule.
+
+**Check condition** is collapsed when you open a rule. Expand it to evaluate the saved condition on your character. For a numeric comparison, enter an **Example value** to see which rule would match first if the spells were ready. The example stops when it reaches a rule that needs more information. For a full recommendation trace in combat, use a [snapshot](Reading-A-Snapshot).
+
+## Detailed fields
+
+The table below lists the detailed option fields, shown for the Warrior's Arms priority: list names such as `cd_racials`, the action counts and the **Specialization** choices are that priority's. The Shown column is taken with the first line of the Arms `default` list selected, a `call_action_list` line, so the second **Action List** field (the list that line names) reads Yes; it shows only on a `call_action_list` or `run_action_list` line. The **Action Lists** fields shown depend on the entry's action, and the Shown column marks those that appear only in some cases: for example **Variable Name** appears only on a `variable` line. **Stress Test Results** has no description: it shows the automatic stress test's result and the warnings about this priority, made when the export string is built. The field that pools for the next entry is shown as "Pool for Next Entry" followed by the next line's ability.
 
 <!-- GENERATED:options-editor -->
 <!-- /GENERATED -->
 
 Each **Action Lists** field stores one line option. [APL line options](APL-Line-Options) gives the option behind each field.
 
-### Editing an entry
+### Editing an entry in Action Lists
+
+Under **Rule options**, choose **Advanced entry options** to open the selected rule in **Action Lists**, where you can edit its action parameters, display options and modifiers.
+
+![The Action Lists tab of a copied Feral priority with entry 6, Ferocious Bite, selected and its condition in the Conditions box](images/APL-Priority-Editor-1.png)
+<!-- Hekili Forever 0.11.0; Druid Feral; options, Priorities, Feral copy, Action Lists tab -->
 
 - Choose the list in **Action List** and the line in **Entry**. A new list is added with **Add List** and a new line with **Create New Entry**.
 - A change to a field takes effect at once, without an import. The **Conditions** box keeps the text exactly as typed, so the importer's conversions do not apply there ([Line edge cases](APL-Syntax-Reference#line-edge-cases)).

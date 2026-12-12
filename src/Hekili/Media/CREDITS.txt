@@ -1,0 +1,5 @@
+WorkshopTrim.tga is the unmodified bronze window trim from Deepcraft.
+Copyright 2026 Deepcraft contributors. GPL-3.0-only. See ../LICENSE.
+
+The Noto Sans and Fira Sans fonts are distributed under the SIL Open Font
+License. Their respective copyright and license notices are included here.

@@ -228,6 +228,39 @@ L["When enabled, indicator icons will maintain their original aspect ratio when 
 L["Indicators"] = true
 L["Indicators are small icons that can indicate target-swapping or (rarely) cancelling auras."] = true
 
+-- Hekili/Options/RotationConditions.lua
+L["Current amount"] = true
+L["Percent"] = true
+L["Lower estimate"] = true
+L["Upper estimate"] = true
+L["Lower estimate (%)"] = true
+L["Upper estimate (%)"] = true
+L["Choose an effect or a resource."] = true
+L["Choose a comparison."] = true
+L["Enter a non-negative number."] = true
+L["Edit this condition as APL."] = true
+L["%s (%s)"] = true
+L["%s buff stacks"] = true
+L["%s debuff stacks"] = true
+L["Always"] = true
+L["%s and not casting %s"] = true
+L["Choose a numeric condition for the example."] = true
+L["No rule matches this example."] = true
+L["Rule %d needs more information than this example provides."] = true
+L["First match: #%d %s (assuming spells are ready)."] = true
+L["Assumes no cast is in progress."] = true
+L["Choose an action first."] = true
+L["This rule is disabled."] = true
+L["Select this specialization to check the condition."] = true
+L["This rule has not been compiled yet."] = true
+L["Condition error: %s"] = true
+L["Condition met."] = true
+L["Condition not met."] = true
+L["%s %s: %s"] = true
+
+-- Hekili/Options/RotationEditor.lua
+L["My rotation"] = true
+
 -- Hekili/Options/Options.lua
 L["Call Action List"] = true
 L["Cancel Action"] = true
@@ -591,6 +624,7 @@ L["Clear existing action list(s) and load the priority above."] = true
 L["You must be in the |T%d:0|t |cFFFFD100%s|r specialization to import this priority."] = true
 L["\n|cFF00CCFFBefore trying to import a profile, please consider the following:|r\n\n |cFFFFD100•|r SimulationCraft action lists tend not to change significantly for individual characters.  The profiles are written to include conditions that work for all gear, talent, and other factors combined.\n\n |cFFFFD100•|r Most SimulationCraft action lists require some additional customization to work with the addon.  For example, |cFFFFD100target_if|r conditions don't translate directly to the addon and have to be rewritten.\n\n |cFFFFD100•|r Some SimulationCraft action profiles are revised for the addon to be more efficient and use less processing time.\n\n |cFFFFD100•|r This feature has been left in for tinkerers and advanced users.\n\n"] = true
 L["Import Log"] = true
+L["Rotation Editor"] = true
 L["Action Lists"] = true
 L["Action Lists are used to determine which abilities should be used at what time."] = true
 L["Action List"] = true
@@ -1112,6 +1146,54 @@ L["Search auras"] = true
 L["%d of %d read by Hekili"] = true
 L["|cffffd100Gold|r: on a bar   |cffa19d92Grey|r: not on a bar"] = true
 L["No aura matches."] = true
+
+-- Hekili/Options/RotationEditorView.lua
+L["Find an ability"] = true
+L["Choose an ability"] = true
+L["No matching abilities"] = true
+L["Ability"] = true
+L["%s (percent)"] = true
+L["Buff stacks"] = true
+L["Debuff stacks"] = true
+L["Enemy count"] = true
+L["Resource"] = true
+L["APL expression"] = true
+L["Aura"] = true
+L["Comparison"] = true
+L["Apply condition"] = true
+L["Clear condition"] = true
+L["Original condition: %s"] = true
+L["Restore original condition"] = true
+L["Hide check"] = true
+L["Check condition"] = true
+L["Example value"] = true
+L["Edit a copy"] = true
+L["Insert above"] = true
+L["Move up"] = true
+L["Move down"] = true
+L["Rule options"] = true
+L["Change ability"] = true
+L["Advanced entry options"] = true
+L["Remove rule"] = true
+L["Remove this rule?"] = true
+L["Remove"] = true
+L["%s (disabled)"] = true
+L["No matching rules"] = true
+L["No rules yet"] = true
+L["Choose the ability to use when no higher rule applies."] = true
+L["Add base ability"] = true
+L["Add rule at end"] = true
+L["No rules in this list"] = true
+L["Rules: %d"] = true
+L["Activate"] = true
+L["Start from scratch"] = true
+L["Search rules"] = true
+
+-- Hekili/Options/RotationEditorWindow.lua
+L["Open Addon Settings"] = true
+
+-- Hekili/Options/BlizzardSettings.lua
+L["Open Rotation Editor"] = true
 
 -- Hekili/Integrations/Recommendations.lua
 L["A recommendation listener for the %s display was not registered: %d listeners with a display are registered already."] = true

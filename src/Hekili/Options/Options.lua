@@ -81,6 +81,8 @@ local function AbilityList()
     return shown
 end
 
+ns.RotationEditor.Actions = AbilityList
+
 -- One entry of AbilityList(), without copying the whole list (the options look entries up once per ability).
 local function AbilityLabel( key )
     return actionLabel( Registry.AbilityList()[ key ] )
@@ -2906,16 +2908,36 @@ do
     local function PackAt( info ) return specIDByName[ info[ 2 ] ] and 3 or 2 end
 
     -- Selects a priority's node: under its spec's node, or under Priorities when its spec has none.
-    local function SelectPack( pack )
+    local function SelectPack( pack, tab )
         local data = rawget( Hekili.DB.profile.packs, pack )
         local owner = data and packNodes[ data.spec ] and packNodes[ data.spec ][ pack ] and specNameByID[ data.spec ]
-        if not owner then return ACD:SelectGroup( "Hekili", "packs", pack ) end
+        local path = { "packs" }
+        if owner then insert( path, owner ) end
+        insert( path, pack )
+        if tab then insert( path, tab ) end
         local outer = feedDepth
         feedDepth = 0 -- SelectGroup reads the spec node's childGroups: the tree's view
-        ACD:SelectGroup( "Hekili", "packs", owner, pack )
+        ACD:SelectGroup( "Hekili", unpack( path ) )
         feedDepth = outer
     end
     function Hekili:SelectPack( pack ) return SelectPack( pack ) end
+
+    function Hekili:OpenRotationEditor( name, list, index, separateWindow )
+        name = name or self:GetActivePack()
+        local p = name and rawget( self.DB.profile.packs, name )
+        if not p or p.hidden or not Registry.Specs()[ p.spec ] then
+            name = ns.DefaultPackage( Status.specID )
+            p = name and rawget( self.DB.profile.packs, name )
+        end
+        if list then ns.RotationEditor.Select( name, list, index ) end
+        if p and ( separateWindow or not self.Config ) then
+            if self.Config then ACD:Close( "Hekili" ) end
+            return ns.ShowRotationWindow( name )
+        end
+        if not self.Config then self:OpenConfiguration() end
+        if not p then return ACD:SelectGroup( "Hekili", "packs" ) end
+        SelectPack( name, "editor" )
+    end
 
     local shareDB = {
         actionPack = "",
@@ -4825,9 +4847,29 @@ found = true end
         newPackSpec = "",
     }
 
+    function ns.RotationEditor.Advanced( pack, list, index )
+        if not index or not ns.RotationEditor.Rows( pack, list )[ index ] then return end
+        if not Hekili.Config then
+            ns.HideRotationWindow()
+            Hekili:OpenConfiguration()
+        end
+        packControl.listName, packControl.actionID = list, format( "%04d", index )
+        packControl.makingNew = false
+        SelectPack( pack, "lists" )
+    end
+
     local windowLine = { window = true, open_window = true, close_window = true, sequence = true, strict_sequence = true,
         call_action_list = true, run_action_list = true,
         restart_sequence = true }
+
+    function ns.RotationEditor.ReloadRow( pack, list, index, changedAction )
+        local row = Hekili.DB.profile.packs[ pack ].lists[ list ][ index ]
+        if changedAction or list == "windows" or windowLine[ row.action ] or not scripts.PackInfo[ pack ] then
+            Hekili:LoadScripts()
+        else
+            Hekili:LoadScript( pack, list, index )
+        end
+    end
 
     local nameMap = {
         call_action_list = "list_name",
@@ -4909,6 +4951,7 @@ found = true end
             packControl.actionID = "0001"
         end
         data = data[ actionID ]
+        if not data then return end
 
         if option == "inputName" or option == "selectName" then
             option = nameMap[ data.action ]
@@ -4945,7 +4988,8 @@ found = true end
         local pack, option = info[ PackAt( info ) ], info[ n ]
 
         local actionID = tonumber( packControl.actionID )
-        local data = self.DB.profile.packs[ pack ].lists[ packControl.listName ]
+        local p = self.DB.profile.packs[ pack ]
+        local data = p.lists[ packControl.listName ]
 
         if option == 'newListName' then
             packControl.newListName = val:trim()
@@ -4954,6 +4998,7 @@ found = true end
 
         if not data then return end
         data = data[ actionID ]
+        if not data then return end
 
         if option == "inputName" or option == "selectName" then option = nameMap[ data.action ] end
 
@@ -4971,7 +5016,17 @@ found = true end
             val = val:gsub( "||", "|" )
         end
 
+        local changedAction = option == "action" and data.action ~= val
+        if not p.builtIn and data[ option ] ~= val then
+            if p.rotationEmpty then p.rotationEmpty[ packControl.listName ] = nil end
+            if option == "criteria" then
+                return ns.RotationEditor.SetCriteria( pack, packControl.listName, actionID, val or "" )
+            elseif changedAction and p.rotationChanges then
+                ns.RotationEditor.Rows( pack, packControl.listName )
+            end
+        end
         data[ option ] = val
+        if changedAction and p.rotationChanges then ns.RotationEditor.SaveOriginals( p, packControl.listName ) end
 
         if option == "use_while_casting" and not val then
             data.use_while_casting = nil
@@ -4979,11 +5034,7 @@ found = true end
 
         -- a window or sequence line, or the `windows` list, changes what the priority declares: a full load checks the
         -- windows again (Scripts.lua CheckWindows)
-        if option == "action" or windowLine[ data.action ] or packControl.listName == "windows" then
-            self:LoadScripts()
-        else
-            self:LoadScript( pack, packControl.listName, actionID )
-        end
+        ns.RotationEditor.ReloadRow( pack, packControl.listName, actionID, option == "action" )
 
         if option == "enabled" then
             Hekili:UpdateDisplayVisibility()
@@ -5114,10 +5165,7 @@ found = true end
                         return packControl.newPackName == "" or packControl.newPackSpec == ""
                     end,
                     func = function ()
-                        Hekili.DB.profile.packs[ packControl.newPackName ].spec = packControl.newPackSpec
-                        ns.PackID( packControl.newPackName ) -- its stable id, the key of its setting values
-                        Hekili:EmbedPackOptions()
-                        SelectPack( packControl.newPackName )
+                        ns.RotationEditor.Create( packControl.newPackSpec, packControl.newPackName )
                         packControl.newPackName = ""
                         packControl.newPackSpec = ""
                     end,
@@ -5576,29 +5624,7 @@ found = true end
                                     imageWidth = 20,
                                     confirm = function () return L["Create a copy of this priority pack?"] end,
                                     func = function ()
-                                        local p = rawget( Hekili.DB.profile.packs, pack )
-
-                                        local newPack = tableCopy( p )
-                                        newPack.builtIn = false
-                                        newPack.basedOn = pack
-
-                                        local newPackName, num = pack:match("^(.+) %((%d+)%)$")
-
-                                        if not num then
-                                            newPackName = pack
-                                            num = 1
-                                        end
-
-                                        num = num + 1
-                                        while( rawget( Hekili.DB.profile.packs, newPackName .. " (" .. num .. ")" ) ) do
-                                            num = num + 1
-                                        end
-                                        newPackName = newPackName .. " (" .. num ..")"
-
-                                        ns.CopyPack( pack, newPackName, newPack ) -- a new id, a copy of its setting values
-                                        Hekili:EmbedPackOptions()
-                                        Hekili:LoadScripts()
-                                        SelectPack( newPackName )
+                                        ns.RotationEditor.Copy( pack )
                                     end
                                 },
 
@@ -5785,6 +5811,7 @@ found = true end
                                         local result, warnings = Hekili:ImportSimcAPL( nil, nil, profile )
 
                                         wipe( p.lists )
+                                        p.rotationChanges, p.rotationEmpty = nil, nil
 
                                         for k, v in pairs( result ) do
                                             p.lists[ k ] = v
@@ -5863,6 +5890,21 @@ found = true end
                             }
                         },
 
+                        editor = {
+                            type = "group",
+                            name = L["Rotation Editor"],
+                            order = 0.5,
+                            args = {
+                                rules = {
+                                    type = "description",
+                                    name = "",
+                                    dialogControl = "HekiliRotationEditor",
+                                    arg = pack,
+                                    width = "full",
+                                },
+                            },
+                        },
+
                         lists = {
                             type = "group",
                             childGroups = "select",
@@ -5935,6 +5977,8 @@ break end
                                     func = function ()
                                         local p = rawget( Hekili.DB.profile.packs, pack )
                                         p.lists[ packControl.listName ] = nil
+                                        if p.rotationChanges then p.rotationChanges[ packControl.listName ] = nil end
+                                        if p.rotationEmpty then p.rotationEmpty[ packControl.listName ] = nil end
                                         Hekili:LoadScripts()
                                         packControl.listName = "default"
                                     end,
@@ -6108,6 +6152,11 @@ break end
                                         local data = p.lists[ packControl.listName ]
                                         local actionID = tonumber( packControl.actionID )
 
+                                        if not p.builtIn then
+                                            local moved = ns.RotationEditor.Move( pack, packControl.listName, actionID, -1 )
+                                            if moved then packControl.actionID = format( "%04d", moved ) end
+                                            return
+                                        end
                                         local a = remove( data, actionID )
                                         insert( data, actionID - 1, a )
                                         packControl.actionID = format( "%04d", actionID - 1 )
@@ -6134,6 +6183,11 @@ break end
                                         local data = p.lists[ packControl.listName ]
                                         local actionID = tonumber( packControl.actionID )
 
+                                        if not p.builtIn then
+                                            local moved = ns.RotationEditor.Move( pack, packControl.listName, actionID, 1 )
+                                            if moved then packControl.actionID = format( "%04d", moved ) end
+                                            return
+                                        end
                                         local a = remove( data, actionID )
                                         insert( data, actionID + 1, a )
                                         packControl.actionID = format( "%04d", actionID + 1 )
@@ -6159,6 +6213,12 @@ break end
                                     func = function()
                                         local data = rawget( self.DB.profile.packs, pack )
                                         if data then
+                                            if data.rotationEmpty and data.rotationEmpty[ packControl.listName ] then
+                                                if #ns.RotationEditor.Rows( pack, packControl.listName ) == 0 then
+                                                    data.lists[ packControl.listName ][ 1 ] = nil
+                                                end
+                                                data.rotationEmpty[ packControl.listName ] = nil
+                                            end
                                             insert( data.lists[ packControl.listName ], { {} } )
                                             packControl.actionID = format( "%04d", #data.lists[ packControl.listName ] )
                                         else
@@ -6181,6 +6241,12 @@ break end
                                         local id = tonumber( packControl.actionID )
                                         local p = rawget( Hekili.DB.profile.packs, pack )
 
+                                        if not p.builtIn then
+                                            if ns.RotationEditor.Remove( pack, packControl.listName, id ) then
+                                                packControl.actionID = format( "%04d", math.min( id, #p.lists[ packControl.listName ] ) )
+                                            end
+                                            return
+                                        end
                                         remove( p.lists[ packControl.listName ], id )
 
                                         if not p.lists[ packControl.listName ][ id ] then id = id - 1
@@ -8719,6 +8785,7 @@ SerializeActionPack = function( name )
     }
 
     serial.payload.builtIn = false
+    serial.payload.rotationChanges = nil
     serial.payload.spec = Registry.SpecShareKey( pack.spec ) or pack.spec
 
     return TableToString( serial, true )

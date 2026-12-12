@@ -147,8 +147,8 @@ describe("readme", function()
             "based on the original work by Hekili",
             "explicit permission",
             "https://github.com/Hekili/hekili",
-            "https://github.com/bondiano/relili/issues",
-            "https://github.com/bondiano/relili/actions/workflows/relili-package.yml",
+            "https://github.com/bondiano/relili-forever/issues",
+            "https://github.com/bondiano/relili-forever/actions/workflows/relili-package.yml",
             "GNU General Public License version 3 or later",
             "Modified for WoW Forever by defzach",
             "Libs/CREDITS.md",
@@ -171,7 +171,7 @@ describe("tocs", function()
             end
         end
         assert.are.equal("relili", field(TOCS[1], "Title"))
-        assert.are.equal("https://github.com/bondiano/relili", field(TOCS[1], "X-Website"))
+        assert.are.equal("https://github.com/bondiano/relili-forever", field(TOCS[1], "X-Website"))
         assert.are.equal("Hekili Forever - Shared", field(TOCS[2], "Title"))
         assert.truthy(io.open("src/Hekili/Textures/HekiliForever.tga"))
     end)

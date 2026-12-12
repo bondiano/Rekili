@@ -11,7 +11,7 @@ LUAC := $(LUA_ENV)/bin/luac
 PYV := $(LUA_ENV)/venv/bin/python# the bootstrap venv: has the pinned Pillow
 LUA := $(if $(wildcard $(LUA_ENV)/bin/lua),$(LUA_ENV)/bin/lua,lua5.1)
 
-.PHONY: accuracy gate gate-ab gate-body gate-ab-body bootstrap lint fmt fmt-check typecheck test test-serial test-fast test-loop test-party test-druid test-rogue test-paladin test-shaman test-hunter test-mage test-priest test-warlock bench bench-ta spell-data-check cdv-coverage syntax api-check \
+.PHONY: accuracy gate gate-ab gate-body gate-ab-body bootstrap lint fmt fmt-check typecheck test test-serial test-fast test-loop test-party test-druid test-rogue test-paladin test-shaman test-hunter test-mage test-priest test-warlock test-wow-ui-sim bench bench-ta spell-data-check cdv-coverage syntax api-check \
 	packs-check tools-test wiki-build wiki-tables wiki-check check check-full packs package package-check wowsims-cli wowsims-sim-cli wowsims-export wowsims-onuse wowsims-siml wowsims-learn shared-auras wowsims-packs wowsims-settings test-wowsims
 
 bootstrap:
@@ -186,6 +186,11 @@ wowsims-settings:
 # The wowsims replay and leveling gates (#wowsims; `make check` runs them too, in its #slow tier).
 test-wowsims:
 	$(BUSTED) --tags=wowsims
+
+# Load the packaged addon in the Forever profile of wow-ui-sim.
+WOW_SIM_BIN ?= wow-sim
+test-wow-ui-sim: package
+	sh scripts/test_wow_ui_sim.sh "$$(ls -t .release/Hekili-*.zip | head -1)" "$(WOW_SIM_BIN)"
 
 # PUC `luac -p` on purpose, never LuaJIT: the client is Lua 5.1 (goto is a syntax error there, and LuaJIT accepts it).
 syntax:

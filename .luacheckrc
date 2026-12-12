@@ -111,6 +111,10 @@ files["tests/Game/Events/"] = { std = "+busted", read_globals = nowEnv }
 files["tests/Game/API/"] = { std = "+busted", read_globals = nowEnv }
 files["tests/Game/harness/"] = { std = "+busted" }
 files["tests/Forever/"] = { std = "+busted" }
+files["tests/wow-ui-sim/"] = {
+    read_globals = { "A_Admin", "test", "assertEquals", "assertTrue", "GetTime" },
+}
+files["tests/wow-ui-sim/fixtures/"] = { globals = { "C_Spell" } }
 -- The Warrior's handlers, state expressions and state functions run with setfenv( f, state ) as well; these are the
 -- further `state` names they use.
 local warriorEnv = {

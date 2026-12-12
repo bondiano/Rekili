@@ -10,6 +10,10 @@ Run `make bootstrap` once. On macOS, run `MACOSX_DEPLOYMENT_TARGET="$(sw_vers -p
 
 Run `scripts/busted_lj.sh tests/Forever/jasnah_mage_spec.lua` to test the custom priorities. `make package-check` builds and verifies the installable ZIP. The fork follows the `forever` branch of `zmsl/hekili`.
 
+For Shadow Priest, select `Shadow (Wowhead)` in `/hekili` → `Priorities` for the single-target and AoE openers. Enable **Recommend Target Swaps** to see Shadow Word: Pain recommendations for secondary targets after the second Mind Blast. [Wowhead rotation guide](https://www.wowhead.com/forever/guide/classes/priest/shadow/rotation-cooldowns-pve-dps)
+
+Run `make test-wow-ui-sim` to test Mage and Shadow Priest recommendations from the packaged addon. Use a current Forever build of wow-ui-sim with its Blizzard UI and spell data. Set `WOW_SIM_BIN=/path/to/wow-sim` if it is outside your `PATH`. [Forever simulator setup](https://github.com/bondiano/wow-ui-sim#configuration)
+
 ## What is Hekili Forever?
 Hekili Forever is a priority helper that can make recommendations several steps into the future. It collects information about the game's current state, uses a SimulationCraft-style action priority list to recommend the next ability, then advances the game state and makes the next prediction.
 
@@ -46,12 +50,12 @@ Cooldowns, Minor Cooldowns, Defensives, Interrupts and Potions can each be switc
 
 ## Install
 
-Download the `relili` artifact from the latest successful [Relili package run](https://github.com/bondiano/relili/actions/workflows/relili-package.yml). Extract the addon ZIP inside it into `_forever_/Interface/AddOns` in the World of Warcraft folder. The package includes `Hekili`, its class modules and `Hekili_JasnahMage`.
+Download the `relili` artifact from the latest successful [Relili package run](https://github.com/bondiano/relili-forever/actions/workflows/relili-package.yml). Extract the addon ZIP inside it into `_forever_/Interface/AddOns` in the World of Warcraft folder. The package includes `Hekili`, its class modules and `Hekili_JasnahMage`.
 
 Replace the previous addon folders as a set. relili uses the existing `HekiliDB` saved settings and the `/hekili` command.
 
 ## Reporting a problem
-Open an issue at https://github.com/bondiano/relili/issues.
+Open an issue at https://github.com/bondiano/relili-forever/issues.
 - **Lua errors:** install BugSack and BugGrabber, reproduce the error, and paste BugSack's text into the issue.
 - **A wrong recommendation:** take a snapshot while it is happening: type `/hek snap` (or press the snapshot keybind,
   set under `/hekili` > Toggles; or the pause keybind). Then open `/hekili` > **Snapshots (Troubleshooting)**, pick

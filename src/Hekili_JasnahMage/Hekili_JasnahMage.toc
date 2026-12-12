@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Hekili Forever - Jasnah Mage
 ## Notes: Frost, Arcane and Fire Mage priorities for WoW Forever.
-## Version: 1.0.3
+## Version: 1.0.4
 ## Dependencies: Hekili
 ## Category: Combat
 ## IconTexture: Interface\AddOns\Hekili\Textures\HekiliForever

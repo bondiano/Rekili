@@ -4,9 +4,13 @@
 
 ### New
 
+- Open the Rotation Editor from Settings → AddOns → relili to build a priority from scratch or edit a copy. Select a rule to change its condition or move it in the list. Expand **Check condition** to test it on your character, and activate the priority when it is ready.
+
 ### Changed
 
 ### Fixed
+
+- Fixed a client stack overflow when selecting a rule in the Rotation Editor. The editor now leaves the font of search and condition inputs unchanged.
 
 ### Known issues
 

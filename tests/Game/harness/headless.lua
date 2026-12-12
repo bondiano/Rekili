@@ -228,6 +228,7 @@ local NUM = {
     GetFrameLevel = 1,
     GetID = 0,
     GetValue = 0,
+    GetVerticalScroll = 0,
     GetNumRegions = 0,
     GetNumChildren = 0,
     NumLines = 1, -- GameTooltip:NumLines()
@@ -418,6 +419,7 @@ function M.new(o)
     -- the named parts a template gives its frame (AceGUI's Dropdown reads UIDropDownMenuTemplate's by name)
     local TEMPLATE_PARTS = {
         UIDropDownMenuTemplate = { "Left", "Middle", "Right", "Button", "Text" },
+        UIPanelScrollFrameTemplate = { "ScrollBar" },
         HekiliPopupDropdownRangeTemplate = { "Slider" }, -- the launcher menu's slider row (UI.lua)
     }
     function frame(kind, name, parent, template)

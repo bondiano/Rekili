@@ -1106,7 +1106,8 @@ describe("the timeline display style", function()
         local abilities = H.Hekili.Engine.Registry.Abilities()
         local ms, slam = abilities.mortal_strike, abilities.slam
         overlayed[ms.id] = true -- record 1 glows; glow.queued is off, so only its cell may
-        H.ctl.usable[ms.actualName or ms.name] = { false, true } -- record 1 unusable: its cell tints grey
+        local knownRank = H.Hekili.Virtual.State.KnownID(ms.id)
+        H.ctl.usable[knownRank] = { false, true } -- record 1 unusable: its cell tints grey
         H.Hekili.Engine.Output.status.numTargets = 3 -- a target count to show
         tlPublish(H, 3)
         tlFrame(H, d)

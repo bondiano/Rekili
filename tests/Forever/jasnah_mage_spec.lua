@@ -1,5 +1,6 @@
 local headless = require("Game.harness.headless")
 local mage = require("Forever.helpers.mage_world")
+local map = require("Forever.helpers.map_world")
 local addons = require("helpers.addons")
 
 local ADDON = "Hekili_JasnahMage"
@@ -31,6 +32,36 @@ local function line(H, pack, action, matches)
         end
     end
     error("missing " .. action .. " in " .. pack)
+end
+
+local function magePull(world, pack)
+    local character = mage.Frost.character()
+    character.known[#character.known + 1] = 1449 -- Arcane Explosion
+    local H = boot(character, pack)
+    H.world = world
+    map.platesShown(H.ctl, true)
+    H.ctl.auras.player.HELPFUL = {
+        { spellId = 11426, expirationTime = H.ctl.now + 60 },
+        { spellId = 1326891, expirationTime = H.ctl.now + 60 },
+    }
+    H.Fire("UNIT_AURA", "player")
+    H.ctl.combat = true
+    H.Fire("PLAYER_REGEN_DISABLED")
+    map.target(H, 1)
+    for k = 1, 3 do
+        local unit = "nameplate" .. k
+        H.ctl.distance[unit], H.ctl.unitCombat[unit] = 8, true
+        map.plate(H, k)
+    end
+    H.ctl.distance.target = 8
+    assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+    return H
+end
+
+local function update(H)
+    assert(headless.cycle(H, H.ctl.now + 0.2))
+    assert.are.same({}, H.errors)
+    return H.Hekili.Engine.Output.Primary.recs[1].actionName
 end
 
 describe("Jasnah Mage", function()
@@ -84,6 +115,62 @@ describe("Jasnah Mage", function()
         assert.is_false(suggests("fireball", 0.25, 1))
         assert.is_false(suggests(nil, nil, 1))
         assert.are.equal("Queue", scripts.DB[queue].Modifiers.label())
+    end)
+
+    it("recommends single-target damage when known immune Scholomance skeletons make up the pack", function()
+        local H = magePull("A", FROST)
+        assert.are.equal("blizzard", update(H))
+        for k = 1, 2 do
+            local unit = "nameplate" .. k
+            H.ctl.guid[unit] = "Creature-0-0-0-0-10485-0000" .. k
+            H.Fire("NAME_PLATE_UNIT_ADDED", unit)
+        end
+        H.ctl.guid.target = H.ctl.guid.nameplate1
+        H.Fire("PLAYER_TARGET_CHANGED")
+
+        assert.are.equal("frostbolt", update(H))
+        assert.are.equal(1, H.Hekili:GetNumTargets())
+        assert.is_false(H.ns.dumpNameplateInfo()[H.ctl.guid.nameplate2])
+    end)
+
+    it("checks schools independently when the dungeon hides NPC identities", function()
+        local H = magePull("B", FROST)
+        assert.are.equal("blizzard", update(H))
+        H.Fire("UNIT_COMBAT", "nameplate2", "IMMUNE", "", 0, 16)
+        assert.are.equal("blizzard", update(H), "an unrelated frost immunity does not identify a damage immunity")
+
+        local blizzard = H.Hekili.Class.abilities.blizzard
+        assert.are.equal(blizzard, H.Hekili.Class.abilities[blizzard.id])
+        H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-blizzard", blizzard.id)
+        H.Fire("UNIT_COMBAT", "nameplate2", "IMMUNE", "", 0, 0)
+        H.Fire("UNIT_COMBAT", "nameplate2", "RESIST", "", 0, 16)
+        assert.are.equal("blizzard", update(H))
+
+        H.Fire("UNIT_COMBAT", "nameplate2", "IMMUNE", "", 0, 16)
+        assert.are.equal("arcane_explosion", update(H))
+        H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-arcane-explosion", 1449)
+        H.Fire("UNIT_COMBAT", "nameplate2", "IMMUNE", "", 0, 64)
+        assert.are.equal("frostbolt", update(H))
+
+        H.Fire("UNIT_COMBAT", "nameplate2", "WOUND", "", 200, 16)
+        assert.are.equal("blizzard", update(H))
+
+        H.Fire("UNIT_COMBAT", "nameplate2", "IMMUNE", "", 0, 16)
+        assert.are.equal("frostbolt", update(H))
+        map.unplate(H, 2)
+        map.plate(H, 2)
+        update(H)
+        assert.are.equal("blizzard", update(H))
+    end)
+
+    it("keeps a known immune target out of the count when its GUID becomes secret", function()
+        local H = magePull("A", mage.Frost.PACK)
+        H.ctl.guid.nameplate1 = "Creature-0-0-0-0-10485-00001"
+        H.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+        H.ctl.guid.target = map.SECRET
+        H.Fire("PLAYER_TARGET_CHANGED")
+        assert.are.equal("frostbolt", update(H))
+        assert.are.equal(2, H.Hekili:GetNumTargets())
     end)
 
     it("prioritizes the Arcane Fire procs, four Arcane Blast stacks and a rank 1 fallback", function()

@@ -3387,6 +3387,12 @@ describe("the shipped plain sequences are fight-bound (fable-eng3b-decision.md Q
         ["Holy Shock (wowsims.com)"] = function()
             return require("Forever.helpers.paladin_world").HolyShock
         end,
+        ["Shadow (Wowhead)"] = function()
+            return {
+                PACK = "Shadow (Wowhead)",
+                character = require("Forever.helpers.priest_world").Shadow.character,
+            }
+        end,
     }
     -- (SET-D) the other Hunter priorities run the same hha sequence under Use Summon Hawk and Use Arcane Shot (both on;
     -- the hawk is off by default there), in a character that knows Summon Hawk

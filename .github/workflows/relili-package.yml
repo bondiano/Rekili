@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   package:
-    if: github.repository == 'bondiano/relili'
+    if: github.repository == 'bondiano/relili-forever'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -1,3 +1,5 @@
+<img align="left" src="docs/publishing/icon-512.png" alt="" width="72" height="72">
+
 # Rekili
 
 Rekili recommends abilities in WoW Forever and lets you edit rotations in game. Open the settings with `/rekili` or `/rek`. The add-on includes a Russian translation, an editor for rule conditions and custom Mage and Shadow Priest priorities.

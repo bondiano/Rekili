@@ -88,8 +88,8 @@ local function frost(canCone)
     actions[#actions + 1] = line(
         "ice_lance",
         "!" .. frostOrArcaneTargets .. "&" .. queueLance,
-        { use_while_casting = 1, label = "Queue", focus = 1 }
-    ) -- l10n: verbatim
+        { use_while_casting = 1, label = "Queue", focus = 1 } -- l10n: verbatim
+    )
     actions[#actions + 1] = line(
         "frostbolt",
         fingers

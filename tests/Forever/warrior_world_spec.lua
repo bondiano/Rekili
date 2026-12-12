@@ -135,7 +135,7 @@ describe(
                 ww.takenRage(us, 100, 30),
                 1e-9
             ) -- below the table: its first row
-            us.auras[H.Hekili.Class.auras.berserker_rage.id] = { stacks = 1 }
+            us.auras[H.Rekili.Class.auras.berserker_rage.id] = { stacks = 1 }
             assert.is_near(2 * 2.5 * (1 - 0.385) * 1000 / c, ww.takenRage(us, 1000, 60), 1e-9)
             for _, w in ipairs({ ww.WORLD, ww.Fury.WORLD, ww.Protection.WORLD }) do
                 assert.are.equal(ww.takenRage, w.takenRage)

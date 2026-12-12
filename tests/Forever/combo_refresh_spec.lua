@@ -11,7 +11,7 @@ describe("combo point refresh", function()
         H.Fire("PLAYER_TARGET_CHANGED")
         assert(headless.cycle(H, H.ctl.now + 0.2))
         local forced = {}
-        H.Hekili.ForceUpdate = function(_, event, super)
+        H.Rekili.ForceUpdate = function(_, event, super)
             forced[#forced + 1] = tostring(event) .. ":" .. tostring(super)
         end
         H.Fire("UNIT_POWER_FREQUENT", "player", "ENERGY")
@@ -33,7 +33,7 @@ describe("combo point refresh", function()
             I.ResourceShift(r, -amount, H.ctl.now, H.ns.VirtualState.Obs.CastSuccess)
         end
         local forced = 0
-        H.Hekili.ForceUpdate = function()
+        H.Rekili.ForceUpdate = function()
             forced = forced + 1
         end
         local function fire(token)

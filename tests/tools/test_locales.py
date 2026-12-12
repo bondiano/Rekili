@@ -29,8 +29,8 @@ class Repository(unittest.TestCase):
             start = lines.index(block[0])
             self.assertEqual(lines[start : start + len(block)], block, name)
             first_code = next(i for i, l in enumerate(lines) if l.endswith(".lua") and not l.startswith("Locales\\"))
-            if name == locales.CORE:  # after the facade, before Hekili.lua
-                first_code = lines.index("Hekili.lua")
+            if name == locales.CORE:  # after the facade, before Rekili.lua
+                first_code = lines.index("Rekili.lua")
             self.assertLess(start + len(block) - 1, first_code, name)
 
     def test_every_language_of_the_core_has_a_file_in_each_pack(self):
@@ -42,7 +42,7 @@ class Repository(unittest.TestCase):
 
     def test_the_shared_content_loads_its_text_first(self):
         # L1808: the Healthstone's and healing potion's names (Shared/Consumables.lua) are the shared content's text
-        with open(os.path.join(locales.SRC, "Hekili_Shared", "Hekili_Shared.toc"), encoding="utf-8") as f:
+        with open(os.path.join(locales.SRC, "Rekili_Shared", "Rekili_Shared.toc"), encoding="utf-8") as f:
             files = [line.strip() for line in f if line.strip().endswith(".lua")]
         self.assertEqual("Locales\\enUS.lua", files[0])
         self.assertLess(files.index("Locales\\zhCN.lua"), files.index("Shared\\Consumables.lua"))
@@ -75,21 +75,21 @@ class Keys(unittest.TestCase):
 
 class Render(unittest.TestCase):
     def test_enus_is_every_key_as_true_under_a_silent_default_locale(self):
-        text = locales.render_enus("Hekili_Warrior", {"src/Hekili_Warrior/Warrior.lua": ["Arms", 'say "hi"']})
-        self.assertIn('local L = LibStub("AceLocale-3.0"):NewLocale("Hekili_Warrior", "enUS", true, true)\n', text)
-        self.assertIn('-- Hekili_Warrior/Warrior.lua\nL["Arms"] = true\nL[\'say "hi"\'] = true\n', text)
+        text = locales.render_enus("Rekili_Warrior", {"src/Rekili_Warrior/Warrior.lua": ["Arms", 'say "hi"']})
+        self.assertIn('local L = LibStub("AceLocale-3.0"):NewLocale("Rekili_Warrior", "enUS", true, true)\n', text)
+        self.assertIn('-- Rekili_Warrior/Warrior.lua\nL["Arms"] = true\nL[\'say "hi"\'] = true\n', text)
 
     def test_a_language_file_registers_its_own_locale_and_returns_elsewhere(self):
-        text = locales.render("Hekili_Warrior", "zhCN", {"src/Hekili_Warrior/Warrior.lua": ["Arms", "Fury"]}, {"Arms": "武器"})
-        self.assertIn('local L = LibStub("AceLocale-3.0"):NewLocale("Hekili_Warrior", "zhCN")\nif not L then\n    return\nend\n', text)
+        text = locales.render("Rekili_Warrior", "zhCN", {"src/Rekili_Warrior/Warrior.lua": ["Arms", "Fury"]}, {"Arms": "武器"})
+        self.assertIn('local L = LibStub("AceLocale-3.0"):NewLocale("Rekili_Warrior", "zhCN")\nif not L then\n    return\nend\n', text)
         self.assertIn('L["Arms"] = "武器"\n-- L["Fury"] = ""\n', text)
 
 
 class Alias(unittest.TestCase):
     def test_one_spanish_file_registers_for_both_clients(self):
-        text = locales.render("Hekili", "esES", {"src/Hekili/A.lua": ["Reset"]}, {})
+        text = locales.render("Rekili", "esES", {"src/Rekili/A.lua": ["Reset"]}, {})
         self.assertIn('local Locale = LibStub("AceLocale-3.0")\n', text)
-        self.assertIn('local L = Locale:NewLocale("Hekili", "esES") or Locale:NewLocale("Hekili", "esMX")\n', text)
+        self.assertIn('local L = Locale:NewLocale("Rekili", "esES") or Locale:NewLocale("Rekili", "esMX")\n', text)
         self.assertIn("(esES, esMX)", text)
 
     def test_the_alias_is_not_a_missing_file(self):
@@ -112,7 +112,7 @@ class Length(unittest.TestCase):
 
     def test_missing_counts(self):
         cov = locales.coverage()
-        done, total, missing = cov["deDE"]["Hekili"]
+        done, total, missing = cov["deDE"]["Rekili"]
         self.assertEqual(done + len(missing), total)  # holds for any translation state (deDE is now translated)
 
 
@@ -134,9 +134,9 @@ class PackNames(unittest.TestCase):
 
     def test_a_label_that_reads_as_another_priority_is_a_problem(self):
         packs = ["Arms (wowsims.com)", "Fury (wowsims.com)"]
-        self.assertEqual(locales.label_problems("Hekili_Warrior", packs, {"Arms (wowsims.com)": "武器"}, "zhCN"), [])
-        self.assertTrue(locales.label_problems("Hekili_Warrior", packs, {"Arms (wowsims.com)": "Fury (wowsims.com)"}, "zhCN"))
-        self.assertTrue(locales.label_problems("Hekili_Warrior", packs, {"Arms (wowsims.com)": "X", "Fury (wowsims.com)": "X"}, "zhCN"))
+        self.assertEqual(locales.label_problems("Rekili_Warrior", packs, {"Arms (wowsims.com)": "武器"}, "zhCN"), [])
+        self.assertTrue(locales.label_problems("Rekili_Warrior", packs, {"Arms (wowsims.com)": "Fury (wowsims.com)"}, "zhCN"))
+        self.assertTrue(locales.label_problems("Rekili_Warrior", packs, {"Arms (wowsims.com)": "X", "Fury (wowsims.com)": "X"}, "zhCN"))
 
     def test_a_label_may_hold_a_spell_token_its_key_lacks_the_same_in_every_language(self):
         key = "Holy Shock (wowsims.com)"
@@ -298,11 +298,11 @@ class Sinks(unittest.TestCase):
         src = ('f:SetText( "Hi" ) t:AddLine( format( "%s left", x ) ) self:Print( ("Set %s."):format( v ) )\n'
                't:AddDoubleLine( L["a"], "Right" ) self:Notify( string.format( "No %d", n ) ) f:SetFormattedText( "%d s", n )')
         self.assertEqual(self.hits(src), [":SetText", ":AddLine", ":Print", ":AddDoubleLine", ":Notify", ":SetFormattedText"])
-        self.assertEqual(self.hits('Hekili:Error( "Boom" ) Hekili:Debug( "x %s", y ) t:AddLine( L["Ok"] ) f:SetText( name )'), [])
+        self.assertEqual(self.hits('Rekili:Error( "Boom" ) Rekili:Debug( "x %s", y ) t:AddLine( L["Ok"] ) f:SetText( name )'), [])
 
     def test_no_letters_codes_only_and_verbatim(self):
         self.assertEqual(self.hits('t:AddLine( " " ) x = { name = "|cFFFFD100%s|r: %d" } y = { name = "|T136243:0|t" }'), [])
-        self.assertEqual(self.hits('x = { name = "Hekili Forever" } -- l10n: verbatim'), [])
+        self.assertEqual(self.hits('x = { name = "Rekili" } -- l10n: verbatim'), [])
         # a token alone is the client's own name and icon, no text of ours; a token with words is text
         self.assertEqual(self.hits('x = { name = "{spell:99}", desc = "{item:5}" }'), [])
         self.assertEqual(self.hits('x = { name = "{zone:Orgrimmar}" }'), [])
@@ -310,11 +310,11 @@ class Sinks(unittest.TestCase):
         self.assertEqual(self.hits('-- x = { name = "Commented" }\ns = [[ t:AddLine( "in a string" ) ]]'), [])
 
     def test_skipped_files(self):
-        for rel in ["src/Hekili/Libs/AceGUI-3.0/x.lua", "src/Hekili/Locales/zhCN.lua", "src/Hekili_Druid/Locales/enUS.lua",
-                    "src/Hekili/Options/DevTools.lua", "src/Hekili/Engine/Snapshot.lua",
-                    "src/Hekili/Game/State/Snapshot.lua"]:
+        for rel in ["src/Rekili/Libs/AceGUI-3.0/x.lua", "src/Rekili/Locales/zhCN.lua", "src/Rekili_Druid/Locales/enUS.lua",
+                    "src/Rekili/Options/DevTools.lua", "src/Rekili/Engine/Snapshot.lua",
+                    "src/Rekili/Game/State/Snapshot.lua"]:
             self.assertTrue(locales.LINT_SKIP.search(rel), rel)
-        self.assertFalse(locales.LINT_SKIP.search("src/Hekili/Options/Options.lua"))
+        self.assertFalse(locales.LINT_SKIP.search("src/Rekili/Options/Options.lua"))
 
 
 class Quoting(unittest.TestCase):

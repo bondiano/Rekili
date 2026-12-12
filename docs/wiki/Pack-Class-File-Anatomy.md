@@ -4,11 +4,11 @@ Type: Explanation
 Audience: Lua developers
 Prerequisites: [Pack overview](Pack-Overview).
 -->
-A **class file** is the one Lua file of a class pack, `src/Hekili_<Class>/<Class>.lua`, that declares everything the core knows about the class. This page follows the Druid's, `src/Hekili_Druid/Druid.lua`, from top to bottom, in the order its sections are written, and explains what each section is for. The examples are shortened from that file, with comments written for this page. Each call is listed with its parameters on [Pack API reference](Pack-API-Reference).
+A **class file** is the one Lua file of a class pack, `src/Rekili_<Class>/<Class>.lua`, that declares everything the core knows about the class. This page follows the Druid's, `src/Rekili_Druid/Druid.lua`, from top to bottom, in the order its sections are written, and explains what each section is for. The examples are shortened from that file, with comments written for this page. Each call is listed with its parameters on [Pack API reference](Pack-API-Reference).
 
 | Druid class file | |
 |---|---|
-| File | `src/Hekili_Druid/Druid.lua` |
+| File | `src/Rekili_Druid/Druid.lua` |
 | Specs | Balance, Feral, Guardian; Restoration registered as unsupported |
 | Order | Header and class check, `NewClass`, rank lists and helpers, resources, talents, selectors, gear, auras, cost and GCD modifiers, state expressions and functions, hooks, abilities, settings, priorities |
 | Tests | `tests/Forever/druid_spec.lua` and the Druid loop and replay specs |
@@ -18,25 +18,25 @@ A **class file** is the one Lua file of a class pack, `src/Hekili_<Class>/<Class
 The file opens with the facade, the class pack's string table and the class check:
 
 ```lua
-local Facade = Hekili.Client
+local Facade = Rekili.Client
 local C_Spell, UnitClassBase = Facade.C_Spell, Facade.UnitClassBase
-local L = Hekili:GetLocale("Hekili_Druid")
+local L = Rekili:GetLocale("Rekili_Druid")
 
 if UnitClassBase("player") ~= "DRUID" then
     return
 end
 
-local state = Hekili.State
+local state = Rekili.State
 ```
 
-Every game read goes through `Hekili.Client` ([Pack belief and simulation](Pack-Belief-And-Simulation#the-facade)). `L["..."]` wraps every text a player sees. `Hekili.State` is the simulated state; the file keeps it to read `state.knownRank` and, in a few model functions, the simulated swing times.
+Every game read goes through `Rekili.Client` ([Pack belief and simulation](Pack-Belief-And-Simulation#the-facade)). `L["..."]` wraps every text a player sees. `Rekili.State` is the simulated state; the file keeps it to read `state.knownRank` and, in a few model functions, the simulated swing times.
 
 ## NewClass and specs
 
-`Hekili:NewClass(token, definition)` creates the class kit and returns it, or nil when the player is another class. Every later call is made on the kit, which the Druid's file names `spec`:
+`Rekili:NewClass(token, definition)` creates the class kit and returns it, or nil when the player is another class. Every later call is made on the kit, which the Druid's file names `spec`:
 
 ```lua
-local spec = Hekili:NewClass("DRUID", {
+local spec = Rekili:NewClass("DRUID", {
     specs = {
         {
             key = "balance",
@@ -247,7 +247,7 @@ Here the `now` computes the stun's duration from the known rank and the Brutal I
 local behind = {
     type = "toggle",
     name = L["Always Behind"],
-    desc = L["Hekili assumes you are always behind the target. ..."],
+    desc = L["Rekili assumes you are always behind the target. ..."],
     width = "full",
 }
 spec:RegisterSetting("behind", false, behind, "feral", "balance")
@@ -261,7 +261,7 @@ The file ends with the default priorities. `make packs` writes each `spec:Regist
 spec:RegisterPack(
     "Feral (wowsims.com)",
     20261113000,
-    [[Hekili:...]]
+    [[Rekili:1:...]]
 )
 
 spec:RetirePacks({ "Feral", "Guardian", "Balance" })

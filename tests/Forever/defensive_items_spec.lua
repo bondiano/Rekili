@@ -33,21 +33,21 @@ local function boot(C, t13, t14, keep, known, pack)
     local major, minor = lhv:GetVersion()
     local stub = rawget(H.env, "LibStub")
     stub.libs[major], stub.minors[major] = lhv, minor
-    H.Hekili.bandOff = false
-    H.Hekili:ProvidersChanged()
+    H.Rekili.bandOff = false
+    H.Rekili:ProvidersChanged()
     H.ctl.guid.target = "Creature-1"
     H.ctl.health, H.ctl.healthMax = 1000, 1000
     H.ctl.inRange.target = true
     H.Fire("PLAYER_TARGET_CHANGED")
     H.Fire("PLAYER_EQUIPMENT_CHANGED")
     assert(headless.cycle(H, H.ctl.now + 1.5)) -- the gear re-read runs 1 s after the event
-    local S = H.Hekili.State
-    for _, e in ipairs(H.Hekili.Class.specs[S.spec.id].settings) do
+    local S = H.Rekili.State
+    for _, e in ipairs(H.Rekili.Class.specs[S.spec.id].settings) do
         if e.name:match("_health$") and not (keep or {})[e.name] then
             assert.is_true(H.ns.SetSpecSetting(S.spec.id, e.name, 1))
         end
     end
-    H.Hekili:FireToggle("cooldowns", "on")
+    H.Rekili:FireToggle("cooldowns", "on")
     return H, lhv
 end
 
@@ -64,7 +64,7 @@ local function frames(H, n, key)
     for i = 1, n do
         assert.is_true(headless.cycle(H, H.ctl.now + F), i)
     end
-    local out = H.Hekili.Engine.Output
+    local out = H.Rekili.Engine.Output
     for i = 1, out.Primary.count do
         assert.are_not.equal(key, out.Primary.recs[i].actionName, "shown in Primary")
     end
@@ -81,7 +81,7 @@ end
 describe("a worn defensive on-use item", function()
     it("never enters use_items: it waits in the defensive items' list", function()
         local H = boot(rw.Combat, LIFESTONE, KISS)
-        local lists = H.Hekili.Class.itemPack.lists
+        local lists = H.Rekili.Class.itemPack.lists
         assert.are.same({ "kiss_of_the_spider" }, actions(lists.items))
         assert.are.same({ "lifestone" }, actions(lists.defensives))
         assert.are.same({}, H.errors)
@@ -89,7 +89,7 @@ describe("a worn defensive on-use item", function()
 
     it("shows in Defensives only, at or below the spec's threshold, never above, never unread", function()
         local H, lhv = boot(rw.Combat, LIFESTONE, nil, { [KEY] = true })
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         assert.are.equal(50, S.settings[KEY])
         assert.is_nil(frames(H, 3, "lifestone")) -- unread
         combat(H, lhv)
@@ -112,7 +112,7 @@ describe("Guardian wearing Vigilance Charm", function()
     it("is offered by wowsims's own line at 40% or lower, in Defensives, not by the 50% item line", function()
         -- Barkskin known and down (the line's overlap term: wowsims's "not active", here learned and not up)
         local H, lhv = boot(dlw.Guardian, CHARM, nil, { [KEY] = true }, 22812)
-        assert.are.same({}, actions(H.Hekili.Class.itemPack.lists.defensives)) -- the pack names it
+        assert.are.same({}, actions(H.Rekili.Class.itemPack.lists.defensives)) -- the pack names it
         combat(H, lhv)
         lhv:Push("health", "player", nil, 450, 1000, H.ctl.now)
         assert.is_nil(frames(H, 3, "vigilance_charm"))
@@ -125,7 +125,7 @@ end)
 describe("Feral wearing Adaptive Combat Assistant", function()
     it("is offered by the generic line in Cat Form (the Bear Form import does not name it)", function()
         local H, lhv = boot(dlw.Feral, 272437, nil, { [KEY] = true })
-        assert.are.same({ "adaptive_combat_assistant" }, actions(H.Hekili.Class.itemPack.lists.defensives))
+        assert.are.same({ "adaptive_combat_assistant" }, actions(H.Rekili.Class.itemPack.lists.defensives))
         combat(H, lhv)
         lhv:Push("health", "player", nil, 150, 1000, H.ctl.now)
         assert.are.equal("adaptive_combat_assistant", frames(H, 3, "adaptive_combat_assistant"))
@@ -152,7 +152,7 @@ describe("the Defensive Item Threshold", function()
         for class, C in pairs(CLASSES) do
             local H = headless.new({ character = C.character(), pack = C.PACK or "Protection (wowsims.com)" })
             assert.are.same({}, H.loadErrors)
-            for _, s in ipairs(H.Hekili.Class.kit.trees) do
+            for _, s in ipairs(H.Rekili.Class.kit.trees) do
                 if not s.unsupported then
                     local found
                     for _, e in ipairs(s.settings) do
@@ -164,7 +164,7 @@ describe("the Defensive Item Threshold", function()
                     specs = specs + 1
                 end
             end
-            for name, p in pairs(H.Hekili.DB.profile.packs) do
+            for name, p in pairs(H.Rekili.DB.profile.packs) do
                 if p.builtIn then
                     local n = 0
                     for _, e in ipairs(p.lists.default) do
@@ -189,7 +189,7 @@ describe("Protection Warrior's offensive trinket list", function()
     it("casts the two defensive kind items under their own Cooldowns keys, the items' slots kept", function()
         local H = headless.new({ character = ww.Protection.character(), pack = "Protection (wowsims.com)" })
         assert.are.same({}, H.loadErrors)
-        local class = H.Hekili.Class
+        local class = H.Rekili.Class
         for item, key in pairs({ [272437] = "adaptive_combat_assistant", [272440] = "defenders_grip_stabilizer" }) do
             local v = class.abilities[key .. "_offensive"]
             assert.is_table(v, key)
@@ -199,11 +199,11 @@ describe("Protection Warrior's offensive trinket list", function()
             assert.are.equal("defensives", class.abilities[key].toggle)
             assert.are.equal(key, class.itemMap[item]) -- a worn one is the defensive key's (slots, use lists)
         end
-        local trinkets = actions(H.Hekili.DB.profile.packs["Protection (wowsims.com)"].lists.cd_offensive_trinkets)
+        local trinkets = actions(H.Rekili.DB.profile.packs["Protection (wowsims.com)"].lists.cd_offensive_trinkets)
         assert.is_truthy(table.concat(trinkets, " "):find("adaptive_combat_assistant_offensive", 1, true))
         assert.is_truthy(table.concat(trinkets, " "):find("defenders_grip_stabilizer_offensive", 1, true))
         local n = 0
-        for _, list in pairs(H.Hekili.DB.profile.packs["Protection (wowsims.com)"].lists) do
+        for _, list in pairs(H.Rekili.DB.profile.packs["Protection (wowsims.com)"].lists) do
             for _, e in ipairs(list) do
                 n = n + (e.action == "use_items" and 1 or 0)
             end
@@ -214,13 +214,13 @@ describe("Protection Warrior's offensive trinket list", function()
     -- the variant's own id answers IsKnown (an item variant's id is its own); worn, it leads Primary at full health
     it("recommends a worn Adaptive Combat Assistant in Primary, under its Cooldowns key, with no error", function()
         local H = boot(ww.Protection, 272437, nil, nil, nil, "Protection (wowsims.com)")
-        assert.are.same({ "adaptive_combat_assistant" }, H.Hekili.State.items)
+        assert.are.same({ "adaptive_combat_assistant" }, H.Rekili.State.items)
         H.ctl.combat = true
         H.ctl.Fire("PLAYER_REGEN_DISABLED")
         local seen = false
         for _ = 1, 10 do
             assert.is_true(headless.cycle(H, H.ctl.now + F))
-            local out = H.Hekili.Engine.Output.Primary
+            local out = H.Rekili.Engine.Output.Primary
             for i = 1, out.count do
                 seen = seen or out.recs[i].actionName == "adaptive_combat_assistant_offensive"
             end
@@ -236,7 +236,7 @@ describe("Protection Warrior's offensive trinket list", function()
         combat(H, lhv)
         lhv:Push("health", "player", nil, 400, 1000, H.ctl.now)
         local function primary()
-            local out = H.Hekili.Engine.Output.Primary
+            local out = H.Rekili.Engine.Output.Primary
             for i = 1, out.count do
                 if out.recs[i].actionName == "adaptive_combat_assistant_offensive" then
                     return true

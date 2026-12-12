@@ -4,7 +4,7 @@ Type: Reference
 Audience: theorycrafters
 Prerequisites: [APL syntax reference](APL-Syntax-Reference).
 -->
-The **APL line options** are the `<option>=<value>` pairs that follow the action on a priority line, such as `use_off_gcd=1` or `focus=2`. This page lists every option Hekili Forever reads, the options it accepts but does nothing with, and how each path into the addon treats them. The line grammar is in [APL syntax reference](APL-Syntax-Reference), and the matching fields of the editor are in [APL priority editor](APL-Priority-Editor).
+The **APL line options** are the `<option>=<value>` pairs that follow the action on a priority line, such as `use_off_gcd=1` or `focus=2`. This page lists every option Rekili reads, the options it accepts but does nothing with, and how each path into the addon treats them. The line grammar is in [APL syntax reference](APL-Syntax-Reference), and the matching fields of the editor are in [APL priority editor](APL-Priority-Editor).
 
 An option written `=1` is on; `=0` or leaving it out is off. Options that hold a condition take the same expressions as `if=` ([APL expression reference](APL-Expression-Reference)).
 
@@ -61,7 +61,7 @@ actions+=/rip,focus=2,if=((!action.cat_form.known|buff.cat_form.up)&...
 
 ### Target swaps
 
-`cycle_targets=1` and `other_target=1` act only when target swaps are allowed for the specialization (`/hekili set cycle`) and more than one enemy is counted. With a single valid enemy the line is tested on the current target. A line that would be better on another target shows the target-swap indicator on its icon ([How targets are counted](How-Targets-Are-Counted)).
+`cycle_targets=1` and `other_target=1` act only when target swaps are allowed for the specialization (`/rekili set cycle`) and more than one enemy is counted. With a single valid enemy the line is tested on the current target. A line that would be better on another target shows the target-swap indicator on its icon ([How targets are counted](How-Targets-Are-Counted)).
 
 ### Pooling
 
@@ -83,7 +83,7 @@ actions+=/rip,focus=2,if=((!action.cat_form.known|buff.cat_form.up)&...
 
 ## Ignored options
 
-These options are accepted and stored, but nothing in Hekili Forever reads them. The channel-breaking options that work are `interrupt`, `interrupt_global`, `interrupt_if`, `interrupt_immediate`, `chain` and `early_chain_if`.
+These options are accepted and stored, but nothing in Rekili reads them. The channel-breaking options that work are `interrupt`, `interrupt_global`, `interrupt_if`, `interrupt_immediate`, `chain` and `early_chain_if`.
 
 | Option | Editor field | Note |
 |---|---|---|

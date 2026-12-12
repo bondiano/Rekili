@@ -1,5 +1,5 @@
 -- tests/Forever/bar_glow_spec.lua: the action bar glow (UI/BarGlow.lua). A display's first recommendation glows the real
--- action buttons that cast it in one colour, its second in another, through LibCustomGlow's proc glow under Hekili's own
+-- action buttons that cast it in one colour, its second in another, through LibCustomGlow's proc glow under Rekili's own
 -- keys. The buttons come from walking the bar frames (Blizzard's keyboard bars, Forever's gamepad bars, ElvUI) and
 -- reading each one's current action slot; the ability behind a slot is the keybind reader's own lookup.
 local headless = require("Game.harness.headless")
@@ -69,7 +69,7 @@ local function button(slot)
 end
 
 local function id(H, name)
-    return H.Hekili.Engine.Registry.Abilities()[name].id
+    return H.Rekili.Engine.Registry.Abilities()[name].id
 end
 
 local NOW = { 1, 0.82, 0, 1 }
@@ -80,7 +80,7 @@ describe("action bar glow", function()
 
     -- Publishes records into the Primary stream the way the engine does; BarGlow is a subscriber of it.
     local function put(first, second, count)
-        local abilities = H.Hekili.Engine.Registry.Abilities()
+        local abilities = H.Rekili.Engine.Registry.Abilities()
         local o = H.ns.Output.Begin("Primary")
         local list = { first, second }
         for i = 1, 2 do
@@ -97,7 +97,7 @@ describe("action bar glow", function()
     -- Does the glow keep `name`'s stream computed? It follows it as a recommendation listener for that display
     -- (EXT-1 step 6), which makes the listeners' one subscription to it active (non-passive).
     local function active(name)
-        local o = H.Hekili.Engine.Output[name]
+        local o = H.Rekili.Engine.Output[name]
         for i = 1, o.subs.n do
             if o.subs[i] == H.ns.RecommendationsOnPublish then
                 return o.passive[i] == false
@@ -112,7 +112,7 @@ describe("action bar glow", function()
         BG = H.ns.UI.BarGlow
         glow = recorder()
         BG.Glower = glow
-        cfg = H.Hekili.DB.profile.barGlow
+        cfg = H.Rekili.DB.profile.barGlow
         cfg.enabled, cfg.combatOnly = true, false
         BG.Apply()
     end)
@@ -210,7 +210,7 @@ describe("action bar glow", function()
     -- add takes any table; LibCustomGlow calls frame methods on it (SetParent), outside the provider's pcall.
     it("skips a provider's button that is not a frame and still lights the buttons after it", function()
         local bad = {}
-        H.Hekili:RegisterButtonProvider("Bad", {
+        H.Rekili:RegisterButtonProvider("Bad", {
             api = 1,
             priority = 60, -- scanned first: the bad table heads Mortal Strike's list
             Scan = function(add)
@@ -309,7 +309,7 @@ describe("action bar glow", function()
     it("allocates nothing in an update when the recommendation is unchanged", function()
         bars()
         put("mortal_strike", "overpower")
-        local p = H.Hekili.Engine.Output.Primary.payload -- the listener's argument (EXT-1 step 6)
+        local p = H.Rekili.Engine.Output.Primary.payload -- the listener's argument (EXT-1 step 6)
         BG.OnPublish("Primary", p)
         collectgarbage("collect")
         collectgarbage("stop")
@@ -323,7 +323,7 @@ describe("action bar glow", function()
     end)
 
     it("is one global setting: off by default, follows Primary, in combat only, the owner's colours", function()
-        local fresh = H.Hekili.GetDefaults(H.Hekili).profile.barGlow
+        local fresh = H.Rekili.GetDefaults(H.Rekili).profile.barGlow
         assert.is_false(fresh.enabled)
         assert.are.equal("Primary", fresh.follow)
         assert.are.same({ 1, 0.82, 0, 1 }, fresh.colorNow)
@@ -333,12 +333,12 @@ describe("action bar glow", function()
     end)
 
     it("has its own options page under Displays (owner 2026-11-11), and no style tab or style group", function()
-        H.Hekili:EmbedDisplayOptions()
-        local page = H.Hekili.Options.args.displays.args.barGlow
+        H.Rekili:EmbedDisplayOptions()
+        local page = H.Rekili.Options.args.displays.args.barGlow
         assert.is_table(page)
         assert.are.equal("group", page.type)
-        assert.is_nil(H.Hekili.Options.args.barGlow) -- not a top-level page any more
-        assert.is_table(H.Hekili.Options.args.displays.args.barGlowBtn) -- the overview's shortcut, like Share Styles
+        assert.is_nil(H.Rekili.Options.args.barGlow) -- not a top-level page any more
+        assert.is_table(H.Rekili.Options.args.displays.args.barGlowBtn) -- the overview's shortcut, like Share Styles
         for _, k in ipairs({ "enabled", "follow", "colorNow", "glowNext", "colorNext", "combatOnly" }) do
             assert.is_table(page.args[k], k)
         end
@@ -346,8 +346,8 @@ describe("action bar glow", function()
         for _, style in ipairs({ "classic", "timeline" }) do
             assert.is_nil(H.ns.UI.Styles[style].defaults.barGlow)
         end
-        H.Hekili:EmbedDisplayOptions()
-        assert.is_nil(H.Hekili.Options.args.displays.plugins.Primary.Primary.args.classic.args.barGlow)
+        H.Rekili:EmbedDisplayOptions()
+        assert.is_nil(H.Rekili.Options.args.displays.plugins.Primary.Primary.args.classic.args.barGlow)
     end)
 
     it("subscribes actively to the followed stream while enabled, and moves with the setting", function()
@@ -371,7 +371,7 @@ describe("action bar glow", function()
         local outside = {}
         for i = 1, 4 do
             outside[i] = function() end
-            assert.is_true(H.Hekili:RegisterRecommendationListener(outside[i], "Primary"))
+            assert.is_true(H.Rekili:RegisterRecommendationListener(outside[i], "Primary"))
         end
         cfg.enabled = true
         BG.Apply()
@@ -380,7 +380,7 @@ describe("action bar glow", function()
         put("mortal_strike", "overpower")
         assert.are.same(NOW, (glow.on(e.ActionButton1)))
         for i = 1, 4 do
-            H.Hekili:UnregisterRecommendationListener(outside[i])
+            H.Rekili:UnregisterRecommendationListener(outside[i])
         end
     end)
 
@@ -396,11 +396,11 @@ describe("action bar glow", function()
 
     it("asks the engine to compute the stream and glows with every display hidden", function()
         local e = bars()
-        local profile = H.Hekili.DB.profile
+        local profile = H.Rekili.DB.profile
         for _, display in pairs(profile.displays) do
             display.enabled = false
         end
-        H.Hekili:UpdateDisplayVisibility()
+        H.Rekili:UpdateDisplayVisibility()
         assert.is_true(H.ns.Output.Wanted("Primary")) -- only our active subscription wants it
         put("mortal_strike", "overpower")
         assert.are.same(NOW, (glow.on(e.ActionButton1)))
@@ -447,12 +447,12 @@ describe("action bar glow", function()
             fake.new = fakeNew
             assert.are.same({}, H2.loadErrors)
             assert(headless.cycle(H2, H2.ctl.now + 0.2))
-            local conf = H2.Hekili.DB.profile.displays.Primary
-            local dsp = rawget(H2.env, "HekiliDisplayPrimary")
+            local conf = H2.Rekili.DB.profile.displays.Primary
+            local dsp = rawget(H2.env, "RekiliDisplayPrimary")
             for _, style in ipairs({ "classic", "timeline", "classic" }) do
                 conf.style = style
-                H2.Hekili:BuildUI()
-                local abilities = H2.Hekili.Engine.Registry.Abilities()
+                H2.Rekili:BuildUI()
+                local abilities = H2.Rekili.Engine.Registry.Abilities()
                 local o = H2.ns.Output.Begin("Primary")
                 for n, a in ipairs({ "mortal_strike", "overpower" }) do
                     o[n].actionName, o[n].actionID, o[n].texture = a, abilities[a].id, "tex" .. n
@@ -465,11 +465,11 @@ describe("action bar glow", function()
                 end
             end
             assert.are.same({}, H2.errors)
-            H2.Hekili:EmbedDisplayOptions()
-            local args = H2.Hekili.Options.args.displays.plugins.Primary.Primary.args.classic.args
+            H2.Rekili:EmbedDisplayOptions()
+            local args = H2.Rekili.Options.args.displays.plugins.Primary.Primary.args.classic.args
             assert.is_nil(args.flash)
             assert.is_nil(args.barGlow)
-            assert.is_false(H2.Hekili.DB.profile.barGlow.enabled) -- the per-style keys are ignored
+            assert.is_false(H2.Rekili.DB.profile.barGlow.enabled) -- the per-style keys are ignored
         end
     )
 end)

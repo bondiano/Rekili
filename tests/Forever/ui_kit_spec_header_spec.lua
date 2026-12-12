@@ -1,4 +1,4 @@
--- tests/Forever/ui_kit_spec_header_spec.lua (lane SET-H): HekiliSpecHeader on its own, headless with measuring font
+-- tests/Forever/ui_kit_spec_header_spec.lua (lane SET-H): RekiliSpecHeader on its own, headless with measuring font
 -- strings (H.FontMetrics): a full-width band with a darker fill and a bottom border only, a left column (icon, title,
 -- child controls) and a thin divider, then a right column of labelled rows, all from data; at the narrowest tested
 -- width the right column goes under the left one and nothing truncates; release gives every pooled widget back; the
@@ -9,7 +9,7 @@ local ww = require("Forever.helpers.warrior_world")
 local CW, LH = 7, 14
 local NARROW, WIDE = 300, 900
 
-describe("HekiliSpecHeader", function()
+describe("RekiliSpecHeader", function()
     local H, K, AceGUI
     before_each(function()
         H = headless.new({ character = ww.character(), pack = ww.PACK })
@@ -28,13 +28,13 @@ describe("HekiliSpecHeader", function()
     end
 
     local function toggle(text)
-        local t = AceGUI:Create("HekiliKitToggle")
+        local t = AceGUI:Create("RekiliKitToggle")
         t:SetLabel(text)
         return t
     end
 
     local function header()
-        local h = AceGUI:Create("HekiliSpecHeader")
+        local h = AceGUI:Create("RekiliSpecHeader")
         local content = {
             icon = 136097,
             title = "Sample Spec",
@@ -42,7 +42,7 @@ describe("HekiliSpecHeader", function()
             rows = {
                 {
                     label = "Priority",
-                    children = { AceGUI:Create("HekiliKitChoice"), AceGUI:Create("HekiliKitIcon") },
+                    children = { AceGUI:Create("RekiliKitChoice"), AceGUI:Create("RekiliKitIcon") },
                 },
                 { label = "Settings", children = { toggle("Show advanced settings") } },
             },
@@ -53,7 +53,7 @@ describe("HekiliSpecHeader", function()
     end
 
     local function onPage(width)
-        local page = AceGUI:Create("HekiliKitPage")
+        local page = AceGUI:Create("RekiliKitPage")
         local h, content = header()
         page:AddChild(h)
         page:SetWidth(width)
@@ -61,7 +61,7 @@ describe("HekiliSpecHeader", function()
     end
 
     it("is registered", function()
-        assert.are.equal(1, AceGUI:GetWidgetVersion("HekiliSpecHeader"))
+        assert.are.equal(1, AceGUI:GetWidgetVersion("RekiliSpecHeader"))
     end)
 
     it("spans the page width, with a darker band fill and a bottom border only", function()
@@ -132,7 +132,7 @@ describe("HekiliSpecHeader", function()
         local first = h
         AceGUI:Release(page)
         assert.are.equal(before, live())
-        local again = AceGUI:Create("HekiliSpecHeader")
+        local again = AceGUI:Create("RekiliSpecHeader")
         assert.are.equal(first, again) -- the pool gave it back
         assert.are.equal("", again.titleFs:GetText())
         assert.are.equal(0, #again.left)
@@ -146,13 +146,13 @@ describe("HekiliSpecHeader", function()
     -- fix round 1 (review I1, m1, m2, m3, m4, m5, m7)
     it("a pooled header measured with fewer left controls than before has a fresh header's height (I1)", function()
         local function build(count)
-            local h = AceGUI:Create("HekiliSpecHeader")
+            local h = AceGUI:Create("RekiliSpecHeader")
             local left = {}
             for i = 1, count do
                 left[i] = toggle("Box " .. i)
             end
             h:SetContent({ title = "Sample", left = left, rows = {} })
-            local page = AceGUI:Create("HekiliKitPage")
+            local page = AceGUI:Create("RekiliKitPage")
             page:AddChild(h)
             page:SetWidth(WIDE)
             return page, h
@@ -171,15 +171,15 @@ describe("HekiliSpecHeader", function()
     end)
 
     it("the left column grows to the title's widest word, and the title does not truncate (m7)", function()
-        local page = AceGUI:Create("HekiliKitPage")
-        local h = AceGUI:Create("HekiliSpecHeader")
+        local page = AceGUI:Create("RekiliKitPage")
+        local h = AceGUI:Create("RekiliSpecHeader")
         h:SetContent({ title = "Wiederherstellungsbonuskategorie", left = { toggle("Active") }, rows = {} })
         page:AddChild(h)
         page:SetWidth(WIDE)
         local g = h.geometry
         assert.is_true(g.leftW > 170) -- 32 letters, 7 units each, the icon and the gap
         assert.is_false(h.titleFs:IsTruncated())
-        local short = AceGUI:Create("HekiliSpecHeader")
+        local short = AceGUI:Create("RekiliSpecHeader")
         short:SetContent({ title = "Feral", left = { toggle("Active") }, rows = {} })
         page:AddChild(short)
         page:SetWidth(WIDE + 1)
@@ -215,7 +215,7 @@ describe("HekiliSpecHeader", function()
     it(
         "a bare drop-down is as wide as its longest entry, narrows to its row, and hides its label (I2, m3, m4)",
         function()
-            local choice = AceGUI:Create("HekiliKitChoice")
+            local choice = AceGUI:Create("RekiliKitChoice")
             assert.are.equal(120, choice:MinWidth()) -- never labelled, no entries: bare, the drop-down's own minimum
             choice:SetList({ a = "A rather long priority name here", b = "B" }, { "a", "b" })
             choice:SetLabel("Priority")
@@ -231,7 +231,7 @@ describe("HekiliSpecHeader", function()
             rawset(choice.label, "Hide", function()
                 hidden = hidden + 1
             end)
-            local page = AceGUI:Create("HekiliKitPage")
+            local page = AceGUI:Create("RekiliKitPage")
             page:AddChild(choice)
             page:SetWidth(300)
             assert.is_true(hidden > 0)
@@ -256,10 +256,10 @@ describe("HekiliSpecHeader", function()
     end)
 
     it("names no class or spec in its code", function()
-        local f = assert(io.open("src/Hekili/UI/Kit/Controls.lua", "r"))
+        local f = assert(io.open("src/Rekili/UI/Kit/Controls.lua", "r"))
         local src = f:read("*a")
         f:close()
-        local from = assert(src:find("HekiliSpecHeader", 1, true))
+        local from = assert(src:find("RekiliSpecHeader", 1, true))
         local body = src:sub(from)
         for _, name in ipairs({
             "Feral",
@@ -280,11 +280,11 @@ describe("HekiliSpecHeader", function()
         end
     end)
 
-    it("is in the /hek uikit gallery with sample data", function()
+    it("is in the /rek uikit gallery with sample data", function()
         H.ns.UIKit.OpenGallery()
         local found = false
         local function walk(w)
-            if w.type == "HekiliSpecHeader" then
+            if w.type == "RekiliSpecHeader" then
                 found = true
                 assert.is_true(#w.left > 0 and #w.rows > 0)
                 local prio = w.rows[1].children[1] -- m6: the sample's drop-down is bare, its label kept for the tooltip

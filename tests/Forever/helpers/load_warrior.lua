@@ -1,20 +1,20 @@
 -- tests/Forever/helpers/load_warrior.lua
--- Loads Hekili_Warrior/Warrior.lua headless against a recording stand-in for Hekili: each spec:RegisterX call is
+-- Loads Rekili_Warrior/Warrior.lua headless against a recording stand-in for Rekili: each spec:RegisterX call is
 -- kept by method name, and the plain game reads the file captures at load answer from `game` (known spells, queued
 -- spells, usability, the shapeshift form, the belief's per-hand base weapon speeds). `env()` is a stand-in `state` for running
--- the file's handlers, state functions and hooks (Hekili runs them with setfenv( f, state )).
+-- the file's handlers, state functions and hooks (Rekili runs them with setfenv( f, state )).
 local M = {}
 
 -- The core's registration-time derivation of `ranks` and `effect` (Engine/Schema/Spec/Ranks.lua), run on each
 -- recorded ability as RegisterAbility runs it, so a class file declaring them reads the same fields here.
 local Ranks = {}
-assert(loadfile("src/Hekili/Engine/Schema/Spec/Ranks.lua"))("Hekili", Ranks)
+assert(loadfile("src/Rekili/Engine/Schema/Spec/Ranks.lua"))("Rekili", Ranks)
 
 --- Loads the class file. Returns `w`: `w.abilities`, `w.auras` (merged by key), `w.talents`, `w.resource`
 --- ({ powerType, models }), `w.hooks[name]`, `w.events[event]` (spec:RegisterEvent's handlers), `w.funcs[name]`,
 --- `w.exprs[name]`, `w.settings[key]` ({ default, option, specs: nil for every spec }), `w.packs` (in order: { name,
 --- version, string }), `w.options`, `w.class` and `w.def` (NewClass's token and definition), `w.state`
---- (Hekili.State's stand-in, its knownRank, swingBase, stat and healthMax answering from `game`) and `w.game`.
+--- (Rekili.State's stand-in, its knownRank, swingBase, stat and healthMax answering from `game`) and `w.game`.
 --- `w.passives`: spec:RegisterAbility's single registrations (the passives).
 function M.load()
     local reg = {}
@@ -45,16 +45,16 @@ function M.load()
     local w = { game = game, abilities = {}, auras = {}, hooks = {}, funcs = {}, exprs = {} }
     w.state = { main_hand = { size = 2 }, equipped = {}, timeToInterrupt = function() end }
     w.state.weapon = w.state.main_hand
-    local hekili = { State = w.state }
-    function hekili:GetLocale()
+    local rekili = { State = w.state }
+    function rekili:GetLocale()
         return require("helpers.english")
     end
-    function hekili:NewClass(token, def)
+    function rekili:NewClass(token, def)
         w.class, w.def = token, def
         return spec
     end
     local fakes = {
-        Hekili = hekili,
+        Rekili = rekili,
         UnitClassBase = function()
             return "WARRIOR"
         end,
@@ -93,7 +93,7 @@ function M.load()
         saved[k] = rawget(_G, k) or false
         _G[k] = v
     end
-    hekili.Client = fakes -- the class file reads the game through Hekili.Client (Hekili.lua)
+    rekili.Client = fakes -- the class file reads the game through Rekili.Client (Rekili.lua)
     -- the belief's reads, as the file's helpers call them through `state` (State.lua's names)
     function w.state.knownRank(ids) -- the belief's spellbook: the plain known reads (`game.known`)
         for i = #ids, 1, -1 do
@@ -113,7 +113,7 @@ function M.load()
     function w.state.healthMax()
         return game.healthMax
     end
-    local ok, err = pcall(assert(loadfile("src/Hekili_Warrior/Warrior.lua")))
+    local ok, err = pcall(assert(loadfile("src/Rekili_Warrior/Warrior.lua")))
     for k, v in pairs(saved) do
         _G[k] = v or nil
     end

@@ -1,4 +1,4 @@
--- tests/Forever/loop_rogue_spec.lua (class-completion plan, "The per-pack gate"): stock Hekili headless as a level 60
+-- tests/Forever/loop_rogue_spec.lua (class-completion plan, "The per-pack gate"): stock Rekili headless as a level 60
 -- Rogue in each pack (tests/Forever/helpers/rogue_world.lua) against the harness's world. `make check` runs 3 fights a
 -- pack (#slow); `make test-rogue` the 20 (#rogue). Each gate also asserts its flagged lines ran (review focus 5: run
 -- A's in-combat ticks whose first record has `focus` set).
@@ -16,9 +16,9 @@ describe("the Rogue loop worlds", function()
             local H = headless.new({ character = C.character(), pack = C.PACK })
             assert.are.same({}, H.loadErrors)
             local unmapped = {}
-            for _, list in pairs(H.Hekili.DB.profile.packs[C.PACK].lists) do
+            for _, list in pairs(H.Rekili.DB.profile.packs[C.PACK].lists) do
                 for _, entry in ipairs(list) do
-                    local a = entry.action and H.Hekili.Class.abilities[entry.action]
+                    local a = entry.action and H.Rekili.Class.abilities[entry.action]
                     if a and a.id and H.ctl.known[a.id] and not rw.MAP[entry.action] then
                         unmapped[#unmapped + 1] = entry.action
                     end

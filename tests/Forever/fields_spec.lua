@@ -9,12 +9,12 @@ local TYPOS = dofile("tests/Forever/fixtures/fields_typo.lua")
 
 local CLASSES, RACES = {}, {}
 for _, name in ipairs(addons.CONTENT) do
-    local class = name ~= "Hekili_Shared" and name:match("^Hekili_(%w+)$")
+    local class = name ~= "Rekili_Shared" and name:match("^Rekili_(%w+)$")
     if class then
         CLASSES[#CLASSES + 1] = class:upper()
     end
 end
-for _, path in ipairs(addons.files("Hekili_Shared")) do
+for _, path in ipairs(addons.files("Rekili_Shared")) do
     if path:match("/Races/") then
         local f = assert(io.open(path))
         RACES[#RACES + 1] = assert(f:read("*a"):match('NewRace%("(%w+)"[,%)]'), path)
@@ -118,7 +118,7 @@ describe("the pack field registry", function()
             end
             assert.is_false(ok)
             err = tostring(err)
-            assert.is_truthy(err:find("Hekili field check " .. t.check .. ":", 1, true), err)
+            assert.is_truthy(err:find("Rekili field check " .. t.check .. ":", 1, true), err)
             assert.is_truthy(err:find("DRUID", 1, true), err) -- the pack
             assert.is_truthy(err:find(t.field, 1, true), err)
             if t.call ~= "RegisterResource" then
@@ -199,7 +199,7 @@ describe("the pack field registry", function()
         assert.is_truthy(tostring(err):find("V2: DRUID ability range_neg: range is -1, below 0", 1, true), err)
 
         local H = boot()
-        local cls, st = H.Hekili.Class, H.Hekili.State
+        local cls, st = H.Rekili.Class, H.Rekili.State
         kit = cls.kit
         kit:RegisterAbility("range_fn", { id = 5221, range = fn })
         kit:RegisterAbility("range_rank", { ranks = { 5221, 990402 }, range = { byRank = { 20, 30 } } })
@@ -543,7 +543,7 @@ describe("the pack field registry", function()
         function()
             local H = boot()
             assert.are.same({}, H.loadErrors)
-            local cls, F = H.Hekili.Class, H.ns.Fields
+            local cls, F = H.Rekili.Class, H.ns.Fields
             local kit, shared = cls.kit, cls.specs[0]
             local TICKS = {
                 num = 2,
@@ -580,7 +580,7 @@ describe("the pack field registry", function()
                 end
             end
             F.closed = true
-            H.Hekili:SpecializationChanged() -- class.* from the specs, then the belief's build (ns.BuildTracked)
+            H.Rekili:SpecializationChanged() -- class.* from the specs, then the belief's build (ns.BuildTracked)
             local A = H.ns.VirtualStateInternal.ab
             local index = {}
             for a = 1, A.n do
@@ -668,7 +668,7 @@ describe("the pack field registry", function()
         function()
             local H = boot()
             assert.are.same({}, H.loadErrors)
-            local F, kit, st = H.ns.Fields, H.Hekili.Class.kit, H.Hekili.State
+            local F, kit, st = H.ns.Fields, H.Rekili.Class.kit, H.Rekili.State
             local findings = #F.findings
             for i, d in ipairs({ -1, math.huge - math.huge, "10" }) do
                 local ok, err = pcall(kit.RegisterAura, kit, "late_" .. i, { duration = d })
@@ -678,12 +678,12 @@ describe("the pack field registry", function()
                 ok, err = pcall(st.applyBuff, "late_buff_" .. i, d)
                 assert(ok, tostring(err))
                 assert.is_truthy(H.errors[n + 1] and H.errors[n + 1]:find("apply unknown buff", 1, true))
-                assert.is_truthy(rawget(H.Hekili.Class.auras, "late_buff_" .. i))
+                assert.is_truthy(rawget(H.Rekili.Class.auras, "late_buff_" .. i))
                 n = #H.errors
                 ok, err = pcall(st.applyDebuff, "target", "late_debuff_" .. i, d)
                 assert(ok, tostring(err))
                 assert.is_truthy(H.errors[n + 1] and H.errors[n + 1]:find("apply unknown debuff", 1, true))
-                assert.is_truthy(rawget(H.Hekili.Class.auras, "late_debuff_" .. i))
+                assert.is_truthy(rawget(H.Rekili.Class.auras, "late_debuff_" .. i))
             end
             assert.are.same({}, F.pending)
             assert.are.equal(findings, #F.findings)
@@ -691,7 +691,7 @@ describe("the pack field registry", function()
     )
 
     -- decision 1 (fable-r3-decision.md): a failed end-of-load pass is reported and the addon goes on: OnInitialize
-    -- finishes (the profile, /hekili, the launchers), the content notice carries the check's message once, the client's
+    -- finishes (the profile, /rekili, the launchers), the content notice carries the check's message once, the client's
     -- error handler hears it once and ns.Error logs it. A check that raised inside a pack file (the client reported it)
     -- joins the notice too. `register(shared)` runs before OnInitialize, on the shared spec.
     local function brokenBoot(register)
@@ -707,9 +707,9 @@ describe("the pack field registry", function()
             end,
         })
         assert.are.same({}, H.loadErrors)
-        assert.is_table(H.Hekili.DB and H.Hekili.DB.profile) -- InitializeProfile ran
-        assert.is_truthy(H.env.SlashCmdList.ACECONSOLE_HEKILI) -- /hekili
-        assert.is_function(rawget(H.env, "Hekili_OnAddonCompartmentClick")) -- CreateLaunchers ran
+        assert.is_table(H.Rekili.DB and H.Rekili.DB.profile) -- InitializeProfile ran
+        assert.is_truthy(H.env.SlashCmdList.ACECONSOLE_REKILI) -- /rekili
+        assert.is_function(rawget(H.env, "Rekili_OnAddonCompartmentClick")) -- CreateLaunchers ran
         assert.are.same({}, H.ns.Fields.pending)
         assert.is_true(H.ns.Fields.closed)
         return H, table.concat(notes, "\n")
@@ -733,7 +733,7 @@ describe("the pack field registry", function()
         for _, e in ipairs(H.errors) do
             n = n + (e == msg and 1 or 0)
         end
-        assert.are.equal(1, H.Hekili.ErrorDB[msg] and H.Hekili.ErrorDB[msg].n, msg) -- ns.Error, once
+        assert.are.equal(1, H.Rekili.ErrorDB[msg] and H.Rekili.ErrorDB[msg].n, msg) -- ns.Error, once
         assert.are.equal(2, n, msg) -- H.errors hears ns.Error and the error handler: the handler once
     end
 
@@ -741,7 +741,7 @@ describe("the pack field registry", function()
         local H, notice = brokenBoot(function(shared)
             shared:RegisterAura("broken_alias", { id = 990200, alias = { "no_such_aura" } })
         end)
-        local msg = "Hekili field check V3: Shared aura broken_alias: alias names no_such_aura, which no registration "
+        local msg = "Rekili field check V3: Shared aura broken_alias: alias names no_such_aura, which no registration "
             .. "declares (auras)"
         reported(H, notice, msg)
     end)
@@ -750,11 +750,11 @@ describe("the pack field registry", function()
         local H, notice = brokenBoot(function(shared)
             shared:RegisterAbility("broken_travel", { id = 990201, startsCombat = true, expects = "travel" })
         end)
-        reported(H, notice, "Hekili field check V4: Shared ability broken_travel: expects travel needs velocity")
+        reported(H, notice, "Rekili field check V4: Shared ability broken_travel: expects travel needs velocity")
     end)
 
     it("adds a check that raised inside a pack file to the notice, once, beside the end-of-load failure", function()
-        local v2 = "Hekili field check V2: Shared aura broken_duration: duration is -1, below 0"
+        local v2 = "Rekili field check V2: Shared aura broken_duration: duration is -1, below 0"
         local H, notice = brokenBoot(function(shared)
             local ok, err = pcall(shared.RegisterAura, shared, "broken_duration", { id = 990202, duration = -1 })
             assert.are.same({ false, v2 }, { ok, err }) -- the client reports a pack file's raise itself
@@ -767,7 +767,7 @@ describe("the pack field registry", function()
         reported(
             H,
             notice,
-            "Hekili field check V3: Shared aura broken_alias: alias names no_such_aura, which no registration "
+            "Rekili field check V3: Shared aura broken_alias: alias names no_such_aura, which no registration "
                 .. "declares (auras)"
         )
     end)

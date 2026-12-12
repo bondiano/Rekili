@@ -1,4 +1,4 @@
--- Lint for the Forever branch. Every game read goes through ns.Facade (src/Hekili/Game/API/Facade.lua; see
+-- Lint for the Forever branch. Every game read goes through ns.Facade (src/Rekili/Game/API/Facade.lua; see
 -- tools/check_api_reads.sh): the names of tools/api_inventory.txt, CreateFrame among them, are deliberately NOT
 -- declared here, so a bare read shows up as W113 "accessing undefined variable".
 std = "lua51"
@@ -6,7 +6,7 @@ max_line_length = false
 codes = true
 
 exclude_files = {
-    "src/Hekili/Libs/",
+    "src/Rekili/Libs/",
     "src/LibHiddenValues/Libs/",
     "src/LibTimeToDie/Libs/",
     ".claude/",
@@ -30,14 +30,14 @@ ignore = {
     "6..",               -- whitespace
 }
 
--- Hekili's own globals (written and read)
+-- Rekili's own globals (written and read)
 globals = {
-    "Hekili", "HekiliDB", "HekiliCDMLayout", "HekiliEngine", "HekiliDisplayPrimary", "HekiliDisplayAOE", "HekiliDisplayCooldowns",
-    "HekiliDisplayDefensives", "HekiliDisplayInterrupts", "HekiliNotification", "HekiliNotificationMover",
-    "HekiliNotificationText", "HekiliTooltip", "HekiliCustomEditorInsertLink", "Hekili_Keyhandler",
-    "Hekili_OnAddonCompartmentClick", "Hekili_OnAddonCompartmentEnter",
-    "Hekili_OnAddonCompartmentLeave", "HandleSpellData", "BlizzBlue",
-    "HekiliPopupDropdownMixin", "HekiliPopupDropdownSliderMixin", "StaticPopupDialogs",
+    "Rekili", "RekiliDB", "RekiliCDMLayout", "RekiliEngine", "RekiliDisplayPrimary", "RekiliDisplayAOE", "RekiliDisplayCooldowns",
+    "RekiliDisplayDefensives", "RekiliDisplayInterrupts", "RekiliNotification", "RekiliNotificationMover",
+    "RekiliNotificationText", "RekiliTooltip", "RekiliCustomEditorInsertLink", "Rekili_Keyhandler",
+    "Rekili_OnAddonCompartmentClick", "Rekili_OnAddonCompartmentEnter",
+    "Rekili_OnAddonCompartmentLeave", "HandleSpellData", "BlizzBlue",
+    "RekiliPopupDropdownMixin", "RekiliPopupDropdownSliderMixin", "StaticPopupDialogs",
 }
 
 -- WoW Lua extensions, FrameXML utilities, other addons and constants that are not game-state reads.
@@ -83,20 +83,20 @@ local stateEnv = {
     -- the belief's reads content uses (State.lua, restructure plan Task 8)
     "knownRank", "stat", "swingBase", "healthMax",
 }
-files["src/Hekili/Engine/Schema/Spec.lua"] = { globals = stateEnv }
-files["src/Hekili/Engine/Schema/Spec/"] = { globals = stateEnv }
-files["src/Hekili/Engine/Sim/"] = { globals = stateEnv }
--- Options and Hekili.lua read no engine state either (Engine.Registry, the commands, Output.status); each keeps only
+files["src/Rekili/Engine/Schema/Spec.lua"] = { globals = stateEnv }
+files["src/Rekili/Engine/Schema/Spec/"] = { globals = stateEnv }
+files["src/Rekili/Engine/Sim/"] = { globals = stateEnv }
+-- Options and Rekili.lua read no engine state either (Engine.Registry, the commands, Output.status); each keeps only
 -- upstream's stray global reads.
-files["src/Hekili/Options/Options.lua"] = {
+files["src/Rekili/Options/Options.lua"] = {
     globals = { "actual_trinket1", "actual_trinket2", "actual_main_hand", "QueueRebuildUI" },
 }
-files["src/Hekili/Options/DevTools.lua"] = {
+files["src/Rekili/Options/DevTools.lua"] = {
     globals = { "assignAuraToLastCast", "trackAuraApplication", "trackAuraRemoval" },
 }
 -- UI.lua reads no engine state (Engine.Registry, Engine.Output.status): not stateEnv, so a bare state/class fails.
-files["src/Hekili/UI/UI.lua"] = { globals = { "p" } } -- upstream's stray global read
--- The names a class file's `now` function reads in VirtualState's context (src/Hekili/Game/State/Families/Now.lua).
+files["src/Rekili/UI/UI.lua"] = { globals = { "p" } } -- upstream's stray global read
+-- The names a class file's `now` function reads in VirtualState's context (src/Rekili/Game/State/Families/Now.lua).
 local nowEnv = {
     "gain", "spend", "applyBuff", "applyDebuff", "removeBuff", "removeDebuff", "addStack", "removeStack", "setCooldown",
     "summonTotem", "summonPet", "dismissPet", "reduceCooldown", "level", "resetResource", "mayGain",
@@ -127,7 +127,7 @@ local warriorEnv = {
 for _, k in ipairs(stateEnv) do
     warriorEnv[#warriorEnv + 1] = k
 end
-files["src/Hekili_Warrior/Warrior.lua"] = { globals = warriorEnv }
+files["src/Rekili_Warrior/Warrior.lua"] = { globals = warriorEnv }
 -- The Druid's further `state` names.
 local druidEnv = {
     "rage", "energy", "mana", "combo_points", "cooldown", "combat", "group", "swap_form", "addStack", "removeStack",
@@ -137,7 +137,7 @@ local druidEnv = {
 for _, k in ipairs(stateEnv) do
     druidEnv[#druidEnv + 1] = k
 end
-files["src/Hekili_Druid/Druid.lua"] = { globals = druidEnv }
+files["src/Rekili_Druid/Druid.lua"] = { globals = druidEnv }
 -- The Rogue's further `state` names.
 local rogueEnv = {
     "energy", "combo_points", "cooldown", "combat", "class", "interrupt", "stealthed", "expose_due", "window", "closeWindow",
@@ -146,7 +146,7 @@ local rogueEnv = {
 for _, k in ipairs(stateEnv) do
     rogueEnv[#rogueEnv + 1] = k
 end
-files["src/Hekili_Rogue/Rogue.lua"] = { globals = rogueEnv }
+files["src/Rekili_Rogue/Rogue.lua"] = { globals = rogueEnv }
 -- The Paladin's further `state` names.
 local paladinEnv = {
     "mana", "combat", "addStack", "seal_up", "nextMH", "mainhand_speed", "query_time", "lastSwing",
@@ -155,32 +155,32 @@ local paladinEnv = {
 for _, k in ipairs(stateEnv) do
     paladinEnv[#paladinEnv + 1] = k
 end
-files["src/Hekili_Paladin/Paladin.lua"] = { globals = paladinEnv }
+files["src/Rekili_Paladin/Paladin.lua"] = { globals = paladinEnv }
 -- The Shaman's further `state` names.
 local shamanEnv = { "totem", "summonTotem", "combat", "instant", "cast_start", "nextMH", "nextOH", "mainhand_speed", "offhand_speed", "interrupt" }
 for _, k in ipairs(stateEnv) do
     shamanEnv[#shamanEnv + 1] = k
 end
-files["src/Hekili_Shaman/Shaman.lua"] = { globals = shamanEnv }
+files["src/Rekili_Shaman/Shaman.lua"] = { globals = shamanEnv }
 -- The Hunter's further `state` names.
 local hunterEnv = { "summonPet", "combat", "nextMH", "mainhand_speed", "swings", "closeWindow", "lastSwing", "stat", "openWindow", "now" }
 for _, k in ipairs(stateEnv) do
     hunterEnv[#hunterEnv + 1] = k
 end
-files["src/Hekili_Hunter/Hunter.lua"] = { globals = hunterEnv }
+files["src/Rekili_Hunter/Hunter.lua"] = { globals = hunterEnv }
 -- The Mage's further `state` names.
 local mageEnv =
     { "addStack", "removeStack", "interrupt", "min", "locked_out_arcane", "locked_out_fire", "locked_out_frost" }
 for _, k in ipairs(stateEnv) do
     mageEnv[#mageEnv + 1] = k
 end
-files["src/Hekili_Mage/Mage.lua"] = { globals = mageEnv }
+files["src/Rekili_Mage/Mage.lua"] = { globals = mageEnv }
 -- The Priest's further `state` names.
 local priestEnv = { "locked_out_arcane", "locked_out_holy", "locked_out_shadow", "interrupt" }
 for _, k in ipairs(stateEnv) do
     priestEnv[#priestEnv + 1] = k
 end
-files["src/Hekili_Priest/Priest.lua"] = { globals = priestEnv }
+files["src/Rekili_Priest/Priest.lua"] = { globals = priestEnv }
 -- The Warlock's further `state` names.
 local warlockEnv = {
     "mana", "instant", "victim_channel",
@@ -189,9 +189,9 @@ local warlockEnv = {
 for _, k in ipairs(stateEnv) do
     warlockEnv[#warlockEnv + 1] = k
 end
-files["src/Hekili_Warlock/Warlock.lua"] = { globals = warlockEnv }
-files["src/Hekili_Shared/Races/"] = { globals = stateEnv }
-files["src/Hekili_Shared/Shared/"] = { globals = stateEnv }
+files["src/Rekili_Warlock/Warlock.lua"] = { globals = warlockEnv }
+files["src/Rekili_Shared/Races/"] = { globals = stateEnv }
+files["src/Rekili_Shared/Shared/"] = { globals = stateEnv }
 -- LibHiddenValues (a standalone library in src/LibHiddenValues, not part of the addon above): it reads the client
 -- directly, so its client globals are declared here; its tests run on its own fake client.
 files["src/LibHiddenValues/"] = {

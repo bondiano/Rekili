@@ -29,7 +29,7 @@
 -- "Execute at" (35%) reads 0.35 (rule 8); wowsims's pet-spell cost 115 ("Firebolt cost") is kept verbatim (ruling W7).
 -- Deviations: Berserking (Troll) and Eureka! are other races' racials, never known to the Orc. The on-use trinkets
 -- (Weakness Analyzer 272438, Eye of the Beast 13968) are `use_items` (rule 13).
--- Filler (owner 2026-11-12, a player's report: "after putting my dots, Hekili wants me to spam Life Tap, even with full
+-- Filler (owner 2026-11-12, a player's report: "after putting my dots, Rekili wants me to spam Life Tap, even with full
 -- mana"; owner: "Life tap is not a good filler"): wowsims's list ends `searing_pain` then an unconditional Life Tap, so
 -- a Warlock below Searing Pain (18) was shown Life Tap at full mana. An `extra` Shadow Bolt (known at 1) goes before
 -- that last Life Tap, and `guard` "default #14" shows the Life Tap only under Shadow Bolt's cost. In wowsims's build

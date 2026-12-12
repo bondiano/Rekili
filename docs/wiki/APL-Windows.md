@@ -10,7 +10,7 @@ A **rotation window** is a named span of time during a fight, registered by a cl
 
 A window is registered by a class pack with `RegisterWindow`, or declared by a priority as an APL sequence (such as `hha` in Beast Mastery Turret), under a name such as `weave`, `riposte` or `hha`. It is either open or closed. While open it has an opening time, an end time and, for a stepped window, a current step.
 
-- Hekili Forever opens and closes the real windows from what the game reports: each window can have a test, run on every update, and the window opens when the test becomes true. A cast the player makes can also open or close it, and combat end closes every window.
+- Rekili opens and closes the real windows from what the game reports: each window can have a test, run on every update, and the window opens when the test becomes true. A cast the player makes can also open or close it, and combat end closes every window.
 - A window lasts a fixed number of seconds, until the end of combat, or as long as a length the class pack works out at each opening. A window can also close when its test becomes false again.
 - A stepped window holds a sequence of abilities. Each cast of the step that is due moves it to the next step. At the end it closes, or starts again for a window that loops.
 

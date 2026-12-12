@@ -10,7 +10,7 @@ end
 
 local function reload(H)
     H.Fire("PLAYER_LOGOUT")
-    return boot(H.ns.tableCopy(H.env.HekiliDB))
+    return boot(H.ns.tableCopy(H.env.RekiliDB))
 end
 
 describe("rotation editor packs and rows", function()
@@ -45,7 +45,7 @@ describe("rotation editor packs and rows", function()
         assert.are.equal(1, index)
         assert.is_truthy(pack.id)
         assert.are_not.equal(H.ns.PackID(ww.PACK), pack.id)
-        assert.are.equal(ww.PACK, H.Hekili:GetActivePack())
+        assert.are.equal(ww.PACK, H.Rekili:GetActivePack())
         assert(E.SetCriteria(name, list, 1, "active_enemies>=9"))
         assert.is_nil(E.SetCriteria(ww.PACK, list, 1, "active_enemies>=8"))
         assert.is_nil(E.SetAction(ww.PACK, list, 1, "rend"))

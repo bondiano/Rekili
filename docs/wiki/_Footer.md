@@ -1,3 +1,3 @@
-Hekili Forever is a fork of Hekili by Hekili ([github.com/Hekili/hekili](https://github.com/Hekili/hekili)), published with the original author's permission; it is not maintained by the original project; report issues at [github.com/zmsl/hekili/issues](https://github.com/zmsl/hekili/issues).
+Rekili builds on Hekili Forever by defzach and the original [Hekili](https://github.com/Hekili/hekili). Report problems to [Rekili](https://github.com/bondiano/Rekili/issues).
 
-This wiki describes Hekili Forever {{VERSION}}. It is generated from `docs/wiki/` in the repository; edits made here are overwritten.
+This documentation describes Rekili {{VERSION}}. Edit the pages in `docs/wiki/` in the repository.

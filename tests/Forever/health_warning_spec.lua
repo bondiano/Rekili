@@ -46,19 +46,19 @@ describe("the custom-line health.known warning", function()
             H = headless.new({ character = dlw.Guardian.character(), pack = "Guardian (wowsims.com)" })
             assert.are.same({}, H.loadErrors)
             printed = {}
-            H.Hekili.Print = function(_, msg)
+            H.Rekili.Print = function(_, msg)
                 printed[#printed + 1] = msg
             end
         end)
 
         it("never warns for a shipped priority", function()
-            H.Hekili.Scripts:LoadScripts()
+            H.Rekili.Scripts:LoadScripts()
             assert.are.same({}, printed)
         end)
 
         it("warns once for each custom line reading health unguarded, naming the priority and the line", function()
-            local spec = H.Hekili.State.spec.id
-            H.Hekili.DB.profile.packs["My Bear"] = {
+            local spec = H.Rekili.State.spec.id
+            H.Rekili.DB.profile.packs["My Bear"] = {
                 spec = spec,
                 builtIn = false,
                 lists = {
@@ -74,7 +74,7 @@ describe("the custom-line health.known warning", function()
                     },
                 },
             }
-            H.Hekili.Scripts:LoadScripts()
+            H.Rekili.Scripts:LoadScripts()
             table.sort(printed)
             assert.are.equal(4, #printed)
             for i, line in ipairs({ 1, 5, 6, 7 }) do
@@ -83,7 +83,7 @@ describe("the custom-line health.known warning", function()
                 assert.is_truthy(printed[i]:find("line " .. line .. " ", 1, true), printed[i])
                 assert.is_truthy(printed[i]:find("health.known", 1, true))
             end
-            H.Hekili.Scripts:LoadScripts() -- every options edit loads again: still once
+            H.Rekili.Scripts:LoadScripts() -- every options edit loads again: still once
             assert.are.equal(4, #printed)
         end)
     end)

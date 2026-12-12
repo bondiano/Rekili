@@ -2,7 +2,7 @@
 -- tools/fight_clock.sh. It changes no gate: it wraps pack_gate.solo and loop.run (through loop.run's own per-tick
 -- hook, `on`) so one loop spec file writes a per-tick dump of one label's run A (ours driving, the oracle shadow beside
 -- it) to FLOORS_OUT, and asserts nothing. Every other label's gate, and the label's short (< 20 fight) calls, raise
--- "skipped" so the run stays short. The arm is HEKILI_AB's, as in the gate; no .ab row is written.
+-- "skipped" so the run stays short. The arm is REKILI_AB's, as in the gate; no .ab row is written.
 --   FLOORS_LABEL  the label (pack_gate.solo's first argument, e.g. "Fury L24")
 --   FLOORS_OUT    the dump file (tab-separated; tools/floors.lua diverge reads it)
 --   FLOORS_MODE   chain (default): seeds a..b on one fresh boot, as the gate (a = 1) or the accuracy wrap's later sets

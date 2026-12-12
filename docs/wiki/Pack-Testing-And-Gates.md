@@ -24,7 +24,7 @@ A file of tagged gates runs one tag with `--tags`, for example `.lua/bin/busted 
 
 | File | What it checks |
 |---|---|
-| `tests/Forever/<class>_spec.lua` | The class file's registrations (abilities, costs, cooldowns, auras, talents) against the game's spell data. The class file is loaded through a recording stand-in for Hekili (`tests/Forever/helpers/load_druid.lua`, which the other classes reuse with their own file and token; the Warrior has `load_warrior.lua`), and its handlers can be run against a stand-in state. |
+| `tests/Forever/<class>_spec.lua` | The class file's registrations (abilities, costs, cooldowns, auras, talents) against the game's spell data. The class file is loaded through a recording stand-in for Rekili (`tests/Forever/helpers/load_druid.lua`, which the other classes reuse with their own file and token; the Warrior has `load_warrior.lua`), and its handlers can be run against a stand-in state. |
 | `tests/Forever/helpers/<class>_world.lua` | The class test world: the class's content for the headless loop, one entry per priority. A world is the stand-in for the game that the loop fights in: the character, the enemies and what each press does. It gives the character the instance logs in as (the build's talents), what each ability's press does in the world, and the client's usability answers. |
 | `tests/Forever/loop_<class>_spec.lua` | Boot checks of the world (every ability a priority can recommend is mapped) and the short 3-fight gates, tagged `#slow`. |
 | `tests/Forever/loop_<class>_<spec>_spec.lua` | One priority's 20-fight gate, one file per priority so each runs in its own process, tagged with the class's gate tag: the busted tag, such as `druid`, that `make test-<tag>` and `make gate` select it by. |

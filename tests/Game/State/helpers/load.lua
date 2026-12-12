@@ -1,16 +1,16 @@
 -- tests/Game/State/helpers/load.lua
--- Loads the VirtualState files headless, in Hekili.toc order, into a fresh `ns` (each spec gets its own module
--- state). The core's build of the tracked set (Engine/Schema/Tracked.lua) needs Hekili, so it loads only through
+-- Loads the VirtualState files headless, in Rekili.toc order, into a fresh `ns` (each spec gets its own module
+-- state). The core's build of the tracked set (Engine/Schema/Tracked.lua) needs Rekili, so it loads only through
 -- `load.schema`.
 local M = {}
 
---- The addon root (what WoW loads), relative to the repository root; Hekili.toc paths are relative to it.
-M.ROOT = "src/Hekili/"
+--- The addon root (what WoW loads), relative to the repository root; Rekili.toc paths are relative to it.
+M.ROOT = "src/Rekili/"
 
---- The VirtualState files Hekili.toc lists, in order, as repository-relative paths (ROOT included).
+--- The VirtualState files Rekili.toc lists, in order, as repository-relative paths (ROOT included).
 function M.files()
     local out = {}
-    for _, path in ipairs(require("helpers.addons").files("Hekili")) do
+    for _, path in ipairs(require("helpers.addons").files("Rekili")) do
         if path:find("^" .. M.ROOT .. "Game/") then
             out[#out + 1] = path
         end
@@ -18,8 +18,8 @@ function M.files()
     return out
 end
 
---- Spec.lua's school enum, as a hand-built `def.school` (Engine/Schema loads after Game in Hekili.toc and needs
---- Hekili, so a fake takes the table from Spec.lua's own line: one source of truth). Read once.
+--- Spec.lua's school enum, as a hand-built `def.school` (Engine/Schema loads after Game in Rekili.toc and needs
+--- Rekili, so a fake takes the table from Spec.lua's own line: one source of truth). Read once.
 local school
 function M.school()
     if not school then
@@ -39,7 +39,7 @@ function M.module()
     for _, path in ipairs(M.files()) do
         local f = CHUNKS[path] or assert(loadfile(path))
         CHUNKS[path] = f
-        f("Hekili", ns)
+        f("Rekili", ns)
     end
     return ns
 end
@@ -56,15 +56,15 @@ function M.constant(name)
 end
 
 --- Loads the core's build of the tracked set (Engine/Schema/Tracked.lua: `ns.BuildTracked`, `ns.TrackPassive`) into
---- `ns` with `_G.Hekili` set to `hekili` (its State, Class) for the duration; `ns.SCHOOL` seeded as Spec.lua sets it.
-function M.schema(ns, hekili)
-    local saved = rawget(_G, "Hekili")
-    _G.Hekili = hekili
+--- `ns` with `_G.Rekili` set to `rekili` (its State, Class) for the duration; `ns.SCHOOL` seeded as Spec.lua sets it.
+function M.schema(ns, rekili)
+    local saved = rawget(_G, "Rekili")
+    _G.Rekili = rekili
     ns.SCHOOL = ns.SCHOOL or M.school()
     ns.FSR, ns.GCD_SPELL = ns.FSR or M.constant("FSR"), ns.GCD_SPELL or M.constant("GCD_SPELL")
     ns.ORACLE_MIN = ns.ORACLE_MIN or M.constant("ORACLE_MIN")
-    assert(loadfile(M.ROOT .. "Engine/Schema/Tracked.lua"))("Hekili", ns)
-    _G.Hekili = saved
+    assert(loadfile(M.ROOT .. "Engine/Schema/Tracked.lua"))("Rekili", ns)
+    _G.Rekili = saved
 end
 
 return M

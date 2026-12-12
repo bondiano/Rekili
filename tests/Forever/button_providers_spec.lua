@@ -1,7 +1,7 @@
 -- tests/Forever/button_providers_spec.lua: the public button-provider registry (Integrations/Buttons.lua,
--- ext-api-design.md §4 B.1): Hekili:RegisterButtonProvider / UnregisterButtonProvider / ButtonsChanged and
--- Hekili.ButtonProviderAPI. One debounced scan calls every provider's Scan(add) under pcall and builds both the action
--- bar glow's map and the keybind table (ns.hotkeys); Hekili's own bars register through the same call.
+-- ext-api-design.md §4 B.1): Rekili:RegisterButtonProvider / UnregisterButtonProvider / ButtonsChanged and
+-- Rekili.ButtonProviderAPI. One debounced scan calls every provider's Scan(add) under pcall and builds both the action
+-- bar glow's map and the keybind table (ns.hotkeys); Rekili's own bars register through the same call.
 local headless = require("Game.harness.headless")
 local ww = require("Forever.helpers.warrior_world")
 local fake = require("Game.State.helpers.fake_api")
@@ -31,7 +31,7 @@ local function boot()
 end
 
 local function id(H, name)
-    return H.Hekili.Engine.Registry.Abilities()[name].id
+    return H.Rekili.Engine.Registry.Abilities()[name].id
 end
 
 -- A provider whose Scan replays `entries` ({ button, kind, id, binding, page, class }), counting its calls.
@@ -66,13 +66,13 @@ describe("the button-provider registry", function()
         world = { actions = {}, keys = {} }
         H = boot()
         notices = {}
-        H.Hekili.Notify = function(_, msg)
+        H.Rekili.Notify = function(_, msg)
             notices[#notices + 1] = msg
         end
     end)
 
-    it("is version 1 and registers Hekili's own bars through the public call", function()
-        assert.are.equal(1, H.Hekili.ButtonProviderAPI)
+    it("is version 1 and registers Rekili's own bars through the public call", function()
+        assert.are.equal(1, H.Rekili.ButtonProviderAPI)
         local names = {}
         for _, name in ipairs(H.ns.Buttons.Providers()) do
             names[name] = true
@@ -84,7 +84,7 @@ describe("the button-provider registry", function()
 
     it("refuses another API version with one notice and never scans it", function()
         local p = provider({}, { api = 2 })
-        assert.is_false(H.Hekili:RegisterButtonProvider("Old", p))
+        assert.is_false(H.Rekili:RegisterButtonProvider("Old", p))
         assert.are.equal(1, #notices)
         H.ns.Buttons.Rescan()
         assert.are.equal(0, p.calls)
@@ -92,16 +92,16 @@ describe("the button-provider registry", function()
 
     it("refuses a name another provider holds, and accepts the same provider twice", function()
         local p = provider({})
-        assert.is_true(H.Hekili:RegisterButtonProvider("Mine", p))
-        assert.is_true(H.Hekili:RegisterButtonProvider("Mine", p))
-        assert.is_false(H.Hekili:RegisterButtonProvider("Mine", provider({})))
+        assert.is_true(H.Rekili:RegisterButtonProvider("Mine", p))
+        assert.is_true(H.Rekili:RegisterButtonProvider("Mine", p))
+        assert.is_false(H.Rekili:RegisterButtonProvider("Mine", provider({})))
         assert.are.equal(1, #notices)
-        assert.is_false(H.Hekili:RegisterButtonProvider("Blizzard", provider({})))
+        assert.is_false(H.Rekili:RegisterButtonProvider("Blizzard", provider({})))
     end)
 
     it("raises on a provider without a Scan function", function()
         assert.has_error(function()
-            H.Hekili:RegisterButtonProvider("NoScan", { api = 1 })
+            H.Rekili:RegisterButtonProvider("NoScan", { api = 1 })
         end)
     end)
 
@@ -109,14 +109,14 @@ describe("the button-provider registry", function()
         local b = {}
         world.actions[1] = { "spell", id(H, "mortal_strike") }
         world.keys.ACTIONBUTTON1 = "1" -- Blizzard's page 1
-        H.Hekili:RegisterButtonProvider("Mine", provider({ { b, "spell", id(H, "mortal_strike"), "SHIFT-1" } }))
+        H.Rekili:RegisterButtonProvider("Mine", provider({ { b, "spell", id(H, "mortal_strike"), "SHIFT-1" } }))
         H.ns.Buttons.Rescan()
         assert.are.same({ b }, glowList(H, "mortal_strike"))
-        local info = H.Hekili.KeybindInfo.mortal_strike
+        local info = H.Rekili.KeybindInfo.mortal_strike
         assert.are.equal("S1", info.upper[0])
         assert.are.equal("1", info.upper[1])
-        local conf = H.Hekili.DB.profile.displays.Primary
-        assert.are.same({ "S1", 0 }, { H.Hekili:GetBindingForAction("mortal_strike", conf, 1) })
+        local conf = H.Rekili.DB.profile.displays.Primary
+        assert.are.same({ "S1", 0 }, { H.Rekili:GetBindingForAction("mortal_strike", conf, 1) })
     end)
 
     it("resolves action slots, items and macros through the shared lookup, and ignores other kinds", function()
@@ -125,7 +125,7 @@ describe("the button-provider registry", function()
         H.ns.Facade.GetMacroSpell = function(name)
             return name == "MyMacro" and id(H, "overpower") or nil
         end
-        H.Hekili:RegisterButtonProvider(
+        H.Rekili:RegisterButtonProvider(
             "Mine",
             provider({
                 { a, "action", 9 },
@@ -147,7 +147,7 @@ describe("the button-provider registry", function()
     it(
         "resolves a provider's macro index or name by the macro's own spell or item, never a colliding ability",
         function()
-            local hs = H.Hekili.Engine.Registry.Abilities().heroic_strike
+            local hs = H.Rekili.Engine.Registry.Abilities().heroic_strike
             assert.are.equal(78, hs.id)
             local spells = { [78] = id(H, "overpower"), [hs.name] = id(H, "slam") }
             H.ns.Facade.GetMacroSpell = function(m)
@@ -162,9 +162,9 @@ describe("the button-provider registry", function()
                 return item == "item:5512" and 5512 or nil
             end
             local ms = id(H, "mortal_strike")
-            assert.is_nil(spells[ms]) -- a macro numbered as Mortal Strike that casts nothing Hekili knows
+            assert.is_nil(spells[ms]) -- a macro numbered as Mortal Strike that casts nothing Rekili knows
             local byIndex, byName, byItem, none = {}, {}, {}, {}
-            H.Hekili:RegisterButtonProvider(
+            H.Rekili:RegisterButtonProvider(
                 "Mine",
                 provider({
                     { byIndex, "macro", 78, "SHIFT-2" },
@@ -179,7 +179,7 @@ describe("the button-provider registry", function()
             assert.are.same({ byItem }, glowList(H, "healthstone"))
             assert.are.same({}, glowList(H, "heroic_strike"))
             assert.are.same({}, glowList(H, "mortal_strike"))
-            local keys = H.Hekili.KeybindInfo
+            local keys = H.Rekili.KeybindInfo
             assert.are.equal("S2", keys.overpower.upper[0])
             assert.are.equal("S3", keys.slam.upper[0])
             assert.is_nil(keys.heroic_strike and keys.heroic_strike.upper[0])
@@ -189,7 +189,7 @@ describe("the button-provider registry", function()
 
     it("ignores an add kept and called after its Scan returned", function()
         local kept
-        H.Hekili:RegisterButtonProvider("Keeper", {
+        H.Rekili:RegisterButtonProvider("Keeper", {
             api = 1,
             Scan = function(add)
                 kept = add
@@ -205,7 +205,7 @@ describe("the button-provider registry", function()
         assert.are.same({}, glowList(H, "slam"))
         assert.are.same({}, glowList(H, "overpower"))
         assert.are.equal(version, H.ns.Buttons.version)
-        local keys = H.Hekili.KeybindInfo
+        local keys = H.Rekili.KeybindInfo
         assert.is_nil(keys.slam and keys.slam.upper[0])
         assert.is_nil(keys.overpower and keys.overpower.upper[0])
     end)
@@ -218,11 +218,11 @@ describe("the button-provider registry", function()
             H.ns.Facade.GetMacroSpell = function()
                 return id(H, "slam") -- a macro whose index equals Overpower's spell ID casts Slam
             end
-            H.Hekili:RegisterButtonProvider("Mine", provider({ { b, "action", 9, "SHIFT-5" } }))
+            H.Rekili:RegisterButtonProvider("Mine", provider({ { b, "action", 9, "SHIFT-5" } }))
             H.ns.Buttons.Rescan()
             assert.are.same({ b }, glowList(H, "overpower"))
             assert.are.same({}, glowList(H, "slam"))
-            assert.are.equal("S5", H.Hekili.KeybindInfo.overpower.upper[0])
+            assert.are.equal("S5", H.Rekili.KeybindInfo.overpower.upper[0])
         end
     )
 
@@ -236,7 +236,7 @@ describe("the button-provider registry", function()
                     errors[#errors + 1] = err
                 end
             end
-            H.Hekili:RegisterButtonProvider("Bad", {
+            H.Rekili:RegisterButtonProvider("Bad", {
                 api = 1,
                 priority = 60,
                 Scan = function(add)
@@ -244,7 +244,7 @@ describe("the button-provider registry", function()
                     error("boom")
                 end,
             })
-            H.Hekili:RegisterButtonProvider("Good", provider({ { b2, "spell", id(H, "overpower") } }))
+            H.Rekili:RegisterButtonProvider("Good", provider({ { b2, "spell", id(H, "overpower") } }))
             H.ns.Buttons.Rescan()
             H.ns.Buttons.Rescan()
             assert.are.same({ b1 }, glowList(H, "slam"))
@@ -256,11 +256,11 @@ describe("the button-provider registry", function()
 
     it("debounces: 96 notifies in a burst run one scan 0.2 s later", function()
         local p = provider({})
-        H.Hekili:RegisterButtonProvider("Mine", p)
+        H.Rekili:RegisterButtonProvider("Mine", p)
         H.RunTimers(H.ctl.now + 1)
         p.calls = 0
         for _ = 1, 96 do
-            H.Hekili:ButtonsChanged()
+            H.Rekili:ButtonsChanged()
         end
         assert.are.equal(0, p.calls)
         H.RunTimers(H.ctl.now + 0.1)
@@ -277,27 +277,27 @@ describe("the button-provider registry", function()
         H.ns.Buttons.Rescan()
         assert.are.same({ blizz }, glowList(H, "mortal_strike"))
         local p = provider({ { mine, "spell", id(H, "mortal_strike"), "SHIFT-1" } }, { replaces = { "Blizzard" } })
-        H.Hekili:RegisterButtonProvider("Swap", p)
+        H.Rekili:RegisterButtonProvider("Swap", p)
         H.ns.Buttons.Rescan()
         assert.are.same({ mine }, glowList(H, "mortal_strike"))
-        assert.is_nil(H.Hekili.KeybindInfo.mortal_strike.upper[1]) -- Blizzard's key is not read
-        H.Hekili:UnregisterButtonProvider("Swap")
+        assert.is_nil(H.Rekili.KeybindInfo.mortal_strike.upper[1]) -- Blizzard's key is not read
+        H.Rekili:UnregisterButtonProvider("Swap")
         H.ns.Buttons.Rescan()
         assert.are.same({ blizz }, glowList(H, "mortal_strike"))
-        assert.are.equal("1", H.Hekili.KeybindInfo.mortal_strike.upper[1])
+        assert.are.equal("1", H.Rekili.KeybindInfo.mortal_strike.upper[1])
     end)
 
     it("lets a slot's key from a higher priority keep a lower one's out; equal priorities both count", function()
         local ms, sl = id(H, "mortal_strike"), id(H, "slam")
         world.actions[5], world.actions[6] = { "spell", ms }, { "spell", sl }
-        H.Hekili:RegisterButtonProvider("High", provider({ { nil, "action", 5, "SHIFT-1", 1 } }, { priority = 70 }))
-        H.Hekili:RegisterButtonProvider("Low", provider({ { nil, "action", 5, "CTRL-1", 2 } }, { priority = 20 }))
-        H.Hekili:RegisterButtonProvider("Claim", provider({ { nil, "action", 6, false, 3 } }, { priority = 70 }))
-        H.Hekili:RegisterButtonProvider("Low2", provider({ { nil, "action", 6, "ALT-6", 4 } }, { priority = 20 }))
-        H.Hekili:RegisterButtonProvider("Peer", provider({ { nil, "action", 5, "ALT-1", 3 } }, { priority = 70 }))
+        H.Rekili:RegisterButtonProvider("High", provider({ { nil, "action", 5, "SHIFT-1", 1 } }, { priority = 70 }))
+        H.Rekili:RegisterButtonProvider("Low", provider({ { nil, "action", 5, "CTRL-1", 2 } }, { priority = 20 }))
+        H.Rekili:RegisterButtonProvider("Claim", provider({ { nil, "action", 6, false, 3 } }, { priority = 70 }))
+        H.Rekili:RegisterButtonProvider("Low2", provider({ { nil, "action", 6, "ALT-6", 4 } }, { priority = 20 }))
+        H.Rekili:RegisterButtonProvider("Peer", provider({ { nil, "action", 5, "ALT-1", 3 } }, { priority = 70 }))
         H.ns.Buttons.Rescan()
-        assert.are.same({ [1] = "S1", [3] = "A1" }, H.Hekili.KeybindInfo.mortal_strike.upper)
-        local slam = H.Hekili.KeybindInfo.slam
+        assert.are.same({ [1] = "S1", [3] = "A1" }, H.Rekili.KeybindInfo.mortal_strike.upper)
+        local slam = H.Rekili.KeybindInfo.slam
         assert.is_true(slam == nil or next(slam.upper) == nil) -- claimed with no key
     end)
 
@@ -307,17 +307,17 @@ describe("the button-provider registry", function()
         local adds = { api = 1, calls = 0 }
         function adds.Scan()
             adds.calls = adds.calls + 1
-            H.Hekili:RegisterButtonProvider("Late", late) -- scanned first from the next scan on
+            H.Rekili:RegisterButtonProvider("Late", late) -- scanned first from the next scan on
         end
         local quits = { api = 1, calls = 0 }
         function quits.Scan()
             quits.calls = quits.calls + 1
-            H.Hekili:UnregisterButtonProvider("Quits")
+            H.Rekili:UnregisterButtonProvider("Quits")
         end
         local after = provider({ { {}, "spell", id(H, "mortal_strike") } }, { priority = 40 })
-        H.Hekili:RegisterButtonProvider("Adds", adds)
-        H.Hekili:RegisterButtonProvider("Quits", quits)
-        H.Hekili:RegisterButtonProvider("After", after)
+        H.Rekili:RegisterButtonProvider("Adds", adds)
+        H.Rekili:RegisterButtonProvider("Quits", quits)
+        H.Rekili:RegisterButtonProvider("After", after)
         assert.has_no.errors(function()
             B.Rescan()
         end)
@@ -338,7 +338,7 @@ describe("the button-provider registry", function()
         local B = H.ns.Buttons
         local b1, b2 = {}, {}
         local entries = { { b1, "spell", id(H, "slam") } }
-        H.Hekili:RegisterButtonProvider("Mine", provider(entries))
+        H.Rekili:RegisterButtonProvider("Mine", provider(entries))
         B.Rescan()
         local v = B.version
         B.Rescan()
@@ -359,7 +359,7 @@ describe("the button-provider registry", function()
         for n = 1, 30 do
             entries[n] = { {}, "spell", id(H, names[n % 3 + 1]), keys[n % 3 + 1], n % 4 }
         end
-        H.Hekili:RegisterButtonProvider("Mine", provider(entries))
+        H.Rekili:RegisterButtonProvider("Mine", provider(entries))
         local B = H.ns.Buttons
         B.Rescan()
         B.Rescan()
@@ -379,14 +379,14 @@ describe("the keybind build's tail", function()
     it("copies an ability's keys onto its bind aliases, and sets up pet-based target detection", function()
         world = { actions = {}, keys = {} }
         local H = boot()
-        local abilities = H.Hekili.Engine.Registry.Abilities()
+        local abilities = H.Rekili.Engine.Registry.Abilities()
         abilities.mortal_strike.bind = "ms_alias"
         abilities.slam.bind = { "slam_a", "slam_b" }
         local pets = 0
-        H.Hekili.SetupPetBasedTargetDetection = function()
+        H.Rekili.SetupPetBasedTargetDetection = function()
             pets = pets + 1
         end
-        H.Hekili:RegisterButtonProvider(
+        H.Rekili:RegisterButtonProvider(
             "Mine",
             provider({
                 { nil, "spell", id(H, "mortal_strike"), "SHIFT-1", 1 },
@@ -395,7 +395,7 @@ describe("the keybind build's tail", function()
             })
         )
         H.ns.Buttons.Rescan()
-        local info = H.Hekili.KeybindInfo
+        local info = H.Rekili.KeybindInfo
         assert.are.equal("S1", info.ms_alias.upper[1])
         assert.are.equal("s1", info.ms_alias.lower[1])
         assert.are.equal("A", info.ms_alias.pad[2])
@@ -418,9 +418,9 @@ describe("a binding's key class (add's optional 6th argument)", function()
         "draws a pad binding's key names as controller pictures, modifiers first, and stores no keyboard text",
         function()
             world.actions[5] = { "spell", id(H, "mortal_strike") }
-            H.Hekili:RegisterButtonProvider("Pad", provider({ { nil, "action", 5, "PADLTRIGGER PAD1", 2, "pad" } }))
+            H.Rekili:RegisterButtonProvider("Pad", provider({ { nil, "action", 5, "PADLTRIGGER PAD1", 2, "pad" } }))
             H.ns.Buttons.Rescan()
-            local info = H.Hekili.KeybindInfo.mortal_strike
+            local info = H.Rekili.KeybindInfo.mortal_strike
             assert.are.equal("LTA", info.pad[2]) -- no KEY_ABBR_* globals here: the readable names
             assert.is_nil(info.upper[2])
             H.env.KEY_ABBR_PAD1 = "|A:pad1:14:14|a"
@@ -430,44 +430,44 @@ describe("a binding's key class (add's optional 6th argument)", function()
     )
 
     it("shows a pad binding given for page 0 (on screen now) ahead of keyboard text", function()
-        local conf = H.Hekili.DB.profile.displays.Primary
+        local conf = H.Rekili.DB.profile.displays.Primary
         world.actions[5] = { "spell", id(H, "mortal_strike") }
         world.keys.ACTIONBUTTON5 = "5"
-        H.Hekili:RegisterButtonProvider("Pad", provider({ { nil, "action", 5, "PAD1", nil, "pad" } }))
+        H.Rekili:RegisterButtonProvider("Pad", provider({ { nil, "action", 5, "PAD1", nil, "pad" } }))
         H.ns.Buttons.Rescan()
-        assert.are.equal("A", H.Hekili.KeybindInfo.mortal_strike.pad[0])
-        assert.are.equal("A", (H.Hekili:GetBindingForAction("mortal_strike", conf, 1)))
+        assert.are.equal("A", H.Rekili.KeybindInfo.mortal_strike.pad[0])
+        assert.are.equal("A", (H.Rekili:GetBindingForAction("mortal_strike", conf, 1)))
     end)
 
     it("stores a console binding as given, sized by the icon, and names its provider", function()
-        local conf = H.Hekili.DB.profile.displays.Primary
+        local conf = H.Rekili.DB.profile.displays.Primary
         world.actions[5] = { "spell", id(H, "mortal_strike") }
         world.keys.ACTIONBUTTON5 = "5"
         assert.is_nil(H.ns.Buttons.consoleBy)
-        H.Hekili:RegisterButtonProvider(
+        H.Rekili:RegisterButtonProvider(
             "Pads",
             provider({ { nil, "action", 5, "|TIcons32:16:16:0:0|t", 1, "console" } })
         )
         H.ns.Buttons.Rescan()
-        local info = H.Hekili.KeybindInfo.mortal_strike
+        local info = H.Rekili.KeybindInfo.mortal_strike
         assert.are.equal("|TIcons32:0:0:0:0|t", info.console[1])
         assert.are.equal("5", info.upper[1]) -- the keyboard key of the same slot stays
         assert.are.equal("Pads", H.ns.Buttons.consoleBy)
         -- the zoom (0.6) trims 9 px a side of the 32 px texture
-        assert.are.equal("|TIcons32:0:0:0:0:32:32:9:23:9:23|t", H.Hekili:GetBindingForAction("mortal_strike", conf, 1))
+        assert.are.equal("|TIcons32:0:0:0:0:32:32:9:23:9:23|t", H.Rekili:GetBindingForAction("mortal_strike", conf, 1))
         conf.classic.keybindings.cPortOverride = false
-        assert.are.equal("5", H.Hekili:GetBindingForAction("mortal_strike", conf, 1))
+        assert.are.equal("5", H.Rekili:GetBindingForAction("mortal_strike", conf, 1))
         conf.classic.keybindings.cPortOverride = true
-        H.Hekili:UnregisterButtonProvider("Pads")
+        H.Rekili:UnregisterButtonProvider("Pads")
         H.ns.Buttons.Rescan()
         assert.is_nil(H.ns.Buttons.consoleBy)
-        assert.are.equal("5", H.Hekili:GetBindingForAction("mortal_strike", conf, 1))
+        assert.are.equal("5", H.Rekili:GetBindingForAction("mortal_strike", conf, 1))
     end)
 
     it("lets pad and console bindings neither claim a slot nor lose it to a claim", function()
         local ms, sl = id(H, "mortal_strike"), id(H, "slam")
         world.actions[5], world.actions[6] = { "spell", ms }, { "spell", sl }
-        H.Hekili:RegisterButtonProvider(
+        H.Rekili:RegisterButtonProvider(
             "High",
             provider({
                 { nil, "action", 5, "SHIFT-1", 1 },
@@ -475,7 +475,7 @@ describe("a binding's key class (add's optional 6th argument)", function()
                 { nil, "action", 6, "|Tc6|t", 1, "console" },
             }, { priority = 70 })
         )
-        H.Hekili:RegisterButtonProvider(
+        H.Rekili:RegisterButtonProvider(
             "Low",
             provider({
                 { nil, "action", 5, "PAD1", 1, "pad" },
@@ -484,7 +484,7 @@ describe("a binding's key class (add's optional 6th argument)", function()
             }, { priority = 20 })
         )
         H.ns.Buttons.Rescan()
-        local info = H.Hekili.KeybindInfo
+        local info = H.Rekili.KeybindInfo
         assert.are.equal("S1", info.mortal_strike.upper[1])
         assert.are.equal("A", info.mortal_strike.pad[1])
         assert.are.equal("|Tc5|t", info.mortal_strike.console[1])
@@ -496,10 +496,10 @@ describe("a binding's key class (add's optional 6th argument)", function()
     it("ignores the binding of an unknown class and keeps its glow", function()
         local b = {}
         world.actions[5] = { "spell", id(H, "mortal_strike") }
-        H.Hekili:RegisterButtonProvider("Odd", provider({ { b, "action", 5, "SHIFT-1", 1, "voice" } }))
+        H.Rekili:RegisterButtonProvider("Odd", provider({ { b, "action", 5, "SHIFT-1", 1, "voice" } }))
         H.ns.Buttons.Rescan()
         assert.are.same({ b }, glowList(H, "mortal_strike"))
-        local info = H.Hekili.KeybindInfo.mortal_strike
+        local info = H.Rekili.KeybindInfo.mortal_strike
         assert.is_true(info == nil or (next(info.upper) == nil and next(info.pad) == nil and next(info.console) == nil))
     end)
 end)
@@ -508,7 +508,7 @@ describe("an item ability registered before the registry has loaded", function()
     it("raises nothing when its item callback asks for a keybind read (Abilities.lua, synchronous at load)", function()
         world = { actions = {}, keys = {} }
         local H = boot()
-        local spec, registry = H.Hekili.Class.specs[0], H.ns.Buttons
+        local spec, registry = H.Rekili.Class.specs[0], H.ns.Buttons
         H.ns.Buttons = nil -- the load between Engine/Schema/Spec/Abilities.lua and Integrations/Buttons.lua
         -- the harness's ContinueOnItemLoad runs its callback at once, as the client's does for a cached item
         local ok, err = pcall(spec.RegisterAbility, spec, "load_order_probe", {

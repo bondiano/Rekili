@@ -39,12 +39,12 @@
 --            mixes them; the library's 6 bars a plate are not modelled (no bar pool here);
 --   caps:    8 distinct points per source and 64 in total, over either the request is refused with edge-limit and
 --            nothing granted (README, `points`; GetPool).
--- shortcut: every handle times as a step source (Hekili's watches are step = 1, design decision 13): an edges-only
+-- shortcut: every handle times as a step source (Rekili's watches are step = 1, design decision 13): an edges-only
 -- handle's 1-2 frame timing is not modelled, upgrade if a consumer watches edges only. shortcut: lib:Prime ends a
 -- pending change or desync at once with the latest value (the real library primes the whole source again), each
 -- handle then priming its 10 frames (a retarget's liveness and `t` are pinned by the shared rows; a desync running
 -- across a retarget is not); upgrade if a consumer's gate turns on that case. Sinks are kept, never called
--- (the belief polls in Drain, decision 15). A point-precision spec is not read (Hekili never asks for one, decision
+-- (the belief polls in Drain, decision 15). A point-precision spec is not read (Rekili never asks for one, decision
 -- 6). No aura kind (unproven here), no bar pool: GetStats counts
 -- watches only. GetVersion answers minor 12 (LibTimeToDie minor 5 needs it; its Get is nil from a retarget or a gone
 -- unit on, as this fake's always was: Get answers only while State is live); GetSelfTest reads the capability (pending nil, a "selftest" loss false,

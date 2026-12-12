@@ -1,5 +1,5 @@
 -- tools/wowsims/settings/warlock.lua: the Warlock's wowsims settings (lane SET-D; tools/wowsims/settings.lua writes
--- their registrations into src/Hekili_Warlock/Warlock.lua, defaults from the packs' `# Setting` headers). The SM Ruin
+-- their registrations into src/Rekili_Warlock/Warlock.lua, defaults from the packs' `# Setting` headers). The SM Ruin
 -- build's Doom tick constant (builds/sm_ruin.build.json; the other builds derive it from Bane of Doom's duration,
 -- no constant): an APL constant, advanced. Only SM Ruin reads it; Affliction's other priority does not.
 return {

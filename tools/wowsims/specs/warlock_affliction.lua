@@ -46,7 +46,7 @@
 -- (rule 2); the Ez-Thro Dynamite II (18588, rule 13) is unmapped (no shared key), listed; Berserking (Troll) and
 -- Eureka! are other races' racials, never known to the Orc. The Weakness Analyzer trinket (272438) is `use_items` (rule
 -- 13).
--- Filler (owner 2026-11-12, a player's report: "after putting my dots, Hekili wants me to spam Life Tap, even with full
+-- Filler (owner 2026-11-12, a player's report: "after putting my dots, Rekili wants me to spam Life Tap, even with full
 -- mana"; owner: "Life tap is not a good filler"): wowsims's list ends `wrack` then an unconditional Life Tap, so a
 -- Warlock without Wrack (the talent) was shown Life Tap at full mana. An `extra` Shadow Bolt (known at 1) goes before
 -- that last Life Tap, and `guard` "default #12" shows the Life Tap only under Shadow Bolt's cost. In wowsims's build

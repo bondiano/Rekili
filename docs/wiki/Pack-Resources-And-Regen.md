@@ -9,10 +9,10 @@ A class pack declares each **resource** its class uses with `RegisterResource`: 
 | Resources | |
 |---|---|
 | Call | `kit:RegisterResource(powerType, regen, model, meta)` |
-| Defined in | `src/Hekili/Engine/Schema/Spec/Regen.lua` |
-| Belief side | `src/Hekili/Game/State/Families/Resources.lua` |
-| Simulation side | `src/Hekili/Engine/Sim/State.lua` (the resource table, its forecast and its `lo` and `hi`) |
-| Examples | Energy, combo points, rage and mana in `src/Hekili_Druid/Druid.lua`; rage in `src/Hekili_Warrior/Warrior.lua` |
+| Defined in | `src/Rekili/Engine/Schema/Spec/Regen.lua` |
+| Belief side | `src/Rekili/Game/State/Families/Resources.lua` |
+| Simulation side | `src/Rekili/Engine/Sim/State.lua` (the resource table, its forecast and its `lo` and `hi`) |
+| Examples | Energy, combo points, rage and mana in `src/Rekili_Druid/Druid.lua`; rage in `src/Rekili_Warrior/Warrior.lua` |
 
 ## RegisterResource
 
@@ -27,7 +27,7 @@ kit:RegisterResource(powerType, regen, model, meta)
 | `model` | A replacement for the simulation's resource table. Class packs pass nil. |
 | `meta` | A table of meta fields, or nil ([below](#meta-fields)) |
 
-The first resource a class registers is its primary resource, which an ability with no `spendType` pays. A resource the client reports plainly needs no entries. From `src/Hekili_Druid/Druid.lua`:
+The first resource a class registers is its primary resource, which an ability with no `spendType` pays. A resource the client reports plainly needs no entries. From `src/Rekili_Druid/Druid.lua`:
 
 ```lua
 spec:RegisterResource(
@@ -65,7 +65,7 @@ A swing entry pays the resource on each white melee swing, as rage is paid. The 
 | `interval` | Simulation | The swing period, such as `"mainhand_speed"` |
 | `stop` | Simulation | True when no more swings pay |
 
-From `src/Hekili_Druid/Druid.lua`, shortened: rage per white swing in Bear Form.
+From `src/Rekili_Druid/Druid.lua`, shortened: rage per white swing in Bear Form.
 
 ```lua
 mainhand = {
@@ -85,7 +85,7 @@ mainhand = {
 },
 ```
 
-The Warrior's main-hand entry in `src/Hekili_Warrior/Warrior.lua` adds a `taken` function for rage from hits on the player, and both hands pass Unbridled Wrath's expected rage as `width`. While Hekili Forever reads the 1% step rage is in, a hit's gain feeds only the forecast: the step already holds that rage.
+The Warrior's main-hand entry in `src/Rekili_Warrior/Warrior.lua` adds a `taken` function for rage from hits on the player, and both hands pass Unbridled Wrath's expected rage as `width`. While Rekili reads the 1% step rage is in, a hit's gain feeds only the forecast: the step already holds that rage.
 
 ### Aura entries
 
@@ -100,7 +100,7 @@ An aura entry pays a fixed amount every `interval` seconds while a player aura i
 | `pausesDecay` | Belief | True when the out-of-combat decay stops while the aura is up |
 | `last` | Simulation | The time of the last payment |
 
-From `src/Hekili_Druid/Druid.lua`:
+From `src/Rekili_Druid/Druid.lua`:
 
 ```lua
 enrage = {
@@ -128,7 +128,7 @@ A rate entry changes the continuous rate while a player aura is up. It has `aura
 
 An entry with `mp5` and `energize = true` is a periodic energize, such as a totem's mana tick. It gives its own amount whatever multiplies the MP5. `spirit`, `share`, `mp5Mult` and `energize` act only on a resource with the five-second rule (`fsr`).
 
-From `src/Hekili_Shared/Shared/Auras.lua`: Innervate makes the spirit regeneration and the MP5 from gear and buffs five times as fast, and lets all of the spirit regeneration continue while casting.
+From `src/Rekili_Shared/Shared/Auras.lua`: Innervate makes the spirit regeneration and the MP5 from gear and buffs five times as fast, and lets all of the spirit regeneration continue while casting.
 
 ```lua
 shared:RegisterRegenMod({ resource = "mana", aura = "innervate", spirit = 5, share = 1, mp5Mult = 5 })
@@ -153,7 +153,7 @@ A race applies a rate entry with `race:RegisterRegenMod({ resource, aura, ... })
 | `onTarget` | boolean | True when the game binds the count to one target, as combo points: only the current target's count is usable |
 | `points` | boolean | True for a count rather than a pool: a race's percentage maximum bonus never scales it |
 
-From `src/Hekili_Druid/Druid.lua`, rage decays 1.25 a second out of combat, in one-second steps:
+From `src/Rekili_Druid/Druid.lua`, rage decays 1.25 a second out of combat, in one-second steps:
 
 ```lua
 {
@@ -191,7 +191,7 @@ Some abilities give back part of their cost when the target dodges, parries or m
 1. The resource's meta field `refundOnAvoid` sets the class's default share, such as `0.8`.
 2. The ability declares `refundOnAvoid = true` to use that share, or a number for its own share.
 
-From `src/Hekili_Druid/Druid.lua`, Bash refunds 80% of its rage on an avoid:
+From `src/Rekili_Druid/Druid.lua`, Bash refunds 80% of its rage on an avoid:
 
 ```lua
 bash = {
@@ -210,4 +210,4 @@ The refund is the belief's only. The simulation does not predict avoidance, so i
 
 - [Pack belief and simulation](Pack-Belief-And-Simulation)
 - [Pack abilities reference](Pack-Abilities-Reference)
-- [What Hekili Forever can and cannot know](What-Hekili-Forever-Can-And-Cannot-Know)
+- [What Rekili can and cannot know](What-Rekili-Can-And-Cannot-Know)

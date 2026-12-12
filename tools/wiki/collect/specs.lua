@@ -1,5 +1,5 @@
 -- tools/wiki/collect/specs.lua: what each class pack declares per specialization, read from the booted kits
--- (Hekili:NewClass, RegisterSetting, RegisterPack): the specializations and their priorities, each spec's default
+-- (Rekili:NewClass, RegisterSetting, RegisterPack): the specializations and their priorities, each spec's default
 -- Enemy Range Radius, and the class settings.
 local boot = require("tools.wiki.boot")
 local text = require("tools.wiki.text")
@@ -15,7 +15,7 @@ local function each()
     local out = {}
     for _, token in ipairs(boot.tokens()) do
         local H = boot.get(token)
-        local kit = H.Hekili.Class.kit
+        local kit = H.Rekili.Class.kit
         for _, s in ipairs(kit and kit.trees or {}) do
             out[#out + 1] = { class = className(token), H = H, spec = s }
         end
@@ -50,7 +50,7 @@ function M.nameplate()
     local rows = {}
     for _, e in ipairs(each()) do
         if not e.spec.unsupported then
-            local p = e.H.Hekili.DB.profile.specs[e.spec.id]
+            local p = e.H.Rekili.DB.profile.specs[e.spec.id]
             rows[#rows + 1] = { e.class, e.spec.name, text.num(p.nameplateRange) }
         end
     end
@@ -67,7 +67,7 @@ function M.packs()
         else
             local default = s.options.package
             local others = {}
-            for name, p in pairs(e.H.Hekili.DB.profile.packs) do
+            for name, p in pairs(e.H.Rekili.DB.profile.packs) do
                 if p.builtIn and p.spec == s.id and name ~= default then
                     others[#others + 1] = name
                 end
@@ -88,7 +88,7 @@ function M.settings()
             if type(v) == "function" then
                 v = v()
             end
-            return v and (e.H.Hekili:ResolveTokens(v, "plain"))
+            return v and (e.H.Rekili:ResolveTokens(v, "plain"))
         end
         for _, st in ipairs(e.spec.settings or {}) do
             local info = st.info

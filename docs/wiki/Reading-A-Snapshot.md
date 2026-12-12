@@ -4,7 +4,7 @@ Type: Explanation
 Audience: players with a problem
 Prerequisites: [Reporting a problem](Reporting-A-Problem).
 -->
-A **snapshot** is a text record of how Hekili Forever chose one set of recommendations: the character and settings it worked with, what it knew about the fight, and each priority line it tested, in order, with the reason it was or was not picked. Snapshots are taken with the **Snapshot** or **Pause** key or `/hekili snapshot`, and read on **/hekili > Snapshots (Troubleshooting)** ([Reporting a problem](Reporting-A-Problem)). This page explains how to read one.
+A **snapshot** is a text record of how Rekili chose one set of recommendations: the character and settings it worked with, what it knew about the fight, and each priority line it tested, in order, with the reason it was or was not picked. Snapshots are taken with the **Snapshot** or **Pause** key or `/rekili snapshot`, and read on **/rekili > Snapshots (Troubleshooting)** ([Reporting a problem](Reporting-A-Problem)). This page explains how to read one.
 
 One snapshot holds one record per display that was showing recommendations. Each record is long: a few hundred lines for a short priority.
 
@@ -13,7 +13,7 @@ One snapshot holds one record per display that was showing recommendations. Each
 A record has two parts.
 
 - **The header sections**, at the top: the version, the character, the talents, the gear, every specialization setting and toggle, the warnings, the enemies counted and the auras.
-- **The walk**, below them: for each icon of the display, the priority lines that Hekili Forever tested to choose it.
+- **The walk**, below them: for each icon of the display, the priority lines that Rekili tested to choose it.
 
 The first line names the priority and the display, then each recommendation with the time it is due, in seconds from now. An excerpt from a test character, a level 60 Arms Warrior out of combat (`tests/Forever/debug_english_spec.lua` builds the same setup), shortened with `...`:
 
@@ -49,9 +49,9 @@ player_buffs:
 
 - `spec` names the active specialization and how it was chosen: "dominant" for the tree with the most points, "stored" for your own choice, "selector" for a pick from your talents.
 - `Toggles` shows each toggle's state at that moment. A toggle shown as false explains why the abilities tied to it were skipped.
-- `Warnings` lists problems Hekili Forever noticed while running, and problems found in the priority when it was loaded, such as a condition that does not compile.
+- `Warnings` lists problems Rekili noticed while running, and problems found in the priority when it was loaded, such as a condition that does not compile.
 - `Targets` shows how many enemies were counted and from where. Here nameplate counting was off, so only the current target counted.
-- `Auras` lists each buff and debuff by its name in the priority. The **A.** columns (count and remaining time) are the game's aura list as read; the **S.** columns are Hekili Forever's own record of the same aura. A remaining time of 3600 means no end time is known. <!-- UNVERIFIED: column meanings from src/Hekili/Engine/Snapshot.lua; not checked in game. -->
+- `Auras` lists each buff and debuff by its name in the priority. The **A.** columns (count and remaining time) are the game's aura list as read; the **S.** columns are Rekili's own record of the same aura. A remaining time of 3600 means no end time is known. <!-- UNVERIFIED: column meanings from src/Rekili/Engine/Snapshot.lua; not checked in game. -->
 
 ## The walk
 
@@ -96,7 +96,7 @@ Here `rage.lo[15.00]>=90` reads: the low end of the rage estimate was 15, so the
 
 ## Lines for the developers
 
-Some lines in a record are written for the developers rather than for players. The `[vs]` lines, and the block of `read ...` lines just below the `New Recommendations` line, record each value Hekili Forever asked the game for, and whether the game answered it or Hekili Forever estimated it. Lines that begin with `TimeData` record how long each step took, and a `Performance` table at the end records the update rate. Keep all of them when sending a snapshot.
+Some lines in a record are written for the developers rather than for players. The `[vs]` lines, and the block of `read ...` lines just below the `New Recommendations` line, record each value Rekili asked the game for, and whether the game answered it or Rekili estimated it. Lines that begin with `TimeData` record how long each step took, and a `Performance` table at the end records the update rate. Keep all of them when sending a snapshot.
 
 ## A short Feral snapshot, numbered
 
@@ -104,7 +104,7 @@ The same parts in a snapshot of a level 50 Feral Druid, shortened with `...`. Th
 
 ```text
 Feral (wowsims.com); Primary - faerie_fire(0.00), cat_form(1.30), rake(3.80)   <1>
-Hekili Forever build: Dev-1.60.1 (20261120)
+Rekili build: Dev-1.60.1 (20261120)
 level: 50 (50)
 class: DRUID
 spec: feral (stored)
@@ -145,9 +145,9 @@ RECOMMENDATION #1 ( Offset: 0.00, GCD: 0.00, Casting: 0.00 ).   <7>
 6. The `New Recommendations` line, where the walk starts.
 7. The block of the first icon, with the resources at that moment.
 8. A tested priority line: its number, the list and line it came from, and `criteria PASSES` or `criteria FAILS` with the values.
-<!-- Hekili Forever 0.11.0; Druid Feral; abridged snapshot of an out-of-combat test character -->
+<!-- Rekili 0.11.0; Druid Feral; abridged snapshot of an out-of-combat test character -->
 
 ## See also
 
 - [APL debugging](APL-Debugging): using snapshots to fix a custom priority
-- [What Hekili Forever can and cannot know](What-Hekili-Forever-Can-And-Cannot-Know)
+- [What Rekili can and cannot know](What-Rekili-Can-And-Cannot-Know)

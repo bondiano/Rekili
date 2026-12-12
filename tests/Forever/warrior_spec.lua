@@ -1,5 +1,5 @@
 -- tests/Forever/warrior_spec.lua: the Forever Warrior class file's registrations against the Forever DB2 (build
--- 1.60.1.70338, wowdb), loaded headless through a recording stand-in for Hekili (helpers/load_warrior.lua). What Hekili
+-- 1.60.1.70338, wowdb), loaded headless through a recording stand-in for Rekili (helpers/load_warrior.lua). What Rekili
 -- does with them is verified in game (the plan's checkpoint).
 local lw = require("Forever.helpers.load_warrior")
 local alloc = require("Game.State.helpers.alloc")
@@ -694,7 +694,7 @@ describe("Forever Warrior", function()
         assert.are.same({ 1324551 }, w.auras.shield_bash_silenced.copy)
     end)
 
-    -- A `shared = "target"` aura is read from the target's debuffs, anyone's (src/Hekili/Engine/Sim/State.lua's debuff
+    -- A `shared = "target"` aura is read from the target's debuffs, anyone's (src/Rekili/Engine/Sim/State.lua's debuff
     -- lookup since central GAP AJ): Thunder Clap's slow, whoever cast it.
     it("shares only Thunder Clap's debuff, read from the target (any warrior's slows it)", function()
         for key, a in pairs(w.auras) do
@@ -1273,8 +1273,8 @@ describe("Forever Warrior", function()
         assert.are.equal(guard, swap.criteria:gsub("||", "|"):sub(-#guard)) -- stored as the importer stores a |
     end)
 
-    it("keeps its priorities in src/Hekili_Warrior/APLs/, tools/make_pack.lua's default class", function()
-        local def = dofile("src/Hekili_Warrior/APLs/packs.lua")
+    it("keeps its priorities in src/Rekili_Warrior/APLs/, tools/make_pack.lua's default class", function()
+        local def = dofile("src/Rekili_Warrior/APLs/packs.lua")
         assert.are.same({
             "WARRIOR",
             { "Protection (wowsims.com)", "Fury (wowsims.com)", "Arms (wowsims.com)", "Fury 2H (wowsims.com)" },
@@ -1305,8 +1305,8 @@ describe("Forever Warrior", function()
                     if e.list_name then
                         assert.is_not_nil(p.lists[e.list_name], where .. ": no list " .. e.list_name)
                     else
-                        -- use_items is Hekili's `all` (Hekili_Shared/Shared/Items.lua), as in druid_spec; healthstone
-                        -- the shared kit's (Hekili_Shared/Shared/Consumables.lua)
+                        -- use_items is Rekili's `all` (Rekili_Shared/Shared/Items.lua), as in druid_spec; healthstone
+                        -- the shared kit's (Rekili_Shared/Shared/Consumables.lua)
                         assert.is_true(
                             w.abilities[e.action] ~= nil
                                 or pe.LINE[e.action]
@@ -1360,7 +1360,7 @@ describe("Forever Warrior", function()
     it(
         "state.reset clears the pseudo-swing anchors before it rebuilds the resource forecasts (core edit E3)",
         function()
-            local src = assert(io.open("src/Hekili/Engine/Sim/State.lua")):read("*a")
+            local src = assert(io.open("src/Rekili/Engine/Sim/State.lua")):read("*a")
             local clear = src:find("state.swings.mh_pseudo = nil", 1, true)
             local loop = src:find("for k, power in pairs( class.resources ) do", 1, true)
             assert.is_truthy(clear and loop and clear < loop)
@@ -1370,19 +1370,19 @@ describe("Forever Warrior", function()
         end
     )
     it("both State.lua range reads ask the facade by ability id; it asks the client by the known rank (H10)", function()
-        local src = assert(io.open("src/Hekili/Engine/Sim/State.lua")):read("*a")
+        local src = assert(io.open("src/Rekili/Engine/Sim/State.lua")):read("*a")
         local _, n = src:gsub('C_Spell%.IsSpellInRange%( ability%.rangeSpell or ability%.id, "target" %) == false', "")
         assert.are.equal(2, n)
         assert.is_nil(src:find("KnownSpellID", 1, true))
         assert.is_nil(src:find("LSR", 1, true))
     end)
     it("the forecast's continuous rate excludes the aura-gated entries it ticks as events (core edit E7)", function()
-        local src = assert(io.open("src/Hekili/Engine/Sim/State.lua")):read("*a")
+        local src = assert(io.open("src/Rekili/Engine/Sim/State.lua")):read("*a")
         assert.is_truthy(src:find("-- Forever E7:[^\n]*\n        local regen = r%.regen or 0\n"))
         assert.is_nil(src:find("local regen = r.regen_combined", 1, true))
     end)
     it("a real pull with no swing seen anchors the first swing at the combat start (core edit E8)", function()
-        local src = assert(io.open("src/Hekili/Engine/Sim/State.lua")):read("*a")
+        local src = assert(io.open("src/Rekili/Engine/Sim/State.lua")):read("*a")
         local next_oh = src:find("state.nextOH = ", 1, true)
         local anchor = src:find(
             "-- Forever E8:[^\n]*\n        if state%.combat > 0 and state%.swings%.mh_actual == 0 then\n"
@@ -1394,11 +1394,11 @@ describe("Forever Warrior", function()
         assert.is_truthy(block:find("state:ForecastSwingbasedResources()", 1, true))
     end)
     it("the forecast horizon follows the forecast window, its loop guard scaled to it (core edit E9)", function()
-        local src = assert(io.open("src/Hekili/Engine/Sim/State.lua")):read("*a")
+        local src = assert(io.open("src/Rekili/Engine/Sim/State.lua")):read("*a")
         assert.is_truthy(
             src:find(
                 "local timeout = state.ForecastWindow( state.forecastHorizon"
-                    .. " or Hekili.Engine.settings.performance.forecastWindow or 15 )\n",
+                    .. " or Rekili.Engine.settings.performance.forecastWindow or 15 )\n",
                 1,
                 true
             )
@@ -1406,10 +1406,10 @@ describe("Forever Warrior", function()
         assert.is_truthy(src:find("local maxIter = ceil( 3 * timeout ) + 10", 1, true))
         assert.is_truthy(src:find("iter < maxIter ) do", 1, true))
         assert.is_nil(src:find("FORECAST_DURATION", 1, true))
-        local core = assert(io.open("src/Hekili/Engine/Sim/Core.lua")):read("*a")
+        local core = assert(io.open("src/Rekili/Engine/Sim/Core.lua")):read("*a")
         assert.is_truthy(
             core:find(
-                "-- Forever E9:[^\n]*\n%s+local defaultMax = state%.ForecastWindow%( isMain and %( Hekili%.Engine%.settings%.performance%.forecastWindow or 15 %)"
+                "-- Forever E9:[^\n]*\n%s+local defaultMax = state%.ForecastWindow%( isMain and %( Rekili%.Engine%.settings%.performance%.forecastWindow or 15 %)"
                     .. " or %( display%.forecastPeriod or 15 %) %)\n"
             )
         )
@@ -1419,11 +1419,11 @@ describe("Forever Warrior", function()
         assert.is_nil(src:find("assassination", 1, true)) -- time_to_max_combined: one rule for every spec
     end)
     it("the forecast window is a global Performance option, default 15 s (core edit E9)", function()
-        local opts = assert(io.open("src/Hekili/Options/Options.lua")):read("*a")
+        local opts = assert(io.open("src/Rekili/Options/Options.lua")):read("*a")
         assert.is_truthy(opts:find("frameBudget = 0.7,\n%s+forecastWindow = 15,"))
         assert.is_truthy(opts:find('forecastHeader = {\n%s+type = "header",\n%s+name = L%["Forecast"%],'))
         assert.is_truthy(opts:find('forecastWindow = {\n%s+type = "range",\n%s+name = L%["Forecast window %(s%)"%],'))
-        assert.is_truthy(opts:find("Hekili.DB.profile.performance.forecastWindow = v", 1, true))
+        assert.is_truthy(opts:find("Rekili.DB.profile.performance.forecastWindow = v", 1, true))
         assert.is_truthy(opts:find('forecastWindowInfo = {\n%s+type = "description",'))
         assert.is_nil(w.settings.forecast_window)
     end)
@@ -1562,7 +1562,7 @@ describe("the reactive spans as belief windows (L138)", function()
         end
         H = headless.new({ character = c, pack = "Arms (wowsims.com)" })
         assert.are.same({}, H.loadErrors)
-        S, VS = H.Hekili.State, H.ns.VirtualState
+        S, VS = H.Rekili.State, H.ns.VirtualState
         H.ctl.inRange.target, H.ctl.level.target = true, 60
         H.Fire("PLAYER_TARGET_CHANGED")
         H.ctl.combat = true
@@ -1660,7 +1660,7 @@ describe("the reactive spans as belief windows (L138)", function()
             H.ctl.form = BATTLE
             H.ctl.usable[OVERPOWER] = { true, false }
             at(0.2)
-            H.Hekili:SpecializationChanged()
+            H.Rekili:SpecializationChanged()
             at(0.2)
             assert.is_truthy(window("overpower"))
             assert.is_true(S.buff.overpower_ready.up)

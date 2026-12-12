@@ -1,0 +1,21 @@
+## Interface: 16001
+## Version: @project-version@
+## Title: Rekili - Warlock
+## Author: bondiano, defzach
+## IconTexture: Interface\AddOns\Rekili\Textures\WARLOCK
+## Notes: Warlock abilities and priorities for Rekili on WoW Forever. Based on the original work by Hekili.
+## X-Website: https://github.com/bondiano/Rekili
+## Dependencies: Rekili, Rekili_Shared
+## Group: Rekili
+## LoadOnDemand: 1
+## X-Rekili-ContentAPI: 18
+
+Locales\enUS.lua
+Locales\deDE.lua
+Locales\esES.lua
+Locales\frFR.lua
+Locales\itIT.lua
+Locales\ruRU.lua
+Locales\zhCN.lua
+
+Warlock.lua

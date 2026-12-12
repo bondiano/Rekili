@@ -11,7 +11,7 @@ local fake = require("Game.State.helpers.fake_api")
 local function run(world, event, setup, start)
     local H = headless.new({ character = world.character(), pack = world.PACK })
     assert.are.same({}, H.loadErrors)
-    local hk = H.Hekili
+    local hk = H.Rekili
     H.ctl.inRange.target, H.ctl.level.target = true, 60
     if setup then
         setup(H)
@@ -134,7 +134,7 @@ for _, c in ipairs(CLASSES) do
                 if setup then
                     setup(H)
                 end
-                H.Hekili.DB.profile.toggles.interrupts.value = false
+                H.Rekili.DB.profile.toggles.interrupts.value = false
             end)
             assert.is_false(has(int, key))
         end)
@@ -183,7 +183,7 @@ describe("the kick's timing on a secret cast end", function()
         for _, c in ipairs({ { CLASSES[2], "arcane_blast" }, { CLASSES[4], "battle_shout" } }) do
             local key = c[1][3]
             local _, _, recs, H = run(c[1][2], YES, c[1][4])
-            local st = H.Hekili.State
+            local st = H.Rekili.State
             st.reset("Interrupts", true)
             st.this_action = key
             local own = st:TimeToReady()
@@ -217,7 +217,7 @@ describe("the kick on a running cast", function()
         local function kick(t)
             assert(headless.cycle(H, t))
             assert.are.same({}, H.errors)
-            local r = H.Hekili.Engine.Output.Interrupts.recs[1]
+            local r = H.Rekili.Engine.Output.Interrupts.recs[1]
             return r and r.actionName == "counterspell" and r.time or false
         end
         return H, H.ctl.now - 0.05, kick
@@ -268,12 +268,12 @@ describe("the kick on a running cast", function()
         H.Fire("UNIT_SPELLCAST_START", "target", S, S, nil)
         H.Fire(YES, "target")
         assert(headless.cycle(H, s + 0.05))
-        local r = H.Hekili.Engine.Output.Interrupts.recs[1]
+        local r = H.Rekili.Engine.Output.Interrupts.recs[1]
         assert.are.equal("kick", r and r.actionName)
         H.Fire("UNIT_SPELLCAST_STOP", "target", S, S, 77)
         assert(headless.cycle(H, s + 0.1))
         assert.is_nil(H.ns.VirtualState.TargetCastFacts())
-        r = H.Hekili.Engine.Output.Interrupts.recs[1]
+        r = H.Rekili.Engine.Output.Interrupts.recs[1]
         assert.is_false(r ~= nil and r.actionName == "kick")
     end)
 
@@ -356,9 +356,9 @@ describe("the library's interruptible answer", function()
         local major, minor = lhv:GetVersion()
         local stub = rawget(H.env, "LibStub")
         stub.libs[major], stub.minors[major] = lhv, minor
-        H.Hekili.bandOff = false
-        H.Hekili:ProvidersChanged()
-        local hk = H.Hekili
+        H.Rekili.bandOff = false
+        H.Rekili:ProvidersChanged()
+        local hk = H.Rekili
         H.ctl.inRange.target, H.ctl.level.target = true, 60
         H.Fire("PLAYER_TARGET_CHANGED")
         assert(headless.cycle(H, H.ctl.now + 0.2)) -- out of combat: the watches are made
@@ -401,7 +401,7 @@ describe("the library's interruptible answer", function()
         assert(headless.cycle(H, H.ctl.now + 0.05))
         assert.is_false(
             has(
-                { H.Hekili.Engine.Output.Interrupts.recs[1] and H.Hekili.Engine.Output.Interrupts.recs[1].actionName },
+                { H.Rekili.Engine.Output.Interrupts.recs[1] and H.Rekili.Engine.Output.Interrupts.recs[1].actionName },
                 "kick"
             )
         )
@@ -416,7 +416,7 @@ describe("the library's interruptible answer", function()
         H.Fire("UNIT_SPELLCAST_START", "target", fake.SECRET, fake.SECRET, 78)
         assert(headless.cycle(H, H.ctl.now + 0.05))
         assert(headless.cycle(H, H.ctl.now + 0.05))
-        local rec = H.Hekili.Engine.Output.Interrupts.recs[1]
+        local rec = H.Rekili.Engine.Output.Interrupts.recs[1]
         assert.are.equal("kick", rec and rec.actionName)
     end)
 
@@ -433,7 +433,7 @@ describe("the library's interruptible answer", function()
             assert(headless.cycle(H, H.ctl.now + 0.05))
             local ch, bar = H.ns.VirtualState.TargetCastFacts()
             assert.are.same({ channel, 55 }, { ch, bar })
-            local rec = H.Hekili.Engine.Output.Interrupts.recs[1]
+            local rec = H.Rekili.Engine.Output.Interrupts.recs[1]
             assert.are.equal("kick", rec and rec.actionName)
             H.ctl.targetCast = nil -- a swap to a target casting nothing: none
             H.ctl.guid.target = "Creature-3"
@@ -469,7 +469,7 @@ describe("the library's interruptible answer", function()
             local function kick(dt)
                 assert(headless.cycle(H, s + dt))
                 assert.are.same({}, H.errors)
-                local r = H.Hekili.Engine.Output.Interrupts.recs[1]
+                local r = H.Rekili.Engine.Output.Interrupts.recs[1]
                 return r and r.actionName == key and r.time or false
             end
             return s, kick
@@ -559,8 +559,8 @@ describe("the library's interruptible answer", function()
             end
             local old = watched()
             assert.are.same({ 0.25, 0.5, 1, 1.5, 3 }, old.edges)
-            H.Hekili.Engine.settings.toggles.interrupts.castRemainingThreshold = 1
-            H.Hekili:ProvidersChanged()
+            H.Rekili.Engine.settings.toggles.interrupts.castRemainingThreshold = 1
+            H.Rekili:ProvidersChanged()
             assert(headless.cycle(H, H.ctl.now + 0.2))
             assert.are.equal(old, watched(), "in combat the watch stands")
             H.ctl.combat = false
@@ -606,8 +606,8 @@ describe("the library's interruptible answer", function()
 
             it("a new Interrupt Timing moves the kick's edge too, out of combat", function()
                 local H, lhv = boot(nil, nil, ROGUE)
-                H.Hekili.Engine.settings.toggles.interrupts.castRemainingThreshold = 1
-                H.Hekili:ProvidersChanged()
+                H.Rekili.Engine.settings.toggles.interrupts.castRemainingThreshold = 1
+                H.Rekili:ProvidersChanged()
                 H.ctl.combat = false
                 H.Fire("PLAYER_REGEN_ENABLED")
                 assert(headless.cycle(H, H.ctl.now + 0.2))
@@ -660,7 +660,7 @@ describe("the library's interruptible answer", function()
                     assert.is_true(got <= last + 0.02, "never back at " .. i / 20 .. ": " .. got .. " after " .. last)
                     last = got
                 end
-                local st = H.Hekili.State
+                local st = H.Rekili.State
                 st.reset("Interrupts", true)
                 assert.is_true(st.cooldown.global_cooldown.remains > 1, tostring(st.cooldown.global_cooldown.remains))
                 near(0.05, kick(3.2), "0.05 s before")
@@ -704,7 +704,7 @@ describe("the library's interruptible answer", function()
                     "pummel",
                     function(H)
                         H.ctl.power[1] = 60
-                        H.Hekili.Engine.settings.toggles.interrupts.castRemainingThreshold = tm
+                        H.Rekili.Engine.settings.toggles.interrupts.castRemainingThreshold = tm
                     end,
                 }
             end
@@ -758,7 +758,7 @@ describe("the library's interruptible answer", function()
                 for i = 1, 20 do -- the frames of a long update: the first read lands, no new reset
                     headless.frame(H, s + 0.05 + i / 60)
                 end
-                local st = H.Hekili.State
+                local st = H.Rekili.State
                 st.this_action = "pummel"
                 assert.are.equal(
                     0,
@@ -792,8 +792,8 @@ describe("the library's interruptible answer", function()
                 local H, lhv = boot(nil, nil, WARRIOR)
                 local _, kick = timed(H, lhv, 5, "pummel")
                 near(0.45, kick(0.05), "held inside the prime")
-                H.Hekili.bandOff = true
-                H.Hekili:ProvidersChanged()
+                H.Rekili.bandOff = true
+                H.Rekili:ProvidersChanged()
                 H.ctl.combat = false
                 H.Fire("PLAYER_REGEN_ENABLED")
                 assert(headless.cycle(H, H.ctl.now + 0.2))
@@ -804,7 +804,7 @@ describe("the library's interruptible answer", function()
                 H.Fire(YES, "target")
                 assert(headless.cycle(H, s + 0.05))
                 assert.are.same({}, H.errors)
-                local r = H.Hekili.Engine.Output.Interrupts.recs[1]
+                local r = H.Rekili.Engine.Output.Interrupts.recs[1]
                 near(0.2, r and r.actionName == "pummel" and r.time, "the guess: start + 2 s")
             end)
         end)

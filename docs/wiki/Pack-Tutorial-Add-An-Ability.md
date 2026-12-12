@@ -4,12 +4,12 @@ Type: Tutorial
 Audience: Lua developers
 Prerequisites: [Pack overview](Pack-Overview), a bootstrapped checkout ([Contributing](Contributing)).
 -->
-This tutorial adds one ability and the aura it applies to a class pack, writes the ability's effect for both the belief and the simulation, tests it headless, and runs the checks. The example is the Druid's Barkskin, a defensive cooldown that puts a 15-second buff on the player. Barkskin already exists in `src/Hekili_Druid/Druid.lua`, so the end state can be compared line by line with the shipped file.
+This tutorial adds one ability and the aura it applies to a class pack, writes the ability's effect for both the belief and the simulation, tests it headless, and runs the checks. The example is the Druid's Barkskin, a defensive cooldown that puts a 15-second buff on the player. Barkskin already exists in `src/Rekili_Druid/Druid.lua`, so the end state can be compared line by line with the shipped file.
 
 | Tutorial | |
 |---|---|
 | Builds | The `barkskin` aura and ability, and two tests |
-| Files | `src/Hekili_Druid/Druid.lua`, `tests/Forever/druid_spec.lua` |
+| Files | `src/Rekili_Druid/Druid.lua`, `tests/Forever/druid_spec.lua` |
 | Needs | A checkout with `make bootstrap` done ([Contributing](Contributing)) |
 | Ends with | A green `make check` |
 
@@ -20,7 +20,7 @@ This tutorial adds one ability and the aura it applies to a class pack, writes t
 - Two tests in `tests/Forever/druid_spec.lua` that load the class file headless and check both.
 - A green `make check`.
 
-To follow along on a branch, first delete the three Barkskin entries from `src/Hekili_Druid/Druid.lua`: the `BARKSKIN` rank list near the top, the `barkskin` entry in `spec:RegisterAuras`, and the `barkskin` entry in `spec:RegisterAbilities`. Then add them back as the steps below describe.
+To follow along on a branch, first delete the three Barkskin entries from `src/Rekili_Druid/Druid.lua`: the `BARKSKIN` rank list near the top, the `barkskin` entry in `spec:RegisterAuras`, and the `barkskin` entry in `spec:RegisterAbilities`. Then add them back as the steps below describe.
 
 ## Gather the spell data
 

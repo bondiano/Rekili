@@ -54,7 +54,7 @@ local function boot(nilForNone, lhvMinor)
     end
 
     function w.read()
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         st.reset()
         return st.fight_remains, st.target.time_to_die
     end
@@ -120,7 +120,7 @@ local function boot(nilForNone, lhvMinor)
     ctl.exists.target, ctl.guid.target = false, nil
     ctl.inRange.target, ctl.level.target = true, 60
     H.Fire("PLAYER_TARGET_CHANGED")
-    H.Hekili.bandOff = false
+    H.Rekili.bandOff = false
     return w
 end
 
@@ -184,7 +184,7 @@ describe("ttd-chain-pull: the next mob does not take the last one's kill time (l
             local at5 = {}
             for mob = 1, 4 do
                 w.target("Creature-" .. mob, 100)
-                w.H.Hekili:GetTTD("target")
+                w.H.Rekili:GetTTD("target")
                 w.wait(0.5)
                 w.combat(true)
                 local pct, i = 100, 0
@@ -193,7 +193,7 @@ describe("ttd-chain-pull: the next mob does not take the last one's kill time (l
                     pct = pct - (pct > 20 and 0.25 or 0.6)
                     w.step()
                     w.health(math.max(pct, 0.5))
-                    local ttd = w.H.Hekili:GetTTD("target")
+                    local ttd = w.H.Rekili:GetTTD("target")
                     if i == 50 then
                         at5[mob] = ("%.0f"):format(ttd)
                     end
@@ -220,8 +220,8 @@ describe("ttd-chain-pull: the next mob does not take the last one's kill time (l
             known = known + ((r ~= UNKNOWN or t ~= UNKNOWN) and 1 or 0)
         end)
         assert.are.equal(0, known)
-        assert.are.equal(UNKNOWN, w.H.Hekili:GetTimeToPct("target", 20))
-        assert.is_truthy(w.H.Hekili:GetTTDInfo():find("time to die: unavailable lhv-old", 1, true))
+        assert.are.equal(UNKNOWN, w.H.Rekili:GetTimeToPct("target", 20))
+        assert.is_truthy(w.H.Rekili:GetTTDInfo():find("time to die: unavailable lhv-old", 1, true))
     end)
 
     -- The harness's worlds reuse nameplate1 for each fight's new mob with no NAME_PLATE_UNIT_REMOVED between (the client
@@ -327,7 +327,7 @@ describe("ttd-chain-pull: the next mob does not take the last one's kill time (l
                     w.step()
                     w.health(i == 1 and 72 or 72 - 0.5 * (i - 1) * TICK)
                     local r, t = w.read()
-                    if w.H.Hekili:GetTTDInfo():match("^time to die: live seed ") then
+                    if w.H.Rekili:GetTTDInfo():match("^time to die: live seed ") then
                         seeds = seeds + 1
                         if r < UNKNOWN or t < UNKNOWN then
                             shown[#shown + 1] = ("%.1f s: %.1f/%.1f"):format(i * TICK, r, t)
@@ -343,7 +343,7 @@ describe("ttd-chain-pull: the next mob does not take the last one's kill time (l
                     if r >= UNKNOWN or t >= UNKNOWN then
                         unknown[#unknown + 1] = ("%.1f s: %s"):format(
                             i * TICK,
-                            w.H.Hekili:GetTTDInfo():match("^time to die: %S+ %S+")
+                            w.H.Rekili:GetTTDInfo():match("^time to die: %S+ %S+")
                         )
                     end
                 end
@@ -385,7 +385,7 @@ describe("ttd-chain-pull: the next mob does not take the last one's kill time (l
                     w.step()
                     w.health(100 - 9 * i * TICK)
                     w.read()
-                    fit = fit or w.H.Hekili:GetTTDInfo():match("^time to die: live fit ") ~= nil
+                    fit = fit or w.H.Rekili:GetTTDInfo():match("^time to die: live fit ") ~= nil
                 end
                 assert.is_true(fit, "add " .. add)
                 if add == 1 then
@@ -402,7 +402,7 @@ describe("ttd-chain-pull: the next mob does not take the last one's kill time (l
                 if r >= UNKNOWN or t >= UNKNOWN then
                     unknown[#unknown + 1] = ("%.1f s: %s"):format(
                         i * TICK,
-                        w.H.Hekili:GetTTDInfo():match("^time to die: %S+ %S+")
+                        w.H.Rekili:GetTTDInfo():match("^time to die: %S+ %S+")
                     )
                 end
             end
@@ -543,7 +543,7 @@ describe("ttd-chain-pull: the next mob does not take the last one's kill time (l
         local w = boot()
         killFirst(w, 6)
         w.none()
-        local hk = w.H.Hekili
+        local hk = w.H.Rekili
         hk:GetGreatestTTD()
         collectgarbage("stop")
         local before = collectgarbage("count")
@@ -564,7 +564,7 @@ end)
 describe("ttd-first-guess: the library's first answers through the core (L1736)", function()
     -- the library's state and reason, from the snapshot's line
     local function reason(w)
-        return w.H.Hekili:GetTTDInfo():match("^time to die: (%S+) (%S+)")
+        return w.H.Rekili:GetTTDInfo():match("^time to die: (%S+) (%S+)")
     end
 
     -- runs of "reason: answer" over the reads, answer "known" when fight_remains, target.time_to_die and the time to
@@ -578,7 +578,7 @@ describe("ttd-first-guess: the library's first answers through the core (L1736)"
             w.step()
             hit(i)
             local r, t = w.read()
-            local p = w.H.Hekili:GetTimeToPct("target", 35)
+            local p = w.H.Rekili:GetTimeToPct("target", 35)
             local s, why = reason(w)
             local key
             if r < UNKNOWN and t < UNKNOWN and p < UNKNOWN then

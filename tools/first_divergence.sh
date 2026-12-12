@@ -2,7 +2,7 @@
 # tools/first_divergence.sh BASE HEAD LABEL SPEC [SEEDS] (refactor lane 4, L1827): where a moved floor row starts.
 # Runs LABEL's gate (SPEC: the loop spec file that prints "LABEL solo:"; tools/floors.lua moved names it from two gate
 # logs) on BASE's tree and on HEAD's under tools/floors_trace.lua, seeds 1..last on one boot as the gate runs them
-# (SEEDS default 1-20), in the arm HEKILI_AB names (default the default arm), and prints per fight the first in-combat
+# (SEEDS default 1-20), in the arm REKILI_AB names (default the default arm), and prints per fight the first in-combat
 # tick where the two runs differ and what differs first: the icon, the belief's power or the world. The first fight
 # that differs is where the move starts; a later fight whose boot clock moved was re-timed by an earlier one.
 # BASE / HEAD: a commit (exported with git archive into a temporary directory, removed on exit, as tools/red_first.sh)
@@ -50,5 +50,5 @@ for side in base head; do
         exit 1
     }
 done
-echo "$LABEL, arm ${HEKILI_AB:-default}, seeds $SEEDS on one boot: base $BASE, head $HEAD"
+echo "$LABEL, arm ${REKILI_AB:-default}, seeds $SEEDS on one boot: base $BASE, head $HEAD"
 "$ROOT/.lua/bin/lua" "$ROOT/tools/floors.lua" diverge "$TMP/base.tsv" "$TMP/head.tsv"

@@ -4,18 +4,18 @@ Type: How-to and reference
 Audience: addon authors
 Prerequisites: [Integration overview](Integration-Overview).
 -->
-A **display style** is the code that draws one display's recommendations. Each display names one style, so the `Primary` display can use Timeline while the `Cooldowns` display stays Classic. Hekili Forever's own Classic and Timeline styles are registered through the same call another addon uses, `Hekili:RegisterDisplayStyle`, and the player chooses a registered style in the **Style** dropdown of the display's **Icons** tab ([Setting up displays](Setting-Up-Displays#choose-the-style)).
+A **display style** is the code that draws one display's recommendations. Each display names one style, so the `Primary` display can use Timeline while the `Cooldowns` display stays Classic. Rekili's own Classic and Timeline styles are registered through the same call another addon uses, `Rekili:RegisterDisplayStyle`, and the player chooses a registered style in the **Style** dropdown of the display's **Icons** tab ([Setting up displays](Setting-Up-Displays#choose-the-style)).
 
 ## When to use it
 
-Use a display style when your addon replaces how a display looks: its icons, their layout and what is drawn on them. Hekili Forever still decides when the display shows, its transparency and its position.
+Use a display style when your addon replaces how a display looks: its icons, their layout and what is drawn on them. Rekili still decides when the display shows, its transparency and its position.
 
 - An addon that only reacts to the recommendations, in its own frame or on its own buttons, uses a [recommendation listener](Integration-Recommendation-Listeners).
 - An action bar addon whose buttons should glow uses a [button provider](Integration-Button-Providers).
 
 ## Example
 
-A style that draws the first recommendation as one large icon with its keybind, in an addon with `## Dependencies: Hekili` in its TOC:
+A style that draws the first recommendation as one large icon with its keybind, in an addon with `## Dependencies: Rekili` in its TOC:
 
 ```lua
 local function Build(d, conf)
@@ -50,7 +50,7 @@ end
 
 local function Nothing() end
 
-Hekili:RegisterDisplayStyle("bigicon", {
+Rekili:RegisterDisplayStyle("bigicon", {
     api = 1,
     label = "Big Icon",
     defaults = { size = 64 },
@@ -71,13 +71,13 @@ The player then chooses "Big Icon" as the display's style. The style's settings 
 
 | Name | Kind | Does |
 |---|---|---|
-| `Hekili:RegisterDisplayStyle(name, impl)` | Function | Registers a style |
-| `Hekili.DisplayStyleAPI` | Number | The version of the style interface and of the recommendation record, 1 in this release |
-| Source | | `src/Hekili/UI/Styles.lua` |
+| `Rekili:RegisterDisplayStyle(name, impl)` | Function | Registers a style |
+| `Rekili.DisplayStyleAPI` | Number | The version of the style interface and of the recommendation record, 1 in this release |
+| Source | | `src/Rekili/UI/Styles.lua` |
 
 ### RegisterDisplayStyle
 
-`Hekili:RegisterDisplayStyle(name, impl)` returns `true` when the style is registered. It returns `false`, with one notice to the player, when `impl.api` is not the current `Hekili.DisplayStyleAPI`, or when `name` is already a core display setting or options tab, such as `style`, `enabled` or `numIcons`. It raises an error when a required member is missing or of the wrong type.
+`Rekili:RegisterDisplayStyle(name, impl)` returns `true` when the style is registered. It returns `false`, with one notice to the player, when `impl.api` is not the current `Rekili.DisplayStyleAPI`, or when `name` is already a core display setting or options tab, such as `style`, `enabled` or `numIcons`. It raises an error when a required member is missing or of the wrong type.
 
 | Member | Required | Called | Does |
 |---|---|---|---|
@@ -101,7 +101,7 @@ The player then chooses "Big Icon" as the display's style. The style's settings 
 - `out`, the display's published output: `out.count`, `out.version` and the records `out.recs[1]` to `out.recs[out.count]`, each with the fields of a [recommendation record](Integration-Recommendation-Listeners#the-recommendation-record).
 - `d.resolved[i]`, the range, usability, desaturation, glow and target count already worked out for record `i`. Read them there instead of asking the game again.
 
-A style never reads the simulation (`Hekili.State`, `Hekili.Class` or the engine's internals). Inside Hekili Forever a check enforces this; an external style keeps it by convention.
+A style never reads the simulation (`Rekili.State`, `Rekili.Class` or the engine's internals). Inside Rekili a check enforces this; an external style keeps it by convention.
 
 ### The button contract
 
@@ -109,15 +109,15 @@ A style can set optional fields on its buttons so that the display's **Modern** 
 
 ### Load order
 
-`Hekili:RegisterDisplayStyle` can be called any time after Hekili Forever's files have loaded, including from the dependent addon's own files. A registration made after Hekili Forever has loaded still reaches every display: its defaults are added, the options are rebuilt on their next opening, and a display whose profile names the style binds it on the next rebuild.
+`Rekili:RegisterDisplayStyle` can be called any time after Rekili's files have loaded, including from the dependent addon's own files. A registration made after Rekili has loaded still reaches every display: its defaults are added, the options are rebuilt on their next opening, and a display whose profile names the style binds it on the next rebuild.
 
 ## Gotchas
 
 - **No allocation.** `Draw` and `Tick` allocate nothing after the first publish: they run several times a second in combat.
 - **Show again.** `Clear` leaves none of the style's frames shown. `Build` is not run again after `Clear` when the display only hid, so `Draw` must show again what `Clear` hid.
 - **Copies.** The output reuses its record tables. Copy what you need to keep; never hold a reference to a record past the call.
-- **Version.** `Hekili.DisplayStyleAPI` changes only when the style interface or the record's fields change; a style written for another version is refused.
-- **Retail Hekili** uses the same `Hekili` global without this call: test `Hekili.IsForever` before use ([Detecting Hekili Forever](Integration-Overview#detecting-hekili-forever)).
+- **Version.** `Rekili.DisplayStyleAPI` changes only when the style interface or the record's fields change; a style written for another version is refused.
+- Rekili has its own global. Test `Rekili.IsForever` before use ([Detecting Rekili](Integration-Overview#detecting-rekili)).
 
 ## See also
 

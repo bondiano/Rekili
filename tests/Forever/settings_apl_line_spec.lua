@@ -22,8 +22,8 @@ local function boot(token)
     local c = CLASSES[token]
     local H = headless.new({ character = { class = token, classID = c[1], specID = c[2], level = 60, race = "Dwarf" } })
     assert.are.same({}, H.loadErrors)
-    H.Hekili:EmbedSpecOptions()
-    H.Hekili:EmbedPackOptions()
+    H.Rekili:EmbedSpecOptions()
+    H.Rekili:EmbedPackOptions()
     return H
 end
 
@@ -51,8 +51,8 @@ end
 -- `settings.<key>` as an APL reads it, for spec `id` under its selected priority: both sources of state.settings, as in
 -- game (Sim/State.lua): Engine.effective, then the spec's own profile table (Activation.lua sets it as `spec`)
 local function read(H, id, key)
-    local E, R, S = H.Hekili.Engine, H.Hekili.Engine.Registry, H.Hekili.State
-    local sp = H.Hekili.DB.profile.specs[id]
+    local E, R, S = H.Rekili.Engine, H.Rekili.Engine.Registry, H.Rekili.State
+    local sp = H.Rekili.DB.profile.specs[id]
     E.FillSettings(E.effective, sp, R.Specs()[id].settings, H.ns.PackID(sp.package))
     rawset(S.settings, "spec", sp)
     local v = S.settings[key]
@@ -67,13 +67,13 @@ local HEADER = { package = true, disabled = true }
 
 describe("the APL line of a setting's tooltip", function()
     for _, name in ipairs(addons.CONTENT) do
-        local token = name:match("^Hekili_(%a+)$"):upper()
+        local token = name:match("^Rekili_(%a+)$"):upper()
         if CLASSES[token] then
             it("shows on every field a priority reads, but the header's controls (" .. token .. ")", function()
                 local H = boot(token)
                 local P, L = H.ns.SettingsPage, H.ns.L
                 local shown, header = 0, 0
-                for _, t in ipairs(H.Hekili.Engine.Registry.Kit().trees) do
+                for _, t in ipairs(H.Rekili.Engine.Registry.Kit().trees) do
                     if not t.unsupported then
                         local store = P.Store(t.id)
                         for _, f in ipairs(fields(P.View(P.Context(t.id), store))) do
@@ -138,7 +138,7 @@ describe("the APL line of a setting's tooltip", function()
     it("draws the whole line as one wrapping dim tooltip line", function()
         local H = boot("DRUID")
         local AceGUI = H.env.LibStub("AceGUI-3.0")
-        local page = AceGUI:Create("HekiliSettingsPage")
+        local page = AceGUI:Create("RekiliSettingsPage")
         page:SetCustomData(FERAL)
         page:SetWidth(300)
         local lines = {}

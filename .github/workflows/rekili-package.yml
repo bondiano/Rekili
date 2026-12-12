@@ -1,0 +1,26 @@
+name: Rekili package
+
+on:
+  push:
+    branches: [forever]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.repository == 'bondiano/Rekili'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: make package-check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Rekili
+          path: .release/Rekili-*.zip
+          include-hidden-files: true
+          if-no-files-found: error

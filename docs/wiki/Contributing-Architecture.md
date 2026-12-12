@@ -4,25 +4,25 @@ Type: Explanation
 Audience: contributors
 Prerequisites: [Contributing](Contributing).
 -->
-The **architecture** of Hekili Forever is a stack of layers, each of which talks only to its neighbours: a facade that alone reads the game client, a belief that estimates what the client hides, the engine that simulates the priority, an output that publishes recommendations, and the subscribers that show them. Class content sits beside the stack and reaches the engine only through a registration interface. This page explains the layers and the rules that keep them apart. The full reference is [docs/dev/architecture.md](https://github.com/zmsl/hekili/blob/forever/docs/dev/architecture.md) in the repository, and [docs/dev/layout.md](https://github.com/zmsl/hekili/blob/forever/docs/dev/layout.md) describes every folder.
+The **architecture** of Rekili is a stack of layers, each of which talks only to its neighbours: a facade that alone reads the game client, a belief that estimates what the client hides, the engine that simulates the priority, an output that publishes recommendations, and the subscribers that show them. Class content sits beside the stack and reaches the engine only through a registration interface. This page explains the layers and the rules that keep them apart. The full reference is [docs/dev/architecture.md](https://github.com/bondiano/Rekili/blob/forever/docs/dev/architecture.md) in the repository, and [docs/dev/layout.md](https://github.com/bondiano/Rekili/blob/forever/docs/dev/layout.md) describes every folder.
 
 ## Why it is built this way
 
 The WoW Forever client hides many combat values from addons: resources, cooldown times, aura durations, target health. Such a value is **secret**: an addon can pass it to the game's own frames, but cannot read it, compare it or calculate with it. There is no combat log. The original Hekili read all of these values on every update, so it cannot work as written.
 
-Hekili Forever keeps the original's simulation and class model, and replaces the hidden reads with an estimate. The layers exist so that only one place touches the client, only one place keeps estimates, and the simulation never needs to know which values were read and which were estimated ([What Hekili Forever can and cannot know](What-Hekili-Forever-Can-And-Cannot-Know)).
+Rekili keeps the original's simulation and class model, and replaces the hidden reads with an estimate. The layers exist so that only one place touches the client, only one place keeps estimates, and the simulation never needs to know which values were read and which were estimated ([What Rekili can and cannot know](What-Rekili-Can-And-Cannot-Know)).
 
 ## The layers
 
 | Layer | Where | What it does |
 |---|---|---|
-| Facade | `src/Hekili/Game/API/Facade.lua` | The only code that calls the game client. Exposed to content as `Hekili.Client`. |
-| Belief | `src/Hekili/Game/State/`, `src/Hekili/Game/Events/` | The running estimate of the game state, built from what the facade reads and the events it sees |
-| Engine | `src/Hekili/Engine/` | The registration interface (`Schema/`), the simulation (`Sim/`), the driver that schedules updates, the output and the debug snapshot |
-| Output | `src/Hekili/Engine/Output.lua` | The recommendation records of each display, and their publish and subscribe |
-| Subscribers | `src/Hekili/UI/`, `src/Hekili/Integrations/` | The displays and the WeakAuras bridge, and the headless test loop |
-| Options | `src/Hekili/Options/` | The saved profile and the options panels; hands the settings to the engine |
-| Content addons | `src/Hekili_Shared/`, `src/Hekili_<Class>/` | Abilities, auras, talents and priorities, declared through the registration interface |
+| Facade | `src/Rekili/Game/API/Facade.lua` | The only code that calls the game client. Exposed to content as `Rekili.Client`. |
+| Belief | `src/Rekili/Game/State/`, `src/Rekili/Game/Events/` | The running estimate of the game state, built from what the facade reads and the events it sees |
+| Engine | `src/Rekili/Engine/` | The registration interface (`Schema/`), the simulation (`Sim/`), the driver that schedules updates, the output and the debug snapshot |
+| Output | `src/Rekili/Engine/Output.lua` | The recommendation records of each display, and their publish and subscribe |
+| Subscribers | `src/Rekili/UI/`, `src/Rekili/Integrations/` | The displays and the WeakAuras bridge, and the headless test loop |
+| Options | `src/Rekili/Options/` | The saved profile and the options panels; hands the settings to the engine |
+| Content addons | `src/Rekili_Shared/`, `src/Rekili_<Class>/` | Abilities, auras, talents and priorities, declared through the registration interface |
 
 ### The facade
 
@@ -44,7 +44,7 @@ On each update the engine copies the belief into its simulated state, walks the 
 
 ### Content addons
 
-`Hekili_Shared` holds what every class uses, such as racials, consumables and items. Each `Hekili_<Class>` addon is a class pack: one class file with the class's abilities, auras, talents and settings, and its generated priorities. A class pack calls `Hekili:NewClass`, `Hekili:NewShared` or `Hekili:NewRace` and the `Register*` calls on the object they return, and nothing else of the core ([Pack overview](Pack-Overview)).
+`Rekili_Shared` holds what every class uses, such as racials, consumables and items. Each `Rekili_<Class>` addon is a class pack: one class file with the class's abilities, auras, talents and settings, and its generated priorities. A class pack calls `Rekili:NewClass`, `Rekili:NewShared` or `Rekili:NewRace` and the `Register*` calls on the object they return, and nothing else of the core ([Pack overview](Pack-Overview)).
 
 ## The hard rules
 

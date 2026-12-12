@@ -12,7 +12,7 @@ local ww = require("Forever.helpers.warrior_world")
 local CANNIBALIZE = 20577
 local DW = require("Forever.helpers.druid_loop_world")
 
--- A Warrior booted Undead (Cannibalize, Hekili_Shared's race pack, is the channel), Primary subscribed, the pack's
+-- A Warrior booted Undead (Cannibalize, Rekili_Shared's race pack, is the channel), Primary subscribed, the pack's
 -- default list replaced by `list` (`lists`: more named lists beside it); a world whose observer stream feeds the
 -- instance (as channel_engine_spec does).
 local function rig(list, lists)
@@ -21,13 +21,13 @@ local function rig(list, lists)
     c.known[#c.known + 1] = CANNIBALIZE
     local H = headless.new({ character = c, pack = ww.PACK })
     assert.are.same({}, H.loadErrors)
-    H.Hekili.DB.profile.toggles.defensives.separate = false -- (L1808) the rig's channel, Cannibalize, is a defensive
+    H.Rekili.DB.profile.toggles.defensives.separate = false -- (L1808) the rig's channel, Cannibalize, is a defensive
     lists = lists or {}
     lists.default = list
-    H.Hekili.DB.profile.packs[ww.PACK].lists = lists
-    H.Hekili:LoadScripts()
-    H.Hekili:ReviewPacks() -- marks the new lists active (a called list is walked only then)
-    assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+    H.Rekili.DB.profile.packs[ww.PACK].lists = lists
+    H.Rekili:LoadScripts()
+    H.Rekili:ReviewPacks() -- marks the new lists active (a called list is walked only then)
+    assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
     local W = world.new(1)
     local us = W.add(entities.new({ guid = "Player-1", weapons = entities.weapons(22) }))
     local mob = W.add(entities.new({ guid = "Creature-1", kind = "mob", weapons = { { 1, 1, 2 } }, health = 1e6 }))
@@ -57,7 +57,7 @@ local function rig(list, lists)
         end
         assert(headless.cycle(H, 100 + t))
         assert.are.same({}, H.errors)
-        return H.Hekili.Engine.Output.Primary
+        return H.Rekili.Engine.Output.Primary
     end
     return H, W, us, upTo
 end
@@ -84,7 +84,7 @@ describe("interrupt_global on a channel line", function()
         end
         local H, W, us, upTo = rig(list)
         if ticks then
-            H.Hekili.Class.abilities.cannibalize.tick_time = 2
+            H.Rekili.Class.abilities.cannibalize.tick_time = 2
         end
         W.t = 1
         assert.is_true(
@@ -93,8 +93,8 @@ describe("interrupt_global on a channel line", function()
         W.run(20)
         local out = upTo(at or 5)
         local name, t = out.recs[1].actionName, out.recs[1].time
-        H.Hekili.State.reset("Primary", true)
-        assert.is_true(H.Hekili.State.channeling, "still channeling at the update")
+        H.Rekili.State.reset("Primary", true)
+        assert.is_true(H.Rekili.State.channeling, "still channeling at the update")
         return name, t
     end
 
@@ -119,7 +119,7 @@ describe("interrupt_global on a channel line", function()
         assert.is_true(t > 5, tostring(name) .. " at " .. tostring(t))
     end)
 
-    -- SimC: interrupt_global widens interrupt / interrupt_if to the whole priority (Hekili's already are), never
+    -- SimC: interrupt_global widens interrupt / interrupt_if to the whole priority (Rekili's already are), never
     -- overrides them; on its own, or beside interrupt=0, it breaks the channel itself. Values are strings, as the
     -- editor stores them.
     it("=1 with a false interrupt_if: the condition holds the channel", function()
@@ -159,9 +159,9 @@ describe("interrupt_if on a channel line: read at wowsims's points, held once du
     local function cutRig(cond, gcd)
         local H, W, us, upTo =
             rig({ line("bloodrage"), line("cannibalize", { interrupt_if = "1" }), line("battle_shout") })
-        H.Hekili.Class.abilities.cannibalize.tick_time = 2
-        local st = H.Hekili.State
-        H.Hekili.Scripts.Channels[ww.PACK].cannibalize.interrupt_if = function()
+        H.Rekili.Class.abilities.cannibalize.tick_time = 2
+        local st = H.Rekili.State
+        H.Rekili.Scripts.Channels[ww.PACK].cannibalize.interrupt_if = function()
             return cond(st.query_time - 101)
         end
         W.t = 1
@@ -277,10 +277,10 @@ describe("interrupt_if on a channel line: read at wowsims's points, held once du
         local at, H = cutRig(function()
             return st.active_enemies == 1
         end)
-        st = H.Hekili.State
-        H.Hekili.Engine.settings.toggles.mode.value = "dual"
-        assert.is_true(H.Hekili.Engine.Subscribe("AOE", function() end))
-        local aoe = H.Hekili.Engine.Output.AOE
+        st = H.Rekili.State
+        H.Rekili.Engine.settings.toggles.mode.value = "dual"
+        assert.is_true(H.Rekili.Engine.Subscribe("AOE", function() end))
+        local aoe = H.Rekili.Engine.Output.AOE
         local name, t = at(2.9) -- Primary forecasts the first tick (2 s in) due
         assert.are.equal("bloodrage", name)
         assert.is_true(math.abs(t - 0.1) < 0.05, tostring(t))
@@ -303,7 +303,7 @@ describe("interrupt_if on a channel line: read at wowsims's points, held once du
         at(2.5)
         local cd = H.ctl.cooldown
         cd[CANNIBALIZE] = nil
-        cd[H.Hekili.Class.abilities.bloodrage.id] =
+        cd[H.Rekili.Class.abilities.bloodrage.id] =
             { isActive = true, isOnGCD = false, startTime = 103.5 - 60, duration = 60 }
         for _, w in ipairs({ 3, 3.2, 3.6, 4.2 }) do
             local name, t = at(w)
@@ -323,7 +323,7 @@ describe("interrupt_if on a channel line: read at wowsims's points, held once du
         at(2)
         cd = H.ctl.cooldown
         cd[CANNIBALIZE] = nil
-        cd[H.Hekili.Class.abilities.bloodrage.id] =
+        cd[H.Rekili.Class.abilities.bloodrage.id] =
             { isActive = true, isOnGCD = false, startTime = 103.6 - 60, duration = 60 }
         for _, w in ipairs({ 2.5, 3.4, 3.7 }) do
             name, t = at(w)
@@ -340,9 +340,9 @@ describe("interrupt_if on a channel line: read at wowsims's points, held once du
         local at, H = cutRig(function()
             return true
         end)
-        H.Hekili.Class.abilities.cannibalize.tick = function() end -- a channel whose ticks act: the loop walks at each
+        H.Rekili.Class.abilities.cannibalize.tick = function() end -- a channel whose ticks act: the loop walks at each
         at(2.5)
-        local cd, bloodrage = H.ctl.cooldown, H.Hekili.Class.abilities.bloodrage.id
+        local cd, bloodrage = H.ctl.cooldown, H.Rekili.Class.abilities.bloodrage.id
         cd[CANNIBALIZE] = nil
         local name, t = at(3) -- the first tick, Bloodrage ready: held
         assert.are.equal("bloodrage", name)
@@ -362,7 +362,7 @@ describe("interrupt_if on a channel line: read at wowsims's points, held once du
         local at, H = cutRig(function()
             return st.UnitGUID("target") ~= "Creature-2"
         end)
-        st = H.Hekili.State
+        st = H.Rekili.State
         local function swap(guid)
             H.ctl.guid.target = guid
             H.Fire("PLAYER_TARGET_CHANGED")
@@ -403,7 +403,7 @@ describe("max_energy on a line", function()
         c.power = { type = 3, token = "ENERGY", max = 100, value = energy }
         local H = headless.new({ character = c, pack = DW.Feral.PACK })
         assert.are.same({}, H.loadErrors)
-        local hk = H.Hekili
+        local hk = H.Rekili
         local list = { line("ferocious_bite", { max_energy = flag }) }
         for _, e in ipairs(extra or {}) do
             list[#list + 1] = e
@@ -511,7 +511,7 @@ describe("use_while_casting on a line", function()
         })
         W.t = 1
         if kind == "cast" then
-            local slam = H.Hekili.Class.abilities.slam
+            local slam = H.Rekili.Class.abilities.slam
             assert.is_true(W.press(us, "slam", { spell = slam.id, gcd = 1.5, cast = 1.5 }))
         else
             assert.is_true(
@@ -522,8 +522,8 @@ describe("use_while_casting on a line", function()
         local out = upTo(kind == "cast" and 1.5 or 5)
         local name, t = out.recs[1].actionName, out.recs[1].time
         local r2 = out.recs[2]
-        H.Hekili.State.reset("Primary", true)
-        assert.is_true(H.Hekili.State.buff.casting.up, "still casting at the update")
+        H.Rekili.State.reset("Primary", true)
+        assert.is_true(H.Rekili.State.buff.casting.up, "still casting at the update")
         return name, t, r2
     end
 
@@ -549,14 +549,14 @@ describe("use_while_casting on a line", function()
     it("=1 on an ability with a cast time: still waits for the channel to end", function()
         local H, W, us, upTo =
             rig({ line("slam", { use_while_casting = 1 }), line("bloodrage", { use_while_casting = 1 }) })
-        H.Hekili.Class.abilities.slam.spend = 0 -- rage is secret here: free Slam, so only the channel can hold it
+        H.Rekili.Class.abilities.slam.spend = 0 -- rage is secret here: free Slam, so only the channel can hold it
         W.t = 1
         assert.is_true(
             W.press(us, "cannibalize", { spell = CANNIBALIZE, gcd = 1.5, channel = { length = 10, tick = 2 } })
         )
         W.run(20)
         upTo(5)
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         st.reset("Primary", true)
         assert.is_true(st.channeling)
         st.scriptID = ww.PACK .. ":default:2"
@@ -576,7 +576,7 @@ describe("use_while_casting on a line", function()
                 line("cannibalize", { interrupt_global = "1" }),
                 line("battle_shout"),
             })
-            H.Hekili.Class.abilities.slam.spend = 0 -- rage is secret here: free Slam
+            H.Rekili.Class.abilities.slam.spend = 0 -- rage is secret here: free Slam
             W.t = 1
             assert.is_true(
                 W.press(us, "cannibalize", { spell = CANNIBALIZE, gcd = 1.5, channel = { length = 10, tick = 2 } })
@@ -599,7 +599,7 @@ describe("use_while_casting on a line", function()
             sub = { line("bloodrage", { use_off_gcd = "1", use_while_casting = "1" }) },
         })
         W.t = 1
-        local slam = H.Hekili.Class.abilities.slam
+        local slam = H.Rekili.Class.abilities.slam
         assert.is_true(W.press(us, "slam", { spell = slam.id, gcd = 1.5, cast = 1.5 }))
         W.run(20)
         local recs = upTo(1.5).recs
@@ -614,7 +614,7 @@ describe("the three options through the importer", function()
     it("survive a SimC import, the compiled line and a priority share string", function()
         local H = headless.new({ character = ww.character(), pack = ww.PACK })
         assert.are.same({}, H.loadErrors)
-        local hk = H.Hekili
+        local hk = H.Rekili
         local list = hk:ParseActionList(
             "actions+=/ferocious_bite,max_energy=1\n"
                 .. "actions+=/bloodrage,use_while_casting=1\n"

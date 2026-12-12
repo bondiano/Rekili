@@ -8,8 +8,8 @@ A content function, such as an ability's `now` or `handler`, runs with an **envi
 
 | Environment names | |
 |---|---|
-| Simulation | `state`, in `src/Hekili/Engine/Sim/State.lua`: every name a priority can read, plus the verbs |
-| Belief | The `now` context, in `src/Hekili/Game/State/Families/Now.lua`: the names below and nothing else |
+| Simulation | `state`, in `src/Rekili/Engine/Sim/State.lua`: every name a priority can read, plus the verbs |
+| Belief | The `now` context, in `src/Rekili/Game/State/Families/Now.lua`: the names below and nothing else |
 | Shared names | The plain reads in [Names in both](#names-in-both) |
 | Part of the content API | Yes: adding or changing a name changes `CONTENT_API` ([Pack overview](Pack-Overview#the-content-api-version)) |
 

@@ -150,14 +150,14 @@ local function world(lives, arm, fights)
         if not runs[run] then
             runs[run], order[#order + 1] = true, run
         end
-        local rec = t >= loop.PULL and steps[1].H.Hekili.Engine.Output.Primary.recs[1]
+        local rec = t >= loop.PULL and steps[1].H.Rekili.Engine.Output.Primary.recs[1]
         if rec and rec.indicator == "cycle" then
             out.cycleShown = out.cycleShown + 1
             if (steps[1].H.ctl.comboPoints.target or 0) > 0 or not swaps then
                 out.badShown = out.badShown + 1
             end
             -- (owner 2026-11-30, L2090) the swap lines read `target.ttd_known`: never while the fight has no estimate
-            if steps[1].H.Hekili:GetGreatestTTD() >= 3600 then
+            if steps[1].H.Rekili:GetGreatestTTD() >= 3600 then
                 out.unknownShown = out.unknownShown + 1
             end
         end
@@ -172,7 +172,7 @@ local function world(lives, arm, fights)
     local ok, m = pcall(loop.tally, L, fights, o)
     ab.record, ab.check = record, check
     assert(ok, m)
-    local auras = { rake = L.oracle.Hekili.Class.auras.rake, rip = L.oracle.Hekili.Class.auras.rip }
+    local auras = { rake = L.oracle.Rekili.Class.auras.rake, rip = L.oracle.Rekili.Class.auras.rip }
     for _, a in ipairs(order) do
         local d, time, u = score(a, auras)
         out.dps = out.dps + d / time / #order

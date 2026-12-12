@@ -1,15 +1,15 @@
--- tests/Forever/settings_store_spec.lua (1.0.0 settings, lane A): the settings store in src/Hekili/Engine/Settings.lua.
+-- tests/Forever/settings_store_spec.lua (1.0.0 settings, lane A): the settings store in src/Rekili/Engine/Settings.lua.
 -- A spec's saved values: common settings (the shared content's) in profile.specs[id].settings, every other setting per
 -- priority in profile.specs[id].packSettings[<priority id>]; an unset value is the default (the priority's `defaults`
 -- entry, else `default`). One resolver, one setter, the effective flat table and the one-time migration.
 
--- A fresh Settings.lua: returns Hekili.Engine.
+-- A fresh Settings.lua: returns Rekili.Engine.
 local function load()
-    local env = setmetatable({ Hekili = { Engine = {} } }, { __index = _G })
-    local f = assert(loadfile("src/Hekili/Engine/Settings.lua"))
+    local env = setmetatable({ Rekili = { Engine = {} } }, { __index = _G })
+    local f = assert(loadfile("src/Rekili/Engine/Settings.lua"))
     setfenv(f, env)
-    f("Hekili", {})
-    return env.Hekili.Engine
+    f("Rekili", {})
+    return env.Rekili.Engine
 end
 
 local E

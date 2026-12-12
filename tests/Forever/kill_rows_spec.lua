@@ -1,8 +1,8 @@
--- tests/Forever/kill_rows_spec.lua (border batch 1, item 1; audit A14): a kill reaches Hekili's own enemy count. The
+-- tests/Forever/kill_rows_spec.lua (border batch 1, item 1; audit A14): a kill reaches Rekili's own enemy count. The
 -- world: two mobs on us; we fight our target (mob 1) until 5 s, the add (mob 2) until 9 s with a Mortal Strike on it
--- (its SPELL_DAMAGE row is what Hekili counts enemies by, ns.updateTarget; white swings never count), then mob 1
+-- (its SPELL_DAMAGE row is what Rekili counts enemies by, ns.updateTarget; white swings never count), then mob 1
 -- again; from 12 s a stray hit of ours (a cleave's) kills the add while it is not our target, so only the death events
--- tell of it. Hekili's count must fall from 2 to 1 at the add's death, not when the damage grace (damageExpiration,
+-- tell of it. Rekili's count must fall from 2 to 1 at the add's death, not when the damage grace (damageExpiration,
 -- Audit's ticker) forgets it. The harness loop ends a fight at its first kill, so this spec runs its own ticks.
 local headless = require("Game.harness.headless")
 local loop = require("Game.harness.loop")
@@ -12,7 +12,7 @@ local ww = require("Forever.helpers.warrior_world")
 
 local DURATION = 30
 
--- Returns the world and, per tick, { t = world time, n = Hekili's enemy count after that tick's cycle }.
+-- Returns the world and, per tick, { t = world time, n = Rekili's enemy count after that tick's cycle }.
 local function run(seed)
     local character = ww.character()
     local H = headless.new({ character = character, pack = ww.PACK })
@@ -67,12 +67,12 @@ local function run(seed)
         W.run(t)
         loop.feed(H, obs, t, base, sink)
         assert(headless.cycle(H, base + t))
-        counts[i] = { t = t, n = H.Hekili:GetNumTargets() }
+        counts[i] = { t = t, n = H.Rekili:GetNumTargets() }
     end
     return W, counts
 end
 
-describe("a kill reaches Hekili's enemy count #slow", function()
+describe("a kill reaches Rekili's enemy count #slow", function()
     it("drops the count within two ticks of the add's death (not at the damage grace)", function()
         local W, counts = run(1)
         local killAt = W.killAt

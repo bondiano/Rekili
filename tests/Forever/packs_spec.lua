@@ -1,6 +1,6 @@
--- tests/Forever/packs_spec.lua: every `if=` in src/Hekili_*/APLs/*.simc names its auras in full. Hekili's state resolves `up`,
+-- tests/Forever/packs_spec.lua: every `if=` in src/Rekili_*/APLs/*.simc names its auras in full. Rekili's state resolves `up`,
 -- `remains` and the like only inside buff/debuff/cooldown/... tables; a bare `up` is an undefined key, so `!up` is
--- always true. And every entry whose ability is registered `gcd = "off"` carries use_off_gcd=1 (Hekili holds an entry
+-- always true. And every entry whose ability is registered `gcd = "off"` carries use_off_gcd=1 (Rekili holds an entry
 -- without it until the GCD ends), while no on-GCD ability does.
 
 local BARE = { up = true, down = true, remains = true, ticking = true, refreshable = true, react = true, stack = true }
@@ -22,7 +22,7 @@ describe("Forever priorities", function()
 
     it("use no bare aura alias (up, down, remains, ticking, refreshable, react, stack) in a condition", function()
         local hits = {}
-        local pipe = assert(io.popen("ls src/Hekili_*/APLs/*.simc"))
+        local pipe = assert(io.popen("ls src/Rekili_*/APLs/*.simc"))
         for file in pipe:lines() do
             local n = 0
             for line in io.lines(file) do
@@ -46,7 +46,7 @@ describe("Forever priorities", function()
     -- and spell_targets 0, `min_ttd` would gate on a number that is not there. No content addon may declare either.
     it("declare no min_ttd or max_ttd on any ability (per-enemy time to die is mostly unknown on Forever)", function()
         local hits = {}
-        local pipe = assert(io.popen("find src/Hekili_* -name '*.lua' | sort"))
+        local pipe = assert(io.popen("find src/Rekili_* -name '*.lua' | sort"))
         for file in pipe:lines() do
             local n = 0
             for line in io.lines(file) do
@@ -69,16 +69,16 @@ describe("Forever priorities", function()
             return require("Forever.helpers.load_druid").load()
         end,
         rogue = function()
-            return require("Forever.helpers.load_druid").load(nil, "src/Hekili_Rogue/Rogue.lua", "ROGUE")
+            return require("Forever.helpers.load_druid").load(nil, "src/Rekili_Rogue/Rogue.lua", "ROGUE")
         end,
         paladin = function()
-            return require("Forever.helpers.load_druid").load(nil, "src/Hekili_Paladin/Paladin.lua", "PALADIN")
+            return require("Forever.helpers.load_druid").load(nil, "src/Rekili_Paladin/Paladin.lua", "PALADIN")
         end,
         shaman = function()
-            return require("Forever.helpers.load_druid").load(nil, "src/Hekili_Shaman/Shaman.lua", "SHAMAN")
+            return require("Forever.helpers.load_druid").load(nil, "src/Rekili_Shaman/Shaman.lua", "SHAMAN")
         end,
         hunter = function()
-            return require("Forever.helpers.load_druid").load(nil, "src/Hekili_Hunter/Hunter.lua", "HUNTER")
+            return require("Forever.helpers.load_druid").load(nil, "src/Rekili_Hunter/Hunter.lua", "HUNTER")
         end,
     }
     for class, load in pairs(LOADS) do
@@ -104,7 +104,7 @@ describe("Forever priorities", function()
             local w = load()
             local hits = {}
             -- (L1808) a shared content setting is registered on every spec (Engine/Schema/Spec/Kits.lua NewClass)
-            local p = io.popen("cat src/Hekili_Shared/Shared/*.lua src/Hekili_Shared/Races/*.lua")
+            local p = io.popen("cat src/Rekili_Shared/Shared/*.lua src/Rekili_Shared/Races/*.lua")
             for name in p:read("*a"):gmatch('shared:RegisterSetting%(%s*"([%w_]+)"') do
                 w.settings[name] = w.settings[name] or {}
             end
@@ -134,7 +134,7 @@ describe("Forever priorities", function()
             local w = LOADS[class] and LOADS[class]()
                 or require("Forever.helpers.load_druid").load(
                     nil,
-                    "src/Hekili_" .. Class .. "/" .. Class .. ".lua",
+                    "src/Rekili_" .. Class .. "/" .. Class .. ".lua",
                     class:upper()
                 )
             local hits = {}
@@ -154,7 +154,7 @@ describe("Forever priorities", function()
             local w = LOADS[class] and LOADS[class]()
                 or require("Forever.helpers.load_druid").load(
                     nil,
-                    "src/Hekili_" .. Class .. "/" .. Class .. ".lua",
+                    "src/Rekili_" .. Class .. "/" .. Class .. ".lua",
                     class:upper()
                 )
             local reads = {}

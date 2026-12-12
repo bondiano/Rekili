@@ -1,7 +1,7 @@
-# Developing Hekili Forever
+# Developing Rekili
 
 This guide takes you from a fresh clone to a merged change. It is written for two readers: a developer who has never
-seen Hekili's implementation, and a priority author who wants to add or change a priority pack. It is the front door.
+seen Rekili's implementation, and a priority author who wants to add or change a priority pack. It is the front door.
 The detailed references stay where they are, and this guide links to them. Terms such as belief, replay, loop and
 gate are defined in the [glossary](#8-glossary) at the end.
 
@@ -11,11 +11,11 @@ gate are defined in the [glossary](#8-glossary) at the end.
 | [layout.md](docs/dev/layout.md) | Every folder, the checks in detail, each pack's gate lines, in-game checkpoints |
 | [wowsims-packs.md](docs/dev/wowsims-packs.md) | The rules for priority packs, the recipe, the translator, floors |
 | [gaps.md](docs/dev/gaps.md) | Known differences from wowsims and where each must be fixed |
-| [publishing/README.md](docs/publishing/README.md) | Packaging, releases and the CurseForge page |
+| [publishing/README.md](docs/publishing/README.md) | Packaging and GitHub releases |
 
-## 1. What Hekili Forever is and how it works
+## 1. What Rekili is and how it works
 
-Hekili Forever is a priority helper for the WoW Forever client. It shows the ability to press next and the few after
+Rekili is a priority helper for the WoW Forever client. It shows the ability to press next and the few after
 it. It never presses anything for you: it is a display, with no automation.
 
 ### Why the addon cannot simply read the game
@@ -25,8 +25,8 @@ cooldown times, aura durations, target health and combat statistics. Such a valu
 to the game's own frames, but it cannot read it, compare it or calculate with it. The combat log is not available at
 all.
 
-Upstream Hekili read all of those values on every update, so it cannot work as written. Hekili Forever keeps
-Hekili's simulation and class model, and replaces the hidden reads with a **belief**: a running estimate of the game
+Upstream Rekili read all of those values on every update, so it cannot work as written. Rekili keeps
+Rekili's simulation and class model, and replaces the hidden reads with a **belief**: a running estimate of the game
 state.
 
 - The belief starts from values the client still answers plainly, such as out-of-combat reads, your own casts,
@@ -37,7 +37,7 @@ state.
 
 ### The simulation and the display
 
-On each update the engine copies the belief into Hekili's simulated state. It walks the active priority list, picks
+On each update the engine copies the belief into Rekili's simulated state. It walks the active priority list, picks
 the first ability whose conditions hold, advances the simulated clock past that cast, and walks the list again. That
 repeated walk fills the queue of upcoming abilities.
 
@@ -81,8 +81,8 @@ The checks run in a Linux shell. On Windows, use WSL.
    repository, and run the full check once to confirm the tree is green:
 
    ```sh
-   git clone -b forever https://github.com/zmsl/hekili.git
-   cd hekili
+   git clone -b forever https://github.com/bondiano/Rekili.git
+   cd Rekili
    mise install
    make bootstrap
    make check
@@ -99,7 +99,7 @@ Python. Nothing is installed system-wide. A new git worktree has no `.lua/` of i
 `make check` is the full check of an integration branch; a lane runs the fast checks (section 4, Review and merge).
 CI runs the same steps on every push, except the type check.
 
-- Lint (luacheck), formatting (StyLua; upstream Hekili files keep their own style), the type check
+- Lint (luacheck), formatting (StyLua; upstream Rekili files keep their own style), the type check
   (lua-language-server) and a syntax check of every Lua file.
 - The headless test suite, one process per spec file, in parallel, including the short replay and loop gates.
 - The API checks: only the facade reads the game, and the engine and the displays stay on their own sides.
@@ -134,31 +134,31 @@ For a fast edit loop, `make test-fast` skips the long harness gates. To run one 
 ### Link the addons into the game client
 
 Each addon in `src/` gets its own directory link in the client's `_forever_\Interface\AddOns` folder. There are
-nine: `Hekili` (the core), `Hekili_Shared`, and one per class: `Hekili_Druid`, `Hekili_Hunter`, `Hekili_Mage`,
-`Hekili_Paladin`, `Hekili_Rogue`, `Hekili_Shaman` and `Hekili_Warrior`.
+nine: `Rekili` (the core), `Rekili_Shared`, and one per class: `Rekili_Druid`, `Rekili_Hunter`, `Rekili_Mage`,
+`Rekili_Paladin`, `Rekili_Rogue`, `Rekili_Shaman` and `Rekili_Warrior`.
 
 With the clone in WSL, the script `scripts/Link-Addons.ps1` makes every link in one go from an elevated Windows
 PowerShell (pass the client folder or its AddOns folder):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "\\wsl.localhost\<distro>\home\<user>\src\hekili\scripts\Link-Addons.ps1" -WowPath "C:\Program Files (x86)\World of Warcraft\_forever_"
+powershell -ExecutionPolicy Bypass -File "\\wsl.localhost\<distro>\home\<user>\src\rekili\scripts\Link-Addons.ps1" -WowPath "C:\Program Files (x86)\World of Warcraft\_forever_"
 ```
 
 By hand instead, open an elevated Windows command prompt in the AddOns folder and link each addon to its folder in
 the clone, one line per addon; the first two:
 
 ```bat
-mklink /D Hekili \\wsl.localhost\<distro>\home\<user>\src\hekili\src\Hekili
-mklink /D Hekili_Shared \\wsl.localhost\<distro>\home\<user>\src\hekili\src\Hekili_Shared
+mklink /D Rekili \\wsl.localhost\<distro>\home\<user>\src\rekili\src\Rekili
+mklink /D Rekili_Shared \\wsl.localhost\<distro>\home\<user>\src\rekili\src\Rekili_Shared
 ```
 
-With the clone on Windows, link to its `src` folders instead: `mklink /D Hekili C:\path\to\hekili\src\Hekili`.
+With the clone on Windows, link to its `src` folders instead: `mklink /D Rekili C:\path\to\rekili\src\Rekili`.
 
-Remove any installed copy of Hekili or Hekili Forever first, as the [README's Install section](README.md#install)
-says. Hekili Forever keeps the original folder name and saved settings.
+Remove any installed copy of Rekili or Rekili first, as the [README's Install section](README.md#install)
+says. Rekili keeps the original folder name and saved settings.
 
 After adding or moving an addon folder, restart the client fully: a reload does not pick up a new folder. After
-editing files, type `/reload`. `/hekili` opens the options.
+editing files, type `/reload`. `/rekili` opens the options.
 
 ## 3. Repository map
 
@@ -168,10 +168,10 @@ shared addon holds the content every class uses. Nothing dev-only ships. Details
 
 | Folder | What it is |
 | --- | --- |
-| `src/Hekili/` | The core addon: the facade, the belief, the engine and simulation, the displays and the options |
-| `src/Hekili_Shared/` | Content every class shares: racials, consumables, items, common auras |
-| `src/Hekili_<Class>/` | One class pack per class: the class file and its generated priorities |
-| `src/Hekili_<Class>/APLs/` | The priority sources and the pack manifest; dev-only, never shipped |
+| `src/Rekili/` | The core addon: the facade, the belief, the engine and simulation, the displays and the options |
+| `src/Rekili_Shared/` | Content every class shares: racials, consumables, items, common auras |
+| `src/Rekili_<Class>/` | One class pack per class: the class file and its generated priorities |
+| `src/Rekili_<Class>/APLs/` | The priority sources and the pack manifest; dev-only, never shipped |
 | `tools/wowsims/` | The wowsims exporter, the translator and one recipe per supported spec |
 | `tests/Game/` | Tests of the core, and the combat harness: the simulated client the gates fight in |
 | `tests/Forever/` | Tests of the engine, the packs and the displays, the class worlds and the gate specs |
@@ -213,7 +213,7 @@ bumped by every mutator in `Engine/Sim/State.lua` and by reset) and query_time s
 `M.Wrap`). A new state mutator must bump `state.changes` and join the list in `tests/Forever/state_changes_spec.lua`,
 which calls every mutator the memo relies on and fails when one stops bumping; a handler must change auras through
 the mutators, never by writing an aura's fields. The proof is the shadow check, off in shipped code: with `ns.costMods.shadow = true` (in a test,
-`H.ns.costMods.shadow`) every memo hit recomputes the cost and raises "Hekili: stale memoised cost of ..." on a
+`H.ns.costMods.shadow`) every memo hit recomputes the cost and raises "Rekili: stale memoised cost of ..." on a
 difference; `shadowHits` counts the hits. Run the loops with it on when touching a mutator or a cost function. A cost function may read auras, talents and known ranks; anything else it reads is not part of the memo's key, so the memo would serve a stale cost.
 
 ### Review and merge
@@ -376,9 +376,9 @@ ability, never code:
   DoT with no direct hit), `"channel"` (opt-in, untested in game; no pack uses it). `"melee"` is the core's own.
 - A ticking kind reads the aura the ability applies (`cycle`, else `aura`, else the ability's key, as the simulation
   does): its `tick_time` is the period and `floor(duration / tick_time)` the count, read at each cast (a function
-  is called in Hekili's state). There are no `ticks`, `tickPeriod` or `dot` fields on the ability.
+  is called in Rekili's state). There are no `ticks`, `tickPeriod` or `dot` fields on the ability.
 - `school`: the client's school by name, `"physical"`, `"holy"`, `"fire"`, `"nature"`, `"frost"`, `"shadow"` or
-  `"arcane"` (`Hekili.SCHOOL`); leave it out when the spell's mask has no single name.
+  `"arcane"` (`Rekili.SCHOOL`); leave it out when the spell's mask has no single name.
 - A declared `"instant"` or `"travel"` ability whose aura has a `tick_time` and upstream's `dot = "debuff"` also
   ticks (a hit that then ticks); `"ticks"` needs the same two aura fields; `velocity` may join `"ticks"`
   (a DoT that flies).
@@ -409,15 +409,15 @@ and feel in play, and it cannot confirm anything it models from an assumption ra
 
 Changes in those areas need an in-game check. Forever has no target dummies, so checks happen on open-world mobs.
 
-- **Snapshots.** Type `/hek snap` while a recommendation is wrong. Open `/hekili`, go to "Snapshots
+- **Snapshots.** Type `/rek snap` while a recommendation is wrong. Open `/rekili`, go to "Snapshots
   (Troubleshooting)", and copy the snapshot. It records the simulation's walk through the priority and why each
   entry was or was not picked.
 - **The in-game ledger.** Questions that only the client can answer are tracked as a ledger, each with what to do and
   what to report. Today they are listed under "In game" in [docs/dev/layout.md](docs/dev/layout.md).
 - **Probe addons.** A question about the client itself, such as whether a value is secret in combat, is answered with
-  a small throwaway probe addon, not with Hekili. Its findings become facts that the belief and the harness rely on.
+  a small throwaway probe addon, not with Rekili. Its findings become facts that the belief and the harness rely on.
 - **Cooldown Manager off for a session.** The belief always reads aura presence from the game's Cooldown Manager
-  (no option). To rule it out while debugging, type `/run Hekili.cdmOff = true; Hekili:ProvidersChanged()`: out of
+  (no option). To rule it out while debugging, type `/run Rekili.cdmOff = true; Rekili:ProvidersChanged()`: out of
   combat it stops at once, in combat at the fight's end; `/reload` turns it back on. It is a debug switch, not a
   player setting: do not document it in the options or the changelog.
 
@@ -432,12 +432,11 @@ An in-game answer that differs from the model is a gap. Record it in [docs/dev/g
 - **Floors and flicker.** Floors only move up, unless a named cause is recorded beside the change. A change that
   raises flicker says why.
 - **Versioning.** Releases are tagged `vMAJOR.MINOR.PATCH`. A pre-release adds a suffix such as `-rc.1` and ships as
-  a beta. Every addon in the zip carries the same version.
+  a beta. Jasnah Mage keeps its own version. The other modules use the release version.
 - **Embedded libraries.** `python3 -I tools/vendor_libs.py --update --only <Name> --tag vX.Y.Z` replaces a library's
   folder with that tag and records it in `vendor.lock`; `make api-check` fails when a folder differs from the lock.
   Before a release tag, `python3 -I tools/vendor_libs.py --latest` on the release commit confirms each is the newest tag.
-- **Releasing.** Push the tag, read the draft release the workflow builds, then publish it to upload it to
-  CurseForge. The procedure is in [docs/publishing/README.md](docs/publishing/README.md).
+- **Releasing.** Attach the verified ZIP to the tagged GitHub release. The procedure is in [docs/publishing/README.md](docs/publishing/README.md).
 
 ## 8. Glossary
 

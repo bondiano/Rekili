@@ -543,7 +543,7 @@ local function tick(c, t)
             r.n, r.t[n], r.est[n], r.lo[n] = n, t, b.est, b.lo
         end
     end
-    -- the read engages the belief's claim guard (I.gcdRead), as Hekili's read every frame does in game
+    -- the read engages the belief's claim guard (I.gcdRead), as Rekili's read every frame does in game
     local gs, gd = c.VS.GcdInfo(t)
     if gs > 0 and gs ~= c.gcdS[c.gcdN] and c.gcdN < CAP then
         local n = c.gcdN + 1

@@ -263,7 +263,7 @@ function M.content(base, o)
             end
         end
         local function answer(key, req)
-            local cost = H.Hekili.State.action[key].cost or 0
+            local cost = H.Rekili.State.action[key].cost or 0
             return function(W, e, power)
                 local ok = not req or req(W, e)
                 return ok and power >= cost, ok and power < cost
@@ -465,8 +465,8 @@ M.READY = {
     -- fall-off; no capture proves it): if the probe says the client keeps the flag, the row comes back
     druid_guardian = { 0.00, 0 }, -- was 0.540, 41 (was 40): the world's parry haste (decision 63) and the tie hand-back
     -- re-pin 8b-2 (controller ruling, round 3): move-reached weave strikes show at the decision to walk (the Auto Shot that
-    -- opens the weave window); wowsims logs the cast at arrival; the offset is the walk time, which Hekili does not model
-    -- (owner rule: no movement in Hekili or the belief) and which is the lead a player needs to start walking. Every new
+    -- opens the weave window); wowsims logs the cast at arrival; the offset is the walk time, which Rekili does not model
+    -- (owner rule: no movement in Rekili or the belief) and which is the lead a player needs to start walking. Every new
     -- real row is a weave strike shown early (the replay now feeds wowsims's OtherID 4 Auto Shots, so the weave runs).
     -- { 0.14, 9 } -> { 0.14, 10 } (Task 5): row 91.49 mongoose_bite now late 0.14 s, a cost decision with the belief's
     -- lo 1.9 mana under truth (the lo lag, gaps BQ/BT, G7); the base row rested on the replay artifact (belief 5.5
@@ -978,7 +978,7 @@ end
 --- openWindow's result: the core acts on it (an open_window line, a sequence's OPEN, a strict start).
 function M.windowGuard(H, poll)
     poll = poll or 0.2
-    local S, F = H.Hekili.State, H.ns.Facade
+    local S, F = H.Rekili.State, H.ns.Facade
     local predicted, believed, lastAt, zero = {}, {}, {}, 0
     local open = S.openWindow
     S.openWindow = function(name, ...)
@@ -987,7 +987,7 @@ function M.windowGuard(H, poll)
         local r = open(name, ...)
         -- one poll ahead at most, plus the recheck's pad past a clock's crossing (Scripts.lua: 0.01)
         if
-            H.Hekili.Class.windows[name]
+            H.Rekili.Class.windows[name]
             and w
             and w.up
             and w.elapsed == 0
@@ -1000,7 +1000,7 @@ function M.windowGuard(H, poll)
     end
     local function tick(base)
         zero = base or 0
-        for name in pairs(H.Hekili.Class.windows) do
+        for name in pairs(H.Rekili.Class.windows) do
             local up, at = F.Window(name)
             if up and at ~= lastAt[name] then
                 lastAt[name] = at
@@ -1205,13 +1205,13 @@ function M.live(label, C, limit, fights, stat)
     for _, id in ipairs(c.known) do
         known[id] = true
     end
-    local abilities = L.oracle.Hekili.Class.abilities
+    local abilities = L.oracle.Rekili.Class.abilities
     local worst, presses, errors = 0, 0, 0
     local worsts = {} -- per fight (median)
     for seed = 1, fights or 1 do
         if median and seed > 1 then
             L = loop.new(C)
-            abilities = L.oracle.Hekili.Class.abilities
+            abilities = L.oracle.Rekili.Class.abilities
         end
         local streak, last, fightWorst = 0, 0, 0
         local run = loop.run(L, seed, {

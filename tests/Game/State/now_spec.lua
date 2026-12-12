@@ -1,6 +1,6 @@
 -- tests/Game/State/now_spec.lua (event-facade spec §12a): a cast's effects on the belief. The automatic ones from the
 -- ability's declared fields (cost, cooldown, GCD) and the class file's `now` function, run in VirtualState's context
--- with Hekili's verb names, as `modelled` samples at the cast's time; never Hekili's `state`.
+-- with Rekili's verb names, as `modelled` samples at the cast's time; never Rekili's `state`.
 local rt = require("Game.State.helpers.rule_trace") -- lane 9: the deciding rules
 local load = require("Game.State.helpers.load")
 local fake = require("Game.State.helpers.fake_api")
@@ -33,7 +33,7 @@ describe("now handlers", function()
         ctl.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", id)
         ctl.Tick(t + 0.01)
         VS.Drain(t + 0.02)
-        ctl.Tick(t + 0.03) -- the drain's rows reach Hekili at the next delivery point
+        ctl.Tick(t + 0.03) -- the drain's rows reach Rekili at the next delivery point
     end
 
     before_each(function()
@@ -100,7 +100,7 @@ describe("now handlers", function()
         assert.are.same({ 20, "modelled", 1 }, { spender_c.est, spender_c.basis, stacks })
         assert.are.equal("modelled", VS.Gcd(5.1).basis)
         assert.is_true(VS.Gcd(5.1).est > 5)
-        assert.are.same({ 0, 0, 0 }, { state.resets, state.offset, state.delay }) -- Hekili's state untouched
+        assert.are.same({ 0, 0, 0 }, { state.resets, state.offset, state.delay }) -- Rekili's state untouched
     end)
 
     it("our cast's aura write marks that application ours (cdm-default rule 2.5.1)", function()
@@ -218,7 +218,7 @@ describe("now handlers", function()
             { "modelled", 9, VS.Obs.CastSuccess },
             { after.basis, after.last.modelled.t, after.last.modelled.event }
         )
-        assert.are.equal(0, state.rage.actual) -- the `now` never touches Hekili's state
+        assert.are.equal(0, state.rage.actual) -- the `now` never touches Rekili's state
         assert.are.same({ "SPELL_ENERGIZE", "Player-1", 2687, 10, fs.RAGE, 9 }, rows[#rows])
         assert.is_true(VS.Cooldown(2687, 9.1).est > 60) -- the declared cooldown
     end)
@@ -445,7 +445,7 @@ describe("now handlers", function()
         assert.are.same({}, missing)
     end)
 
-    it("runs removeBuff, spend, addStack and setCooldown through the context with Hekili's signatures", function()
+    it("runs removeBuff, spend, addStack and setCooldown through the context with Rekili's signatures", function()
         register("verbs_test", {
             id = 6161,
             now = function()
@@ -455,7 +455,7 @@ describe("now handlers", function()
                 setCooldown("verbs_test", 30)
             end,
         })
-        h.Class.auras.spender_c.max_stack = 5 -- addStack clamps at max_stack (1 when none), as Hekili's does
+        h.Class.auras.spender_c.max_stack = 5 -- addStack clamps at max_stack (1 when none), as Rekili's does
         start()
         cast(fs.SPENDER_A, 20) -- spender_a up (its `now`)
         local before = VS.Power(fs.RAGE, 21)
@@ -634,7 +634,7 @@ describe("now handlers", function()
         register("totem_test", {
             id = 6262,
             now = function()
-                summonTotem("totem_test", "air", 120) -- Hekili's signature: name, element, duration
+                summonTotem("totem_test", "air", 120) -- Rekili's signature: name, element, duration
                 summonTotem("totem_test", "no_such_element", 5) -- an unknown element writes nothing
             end,
         })
@@ -902,7 +902,7 @@ describe("now handlers", function()
         end
     )
 
-    it("reads settings.<name> as the core's plain copy, refreshed by Hekili:SettingsChanged", function()
+    it("reads settings.<name> as the core's plain copy, refreshed by Rekili:SettingsChanged", function()
         local seen = {}
         register("settings_read", {
             id = 6265,
@@ -913,11 +913,11 @@ describe("now handlers", function()
         h.State.spec = { id = 7 }
         local prof = { behind = true, threshold = 55, nested = {} }
         -- the shipped settings store (Engine/Settings.lua): unregistered keys pass through to the effective values
-        local env = setmetatable({ Hekili = { Engine = {} } }, { __index = _G })
-        local f = assert(loadfile("src/Hekili/Engine/Settings.lua"))
+        local env = setmetatable({ Rekili = { Engine = {} } }, { __index = _G })
+        local f = assert(loadfile("src/Rekili/Engine/Settings.lua"))
         setfenv(f, env)
-        f("Hekili", {})
-        h.Engine = env.Hekili.Engine
+        f("Rekili", {})
+        h.Engine = env.Rekili.Engine
         h.Engine.settings.specs = { [7] = { settings = prof } }
         ns.PackID = function() end -- Spec/Packs.lua's (no priority here): the spec's own values only
         start() -- the build copies the active spec's settings
@@ -1220,7 +1220,7 @@ describe("now handlers", function()
         cast(7387, 5)
         cast(7388, 8)
         local rec, stacks = VS.Aura("player", 7386, 8.1)
-        assert.are.same({ 35, 1, "modelled" }, { rec.est, stacks, rec.basis }) -- Hekili's removeStack( aura, stacks )
+        assert.are.same({ 35, 1, "modelled" }, { rec.est, stacks, rec.basis }) -- Rekili's removeStack( aura, stacks )
         cast(7388, 9) -- the last stack: down
         assert.is_nil(VS.Aura("player", 7386, 9.1))
         cast(7387, 10)
@@ -1320,7 +1320,7 @@ describe("now handlers", function()
         end)
     end)
 
-    it("reaches no game API, no Hekili state and no _G from a `now`", function()
+    it("reaches no game API, no Rekili state and no _G from a `now`", function()
         local seen = {}
         -- compiled apart, so `state` is the global name, not this file's upvalue
         local make = loadstring(
@@ -1346,7 +1346,7 @@ describe("now handlers", function()
         assert.is_function(I.nowCtx.gain)
     end)
 
-    it("skips and counts a `now` that is the ability's own handler (its environment stays Hekili's)", function()
+    it("skips and counts a `now` that is the ability's own handler (its environment stays Rekili's)", function()
         local f = function() end
         register("same_test", { id = 6565, now = f })
         h.Class.abilities.same_test.funcs.handler = f
@@ -1373,7 +1373,7 @@ describe("now handlers", function()
         h.Class.pets.guardian_a = { token = "guardian_a", cap = 2, duration = 18 }
         h.Class.totemSlots = { fire = 1 }
         start()
-        function h:ForceUpdate() end -- the fake records each call; Hekili's own only sets fields
+        function h:ForceUpdate() end -- the fake records each call; Rekili's own only sets fields
         cleu:UnregisterEvent("COMBAT_LOG_EVENT_UNFILTERED") -- the capturing subscriber allocates by design
         local t = 50
         local bytes = alloc.bytes(function()
@@ -1766,7 +1766,7 @@ describe("now handlers", function()
             end)
             -- (review I1) live, the point comes in the success's frame and a row ~0.47 s after it: a foreign avoid paid to
             -- the cast after the fact decided "landed" goes out as the cast's SPELL_MISSED at the cast's stamp, and
-            -- Hekili's missable hook drops a record applied at that stamp; the record re-opens at the row instead
+            -- Rekili's missable hook drops a record applied at that stamp; the record re-opens at the row instead
             it(
                 "a foreign avoid row after the deciding read: landed, its record no longer at the cast's stamp",
                 function()
@@ -1784,7 +1784,7 @@ describe("now handlers", function()
             )
             -- (L1848, cp-fact-3 open item 2) an off-GCD cast that opens no ticket (expects none: Feral Berserk/Dash,
             -- Rogue Cold Blood/Sprint/Evasion) between the builder and its late row took the undo journal, so the row's
-            -- Obs.Avoided no longer named the latest cast: a landed builder's record was not re-opened (Hekili's missable
+            -- Obs.Avoided no longer named the latest cast: a landed builder's record was not re-opened (Rekili's missable
             -- hook drops it: Rake suggested again), an avoided one's late row undid and refunded nothing
             local function offGcd(t)
                 h.Class.abilities.spender_a.spend = 0 -- expects none (no startsCombat): no ticket, no avoid row
@@ -1824,7 +1824,7 @@ describe("now handlers", function()
             local premeditation
             local function pointsOffGcd()
                 premeditation = premeditation
-                    or require("Forever.helpers.load_druid").load(nil, "src/Hekili_Rogue/Rogue.lua", "ROGUE").abilities.premeditation
+                    or require("Forever.helpers.load_druid").load(nil, "src/Rekili_Rogue/Rogue.lua", "ROGUE").abilities.premeditation
                 assert.is_false(premeditation.startsCombat)
                 h.Class.abilities.spender_a.funcs.now = premeditation.now
             end
@@ -3749,7 +3749,7 @@ describe("now handlers", function()
             assert.are.equal(0, I.auraVerdict.refunds[kp])
         end)
 
-        it("the Cooldown Manager off (Hekili.cdmOff): no verdict, no refund, the record stands", function()
+        it("the Cooldown Manager off (Rekili.cdmOff): no verdict, no refund, the record stands", function()
             begin(40, true)
             cast(fs.SPENDER_C, 5)
             for t = 5.3, 7.5, 0.2 do

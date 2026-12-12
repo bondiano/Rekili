@@ -4,11 +4,11 @@ Type: Reference
 Audience: everyone
 Prerequisites: None.
 -->
-The **displays reference** lists every option under **/hekili > Displays**: the options shared by all displays, and the tabs of each display. The tables are generated from the addon, with each option's default. How to use the options is described in [Setting up displays](Setting-Up-Displays); what the displays show is explained in [Reading the displays](Reading-The-Displays).
+The **displays reference** lists every option under **/rekili > Displays**: the options shared by all displays, and the tabs of each display. The tables are generated from the addon, with each option's default. How to use the options is described in [Setting up displays](Setting-Up-Displays); what the displays show is explained in [Reading the displays](Reading-The-Displays).
 
 | Displays | |
 |---|---|
-| Where | **/hekili > Displays** |
+| Where | **/rekili > Displays** |
 | Built-in displays | **Primary**, **AOE**, **Cooldowns**, **Defensives**, **Interrupts** |
 | Styles | Classic, Timeline |
 | Saved | In your profile |
@@ -20,7 +20,7 @@ The **Displays** page itself holds the buttons that open each display, **Multipl
 <!-- GENERATED:options-displays-all -->
 <!-- /GENERATED -->
 
-The **Notification Panel** is a line of text on the screen where Hekili Forever reports a toggle or mode change. When it is turned off, those messages go to the chat window.
+The **Notification Panel** is a line of text on the screen where Rekili reports a toggle or mode change. When it is turned off, those messages go to the chat window.
 
 ## Icons
 

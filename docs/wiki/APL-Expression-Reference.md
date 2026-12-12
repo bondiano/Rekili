@@ -4,7 +4,7 @@ Type: Reference
 Audience: theorycrafters
 Prerequisites: None.
 -->
-The **APL expression reference** lists the values that a priority line can test in its conditions on Hekili Forever. An expression such as `energy.lo>=60` or `buff.cat_form.up` names a value by a root (`energy`, `buff`), an optional key (`cat_form`) and a field (`lo`, `up`). The page covers resources, time to die, buffs and debuffs, cooldowns, actions, talents, the target, toggles, settings, previous casts and the other values of the fight.
+The **APL expression reference** lists the values that a priority line can test in its conditions on Rekili. An expression such as `energy.lo>=60` or `buff.cat_form.up` names a value by a root (`energy`, `buff`), an optional key (`cat_form`) and a field (`lo`, `up`). The page covers resources, time to die, buffs and debuffs, cooldowns, actions, talents, the target, toggles, settings, previous casts and the other values of the fight.
 
 Expressions follow the SimulationCraft action-list dialect that the original Hekili used, with the changes listed in [APL Forever differences](APL-Forever-Differences). Operators and the line grammar are in [APL syntax reference](APL-Syntax-Reference). The resource and time-to-die tables are generated from the addon; the others are written by hand and list the keys priorities use. In every table, `<key>` stands for an ability's or aura's key, such as `rake`.
 
@@ -12,14 +12,14 @@ Expressions follow the SimulationCraft action-list dialect that the original Hek
 
 A resource expression starts with the resource's name, such as `energy`, `rage`, `mana` or `combo_points`. In the table, `<resource>` stands for that name.
 
-The game hides resources ([What Hekili Forever can and cannot know](What-Hekili-Forever-Can-And-Cannot-Know)), so Hekili Forever keeps three values for each hidden resource: a low end, a best guess and a high end. `current` reads the best guess. `lo` and `hi` read the ends. A resource the game reports directly, such as combo points, has no range, and all three read the same value.
+The game hides resources ([What Rekili can and cannot know](What-Rekili-Can-And-Cannot-Know)), so Rekili keeps three values for each hidden resource: a low end, a best guess and a high end. `current` reads the best guess. `lo` and `hi` read the ends. A resource the game reports directly, such as combo points, has no range, and all three read the same value.
 
 <!-- GENERATED:expressions-resource -->
 <!-- /GENERATED -->
 
 ### Testing the low end
 
-A line that spends a resource should test `lo`, so that it is shown only once even the low end of Hekili's estimate covers the cost. `pct_lo` does the same as a percentage of the maximum. From Feral (wowsims.com), shortened:
+A line that spends a resource should test `lo`, so that it is shown only once even the low end of Rekili's estimate covers the cost. `pct_lo` does the same as a percentage of the maximum. From Feral (wowsims.com), shortened:
 
 ```text
 actions+=/ferocious_bite,if=...combo_points.current>=5&(buff.clearcasting.up&energy.lo>=50)...
@@ -33,7 +33,7 @@ actions+=/life_tap,if=(mana.pct_lo<30&fight_remains>60)
 
 ### Comparisons that wait
 
-When a comparison asks a resource to reach a value, as in `energy.lo>=60` or `60<=energy.lo`, Hekili Forever does not only test it now. It works out how long the resource takes to get there and shows the ability that far ahead in the queue, with its wait. This applies to `<resource>`, `.lo`, `.hi`, `.pct`, `.pct_lo` and `.pct_hi`. A comparison in the other direction, such as `energy.hi<=57`, is tested at each step only.
+When a comparison asks a resource to reach a value, as in `energy.lo>=60` or `60<=energy.lo`, Rekili does not only test it now. It works out how long the resource takes to get there and shows the ability that far ahead in the queue, with its wait. This applies to `<resource>`, `.lo`, `.hi`, `.pct`, `.pct_lo` and `.pct_hi`. A comparison in the other direction, such as `energy.hi<=57`, is tested at each step only.
 
 ## Time to die
 
@@ -80,12 +80,12 @@ actions+=/cone_of_cold,focus=1,if=debuff.winters_chill.stack=5
 ```
 
 > [!NOTE]
-> **On Forever:** During combat the game hides aura durations, so Hekili Forever estimates them from the casts it sees and the aura's length. Where the game's own Cooldown Manager shows an aura, Hekili Forever uses it to confirm that the aura is up ([Cooldown Manager](Cooldown-Manager)).
+> **On Forever:** During combat the game hides aura durations, so Rekili estimates them from the casts it sees and the aura's length. Where the game's own Cooldown Manager shows an aura, Rekili uses it to confirm that the aura is up ([Cooldown Manager](Cooldown-Manager)).
 
 ### Edge cases
 
 - An aura the class pack does not register reads as down, with 0 stacks and 0 remaining.
-- `active_dot.<key>` counts the target and the enemies Hekili Forever remembers. When it cannot tell, it counts every enemy as carrying the aura, so a line that looks for an enemy without it does not fire.
+- `active_dot.<key>` counts the target and the enemies Rekili remembers. When it cannot tell, it counts every enemy as carrying the aura, so a line that looks for an enemy without it does not fire.
 
 ## Cooldowns
 
@@ -106,7 +106,7 @@ actions+=/swift_judgement,use_off_gcd=1,if=(!action.judgement.known|cooldown.jud
 ```
 
 > [!NOTE]
-> **On Forever:** During combat the game reports whether a cooldown is ready, but not how long it has left. Hekili Forever estimates `remains` from the cast time and the cooldown's length.
+> **On Forever:** During combat the game reports whether a cooldown is ready, but not how long it has left. Rekili estimates `remains` from the cast time and the cooldown's length.
 
 ## Actions
 
@@ -178,10 +178,10 @@ actions+=/cat_form,if=!buff.cat_form.up&(toggle.movement&target.outside5|target.
 ```
 
 > [!NOTE]
-> **On Forever:** The game gives addons no distance to the target, only whether each spell is in range. Hekili Forever brackets the distance between the ranges of the abilities it tracks. While the bracket is unknown, `target.withinN`, `target.outsideN` and `target.rangeAtoB` are all true, so a range test never blocks a line on its own.
+> **On Forever:** The game gives addons no distance to the target, only whether each spell is in range. Rekili brackets the distance between the ranges of the abilities it tracks. While the bracket is unknown, `target.withinN`, `target.outsideN` and `target.rangeAtoB` are all true, so a range test never blocks a line on its own.
 
 > [!NOTE]
-> **On Forever:** The game hides target health, and Hekili Forever reads it in whole-percent steps: `target.health.pct` reads the middle of the step, such as 19.5 between 19 and 20 percent, and no lower than 2 while the target lives. The step can be a moment old, so an ability that is usable only at low target health takes priority over it: if the step reads 22 and an ability that needs 20 or less is usable, the value is 20. For a moment after a target change it reads 100. If the game offers no reading, it reads 100 until an ability that is usable only at low target health shows that the target is below that point.
+> **On Forever:** The game hides target health, and Rekili reads it in whole-percent steps: `target.health.pct` reads the middle of the step, such as 19.5 between 19 and 20 percent, and no lower than 2 while the target lives. The step can be a moment old, so an ability that is usable only at low target health takes priority over it: if the step reads 22 and an ability that needs 20 or less is usable, the value is 20. For a moment after a target change it reads 100. If the game offers no reading, it reads 100 until an ability that is usable only at low target health shows that the target is below that point.
 
 ## Toggles
 

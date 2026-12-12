@@ -536,7 +536,7 @@ for _, name in ipairs({ "real", "fake" }) do
 
         -- (ledger L1664 items 2-3, lane B4) points beside a step on one mana source, pinned on the real library: a
         -- point inside a cell fires one bar (a frame), a cell change is confirmed (2 frames), and each handle's t is
-        -- its own band's change. `one`: Hekili's shape, one handle with both; `two`: two watches.
+        -- its own band's change. `one`: Rekili's shape, one handle with both; `two`: two watches.
         local function shown(h, t0)
             local lo, hi, t = h:Get()
             if h:State() ~= "live" or not lo then

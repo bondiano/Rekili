@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-BUSTED = '#!/bin/sh\nmkdir -p .ab\necho "power row" >> ".ab/${HEKILI_AB:-default}.tsv"\n'
+BUSTED = '#!/bin/sh\nmkdir -p .ab\necho "power row" >> ".ab/${REKILI_AB:-default}.tsv"\n'
 
 
 class Run(unittest.TestCase):

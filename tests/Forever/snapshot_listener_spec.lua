@@ -1,5 +1,5 @@
--- tests/Forever/snapshot_listener_spec.lua (central fix 20): Hekili:RegisterSnapshotListener, src/Hekili/Engine/Snapshot.lua.
--- Stock Hekili headless as Arms takes a real snapshot (two display records): each listener runs once with (first
+-- tests/Forever/snapshot_listener_spec.lua (central fix 20): Rekili:RegisterSnapshotListener, src/Rekili/Engine/Snapshot.lua.
+-- Stock Rekili headless as Arms takes a real snapshot (two display records): each listener runs once with (first
 -- index, first record, isAuto), one that raises does not stop the snapshot, and returned strings land in every
 -- record's text under "## External".
 local headless = require("Game.harness.headless")
@@ -11,7 +11,7 @@ describe("snapshot listeners (headless Arms)", function()
     before_each(function()
         H = headless.new({ character = ww.character(), pack = ww.PACK })
         assert.are.same({}, H.loadErrors)
-        hk = H.Hekili
+        hk = H.Rekili
         hk.Engine.settings.screenshot = false -- the harness has no Screenshot()
         hk.DB.profile.toggles.mode.value = "dual" -- Primary and AOE both build, so a snapshot stores two records
         assert.is_true(hk.Engine.Subscribe("AOE", function() end))

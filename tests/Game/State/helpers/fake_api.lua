@@ -85,8 +85,8 @@ M.VIEWERS = { "EssentialCooldownViewer", "UtilityCooldownViewer", "BuffIconCoold
 
 -- LibRangeCheck-3.0 run against the fake client (range plan R2, round 2): the vendored files, and what the library
 -- reads at load that the client leaves to the headless loader (WoW's Lua aliases, C_Timer, Enum).
-M.LIBSTUB = "src/Hekili/Libs/LibStub/LibStub.lua"
-M.LIBRANGECHECK = "src/Hekili/Libs/LibRangeCheck-3.0/LibRangeCheck-3.0.lua"
+M.LIBSTUB = "src/Rekili/Libs/LibStub/LibStub.lua"
+M.LIBRANGECHECK = "src/Rekili/Libs/LibRangeCheck-3.0/LibRangeCheck-3.0.lua"
 M.LIB_SHIMS = {
     tinsert = table.insert,
     tremove = table.remove,
@@ -760,14 +760,14 @@ function M.new()
                 p[3]
         end,
     }
-    -- C_AddOns.GetAddOnMetadata answers each shipped addon's TOC `## Key: value` lines (State.lua reads Hekili's
-    -- Version; Engine/Content.lua a class pack's X-Hekili-ContentAPI), nil for an addon not installed
+    -- C_AddOns.GetAddOnMetadata answers each shipped addon's TOC `## Key: value` lines (State.lua reads Rekili's
+    -- Version; Engine/Content.lua a class pack's X-Rekili-ContentAPI), nil for an addon not installed
     local addons = require("helpers.addons") -- run from the repository root
     local toc = {}
     for _, name in ipairs(addons.ADDONS) do
         toc[name] = addons.meta(name)
     end
-    assert(toc.Hekili.Version, "src/Hekili/Hekili.toc: no ## Version line")
+    assert(toc.Rekili.Version, "src/Rekili/Rekili.toc: no ## Version line")
     api.C_AddOns = {
         GetAddOnMetadata = function(name, k)
             return toc[name] and toc[name][k]
@@ -859,7 +859,7 @@ function M.new()
     api.C_LossOfControl = { GetActiveLossOfControlData = none, GetActiveLossOfControlDataCount = zero }
     api.C_PetBattles = { IsInBattle = no }
     api.C_PvP = { IsWarModeDesired = no }
-    -- the gamepad action bars: no storage slots on this client, so Hekili's gamepad keybind reader is a no-op
+    -- the gamepad action bars: no storage slots on this client, so Rekili's gamepad keybind reader is a no-op
     api.C_ActionBar = { HasBonusActionBar = no }
     api.C_GamepadUI = {
         GetFirstGamepadActionStorageSlotIndex = none,

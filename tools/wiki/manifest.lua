@@ -150,7 +150,7 @@ return {
         collector = "api",
         fn = "rows",
         headers = { "Call", "Parameters", "Offered by", "Used by" },
-        note = "Offered by: the registration object (class: Hekili:NewClass; shared: Hekili:NewShared; race: "
-            .. "Hekili:NewRace). n/a: no parameters, or no content addon calls it.",
+        note = "Offered by: the registration object (class: Rekili:NewClass; shared: Rekili:NewShared; race: "
+            .. "Rekili:NewRace). n/a: no parameters, or no content addon calls it.",
     },
 }

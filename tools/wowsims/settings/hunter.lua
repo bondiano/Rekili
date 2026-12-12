@@ -1,5 +1,5 @@
 -- tools/wowsims/settings/hunter.lua: the Hunter's wowsims settings (lane SET-D; tools/wowsims/settings.lua writes
--- their registrations into src/Hekili_Hunter/Hunter.lua, defaults from the packs' `# Setting` headers: each
+-- their registrations into src/Rekili_Hunter/Hunter.lua, defaults from the packs' `# Setting` headers: each
 -- priority its own build's value). wowsims's Rotation tab boxes (hunter/dps/inputs.ts), so none is advanced.
 -- Each spec registers only those its priorities read (matrix: BM no Sniper Shot; Rapid Fire at the pull only the
 -- Survival weave; Survival Melee only Summon Hawk).

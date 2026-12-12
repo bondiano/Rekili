@@ -1,6 +1,6 @@
 -- tests/Forever/item_restores_spec.lua (item-restores-09): an on-use mana gem's restore is the belief's as any self-mana
 -- effect: the replay emits the use spell of the rank the log used (tests/Game/harness/replay.lua) and the ability's
--- `now` credits that rank's average (Hekili_Shared/Shared/Consumables.lua; the roll's mid +- spread). On the Arcane
+-- `now` credits that rank's average (Rekili_Shared/Shared/Consumables.lua; the roll's mid +- spread). On the Arcane
 -- wowsims log, the belief's jump over each mana gem use (its last read at the use to its first read 0.2 s later) matches
 -- the truth's jump within the gem's roll spread (100 at most) and the belief's own regen over the gap.
 local ws = require("Forever.helpers.wowsims")

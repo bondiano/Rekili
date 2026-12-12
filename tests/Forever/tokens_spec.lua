@@ -2,11 +2,11 @@
 -- kit's controls, chat and the old options page; the kinds (spell, item) are registered by the UI kit, not named here.
 local function core()
     _G.TokensSpecAddon = {}
-    assert(loadfile("src/Hekili/Engine/Tokens.lua"))("TokensSpecAddon", {})
+    assert(loadfile("src/Rekili/Engine/Tokens.lua"))("TokensSpecAddon", {})
     return _G.TokensSpecAddon
 end
 
-describe("Hekili:ResolveTokens", function()
+describe("Rekili:ResolveTokens", function()
     local H, loaded
     before_each(function()
         H = core()

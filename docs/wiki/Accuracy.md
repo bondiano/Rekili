@@ -4,7 +4,7 @@ Type: Reference
 Audience: everyone
 Prerequisites: None.
 -->
-The picture below shows, for every specialization and priority, how often Hekili Forever suggests the same spell as the [wowsims.com](https://wowsims.com) rotation, and whether the values the game hides change its suggestion. The numbers come from test fights run outside the game, not from live play.
+The picture below shows, for every specialization and priority, how often Rekili suggests the same spell as the [wowsims.com](https://wowsims.com) rotation, and whether the values the game hides change its suggestion. The numbers come from test fights run outside the game, not from live play.
 
 ![The accuracy of every specialization: three measures with two bars each, and a letter rating](images/Accuracy-1.png)
 
@@ -25,5 +25,5 @@ How to read it:
 
 ## See also
 
-- [What Hekili Forever can and cannot know](What-Hekili-Forever-Can-And-Cannot-Know)
+- [What Rekili can and cannot know](What-Rekili-Can-And-Cannot-Know)
 - [wowsims priorities explained](APL-wowsims-Packs-Explained)

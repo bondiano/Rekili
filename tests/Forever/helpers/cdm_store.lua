@@ -7,7 +7,7 @@
 -- Mode's, applied at a load; F.touched: the viewer calls) and the reload: the module loads again (its locals start over),
 -- the client places the items from the stored active layout (W.items, unless W.noItems), then the caller's load hook.
 local F = {}
-local PATH = "src/Hekili/Options/CooldownManagerLayout.lua"
+local PATH = "src/Rekili/Options/CooldownManagerLayout.lua"
 local TAG = 111 -- class 11, spec 1
 F.TAG = TAG
 F.VIEWERS = { "EssentialCooldownViewer", "UtilityCooldownViewer", "BuffIconCooldownViewer", "BuffBarCooldownViewer" }
@@ -200,7 +200,7 @@ end
 --- The module, loaded again (a reload's fresh locals) against the fake client.
 function F.load()
     local ns = { Facade = F.client }
-    assert(loadfile(PATH))("Hekili", ns)
+    assert(loadfile(PATH))("Rekili", ns)
     F.M = ns.CdmLayout
     return F.M
 end

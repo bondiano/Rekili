@@ -11,7 +11,7 @@ local H, S, t, energy
 local function boot(e)
     H = headless.new({ character = C.character(), pack = C.PACK })
     assert.are.same({}, H.loadErrors)
-    S = H.Hekili.State
+    S = H.Rekili.State
     H.ctl.inRange.target, H.ctl.level.target = true, 60
     energy = e
     H.ctl.power[3] = energy
@@ -26,17 +26,17 @@ end
 local function load(lists)
     local out = { precombat = {} }
     for name, text in pairs(lists) do
-        local lines, warnings = H.Hekili:ParseActionList(text, true)
+        local lines, warnings = H.Rekili:ParseActionList(text, true)
         assert.are.same({}, warnings or {})
         for _, l in ipairs(lines) do
             l.enabled = true
         end
         out[name] = lines
     end
-    H.Hekili.DB.profile.packs[C.PACK].lists = out
-    H.Hekili:LoadScripts()
-    H.Hekili:ReviewPacks()
-    assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+    H.Rekili.DB.profile.packs[C.PACK].lists = out
+    H.Rekili:LoadScripts()
+    H.Rekili:ReviewPacks()
+    assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
 end
 
 -- One update `dt` [0.2] s on (energy regenerating 10 a second, capped at 100); Primary's first record { name, wait }.
@@ -47,7 +47,7 @@ local function tick(dt)
     H.ctl.power[3] = energy
     assert(headless.cycle(H, t))
     assert.are.same({}, H.errors)
-    local r = H.Hekili.Engine.Output.Primary.recs[1]
+    local r = H.Rekili.Engine.Output.Primary.recs[1]
     return { r.actionName or false, r.actionName and math.floor(r.wait * 100 + 0.5) / 100 or false }
 end
 

@@ -8,15 +8,15 @@ local function advanceFrames(count)
 end
 
 local function withMage(packName, spells, scenario)
-    local pack = assert(rawget(Hekili.DB.profile.packs, packName), packName)
-    local spec = Hekili.DB.profile.specs[pack.spec]
+    local pack = assert(rawget(Rekili.DB.profile.packs, packName), packName)
+    local spec = Rekili.DB.profile.specs[pack.spec]
     local originalAOE = spec.aoe
-    local originalMode = Hekili:GetToggleState("mode")
+    local originalMode = Rekili:GetToggleState("mode")
     local recommendation, recommendationList
     local function onRecommendation(_, payload)
         recommendation, recommendationList = payload[1].actionID, payload[1].listName
     end
-    assertTrue(Hekili:RegisterRecommendationListener(onRecommendation, "Primary"))
+    assertTrue(Rekili:RegisterRecommendationListener(onRecommendation, "Primary"))
 
     local function expect(spellID, action, list)
         advanceFrames(10)
@@ -24,36 +24,36 @@ local function withMage(packName, spells, scenario)
         if list then
             assertEquals(list, recommendationList)
         end
-        local button = HekiliDisplayPrimary.Buttons[1]
+        local button = RekiliDisplayPrimary.Buttons[1]
         assertTrue(button:IsVisible())
         assertEquals(action, button.lastAction)
     end
 
     local ok, err = pcall(function()
-        assertTrue(Hekili:ActivatePack(pack.spec, packName))
+        assertTrue(Rekili:ActivatePack(pack.spec, packName))
         for _, spellID in ipairs(spells) do
             A_Admin.LearnSpell(spellID)
         end
         A_Admin.FireEvent("SPELLS_CHANGED")
         A_Admin.SetPlayerPower(5000, 5000, 0)
         A_Admin.SetTarget("Training Dummy", 60, 1, true)
-        -- Wait through Hekili's five-second combat resume window between pulls.
+        -- Wait through Rekili's five-second combat resume window between pulls.
         A_Admin.AdvanceTime(6)
         advanceFrames(8)
-        assertEquals(packName, Hekili.Engine.Output.status.packName)
-        assertEquals(false, Hekili.Engine.Output.status.combat)
+        assertEquals(packName, Rekili.Engine.Output.status.packName)
+        assertEquals(false, Rekili.Engine.Output.status.combat)
         scenario(expect, spec)
     end)
 
-    Hekili:UnregisterRecommendationListener(onRecommendation)
+    Rekili:UnregisterRecommendationListener(onRecommendation)
     A_Admin.SetInCombat(false)
     A_Admin.SetMoving(false)
     A_Admin.FireEvent("PLAYER_STOPPED_MOVING")
     A_Admin.ClearBuffs()
     A_Admin.ClearTarget()
     spec.aoe = originalAOE
-    if Hekili:GetToggleState("mode") ~= originalMode then
-        Hekili:FireToggle("mode", originalMode)
+    if Rekili:GetToggleState("mode") ~= originalMode then
+        Rekili:FireToggle("mode", originalMode)
     end
     for _, spellID in ipairs(spells) do
         A_Admin.UnlearnSpell(spellID)
@@ -65,7 +65,7 @@ end
 local function pull()
     A_Admin.SetInCombat(true)
     advanceFrames(8)
-    assertTrue(Hekili.Engine.Output.status.combat)
+    assertTrue(Rekili.Engine.Output.status.combat)
 end
 
 local function withRotation(packName, spells, scenario)
@@ -93,10 +93,10 @@ end)
 
 test("Arcane/Pyroblast opens with Arcane Blast on one target or Flamestrike on three targets", function()
     withMage("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 2120 }, function(expect, spec)
-        Hekili:FireToggle("mode", "single")
+        Rekili:FireToggle("mode", "single")
         expect(400574, "arcane_blast", "precombat")
         spec.aoe = 3
-        Hekili:FireToggle("mode", "aoe")
+        Rekili:FireToggle("mode", "aoe")
         expect(2120, "flamestrike", "precombat")
     end)
 end)

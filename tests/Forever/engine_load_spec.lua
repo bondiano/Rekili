@@ -1,21 +1,21 @@
 -- tests/Forever/engine_load_spec.lua
--- Every Forever content file loads through Hekili's REAL Engine/Schema/Spec.lua (tests/Forever/helpers/engine.lua), once per
+-- Every Forever content file loads through Rekili's REAL Engine/Schema/Spec.lua (tests/Forever/helpers/engine.lua), once per
 -- class pack and race file the content addons' TOCs list (each class file registers only for its class, each race file only for
 -- its race): no file's main chunk raises, every `item` resolves at registration under setfenv( f, state ), and every
 -- function-valued ability field runs once under the stub state through the ability's own __index. shared_spec.lua's
 -- stand-in `all` only stores defs; this is the spec that catches a function reading a name `state` lacks (a bare
--- `state` in Hekili_Shared/Shared/Consumables.lua once aborted that file in game).
+-- `state` in Rekili_Shared/Shared/Consumables.lua once aborted that file in game).
 local engine = require("Forever.helpers.engine")
 local addons = require("helpers.addons")
 
 local CLASSES, RACES, RACE_LINES = {}, {}, 0
 for _, name in ipairs(addons.CONTENT) do
-    local class = name ~= "Hekili_Shared" and name:match("^Hekili_(%w+)$") -- a class pack, not the shared addon
+    local class = name ~= "Rekili_Shared" and name:match("^Rekili_(%w+)$") -- a class pack, not the shared addon
     if class then
         CLASSES[#CLASSES + 1] = class:upper()
     end
 end
-for _, path in ipairs(addons.files("Hekili_Shared")) do
+for _, path in ipairs(addons.files("Rekili_Shared")) do
     if path:match("/Races/") then
         RACE_LINES = RACE_LINES + 1
         local f = assert(io.open(path))
@@ -211,7 +211,7 @@ describe("the engine's threat table (tank design §2)", function()
     end)
 end)
 
--- Hekili's own GCD in the simulation (GCD kinds design §1.4, core edit E10), from the whole addon headless
+-- Rekili's own GCD in the simulation (GCD kinds design §1.4, core edit E10), from the whole addon headless
 -- (tests/Game/harness/headless.lua) as a level 60 Druid whose power is energy (no form).
 describe("the simulation's GCD by kind in energy (core edit E10)", function()
     local headless = require("Game.harness.headless")
@@ -228,7 +228,7 @@ describe("the simulation's GCD by kind in energy (core edit E10)", function()
             },
         })
         assert.are.same({}, H.loadErrors)
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         S.this_action = "bear_form"
         assert.are.equal(1.5 * S.haste, S.gcd.execute)
         S.this_action = "shred"
@@ -249,7 +249,7 @@ describe("the simulation's GCD by kind in energy (core edit E10)", function()
             },
         })
         assert.are.same({}, H.loadErrors)
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         S.this_action = "faerie_fire"
         assert.are.equal(1.5 * S.haste, S.gcd.execute)
         S.applyBuff("cat_form")
@@ -280,7 +280,7 @@ describe("the simulation's GCD by kind in energy (core edit E10)", function()
                 power = { type = 3, token = "ENERGY", max = 100 },
             },
         })
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         S.this_action = "wrath"
         assert.are.equal(1.5 * S.haste, S.gcd.execute)
         S.applyBuff("natures_grace")

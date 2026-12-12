@@ -3,7 +3,7 @@
 -- as today's panel (every old switch maps to a grid item, same saved key profile.specs[id].cdm[key]); a switch,
 -- the search, the filter and Reset change the page in place (no window rebuild); the layout buttons come from the old
 -- entries (the arrange confirm, nothing written before accept); combat shows on the pill and disables the buttons
--- without an error; the hidden kill switch Hekili.cdmPanelOff draws today's panel.
+-- without an error; the hidden kill switch Rekili.cdmPanelOff draws today's panel.
 local headless = require("Game.harness.headless")
 local ww = require("Forever.helpers.warrior_world")
 
@@ -22,7 +22,7 @@ describe("the Cooldown Manager panel page", function()
 
     -- the pack's first n auras by sorted key (distinct spell ids)
     local function auras(n)
-        local all, keys = H.Hekili.Engine.Registry.Auras(), {}
+        local all, keys = H.Rekili.Engine.Registry.Auras(), {}
         for k, a in pairs(all) do
             if a.key == k and type(a.id) == "number" and a.id > 0 then
                 keys[#keys + 1] = k
@@ -55,7 +55,7 @@ describe("the Cooldown Manager panel page", function()
     end
 
     local function spec()
-        return H.Hekili.DB.profile.specs[H.Hekili.State.spec.id]
+        return H.Rekili.DB.profile.specs[H.Rekili.State.spec.id]
     end
 
     local function nextFrame() -- the window's next frame: a queued rebuild runs, then clears itself
@@ -67,7 +67,7 @@ describe("the Cooldown Manager panel page", function()
     end
 
     local function find(t)
-        for _, w in ipairs(widgets(ACD.OpenFrames.Hekili)) do
+        for _, w in ipairs(widgets(ACD.OpenFrames.Rekili)) do
             if w.type == t then
                 return w
             end
@@ -76,7 +76,7 @@ describe("the Cooldown Manager panel page", function()
 
     local function count(t)
         local n = 0
-        for _, w in ipairs(widgets(ACD.OpenFrames.Hekili)) do
+        for _, w in ipairs(widgets(ACD.OpenFrames.Rekili)) do
             if w.type == t then
                 n = n + 1
             end
@@ -85,21 +85,21 @@ describe("the Cooldown Manager panel page", function()
     end
 
     local function open()
-        H.Hekili:EmbedCdmOptions() -- as the game's open does (UI.lua)
-        ACD:SelectGroup("Hekili", "cdm")
-        ACD:Open("Hekili")
+        H.Rekili:EmbedCdmOptions() -- as the game's open does (UI.lua)
+        ACD:SelectGroup("Rekili", "cdm")
+        ACD:Open("Rekili")
         nextFrame()
-        return find("HekiliCdmPanel")
+        return find("RekiliCdmPanel")
     end
 
     local function texts(page)
         local out = {}
         for _, w in ipairs(widgets(page)) do
-            if w.type == "HekiliKitText" then
+            if w.type == "RekiliKitText" then
                 out[#out + 1] = w.shown
-            elseif w.type == "HekiliKitButton" then
+            elseif w.type == "RekiliKitButton" then
                 out[#out + 1] = "[" .. w.raw .. "]"
-            elseif w.type == "HekiliStatus" then
+            elseif w.type == "RekiliStatus" then
                 out[#out + 1] = "(" .. w.text .. ")"
             end
         end
@@ -110,12 +110,12 @@ describe("the Cooldown Manager panel page", function()
         H = headless.new({ character = ww.character(), pack = ww.PACK })
         ctl = H.ctl
         ACD = H.env.LibStub("AceConfigDialog-3.0")
-        H.Hekili:WrapOptionsDialog()
+        H.Rekili:WrapOptionsDialog()
     end)
 
     after_each(function()
-        ACD:Close("Hekili")
-        H.Hekili.cdmPanelOff = nil
+        ACD:Close("Rekili")
+        H.Rekili.cdmPanelOff = nil
     end)
 
     it("fills the width, titles every card, resets with the icon, and truncates nothing when narrow", function()
@@ -125,23 +125,23 @@ describe("the Cooldown Manager panel page", function()
         assert.is_nil(page.style.maxWidth)
         assert.is_false(page.style.background) -- the content pane's own backdrop shows; the cards are the grey
         local reset = page.resetButton
-        assert.are.same({ "HekiliKitIcon", "UI-RefreshButton" }, { reset.type, reset.atlas })
+        assert.are.same({ "RekiliKitIcon", H.ns.MenuIcon("BlueReset") }, { reset.type, reset.texture })
         local said
         rawset(H.env.GameTooltip, "SetText", function(_, t)
             said = t
         end)
         reset:Fire("OnEnter")
-        assert.are.equal("Reset Auras Hekili reads to defaults", said)
+        assert.are.equal("Reset Auras Rekili reads to defaults", said)
         for _, width in ipairs({ 300, 560, 1100 }) do
             page:SetWidth(width)
             for _, w in ipairs(widgets(page)) do
-                if w.type == "HekiliKitCard" then
+                if w.type == "RekiliKitCard" then
                     assert.is_true((w.rawTitle or "") ~= "", "an untitled card")
                     assert.are.equal("panel", w.style.backdrop)
-                elseif w.type == "HekiliKitButton" then -- whole, or on two lines when even its row is narrower
+                elseif w.type == "RekiliKitButton" then -- whole, or on two lines when even its row is narrower
                     assert.is_false(w.button.text:IsTruncated(), w.raw)
                     assert.is_true(w.frame.width >= w.tw or w.frame.height > 24, w.raw)
-                elseif w.type == "HekiliKitToggle" and w.label then
+                elseif w.type == "RekiliKitToggle" and w.label then
                     assert.is_false(w.label:IsTruncated(), w.label:GetText())
                 end
             end
@@ -157,8 +157,8 @@ describe("the Cooldown Manager panel page", function()
             { "player", "restore-failed", "Your layout", "dim" },
             { "pending", "reload", "Reload pending", "advanced" },
             { "pending", "checking", "Checking layout", "advanced" },
-            { "managed", nil, "Managed by Hekili", "good" },
-            { "managed", "update", "Managed by Hekili", "good" },
+            { "managed", nil, "Managed by Rekili", "good" },
+            { "managed", "update", "Managed by Rekili", "good" },
             { "drift", "switched", "Your layout", "dim" },
             { "drift", "deleted", "Your layout", "dim" },
             { "drift", "missing", "Your layout", "dim" },
@@ -174,10 +174,10 @@ describe("the Cooldown Manager panel page", function()
         layout(4, 2)
         local page = open()
         assert.is_table(page)
-        assert.are.equal(1, count("HekiliCdmPanel"))
-        assert.are.equal(0, count("CheckBox") - count("HekiliKitToggle")) -- no stock switch of the old panel
-        local old = H.Hekili.Options.args.cdm.args.items.args
-        local grid = find("HekiliCheckGrid")
+        assert.are.equal(1, count("RekiliCdmPanel"))
+        assert.are.equal(0, count("CheckBox") - count("RekiliKitToggle")) -- no stock switch of the old panel
+        local old = H.Rekili.Options.args.cdm.args.items.args
+        local grid = find("RekiliCheckGrid")
         local keys, want = grid:Shown(), {}
         for k in pairs(old) do
             want[#want + 1] = k
@@ -190,17 +190,17 @@ describe("the Cooldown Manager panel page", function()
             assert.are.equal(old[item.key].get({ "cdm", "items", item.key }), item.value)
             assert.are.equal(item.key == picked[1].key or item.key == picked[2].key, item.onBar)
         end
-        assert.are.equal("4 of 4 read by Hekili", grid.countText)
+        assert.are.equal("4 of 4 read by Rekili", grid.countText)
         assert.truthy(texts(page):find("(Your layout)", 1, true))
-        assert.truthy(texts(page):find("[Let Hekili arrange the Cooldown Manager]", 1, true))
+        assert.truthy(texts(page):find("[Let Rekili arrange the Cooldown Manager]", 1, true))
         assert.are.same({}, H.errors)
     end)
 
     it("writes a switch and Reset in place: same saved key, no window rebuild", function()
         layout(3, 1)
         local page = open()
-        local grid = find("HekiliCheckGrid")
-        local reset = find("HekiliKitCard") and page.resetButton
+        local grid = find("RekiliCheckGrid")
+        local reset = find("RekiliKitCard") and page.resetButton
         assert.is_true(reset.disabled) -- nothing saved
         local k = picked[3].key
         for _, cell in ipairs(grid.cells) do
@@ -209,9 +209,9 @@ describe("the Cooldown Manager panel page", function()
             end
         end
         assert.is_nil(nextFrame()) -- no rebuild queued
-        assert.are.equal(page, find("HekiliCdmPanel"))
+        assert.are.equal(page, find("RekiliCdmPanel"))
         assert.are.equal(false, spec().cdm[k])
-        assert.are.equal("2 of 3 read by Hekili", grid.countText)
+        assert.are.equal("2 of 3 read by Rekili", grid.countText)
         assert.is_false(reset.disabled)
         local cell3
         for _, cell in ipairs(grid.cells) do
@@ -226,7 +226,7 @@ describe("the Cooldown Manager panel page", function()
         assert.is_false(reset.disabled)
         reset:Fire("OnClick")
         assert.is_nil(spec().cdm)
-        assert.are.equal("3 of 3 read by Hekili", grid.countText)
+        assert.are.equal("3 of 3 read by Rekili", grid.countText)
         assert.is_true(reset.disabled)
         assert.is_nil(nextFrame())
         assert.are.same({}, H.errors)
@@ -235,14 +235,14 @@ describe("the Cooldown Manager panel page", function()
     it("keeps the search and the filter across a window rebuild", function()
         layout(3, 1)
         open()
-        local grid = find("HekiliCheckGrid")
+        local grid = find("RekiliCheckGrid")
         grid.segmented.buttons[2]:GetScript("OnClick")(grid.segmented.buttons[2]) -- On a bar
         assert.are.same({ picked[1].key }, grid:Shown())
         grid.search:Fire("OnTextChanged", "zzz")
         assert.are.same({}, grid:Shown())
-        H.env.LibStub("AceConfigRegistry-3.0"):NotifyChange("Hekili")
+        H.env.LibStub("AceConfigRegistry-3.0"):NotifyChange("Rekili")
         assert.is_function(nextFrame())
-        grid = find("HekiliCheckGrid")
+        grid = find("RekiliCheckGrid")
         assert.are.same({ "zzz", "bar" }, { grid:GetFilter() })
         assert.are.same({}, grid:Shown())
         grid.search:Fire("OnTextChanged", "")
@@ -259,7 +259,7 @@ describe("the Cooldown Manager panel page", function()
         local page = open()
         local arrange
         for _, w in ipairs(widgets(page)) do
-            if w.type == "HekiliKitButton" and w.raw == "Let Hekili arrange the Cooldown Manager" then
+            if w.type == "RekiliKitButton" and w.raw == "Let Rekili arrange the Cooldown Manager" then
                 arrange = w
             end
         end
@@ -274,10 +274,10 @@ describe("the Cooldown Manager panel page", function()
         end
         H.env.StaticPopupDialogs[shown[1][1]].OnShow(dialog)
         assert.are.same({ "TOOLTIP", 3000 }, { dialog.strata, dialog.level })
-        assert.truthy(shown[1][2]:find("Let Hekili arrange the Cooldown Manager?", 1, true))
-        assert.is_nil(H.env.HekiliCDMLayout) -- nothing written yet
+        assert.truthy(shown[1][2]:find("Let Rekili arrange the Cooldown Manager?", 1, true))
+        assert.is_nil(H.env.RekiliCDMLayout) -- nothing written yet
         H.env.StaticPopupDialogs[shown[1][1]].OnAccept()
-        assert.is_table(H.env.HekiliCDMLayout) -- the click's own table (the harness client then refuses)
+        assert.is_table(H.env.RekiliCDMLayout) -- the click's own table (the harness client then refuses)
         assert.truthy(
             texts(page):find("This game client has no Cooldown Manager layout support: nothing was changed.", 1, true)
         )
@@ -294,12 +294,12 @@ describe("the Cooldown Manager panel page", function()
         rawset(H.env.GameTooltip, "AddLine", function(_, t)
             lines[#lines + 1] = t
         end)
-        local pill = find("HekiliStatus")
+        local pill = find("RekiliStatus")
         pill.frame:GetScript("OnEnter")(pill.frame)
         local all = table.concat(lines, "\n")
-        assert.truthy(all:find("Hekili reads the Cooldown Manager to see when your buffs and debuffs are up.", 1, true))
+        assert.truthy(all:find("Rekili reads the Cooldown Manager to see when your buffs and debuffs are up.", 1, true))
         assert.truthy(all:find("|cffa19d92Grey|r: not on a bar", 1, true)) -- the dim token, as the grid's legend
-        assert.truthy(all:find("Let Hekili set it up for you for more accurate recommendations", 1, true))
+        assert.truthy(all:find("Let Rekili set it up for you for more accurate recommendations", 1, true))
         assert.are.same({}, H.errors)
         rawset(H.env.GameTooltip, "SetText", nil)
         rawset(H.env.GameTooltip, "AddLine", nil)
@@ -316,11 +316,11 @@ describe("the Cooldown Manager panel page", function()
         open()
         local open1 = timers("PLAYER_REGEN_DISABLED")
         assert.are.equal(1, open1 - open0)
-        local win = ACD.OpenFrames.Hekili.frame
-        ACD:Close("Hekili")
+        local win = ACD.OpenFrames.Rekili.frame
+        ACD:Close("Rekili")
         nextFrame() -- the close runs on the window's next frame: it hides the window, whose OnHide releases it
         win:GetScript("OnHide")(win)
-        assert.is_nil(ACD.OpenFrames.Hekili)
+        assert.is_nil(ACD.OpenFrames.Rekili)
         assert.are.equal(open0, timers("PLAYER_REGEN_DISABLED"))
     end)
 
@@ -337,11 +337,11 @@ describe("the Cooldown Manager panel page", function()
         assert.truthy(t:find("(In combat)", 1, true))
         assert.truthy(t:find("Changes apply after combat.", 1, true))
         for _, w in ipairs(widgets(page)) do
-            if w.type == "HekiliKitButton" and w ~= page.resetButton then
+            if w.type == "RekiliKitButton" and w ~= page.resetButton then
                 assert.is_true(w.button.disabled, w.raw)
             end
         end
-        local grid = find("HekiliCheckGrid")
+        local grid = find("RekiliCheckGrid")
         grid.cells[1]:Fire("OnValueChanged", false) -- a switch in combat: saved, applied at combat end
         assert.are.equal(false, spec().cdm[grid.cells[1].item.key])
         ctl.combat = false
@@ -349,7 +349,7 @@ describe("the Cooldown Manager panel page", function()
         ctl.now = ctl.now + 0.01
         H.RunTimers(ctl.now)
         nextFrame()
-        page = find("HekiliCdmPanel")
+        page = find("RekiliCdmPanel")
         assert.falsy(texts(page):find("(In combat)", 1, true))
         assert.are.same({}, H.errors)
     end)
@@ -359,26 +359,26 @@ describe("the Cooldown Manager panel page", function()
         ctl.cvars.cooldownViewerEnabled = "0"
         local page = open()
         assert.truthy(texts(page):find("Turn on the Cooldown Manager in the game options", 1, true))
-        assert.is_table(find("HekiliCheckGrid")) -- the switches stay usable
-        ACD:Close("Hekili")
+        assert.is_table(find("RekiliCheckGrid")) -- the switches stay usable
+        ACD:Close("Rekili")
         ctl.cvars.cooldownViewerEnabled = "1"
         ctl.viewer.available, ctl.viewer.failureReason = false, "Requires level 10"
         page = open()
         assert.truthy(texts(page):find("Requires level 10", 1, true))
-        assert.is_nil(find("HekiliCheckGrid")) -- nothing to switch
+        assert.is_nil(find("RekiliCheckGrid")) -- nothing to switch
         assert.are.same({}, H.errors)
     end)
 
     it("draws today's panel with the hidden kill switch on", function()
         layout(3, 1)
-        H.Hekili.cdmPanelOff = true
+        H.Rekili.cdmPanelOff = true
         open()
-        assert.is_nil(find("HekiliCdmPanel"))
+        assert.is_nil(find("RekiliCdmPanel"))
         assert.are.equal(3, count("CheckBox")) -- the old switches
-        ACD:Close("Hekili")
-        H.Hekili.cdmPanelOff = nil
+        ACD:Close("Rekili")
+        H.Rekili.cdmPanelOff = nil
         open()
-        assert.is_table(find("HekiliCdmPanel"))
+        assert.is_table(find("RekiliCdmPanel"))
         assert.are.same({}, H.errors)
     end)
 end)

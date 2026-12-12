@@ -5,30 +5,30 @@
 -- (file lists read from each addon's TOC).
 local M = {}
 
-M.CORE = "Hekili"
+M.CORE = "Rekili"
 -- the shared content (a dependency of every class pack), then the class packs; all load-on-demand, loaded by the
 -- core's Engine/Content.lua in this order
 M.CONTENT = {
-    "Hekili_Shared",
-    "Hekili_Warrior",
-    "Hekili_Druid",
-    "Hekili_Rogue",
-    "Hekili_Paladin",
-    "Hekili_Shaman",
-    "Hekili_Hunter",
-    "Hekili_Mage",
-    "Hekili_Priest",
-    "Hekili_Warlock",
+    "Rekili_Shared",
+    "Rekili_Warrior",
+    "Rekili_Druid",
+    "Rekili_Rogue",
+    "Rekili_Paladin",
+    "Rekili_Shaman",
+    "Rekili_Hunter",
+    "Rekili_Mage",
+    "Rekili_Priest",
+    "Rekili_Warlock",
 }
 M.ADDONS = { M.CORE }
 for _, name in ipairs(M.CONTENT) do
     M.ADDONS[#M.ADDONS + 1] = name
 end
-M.ADDONS[#M.ADDONS + 1] = "Hekili_JasnahMage"
+M.ADDONS[#M.ADDONS + 1] = "Rekili_JasnahMage"
 
---- The class pack addon of a class ("Warrior": Hekili_Warrior) and its one file.
+--- The class pack addon of a class ("Warrior": Rekili_Warrior) and its one file.
 function M.pack(class)
-    return "Hekili_" .. class
+    return "Rekili_" .. class
 end
 function M.classFile(class)
     return M.root(M.pack(class)) .. class .. ".lua"

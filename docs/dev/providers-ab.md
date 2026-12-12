@@ -9,7 +9,7 @@ launch-day probes in `docs/dev/ingame-ledger.md` (DM-P, DM-M, CDM-T, CDM-E, CDM-
 
 ## The arms
 
-| Arm (`HEKILI_AB`) | Providers | Observer shapes | Run by |
+| Arm (`REKILI_AB`) | Providers | Observer shapes | Run by |
 | --- | --- | --- | --- |
 | `default` | Outcomes "default", presence "router" without the viewer leaf | today's stream | `make gate`, `make gate-ab` |
 | `meter` | Outcomes "meter" | the meter's events (a group 0-11 ms after each hitting swing of the group, 3-14 ms after a spell, 1-2 ms after a tick, type 7 at a hit on a group member) and the hit row on us 0.48 ±0.09 s after its taken group | `make gate-ab` |
@@ -22,7 +22,7 @@ launch-day probes in `docs/dev/ingame-ledger.md` (DM-P, DM-M, CDM-T, CDM-E, CDM-
 The meter arm changes two things at once: the provider, and the rows on us arriving 0.48 s late (DM §3's measured lead,
 which `EnemyHitAt` needs). So the meter's baseline is `lagged`, not `default`: the two differ only by the leaf and its
 assumptions. Every detection cell and every solo and group fights gate is byte-identical between `default` and `lagged`;
-the lead moves only the onus lines and the loops. The plan's "second meter arm with `HEKILI_TAKENLAG=1`" became this
+the lead moves only the onus lines and the loops. The plan's "second meter arm with `REKILI_TAKENLAG=1`" became this
 `lagged` arm.
 
 **Seed noise.** A 20-fight loop line moves with the seeds about as much as the meter moves it: Fury L60 flicker reads
@@ -309,7 +309,7 @@ one line each); their counters equal `viewer-buffs` but for Balance (facts 554/5
 ### The other arms on seeds 1-20 (not viewer arms)
 
 - `meter`: the largest rise Fury L24 +0.18 (0.26 -> 0.44), Arms +0.08; compare it with `lagged`, not the default.
-- `secret` (live UNIT_COMBAT, amounts secret; `HEKILI_AB=secret`, loop stage by hand): no rise over +0.11 (Fury L24
+- `secret` (live UNIT_COMBAT, amounts secret; `REKILI_AB=secret`, loop stage by hand): no rise over +0.11 (Fury L24
   0.26 -> 0.37); Guardian 0.22 -> 0.07. Agreement falls where rage or mana is read from hit amounts: Fury L24 0.938 ->
   0.879, Fury L60 0.922 -> 0.891, Feral 0.980 -> 0.946, Destruction 0.987 -> 0.966; Guardian rises 0.890 -> 0.931. The
   Druid harness gates (bear, decay, shift) assert directly and fail under it (3 failures): it is not a gated arm.
@@ -342,20 +342,20 @@ The two experimental options are gone (owner 2026-11-08: no player toggles for a
 
 - `def.providers.outcomes = "default"` always. The meter provider (`Game/State/Sources/Outcomes/Meter.lua`) stays for
   the harness: the `meter` A/B arm (`make gate-ab`) writes `def.providers.outcomes = "meter"` after
-  `Hekili:ProvidersChanged()` in `tests/Game/harness/loop.lua`, and the detection fights take `ab.providers()`. It reads
+  `Rekili:ProvidersChanged()` in `tests/Game/harness/loop.lua`, and the detection fights take `ab.providers()`. It reads
   only `DAMAGE_METER_COMBAT_SESSION_UPDATED (type, sessionID)` in combat (plain) and the meter's totals out of combat.
 - the presence router (`Sources/Presence/Router.lua`) with the viewer leaf (`Sources/Presence/CooldownViewer.lua`)
-  unless `Hekili.cdmOff == true`, the debug-only session switch (`DEVELOPMENT.md` §6) and the loops' viewer-arm switch.
+  unless `Rekili.cdmOff == true`, the debug-only session switch (`DEVELOPMENT.md` §6) and the loops' viewer-arm switch.
   Without the Cooldown Manager enabled in the game options the router covers nothing.
 
-`Hekili:ProvidersChanged()` rewrites the build's `def.providers`. The belief's `Drain` compares those names with its
+`Rekili:ProvidersChanged()` rewrites the build's `def.providers`. The belief's `Drain` compares those names with its
 active providers on every update and swaps (`I.SetProviders`): at once out of combat; in combat the names are stored
 and applied at `PLAYER_REGEN_ENABLED`. A provider never changes mid-fight, and a swap never rebuilds the belief (its
 records stay). The engine never reads the profile for them; Options never names the belief (border batch 3, E17).
 
 ### The audit lines
 
-`/run VSCopy(Hekili.Virtual.State.Snapshot())` after a pull (the counters reset at `PLAYER_REGEN_DISABLED`; the last
+`/run VSCopy(Rekili.Virtual.State.Snapshot())` after a pull (the counters reset at `PLAYER_REGEN_DISABLED`; the last
 fight's stay until the next pull). Two `providers` lines (`Game/Events/Rows.lua`):
 
 ```
@@ -395,7 +395,7 @@ lo over, hi under, absolute error, band live and applied, step scale, regen, the
 run `make -i gate-ab` (a failing check-full otherwise stops it after the first gate) and read each arm's verdict from
 its log. A viewer arm's `layout` lines carry the CDM audit counters (above). The meter arm also turns on a 0.48 s taken
 lead (rows on us arrive late, as measured), so compare it with `lagged`, not with `default`. One arm's spec file:
-`HEKILI_AB=meter .lua/bin/busted --tags=loop tests/Forever/loop_warrior_fury_spec.lua`. A loop verdict needs several
+`REKILI_AB=meter .lua/bin/busted --tags=loop tests/Forever/loop_warrior_fury_spec.lua`. A loop verdict needs several
 seed sets (the seed-noise rule, `docs/dev/gaps.md` "A/B seed noise").
 
 ### `make cdv-coverage`

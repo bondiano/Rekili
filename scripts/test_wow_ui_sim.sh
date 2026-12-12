@@ -21,11 +21,11 @@ run_suite() {
     mkdir "$root"
     unzip -q "$archive" -d "$root/AddOns"
 
-    core="$root/AddOns/Hekili"
+    core="$root/AddOns/Rekili"
     cp "tests/wow-ui-sim/fixtures/$catalog" "$core/"
     # Load the fixture before the core captures the client APIs.
-    awk -v catalog="$catalog" '/^embeds.xml/ { print catalog } { print }' "$core/Hekili.toc" > "$root/Hekili.toc"
-    mv "$root/Hekili.toc" "$core/Hekili.toc"
+    awk -v catalog="$catalog" '/^embeds.xml/ { print catalog } { print }' "$core/Rekili.toc" > "$root/Rekili.toc"
+    mv "$root/Rekili.toc" "$core/Rekili.toc"
 
     tests="$root/AddOns/$addon/tests"
     mkdir "$tests"
@@ -34,5 +34,5 @@ run_suite() {
         --no-saved-vars --class "$class" run-tests "$addon"
 }
 
-run_suite Mage Hekili_JasnahMage mage MageAuraCatalog.lua
-run_suite Priest Hekili_Priest priest PriestSpellCatalog.lua
+run_suite Mage Rekili_JasnahMage mage MageAuraCatalog.lua
+run_suite Priest Rekili_Priest priest PriestSpellCatalog.lua

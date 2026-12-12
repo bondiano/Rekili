@@ -12,8 +12,8 @@ local FERAL = 100112
 local function feral()
     local H = headless.new({ character = dlw.Feral.character(), pack = "Feral (wowsims.com)" })
     assert.are.same({}, H.loadErrors)
-    H.Hekili:EmbedSpecOptions() -- the spec nodes, then the priorities under them (RefreshOptions's order)
-    H.Hekili:EmbedPackOptions()
+    H.Rekili:EmbedSpecOptions() -- the spec nodes, then the priorities under them (RefreshOptions's order)
+    H.Rekili:EmbedPackOptions()
     return H
 end
 
@@ -49,11 +49,11 @@ describe("Feral's settings page (headless)", function()
         H = feral()
         P = H.ns.SettingsPage
         AceGUI = H.env.LibStub("AceGUI-3.0")
-        saved = H.Hekili.DB.profile.specs[FERAL].settings -- the common layer (health thresholds)
+        saved = H.Rekili.DB.profile.specs[FERAL].settings -- the common layer (health thresholds)
     end)
     -- the selected priority's own layer (per-priority settings such as `behind`): sp.packSettings[<its id>]
     local function own()
-        local sp = H.Hekili.DB.profile.specs[FERAL]
+        local sp = H.Rekili.DB.profile.specs[FERAL]
         local ps = rawget(sp, "packSettings") or {}
         sp.packSettings = ps
         local id = H.ns.PackID(sp.package)
@@ -238,16 +238,16 @@ describe("Feral's settings page (headless)", function()
         assert.is_nil(st.default("package"))
         assert.is_false(st.get("disabled"))
         st.set("disabled", true)
-        assert.is_false(H.Hekili.DB.profile.specs[FERAL].enabled)
+        assert.is_false(H.Rekili.DB.profile.specs[FERAL].enabled)
         assert.is_true(st.get("disabled"))
         st.set("disabled", false)
-        assert.is_true(H.Hekili.DB.profile.specs[FERAL].enabled)
+        assert.is_true(H.Rekili.DB.profile.specs[FERAL].enabled)
     end)
 
     it("renders the page; a change updates its field in place, the card's Reset puts the defaults back", function()
         local K = H.ns.UIKit
         local live0 = liveCount(K)
-        local page = AceGUI:Create("HekiliSettingsPage")
+        local page = AceGUI:Create("RekiliSettingsPage")
         page:SetCustomData(FERAL)
         page:SetWidth(700)
         assert.is_true(page.frame.height > 0)
@@ -255,12 +255,12 @@ describe("Feral's settings page (headless)", function()
         for i, c in ipairs(page.children) do
             kinds[i] = c.type .. (c.kitHidden and " hidden" or "")
         end
-        local kc, kh = "HekiliKitCard", "HekiliKitCard hidden"
-        assert.are.same({ "HekiliSpecHeader", kc, kc, kh, kh, kh, kh, kh, kh, kh, kh, kc }, kinds)
+        local kc, kh = "RekiliKitCard", "RekiliKitCard hidden"
+        assert.are.same({ "RekiliSpecHeader", kc, kc, kh, kh, kh, kh, kh, kh, kh, kh, kc }, kinds)
         local head = page.children[1]
         assert.are.same({ "Active", "Disable" }, { head.left[1].rawLabel, head.left[2].rawLabel })
         assert.are.same(
-            { "HekiliKitToggle", "HekiliKitToggle", "HekiliKitChoice", "HekiliKitIcon", "HekiliKitToggle" },
+            { "RekiliKitToggle", "RekiliKitToggle", "RekiliKitChoice", "RekiliKitIcon", "RekiliKitToggle" },
             {
                 head.left[1].type,
                 head.left[2].type,
@@ -269,13 +269,13 @@ describe("Feral's settings page (headless)", function()
                 head.rows[2].children[1].type,
             }
         )
-        assert.are.equal("communities-icon-searchmagnifyingglass", head.rows[1].children[2].atlas) -- the old spyglass
+        assert.are.equal(H.ns.MenuIcon("Search"), head.rows[1].children[2].texture)
         -- the band: the page's full width, above the first card, a bottom border only; no footer after the cards
         assert.are.equal(page.frame.width, head.frame.width)
         assert.is_false(head.style.border)
         assert.are.equal("bottom", head.borderSides)
-        assert.are.equal("HekiliKitCard", page.children[2].type)
-        assert.are.equal("HekiliKitCard", page.children[#page.children].type)
+        assert.are.equal("RekiliKitCard", page.children[2].type)
+        assert.are.equal("RekiliKitCard", page.children[#page.children].type)
         assert.is_nil(page.style.maxWidth) -- the cards fill the window (owner 11-30)
         -- the card's short names on the real registrations (ns.shortNames found them): no form, no brackets
         local cat, bear = field(page, "barkskin_cat_health"), field(page, "barkskin_health")
@@ -287,7 +287,7 @@ describe("Feral's settings page (headless)", function()
             assert.are.equal("{item:" .. id .. "} Threshold", l) -- the item token: as a spell's (review m2)
         end
         local r = page.cards[1].reset
-        assert.are.same({ "HekiliKitIcon", "UI-RefreshButton" }, { r.type, r.atlas }) -- the old pages' reload icon
+        assert.are.same({ "RekiliKitIcon", H.ns.MenuIcon("BlueReset") }, { r.type, r.texture })
         assert.are.equal("Reset Consumables to defaults", page.cards[1].tip)
         local w = field(page, "barkskin_cat_health")
         local card = page.children[3]
@@ -316,10 +316,10 @@ describe("Feral's settings page (headless)", function()
         assert.are.equal(50, w:GetValue())
         assert.is_nil(w.changedText)
         assert.is_true(reset.disabled)
-        -- a change made elsewhere (/hekili set spec writes and calls SettingsChanged) shows on the open page
+        -- a change made elsewhere (/rekili set spec writes and calls SettingsChanged) shows on the open page
         own().behind = true
         layouts = 0
-        H.Hekili:SettingsChanged()
+        H.Rekili:SettingsChanged()
         assert.are.equal(1, layouts)
         assert.is_true(behind:GetValue())
         assert.is_not_nil(behind.changedText)
@@ -328,7 +328,7 @@ describe("Feral's settings page (headless)", function()
         AceGUI:Release(page)
         assert.are.equal(live0, liveCount(K)) -- everything went back to its pool
         own().behind = nil
-        H.Hekili:SettingsChanged() -- a released page is not refreshed
+        H.Rekili:SettingsChanged() -- a released page is not refreshed
         assert.are.same({}, H.errors)
     end)
 
@@ -336,7 +336,7 @@ describe("Feral's settings page (headless)", function()
     -- tooltip names the unit on its own line, a power by the client's GlobalStrings name; the default line is spaced
     it("shows a slider's number alone, its unit on the tooltip's own line, the client's power name", function()
         H.env.ENERGY = "Energie" -- the client's power token string (a German client's)
-        local page = AceGUI:Create("HekiliSettingsPage")
+        local page = AceGUI:Create("RekiliSettingsPage")
         page:SetCustomData(FERAL)
         page:SetWidth(700)
         local len, pow = field(page, "short_fight_length"), field(page, "shifting_power_energy")
@@ -362,7 +362,7 @@ describe("Feral's settings page (headless)", function()
         assert.are.equal(45, len:GetValue())
         AceGUI:Release(page)
         H.env.ENERGY = nil -- no client string: the kind's key
-        page = AceGUI:Create("HekiliSettingsPage")
+        page = AceGUI:Create("RekiliSettingsPage")
         page:SetCustomData(FERAL)
         page:SetWidth(700)
         assert.are.equal(
@@ -374,10 +374,10 @@ describe("Feral's settings page (headless)", function()
     end)
 
     it("with no priority, a field is disabled exactly where the store refuses its write (S9-1)", function()
-        local page = AceGUI:Create("HekiliSettingsPage")
+        local page = AceGUI:Create("RekiliSettingsPage")
         page:SetCustomData(FERAL)
         page:SetWidth(700)
-        local sp, E = H.Hekili.DB.profile.specs[FERAL], H.Hekili.Engine
+        local sp, E = H.Rekili.DB.profile.specs[FERAL], H.Rekili.Engine
         local function check(none)
             for _, f in ipairs(page.fields) do
                 local entry = H.ns.SettingEntry(FERAL, f.node.key)
@@ -391,7 +391,7 @@ describe("Feral's settings page (headless)", function()
         check(false)
         assert.is_false(field(page, "behind").disabled)
         sp.package = "(none)" -- picked elsewhere (the minimap menu): the open page follows without a rebuild
-        H.Hekili:SettingsChanged()
+        H.Rekili:SettingsChanged()
         check(true)
         assert.is_true(field(page, "behind").disabled)
         assert.is_false(field(page, "barkskin_cat_health").disabled) -- common: saved per spec
@@ -402,21 +402,21 @@ describe("Feral's settings page (headless)", function()
             field(page, "behind").tipFooter:find(H.ns.L["Select a priority to change this setting."], 1, true)
         )
         sp.package = "Gone" -- a deleted priority: PackID nil, so the store refuses as for "(none)"
-        H.Hekili:SettingsChanged()
+        H.Rekili:SettingsChanged()
         check(true)
         assert.is_true(field(page, "behind").disabled)
         sp.package = "Feral (wowsims.com)"
-        H.Hekili:SettingsChanged()
+        H.Rekili:SettingsChanged()
         check(false)
         AceGUI:Release(page)
         assert.are.same({}, H.errors)
     end)
 
     it("Consumables: Reset writes only the changed fields; the potion goes back; Disable writes `enabled`", function()
-        local R = H.Hekili.Engine.Registry
+        local R = H.Rekili.Engine.Registry
         R.PotionList().test_potion = "Test Potion" -- headless lists only "default"
-        local sp = H.Hekili.DB.profile.specs[FERAL]
-        local page = AceGUI:Create("HekiliSettingsPage")
+        local sp = H.Rekili.DB.profile.specs[FERAL]
+        local page = AceGUI:Create("RekiliSettingsPage")
         page:SetCustomData(FERAL)
         page:SetWidth(700)
         local reset = page.cards[1].reset
@@ -452,7 +452,7 @@ describe("Feral's settings page (headless)", function()
     end)
 
     it("keeps following outside changes after its own write raised; the error is reported", function()
-        local page = AceGUI:Create("HekiliSettingsPage")
+        local page = AceGUI:Create("RekiliSettingsPage")
         page:SetCustomData(FERAL)
         page:SetWidth(700)
         local set = page.store.set
@@ -465,7 +465,7 @@ describe("Feral's settings page (headless)", function()
         assert.is_nil(page.writing)
         page.store.set = set
         own().behind = true -- a change made elsewhere still shows
-        H.Hekili:SettingsChanged()
+        H.Rekili:SettingsChanged()
         assert.is_true(field(page, "behind"):GetValue())
         AceGUI:Release(page)
         own().behind = nil
@@ -476,7 +476,7 @@ describe("Feral's settings page (headless)", function()
     it("shows Active empty while another specialization is active; ticking it activates Feral and greys it", function()
         local GREYED = "To switch, tick Active on another specialization's page."
         local function open()
-            local page = AceGUI:Create("HekiliSettingsPage")
+            local page = AceGUI:Create("RekiliSettingsPage")
             page:SetCustomData(FERAL)
             page:SetWidth(700)
             return page, page.children[1].left[1]
@@ -485,18 +485,18 @@ describe("Feral's settings page (headless)", function()
             box:SetValue(true) -- the click ticks the box, then reports it
             box:Fire("OnValueChanged", true)
         end
-        assert.is_truthy(H.Hekili:SetSpecChoice("guardian"))
-        H.Hekili:SpecializationChanged()
-        assert.are_not.equal(FERAL, H.Hekili.State.spec.id)
+        assert.is_truthy(H.Rekili:SetSpecChoice("guardian"))
+        H.Rekili:SpecializationChanged()
+        assert.are_not.equal(FERAL, H.Rekili.State.spec.id)
         local page, active = open()
-        assert.are.equal("HekiliKitToggle", active.type)
+        assert.are.equal("RekiliKitToggle", active.type)
         assert.are.equal("Active", active.rawLabel)
         assert.is_false(active:GetValue())
         assert.is_falsy(active.disabled)
         assert.is_truthy(active.tipText:find("Feral", 1, true)) -- names the spec
         tick(active)
-        H.Hekili:SpecializationChanged()
-        assert.are.equal(FERAL, H.Hekili.State.spec.id)
+        H.Rekili:SpecializationChanged()
+        assert.are.equal(FERAL, H.Rekili.State.spec.id)
         assert.is_true(active:GetValue())
         assert.is_true(active.disabled) -- greyed at once: it cannot be unticked
         assert.are.equal(GREYED, active.tipText)
@@ -508,13 +508,13 @@ describe("Feral's settings page (headless)", function()
         assert.are.equal(GREYED, active.tipText)
         AceGUI:Release(page)
         -- the switch refused (no spec profile: SetSpecChoice returns nil): the box does not claim Active
-        assert.is_truthy(H.Hekili:SetSpecChoice("guardian"))
-        H.Hekili:SpecializationChanged()
+        assert.is_truthy(H.Rekili:SetSpecChoice("guardian"))
+        H.Rekili:SpecializationChanged()
         page, active = open()
-        local choose = H.Hekili.SetSpecChoice
-        H.Hekili.SetSpecChoice = function() end
+        local choose = H.Rekili.SetSpecChoice
+        H.Rekili.SetSpecChoice = function() end
         tick(active)
-        H.Hekili.SetSpecChoice = choose
+        H.Rekili.SetSpecChoice = choose
         assert.is_false(active:GetValue())
         assert.is_falsy(active.disabled)
         AceGUI:Release(page)
@@ -523,11 +523,11 @@ describe("Feral's settings page (headless)", function()
 
     it("the header band at the narrowest tested width (300): under the page's width, nothing truncates", function()
         H.FontMetrics(7, 14)
-        local page = AceGUI:Create("HekiliSettingsPage")
+        local page = AceGUI:Create("RekiliSettingsPage")
         page:SetCustomData(FERAL)
         page:SetWidth(300)
         local head = page.children[1]
-        assert.are.equal("HekiliSpecHeader", head.type)
+        assert.are.equal("RekiliSpecHeader", head.type)
         assert.are.equal(page.frame.width, head.frame.width)
         assert.is_true(head.geometry.stacked) -- the right column went under the left one
         assert.are.equal("Feral", head.titleFs:GetText())
@@ -549,11 +549,11 @@ describe("Feral's settings page (headless)", function()
         "the priority drop-down shows its longest entry whole at 700, and its tooltip keeps the title (I2, I3)",
         function()
             H.FontMetrics(7, 14)
-            local page = AceGUI:Create("HekiliSettingsPage")
+            local page = AceGUI:Create("RekiliSettingsPage")
             page:SetCustomData(FERAL)
             page:SetWidth(700)
             local choice = page.children[1].rows[1].children[1]
-            assert.are.equal("HekiliKitChoice", choice.type)
+            assert.are.equal("RekiliKitChoice", choice.type)
             local longest = 0
             for _, text in pairs(choice.shownList) do
                 longest = math.max(longest, H.ns.UIKit.TextWidth(text, "GameFontHighlightSmall"))
@@ -573,7 +573,7 @@ describe("Feral's settings page (headless)", function()
     )
 
     it("the Advanced switch: disabled while Feral has none; shows and hides advanced fields in place", function()
-        local spec = H.Hekili.Engine.Registry.Specs()[FERAL]
+        local spec = H.Rekili.Engine.Registry.Specs()[FERAL]
         local was = {} -- SET-D gave Feral advanced settings: take them off for the "none" case, then put them back
         local function restore()
             for e, v in pairs(was) do
@@ -585,7 +585,7 @@ describe("Feral's settings page (headless)", function()
             was[e] = e.advanced
             e.advanced = nil
         end
-        local page = AceGUI:Create("HekiliSettingsPage")
+        local page = AceGUI:Create("RekiliSettingsPage")
         page:SetCustomData(FERAL)
         page:SetWidth(700)
         local adv = page.children[1].rows[2].children[1]
@@ -611,7 +611,7 @@ describe("Feral's settings page (headless)", function()
             advanced = true,
             section = { name = "Deep Section", desc = "" },
         })
-        page = AceGUI:Create("HekiliSettingsPage")
+        page = AceGUI:Create("RekiliSettingsPage")
         page:SetCustomData(FERAL)
         page:SetWidth(700)
         adv = page.children[1].rows[2].children[1]
@@ -621,7 +621,7 @@ describe("Feral's settings page (headless)", function()
         local own = fine.parent
         local divider
         for _, c in ipairs(own.children) do
-            if c.type == "HekiliKitDivider" then
+            if c.type == "RekiliKitDivider" then
                 divider = c
             end
         end
@@ -640,7 +640,7 @@ describe("Feral's settings page (headless)", function()
         assert.are.equal(own, fine.parent)
         assert.is_nil(fine.kitHidden or divider.kitHidden or deepCard.kitHidden)
         assert.is_true(page.frame.height > h)
-        assert.is_true(H.Hekili.DB.profile.settingsAdvanced) -- saved per profile
+        assert.is_true(H.Rekili.DB.profile.settingsAdvanced) -- saved per profile
         adv:Fire("OnValueChanged", false)
         assert.is_true(fine.kitHidden and deepCard.kitHidden)
         assert.are.equal(h, page.frame.height)
@@ -661,7 +661,7 @@ describe("Feral's settings page (headless)", function()
         assert.are.equal(5, page.store.get("kit_fix_fine"))
         AceGUI:Release(page)
         -- the same saved value on a fresh page with Advanced off: its card starts unchanged (P.Bind, no refresh yet)
-        page = AceGUI:Create("HekiliSettingsPage")
+        page = AceGUI:Create("RekiliSettingsPage")
         page:SetCustomData(FERAL)
         local checked = 0
         for _, c in ipairs(page.cards) do
@@ -708,13 +708,13 @@ end)
 
 describe("the settings page host (headless)", function()
     local function core(H, key)
-        return H.Hekili.Options.args.packs.plugins.specializations[key].args.core
+        return H.Rekili.Options.args.packs.plugins.specializations[key].args.core
     end
 
     it("is one description leaf on each supported spec's tab; the old entries stay in the table, hidden", function()
         local H = feral()
         local f = core(H, "feral")
-        assert.are.same({ "description", "HekiliSettingsPage", FERAL }, {
+        assert.are.same({ "description", "RekiliSettingsPage", FERAL }, {
             f.args.settingsPage.type,
             f.args.settingsPage.dialogControl,
             f.args.settingsPage.arg,
@@ -727,11 +727,11 @@ describe("the settings page host (headless)", function()
         assert.are.equal(100111, core(H, "balance").args.settingsPage.arg) -- every supported spec (SET-G)
         assert.are.equal(100113, core(H, "guardian").args.settingsPage.arg)
         assert.is_true(core(H, "balance").plugins.settings.barkskin_health.hidden())
-        H.Hekili:EmbedSpecOptions() -- a second build wraps nothing twice
+        H.Rekili:EmbedSpecOptions() -- a second build wraps nothing twice
         f = core(H, "feral")
         assert.is_true(f.plugins.settings.behind.hidden())
         -- the hidden kill switch: the old page again, no rebuild needed
-        H.Hekili.settingsPageOff = true
+        H.Rekili.settingsPageOff = true
         assert.is_true(f.args.settingsPage.hidden())
         assert.is_nil(f.args.potion.hidden())
         assert.is_nil(f.plugins.settings.behind.hidden())
@@ -742,51 +742,51 @@ describe("the settings page host (headless)", function()
     it("goes on the specs whose class pack declares settingsPage; the core names no spec (S9-6)", function()
         local H = feral()
         assert.is_nil(H.ns.SettingsPage.HOSTS)
-        local specs = H.Hekili.Engine.Registry.Kit().specs
+        local specs = H.Rekili.Engine.Registry.Kit().specs
         assert.is_true(specs.feral.settingsPage and specs.guardian.settingsPage and specs.balance.settingsPage)
         assert.is_nil(specs.restoration.settingsPage) -- no priorities on Forever: the notice
         specs.balance.settingsPage = nil -- a spec whose pack does not declare it keeps the AceConfig page
-        H.Hekili:EmbedSpecOptions()
+        H.Rekili:EmbedSpecOptions()
         assert.is_nil(core(H, "balance").args.settingsPage)
-        assert.are.equal("HekiliSettingsPage", core(H, "guardian").args.settingsPage.dialogControl)
+        assert.are.equal("RekiliSettingsPage", core(H, "guardian").args.settingsPage.dialogControl)
     end)
 
     it("draws the page in the options window, and the old page with the kill switch on", function()
         local H = feral()
         local ACD = H.env.LibStub("AceConfigDialog-3.0")
-        H.Hekili:WrapOptionsDialog() -- as the game's open does (the headless load had no dialog yet)
+        H.Rekili:WrapOptionsDialog() -- as the game's open does (the headless load had no dialog yet)
         local function open()
-            ACD:SelectGroup("Hekili", "packs", "feral", "core")
-            ACD:Open("Hekili")
+            ACD:SelectGroup("Rekili", "packs", "feral", "core")
+            ACD:Open("Rekili")
             local found = {}
-            for _, w in ipairs(widgets(ACD.OpenFrames.Hekili)) do
+            for _, w in ipairs(widgets(ACD.OpenFrames.Rekili)) do
                 found[w.type] = (found[w.type] or 0) + 1
             end
             return found
         end
         local found = open()
-        assert.are.equal(1, found.HekiliSettingsPage)
-        assert.are.equal(11, found.HekiliKitCard) -- three shown, eight advanced-only (SET-D) hidden
+        assert.are.equal(1, found.RekiliSettingsPage)
+        assert.are.equal(11, found.RekiliKitCard) -- three shown, eight advanced-only (SET-D) hidden
         assert.is_nil(found.Slider) -- no stock field of the old page
-        ACD:Close("Hekili")
-        H.Hekili.settingsPageOff = true
+        ACD:Close("Rekili")
+        H.Rekili.settingsPageOff = true
         found = open()
-        assert.is_nil(found.HekiliSettingsPage)
-        assert.is_nil(found.HekiliKitCard)
+        assert.is_nil(found.RekiliSettingsPage)
+        assert.is_nil(found.RekiliKitCard)
         assert.is_true((found.Slider or 0) >= 5) -- the old page's sliders
-        ACD:Close("Hekili")
+        ACD:Close("Rekili")
         assert.are.same({}, H.errors)
     end)
 
     it("rebuilds the window on a priority pick: the page and the tree's ready check follow", function()
         local H = feral()
         local ACD = H.env.LibStub("AceConfigDialog-3.0")
-        local packs, sp = H.Hekili.DB.profile.packs, H.Hekili.DB.profile.specs[FERAL]
+        local packs, sp = H.Rekili.DB.profile.packs, H.Rekili.DB.profile.specs[FERAL]
         packs["My Feral"] = { spec = FERAL, builtIn = false, lists = { default = {} } }
-        H.Hekili:EmbedPackOptions()
-        H.Hekili:WrapOptionsDialog()
-        ACD:SelectGroup("Hekili", "packs", "feral", "core") -- queues a rebuild of its own (NotifyChange)
-        ACD:Open("Hekili")
+        H.Rekili:EmbedPackOptions()
+        H.Rekili:WrapOptionsDialog()
+        ACD:SelectGroup("Rekili", "packs", "feral", "core") -- queues a rebuild of its own (NotifyChange)
+        ACD:Open("Rekili")
         local function frame() -- the window's next frame: a queued rebuild runs, then clears itself
             local u = ACD.frame:GetScript("OnUpdate")
             if u then
@@ -797,7 +797,7 @@ describe("the settings page host (headless)", function()
         frame()
         assert.is_nil(ACD.frame:GetScript("OnUpdate")) -- nothing queued before the pick
         local function find(type)
-            for _, w in ipairs(widgets(ACD.OpenFrames.Hekili)) do
+            for _, w in ipairs(widgets(ACD.OpenFrames.Rekili)) do
                 if w.type == type then
                     return w
                 end
@@ -808,7 +808,7 @@ describe("the settings page host (headless)", function()
             local out = {}
             local function walk(entries)
                 for _, e in ipairs(entries or {}) do
-                    if packs[e.value] and e.text:find("ReadyCheck-Ready", 1, true) then
+                    if packs[e.value] and e.text:find("Textures\\CheckMark", 1, true) then
                         out[#out + 1] = e.value
                     end
                     walk(e.children)
@@ -819,23 +819,23 @@ describe("the settings page host (headless)", function()
             return out
         end
         local function pick(name) -- the page's Priority, then the window's next frame (its rebuild)
-            field(find("HekiliSettingsPage"), "package"):Fire("OnValueChanged", name)
+            field(find("RekiliSettingsPage"), "package"):Fire("OnValueChanged", name)
             assert.is_function(frame()) -- the pick queued the rebuild
             assert.are.equal(name, sp.package)
-            local page = find("HekiliSettingsPage")
+            local page = find("RekiliSettingsPage")
             assert.are.equal(name, page.ctx.priority) -- rendered again
             assert.are.equal(name, field(page, "package"):GetValue())
             return page.children[1].rows[1].children[2] -- the magnifier
         end
         assert.are.same({ "Feral (wowsims.com)" }, marked())
         assert.is_false(pick("My Feral").disabled)
-        assert.are.equal(FERAL, H.Hekili.Engine.Output.status.specID) -- Feral stays active: no spec change rebuilt it
+        assert.are.equal(FERAL, H.Rekili.Engine.Output.status.specID) -- Feral stays active: no spec change rebuilt it
         assert.are.same({ "My Feral" }, marked())
         assert.is_true(pick("(none)").disabled) -- nothing to open
         assert.are.same({}, marked())
         assert.is_false(pick("Feral (wowsims.com)").disabled)
         assert.are.same({ "Feral (wowsims.com)" }, marked())
-        ACD:Close("Hekili")
+        ACD:Close("Rekili")
         assert.are.same({}, H.errors)
     end)
 end)

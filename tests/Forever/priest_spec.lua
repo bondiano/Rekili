@@ -3,12 +3,12 @@
 -- headless through the recording stand-in (helpers/load_druid.lua with Priest.lua): the specs, the kit, the talents,
 -- mana and Dark Sacrifice's, the channels, the cast times, the talents' costs and durations, the cost modifiers, the
 -- lockouts; and the class through the real engine (headless.lua): every `now` in VirtualState's context, Shadowform as
--- a form and the cost modifiers in the belief and the simulation. What Hekili does with the rest is verified in game
+-- a form and the cost modifiers in the belief and the simulation. What Rekili does with the rest is verified in game
 -- (docs/dev/layout.md).
 local ld = require("Forever.helpers.load_druid")
 local headless = require("Game.harness.headless")
 
-local FILE = "src/Hekili_Priest/Priest.lua"
+local FILE = "src/Rekili_Priest/Priest.lua"
 
 -- key = { spell IDs in rank order, the top rank's mana cost (no talent, no aura), cooldown, gcd }, from the DB2
 -- (`wowdb spell <name>`): the cooldown is the larger of RecoveryTime and CategoryRecoveryTime; a percent-of-base cost
@@ -85,9 +85,9 @@ describe("Forever Priest", function()
         w = ld.load(nil, FILE, "PRIEST")
     end)
 
-    -- The stat split (L971): Spirit Tap's +100% (15271: aura 137, misc 4). Divine Spirit is Hekili_Shared's
+    -- The stat split (L971): Spirit Tap's +100% (15271: aura 137, misc 4). Divine Spirit is Rekili_Shared's
     -- (tests/Forever/shared_spec.lua: its Spirit by the aura's own spell ID).
-    it("declares Spirit Tap's x2 Spirit and leaves Divine Spirit to Hekili_Shared (L971)", function()
+    it("declares Spirit Tap's x2 Spirit and leaves Divine Spirit to Rekili_Shared (L971)", function()
         assert.are.same({ [5] = 2 }, w.auras.spirit_tap.statsPct)
         assert.is_nil(w.auras.divine_spirit)
     end)
@@ -215,7 +215,7 @@ describe("Forever Priest", function()
         for _, key in ipairs({ "mind_flay", "starshards", "penance", "shoot" }) do
             local a = A[key]
             out[#out + 1] = { key, a.channeled, ld.run(a.cast, e), ld.run(a.tick_time, e) }
-            assert.is_nil(a.handler, key) -- a channel's handler never runs in Hekili's simulation
+            assert.is_nil(a.handler, key) -- a channel's handler never runs in Rekili's simulation
             for _, field in ipairs({ "now", "start" }) do
                 local f = ld.env(w)
                 ld.run(a[field], f)
@@ -340,7 +340,7 @@ describe("Forever Priest", function()
         end
         assert.are.same({ 15473, "shadowform" }, { w.auras.shadowform.id, A.shadowform.nobuff })
         assert.are.same({ 1284536, 10 }, { w.auras.holy_purpose.id, w.auras.holy_purpose.duration })
-        assert.is_nil(w.auras.power_infusion) -- Hekili_Shared's (`shared = "player"`)
+        assert.is_nil(w.auras.power_infusion) -- Rekili_Shared's (`shared = "player"`)
     end)
 
     it("declares Shadowform, Inner Focus and Holy Purpose as cost modifiers on the DB2 masks' spells", function()
@@ -605,12 +605,12 @@ describe("Forever Priest through the engine", function()
         function()
             local H = headless.new({ character = character() })
             assert.are.same({}, H.loadErrors)
-            local specs = H.Hekili.Class.specs
+            local specs = H.Rekili.Class.specs
             assert.are.same(
                 { "discipline", "holy", "shadow", true },
                 { specs[100051].key, specs[100052].key, specs[100053].key, specs[100052].unsupported }
             )
-            assert.are.equal(15473, H.Hekili.Class.auras.shadowform.id) -- the class's, over Hekili_Shared's id-less stub
+            assert.are.equal(15473, H.Rekili.Class.auras.shadowform.id) -- the class's, over Rekili_Shared's id-less stub
             local _, w = character()
             local I = H.ns.VirtualStateInternal
             local runs0, t, n = I.nowRuns, H.ctl.now, 0
@@ -620,7 +620,7 @@ describe("Forever Priest through the engine", function()
                     H.ctl.now = t
                     H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-" .. n, a.id)
                     assert.is_true(headless.cycle(H, t + 0.1))
-                    H.ns.VirtualState.Drain(t + 0.1) -- no priority yet: Hekili.Update idles before its drain
+                    H.ns.VirtualState.Drain(t + 0.1) -- no priority yet: Rekili.Update idles before its drain
                 end
             end
             assert.are.same({ 0, n }, { I.nowErrors, I.nowRuns - runs0 }, tostring(I.nowError))
@@ -635,7 +635,7 @@ describe("Forever Priest through the engine", function()
             local c = character()
             c.talents = { [1326159] = rank }
             local H = headless.new({ character = c })
-            local I, VS, S = H.ns.VirtualStateInternal, H.ns.VirtualState, H.Hekili.State
+            local I, VS, S = H.ns.VirtualStateInternal, H.ns.VirtualState, H.Rekili.State
             local t = H.ctl.now + 1
             assert.is_true(headless.cycle(H, t))
             VS.Drain(t)
@@ -682,7 +682,7 @@ describe("Forever Priest through the engine", function()
         "halves the Shadow costs in Shadowform and frees the spell after Inner Focus, in the belief and the sim",
         function()
             local H = headless.new({ character = character({ forms = { 15473 }, form = 1 }) })
-            local I, VS, S = H.ns.VirtualStateInternal, H.ns.VirtualState, H.Hekili.State
+            local I, VS, S = H.ns.VirtualStateInternal, H.ns.VirtualState, H.Rekili.State
             local mb, smite = I.ab.bySpell[8092], I.ab.bySpell[585]
             local function at(t)
                 assert.is_true(headless.cycle(H, t))
@@ -730,16 +730,16 @@ describe("Forever Priest through the engine", function()
         }
         local H = headless.new({ character = character(), saved = saved })
         assert.are.same({}, H.loadErrors)
-        local p = H.Hekili.DB.profile
+        local p = H.Rekili.DB.profile
         assert.is_nil(rawget(p.packs, "Smite (wowsims.com)"))
         assert.is_not_nil(rawget(p.packs, "Shadow (wowsims.com)"))
         assert.is_nil(p.specs[100051].package) -- Discipline has no priority now: it idles like Holy
-        assert.is_true(H.Hekili.Class.specs[100051].unsupported)
+        assert.is_true(H.Rekili.Class.specs[100051].unsupported)
         H.RunTimers(H.ctl.now + 6)
         assert.are.same({}, H.errors)
     end)
 
-    -- (RP-SMALL, owner decision) Discipline is unsupported, but a player may choose Shadow by hand (`/hekili spec shadow`).
+    -- (RP-SMALL, owner decision) Discipline is unsupported, but a player may choose Shadow by hand (`/rekili spec shadow`).
     it("gives a Discipline-talented character the Shadow pack when it chooses Shadow by hand", function()
         local c = character()
         c.talents = { [1225132] = 5, [14523] = 3, [14521] = 3 } -- Twin Disciplines, Silent Resolve, Meditation: tree 1 leads
@@ -750,7 +750,7 @@ describe("Forever Priest through the engine", function()
                 local u = f.__scripts.OnUpdate
                 if u and debug.getinfo(u, "S").source:find("Engine/Sim/Events.lua", 1, true) then
                     for _ = 1, 2 do
-                        if H.Hekili.PendingSpecializationChange then
+                        if H.Rekili.PendingSpecializationChange then
                             u(f, 0.016)
                         end
                     end
@@ -758,13 +758,13 @@ describe("Forever Priest through the engine", function()
             end
         end
         settle()
-        assert.are.equal(100051, H.Hekili.State.spec.id)
-        assert.is_truthy(H.Hekili:SetSpecChoice("shadow"))
+        assert.are.equal(100051, H.Rekili.State.spec.id)
+        assert.is_truthy(H.Rekili:SetSpecChoice("shadow"))
         settle()
-        assert.are.equal(100053, H.Hekili.State.spec.id)
-        assert.are.equal("Shadow (wowsims.com)", H.Hekili.DB.profile.specs[100053].package)
+        assert.are.equal(100053, H.Rekili.State.spec.id)
+        assert.are.equal("Shadow (wowsims.com)", H.Rekili.DB.profile.specs[100053].package)
         assert.is_true(headless.cycle(H, H.ctl.now + 0.2))
-        assert.is_true(H.Hekili.Engine.Output.Primary.count > 0)
+        assert.is_true(H.Rekili.Engine.Output.Primary.count > 0)
         assert.are.same({}, H.errors)
     end)
 end)
@@ -789,7 +789,7 @@ describe("Forever Priest percent-of-base costs under Mental Agility", function()
                 speed = { 3 },
             }
             local H = headless.new({ character = c })
-            local I, VS, S = H.ns.VirtualStateInternal, H.ns.VirtualState, H.Hekili.State
+            local I, VS, S = H.ns.VirtualStateInternal, H.ns.VirtualState, H.Rekili.State
             local t = H.ctl.now + 1
             assert.is_true(headless.cycle(H, t))
             VS.Drain(t)
@@ -825,7 +825,7 @@ describe("Forever Priest priorities", function()
             action = cls.abilities,
             settings = cls.settings,
         }
-        -- Hekili's `all` (Hekili_Shared): the trinket, the consumables, the race packs' Elune's Light and Eureka!
+        -- Rekili's `all` (Rekili_Shared): the trinket, the consumables, the race packs' Elune's Light and Eureka!
         local shared = {
             use_items = true,
             demonic_rune = true,

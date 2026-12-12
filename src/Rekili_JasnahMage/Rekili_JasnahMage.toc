@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: Rekili - Jasnah Mage
+## Notes: Frost, Arcane and Fire Mage priorities for WoW Forever.
+## Author: bondiano
+## X-Website: https://github.com/bondiano/Rekili
+## Group: Rekili
+## Version: 1.0.4
+## Dependencies: Rekili
+## Category: Combat
+## IconTexture: Interface\AddOns\Rekili\Textures\JasnahMage
+
+Priorities.lua
+Register.lua

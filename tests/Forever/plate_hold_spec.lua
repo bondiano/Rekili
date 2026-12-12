@@ -1,7 +1,7 @@
 -- tests/Forever/plate_hold_spec.lua (T1 task 6, the owner's no-jitter rule): under the Map restriction the plate count
 -- (token plates) publishes a rise at once and holds a fall for one forced update, so a plate that flickers in and out
 -- of the client's set every update does not flap the count. Only with token plates: the GUID and damage paths drop at
--- once, as before. The call's return, Hekili:GetNumTargets(), the engine's published status and the
+-- once, as before. The call's return, Rekili:GetNumTargets(), the engine's published status and the
 -- TARGET_COUNT_CHANGED hook agree.
 local headless = require("Game.harness.headless")
 local mw = require("Forever.helpers.map_world")
@@ -11,13 +11,13 @@ describe("the token plate count's hold (T1)", function()
 
     setup(function()
         H = mw.new("B")
-        local hooks = H.Hekili.Class.hooks
+        local hooks = H.Rekili.Class.hooks
         hooks.TARGET_COUNT_CHANGED = hooks.TARGET_COUNT_CHANGED or {}
         H.ns.addHook("TARGET_COUNT_CHANGED", function(...)
             hooked = H.ns.getNumberTargets()
             return ...
         end)
-        assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
         t = H.ctl.now
     end)
 
@@ -38,8 +38,8 @@ describe("the token plate count's hold (T1)", function()
         assert(headless.cycle(H, t))
         assert.are.same({}, H.errors)
         local n = H.ns.getNumberTargets()
-        assert.are.equal(n, H.Hekili:GetNumTargets())
-        assert.are.equal(n, H.Hekili.Engine.Output.status.numTargets)
+        assert.are.equal(n, H.Rekili:GetNumTargets())
+        assert.are.equal(n, H.Rekili.Engine.Output.status.numTargets)
         assert.are.equal(n, hooked)
         return n
     end

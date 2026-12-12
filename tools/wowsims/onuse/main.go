@@ -1,5 +1,5 @@
 // tools/wowsims/onuse/main.go: the on-use item export (TRK-1). Run inside a wowsims/forever checkout at export.lua's pin
-// (tools/wowsims/onuse/run.sh copies it to tools/hekilionuse/ there): every database item with an on-use effect or a
+// (tools/wowsims/onuse/run.sh copies it to tools/rekilionuse/ there): every database item with an on-use effect or a
 // registered item effect is worn by a level 60 character of each class in turn, and every major cooldown the sim
 // registers on that item is listed with the type wowsims gave it at run time (InferCDType and the like decide it).
 // Output, one tab-separated row per item, by item ID: item, slot, use spell, cooldown s, category, category cooldown s,

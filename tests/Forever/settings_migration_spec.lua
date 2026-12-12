@@ -15,7 +15,7 @@ local function boot(profile, character)
         saved = { profiles = { Default = profile or {} } },
     })
     assert.are.same({}, H.loadErrors)
-    return H, H.Hekili.DB.profile
+    return H, H.Rekili.DB.profile
 end
 
 local function custom(spec)
@@ -24,8 +24,8 @@ end
 
 -- the value in force of setting `key` on spec `id` under priority `name` (the store's read, by the priority's id)
 local function value(H, id, key, name)
-    local sp = H.Hekili.DB.profile.specs[id]
-    return H.Hekili.Engine.SettingValue(sp, assert(H.ns.SettingEntry(id, key)), H.ns.PackID(name or sp.package))
+    local sp = H.Rekili.DB.profile.specs[id]
+    return H.Rekili.Engine.SettingValue(sp, assert(H.ns.SettingEntry(id, key)), H.ns.PackID(name or sp.package))
 end
 
 -- the keys of a spec's packSettings, sorted
@@ -61,8 +61,8 @@ describe("the settings store's migration matrix", function()
         assert.are.same({ healthstone_health = 45 }, sp.settings) -- a common value stays on the spec
         assert.is_true(value(H, ARMS, "wowsims_recklessness"))
         assert.is_true(value(H, ARMS, "wowsims_recklessness", "Mine"))
-        assert.are.equal(45, H.Hekili.State.settings.healthstone_health)
-        assert.is_true(H.Hekili.State.settings.wowsims_recklessness)
+        assert.are.equal(45, H.Rekili.State.settings.healthstone_health)
+        assert.is_true(H.Rekili.State.settings.wowsims_recklessness)
     end)
 
     it("(b) a profile this branch wrote (step 1, keyed by name) runs step 2 only: the values onto the ids", function()
@@ -88,21 +88,21 @@ describe("the settings store's migration matrix", function()
         -- Arms's own: the default (true since a4bb3482df, RP-WAR), not Mine's
         assert.is_true(value(H, ARMS, "wowsims_stance_dance"))
         assert.is_false(value(H, ARMS, "wowsims_stance_dance", "Mine"))
-        assert.are.equal(45, H.Hekili.State.settings.healthstone_health)
+        assert.are.equal(45, H.Rekili.State.settings.healthstone_health)
     end)
 
     it("(c) a renamed custom priority keeps its id, so its values; nothing moves", function()
         local H, p = boot({ packs = { Mine = custom(ARMS) } })
         local sp = p.specs[ARMS]
-        H.Hekili:ActivatePack(ARMS, "Mine")
+        H.Rekili:ActivatePack(ARMS, "Mine")
         assert.is_true(H.ns.SetSpecSetting(ARMS, "wowsims_recklessness", true))
         local before = deepcopy(sp.packSettings)
         H.ns.RenamePack("Mine", "Renamed")
-        H.Hekili:SettingsChanged()
+        H.Rekili:SettingsChanged()
         assert.are.same(before, sp.packSettings)
         assert.are.equal("Renamed", sp.package)
         assert.are.equal("custom-mine", H.ns.PackID("Renamed"))
-        assert.is_true(H.Hekili.State.settings.wowsims_recklessness)
+        assert.is_true(H.Rekili.State.settings.wowsims_recklessness)
         -- a new priority under the old name is another priority: a new id, none of the renamed one's values
         p.packs.Mine = custom(ARMS)
         assert.are.equal("custom-mine-2", H.ns.PackID("Mine"))
@@ -118,7 +118,7 @@ describe("the settings store's migration matrix", function()
         local id = H.ns.PackID("Arms (wowsims.com) (2)")
         assert.are.equal("custom-arms-wowsims-com-2", id)
         assert.are.same({ wowsims_recklessness = true }, sp.packSettings[id])
-        assert.is_true(H.Hekili.Engine.SetSetting(sp, H.ns.SettingEntry(ARMS, "wowsims_recklessness"), id, false))
+        assert.is_true(H.Rekili.Engine.SetSetting(sp, H.ns.SettingEntry(ARMS, "wowsims_recklessness"), id, false))
         assert.is_true(value(H, ARMS, "wowsims_recklessness")) -- the original's stays
         assert.is_false(p.packs["Arms (wowsims.com) (2)"].builtIn)
     end)
@@ -128,7 +128,7 @@ describe("the settings store's migration matrix", function()
         function()
             local H, p = boot({ packs = { Mine = custom(ARMS), Other = custom(ARMS) } })
             local sp = p.specs[ARMS]
-            local E = H.Hekili.Engine
+            local E = H.Rekili.Engine
             local reck = H.ns.SettingEntry(ARMS, "wowsims_recklessness")
             E.SetSetting(sp, reck, H.ns.PackID("Mine"), true)
             E.SetSetting(sp, reck, H.ns.PackID("Other"), true)
@@ -185,7 +185,7 @@ describe("the settings store's migration matrix", function()
         "(e2) an import over a built-in's name is a custom priority; the built-in's values stay and return with it",
         function()
             local H, p = boot({})
-            local hk, sp = H.Hekili, p.specs[ARMS]
+            local hk, sp = H.Rekili, p.specs[ARMS]
             assert.is_true(H.ns.SetSpecSetting(ARMS, "wowsims_recklessness", true))
             -- id-less (an export from before ids) and carried-id (a 1.0.0 export of the built-in) alike
             for _, id in ipairs({ false, ARMS_ID }) do
@@ -207,7 +207,7 @@ describe("the settings store's migration matrix", function()
 
     it("(f) a retired built-in's values go to its successor by id, with or without values of its own", function()
         local H, p = boot({})
-        local hk, sp = H.Hekili, p.specs[ARMS]
+        local hk, sp = H.Rekili, p.specs[ARMS]
         p.packs["Old (test)"] = { builtIn = true, spec = ARMS, version = 1, date = 1, lists = {}, profile = "" }
         hk.Class.retiredPacks["Old (test)"] = true
         local old = H.ns.PackID("Old (test)")
@@ -229,7 +229,7 @@ describe("the settings store's migration matrix", function()
     it("(h) a deleted priority's values go with it; a new one of that name starts on the defaults", function()
         local H, p = boot({ packs = { Mine = custom(ARMS) } })
         local sp = p.specs[ARMS]
-        H.Hekili.Engine.SetSetting(sp, H.ns.SettingEntry(ARMS, "wowsims_recklessness"), H.ns.PackID("Mine"), true)
+        H.Rekili.Engine.SetSetting(sp, H.ns.SettingEntry(ARMS, "wowsims_recklessness"), H.ns.PackID("Mine"), true)
         H.ns.DeletePack("Mine")
         assert.are.same({}, keys(sp))
         p.packs.Mine = custom(ARMS)
@@ -254,7 +254,7 @@ describe("the settings store's migration matrix", function()
         local saved = { profiles = { Default = p } }
         local P = headless.new({ character = pw.Protection.character(), pack = pw.Protection.PACK, saved = saved })
         assert.are.same({}, P.loadErrors)
-        local q = P.Hekili.DB.profile
+        local q = P.Rekili.DB.profile
         assert.are.same({ ["paladin-protection-wowsims"] = { probe_p = 2 } }, q.specs[PAL].packSettings)
         assert.are.same({ [PROT_ID] = { probe_w = 1 } }, q.specs[PROT].packSettings)
     end)
@@ -267,7 +267,7 @@ describe("the settings store's migration matrix", function()
         local before = deepcopy(p.specs)
         H.ns.MigrateSpecSettings(true)
         H.ns.MigrateSpecSettings()
-        H.Hekili:RestoreDefaults()
+        H.Rekili:RestoreDefaults()
         assert.are.same(before, deepcopy(p.specs))
     end)
 
@@ -284,7 +284,7 @@ describe("the settings store's migration matrix", function()
         }
         local H = headless.new({ character = ww.character(), pack = ww.PACK, saved = saved })
         assert.are.same({}, H.loadErrors)
-        local hk = H.Hekili
+        local hk = H.Rekili
         assert.is_true(hk.State.settings.wowsims_recklessness)
         hk.DB:SetProfile("Other")
         assert.are.same({ wowsims_stance_dance = true }, hk.DB.profile.specs[ARMS].packSettings[ARMS_ID])

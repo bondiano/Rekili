@@ -1,4 +1,4 @@
--- tests/Forever/trinkets_spec.lua (lane gear-1, G6): the on-use trinkets (Hekili_Shared Items.lua) are recommended. A
+-- tests/Forever/trinkets_spec.lua (lane gear-1, G6): the on-use trinkets (Rekili_Shared Items.lua) are recommended. A
 -- worn one binds to trinket1/trinket2 and joins `use_items`; a cast of its use spell is its cast (the `copy` alias);
 -- with the item cooldown read secret the belief answers it (the cast + the item's cooldown), and the shared category
 -- 1141 holds the other trinket for its window without ever shortening a longer cooldown; an equipment change rebinds.
@@ -31,36 +31,36 @@ local function boot(t13, t14, line, mh, pre)
     H.Fire("PLAYER_EQUIPMENT_CHANGED")
     local t = H.ctl.now + 1.5 -- the gear re-read runs 1 s after the event
     assert(headless.cycle(H, t))
-    local lines = H.Hekili:ParseActionList("actions+=/" .. (line or "use_items"):gsub("\n", "\nactions+=/"))
+    local lines = H.Rekili:ParseActionList("actions+=/" .. (line or "use_items"):gsub("\n", "\nactions+=/"))
     for _, l in ipairs(lines) do
         l.enabled = true
     end
     local fill = { enabled = true, action = "frostbolt" }
     lines[#lines + 1] = not pre and fill or nil
-    H.Hekili.DB.profile.packs[C.PACK].lists = pre and { precombat = lines, default = { fill } }
+    H.Rekili.DB.profile.packs[C.PACK].lists = pre and { precombat = lines, default = { fill } }
         or { precombat = {}, default = lines }
-    H.Hekili:LoadScripts()
+    H.Rekili:LoadScripts()
     if line and line:find("strict_sequence", 1, true) then
-        H.Hekili:ReviewPacks()
-        H.Hekili.Scripts:ApplyWindows(C.PACK)
-        H.Hekili.State:BuildWindows()
+        H.Rekili:ReviewPacks()
+        H.Rekili.Scripts:ApplyWindows(C.PACK)
+        H.Rekili.State:BuildWindows()
         H.ns.VirtualState.Drain(H.ctl.now)
     end
-    H.Hekili:FireToggle("cooldowns", "on")
+    H.Rekili:FireToggle("cooldowns", "on")
     if not pre then
         H.Fire("PLAYER_REGEN_DISABLED")
     end
-    assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+    assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
     return H, t
 end
 
 local function first(H)
-    local recs = H.Hekili.Engine.Output.Primary.recs
+    local recs = H.Rekili.Engine.Output.Primary.recs
     return recs[1] and recs[1].actionName
 end
 
 local function cooldowns(H)
-    local st = H.Hekili.State
+    local st = H.Rekili.State
     st.reset("Primary", true)
     return st.cooldown.trinket1.remains, st.cooldown.trinket2.remains
 end
@@ -68,7 +68,7 @@ end
 describe("an on-use trinket", function()
     it("is one ability, its use spell's cast row resolving to it", function()
         local H = boot(ANALYZER)
-        local class = H.Hekili.Class
+        local class = H.Rekili.Class
         assert.are.equal(class.abilities.weakness_analyzer, class.abilities[ANALYZER_SPELL])
         assert.are.equal("weakness_analyzer", class.itemMap[ANALYZER])
         assert.are.equal("off", class.abilities.weakness_analyzer.gcd)
@@ -78,7 +78,7 @@ describe("an on-use trinket", function()
     -- lane gear-2 (RP-SHA review I1): the two worn on-use items the re-pin maps were not registered, so `use_items`
     -- skipped them; the Adaptive Combat Assistant shares category 1141, Headmaster's Charge has none.
     it("registers the Adaptive Combat Assistant and Headmaster's Charge", function()
-        local class = boot().Hekili.Class
+        local class = boot().Rekili.Class
         local aca = class.abilities.adaptive_combat_assistant
         assert.are.equal("adaptive_combat_assistant", class.itemMap[272437])
         assert.are.equal(aca, class.abilities[1291097])
@@ -92,15 +92,15 @@ describe("an on-use trinket", function()
 
     -- an absorb: the Defensives display, under the spec's Defensive Item Threshold (defensive_items_spec, L2193)
     it("puts the Adaptive Combat Assistant in the Defensives display", function()
-        local class = boot().Hekili.Class
+        local class = boot().Rekili.Class
         assert.are.equal("defensives", class.abilities.adaptive_combat_assistant.toggle)
         assert.are.equal("cooldowns", class.abilities.weakness_analyzer.toggle)
     end)
 
     it("offers a worn Headmaster's Charge (main hand) and holds it 600 s, no trinket locked by it", function()
         local H, t = boot(nil, EYE, nil, STAFF)
-        local st = H.Hekili.State
-        assert.are.equal("headmasters_charge", H.Hekili.Class.abilities.main_hand.key)
+        local st = H.Rekili.State
+        assert.are.equal("headmasters_charge", H.Rekili.Class.abilities.main_hand.key)
         assert.is_truthy(st.items[1] == "headmasters_charge" or st.items[2] == "headmasters_charge")
         t = t + 0.2
         assert(headless.cycle(H, t))
@@ -137,12 +137,12 @@ describe("an on-use trinket", function()
     -- non-precombat lines), so the in-combat Use Items still offers it.
     it("stays in the in-combat Use Items when only a precombat line names it", function()
         local H, t = boot(nil, nil, "use_items", STAFF)
-        local pack = H.Hekili.DB.profile.packs[C.PACK]
-        local pre = H.Hekili:ParseActionList("actions+=/headmasters_charge,use_off_gcd=1")
+        local pack = H.Rekili.DB.profile.packs[C.PACK]
+        local pre = H.Rekili:ParseActionList("actions+=/headmasters_charge,use_off_gcd=1")
         pre[1].enabled = true
         pack.lists.precombat = pre
-        H.Hekili:LoadScripts()
-        assert.is_nil(H.Hekili.Scripts.PackInfo[C.PACK].items.headmasters_charge)
+        H.Rekili:LoadScripts()
+        assert.is_nil(H.Rekili.Scripts.PackInfo[C.PACK].items.headmasters_charge)
         assert(headless.cycle(H, t + 0.2))
         assert.are.equal("headmasters_charge", first(H))
         assert.are.same({}, H.errors)
@@ -164,7 +164,7 @@ describe("an on-use trinket", function()
     }) do
         it(("before the pull, %s with %s worn: %s"):format(c[1], c[3] and "the staff" or "no staff", c[4]), function()
             local H, t = boot(c[2], nil, c[1], c[3], true)
-            assert.is_false(H.Hekili.State.combat > 0)
+            assert.is_false(H.Rekili.State.combat > 0)
             assert(headless.cycle(H, t + 0.2))
             assert.are.equal(c[4], first(H))
             assert.are.same({}, H.errors)
@@ -173,12 +173,12 @@ describe("an on-use trinket", function()
 
     it("gives each pack that casts the staff before the pull the staff's line, no pre-pull use_items", function()
         for _, p in ipairs({
-            "Hekili_Druid/APLs/Balance",
-            "Hekili_Shaman/APLs/Elemental",
-            "Hekili_Warlock/APLs/Affliction",
-            "Hekili_Warlock/APLs/Demonology",
-            "Hekili_Warlock/APLs/Destruction",
-            "Hekili_Priest/APLs/Shadow",
+            "Rekili_Druid/APLs/Balance",
+            "Rekili_Shaman/APLs/Elemental",
+            "Rekili_Warlock/APLs/Affliction",
+            "Rekili_Warlock/APLs/Demonology",
+            "Rekili_Warlock/APLs/Destruction",
+            "Rekili_Priest/APLs/Shadow",
         }) do
             local f = assert(io.open("src/" .. p .. " (wowsims.com).simc"))
             local text = f:read("*a")
@@ -190,7 +190,7 @@ describe("an on-use trinket", function()
 
     it("joins use_items and binds trinket1 while worn; an unequip rebinds to none", function()
         local H, t = boot(ANALYZER)
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         assert.are.same({ "weakness_analyzer" }, st.items)
         assert.are.equal("weakness_analyzer", st.trinket.t1.__ability)
         t = t + 0.2
@@ -232,7 +232,7 @@ describe("an on-use trinket", function()
         local H, t = boot(ANALYZER, EYE)
         t = t + 0.2
         assert(headless.cycle(H, t))
-        local recs = H.Hekili.Engine.Output.Primary.recs
+        local recs = H.Rekili.Engine.Output.Primary.recs
         assert.are.equal("weakness_analyzer", recs[1] and recs[1].actionName) -- the longer cooldown first (itemSorter)
         assert.is_truthy(recs[2] and recs[2].actionName)
         for i = 2, 3 do
@@ -265,7 +265,7 @@ describe("an on-use trinket", function()
             H.ctl.cooldown[H.ns.GCD_SPELL] = { isActive = true, isOnGCD = false, startTime = t, duration = 1.5 }
             for _, left in ipairs({ 0.4, 0.2 }) do
                 assert(headless.cycle(H, t + 1.5 - left))
-                local r = H.Hekili.Engine.Output.Primary.recs[1]
+                local r = H.Rekili.Engine.Output.Primary.recs[1]
                 assert.are.equal("eye_of_the_beast", r and r.actionName)
                 local want = c[2] and left or 0
                 assert.is_true(math.abs(r.time - want) < 0.05, ("GCD %.1f left: wait %.3f"):format(left, r.time))
@@ -282,11 +282,11 @@ describe("an on-use trinket", function()
         H.ctl.cooldown[H.ns.GCD_SPELL] = { isActive = true, isOnGCD = false, startTime = t, duration = 1.5 }
         for _, left in ipairs({ 0.4, 0.2 }) do
             assert(headless.cycle(H, t + 1.5 - left))
-            local recs = H.Hekili.Engine.Output.Primary.recs
+            local recs = H.Rekili.Engine.Output.Primary.recs
             local got = { recs[1] and recs[1].actionName, recs[2] and recs[2].actionName }
             assert.are.same({ "eye_of_the_beast", "cold_snap" }, got, ("GCD %.1f left"):format(left))
             -- the flag holds for the items walk only: Core clears it after the walk (a leak skips later lines' GCD wait)
-            assert.is_false(H.Hekili.State.itemsOffGCD)
+            assert.is_false(H.Rekili.State.itemsOffGCD)
         end
         assert.are.same({}, H.errors)
     end)
@@ -305,7 +305,7 @@ describe("an on-use trinket", function()
             local H, t = boot(EYE, nil, seq .. c[2])
             assert(headless.cycle(H, t + 0.2)) -- opens the sequence at step 1 (Frostbolt)
             assert(headless.cycle(H, t + 0.4)) -- the hold walks the outside lines
-            local recs = H.Hekili.Engine.Output.Primary.recs
+            local recs = H.Rekili.Engine.Output.Primary.recs
             assert.are.equal(c[3], recs[1] and recs[1].actionName)
             assert.are.same({}, H.errors)
         end)
@@ -383,7 +383,7 @@ end
 
 describe("the generated on-use table", function()
     it("registers every exported item as the export states it, its use spell's cast row resolving to it", function()
-        local class = boot().Hekili.Class
+        local class = boot().Rekili.Class
         local rows, spells = export(), {}
         assert.is_true(#rows >= 100)
         local num = function(v)
@@ -417,10 +417,10 @@ describe("the generated on-use table", function()
         for _, line in ipairs({ "use_items,use_off_gcd=1", "trinket1,use_off_gcd=1" }) do
             local H, t = boot(KISS, nil, line)
             H.ctl.itemUsable[KISS] = true
-            local st = H.Hekili.State
+            local st = H.Rekili.State
             assert.are.same({ "kiss_of_the_spider" }, st.items)
             assert.are.equal("kiss_of_the_spider", st.trinket.t1.__ability)
-            assert.are.equal(H.Hekili.Class.abilities.kiss_of_the_spider, H.Hekili.Class.abilities[KISS_SPELL])
+            assert.are.equal(H.Rekili.Class.abilities.kiss_of_the_spider, H.Rekili.Class.abilities[KISS_SPELL])
             assert(headless.cycle(H, t + 0.2))
             assert.are.equal("kiss_of_the_spider", first(H), line)
             assert.are.same({}, H.errors)
@@ -434,7 +434,7 @@ describe("the generated on-use table", function()
         H.Fire("PLAYER_EQUIPMENT_CHANGED")
         t = t + 1.5
         assert(headless.cycle(H, t))
-        assert.are.same({ "helm_of_fire" }, H.Hekili.State.items)
+        assert.are.same({ "helm_of_fire" }, H.Rekili.State.items)
         assert(headless.cycle(H, t + 0.2))
         assert.are.equal("helm_of_fire", first(H))
         assert.are.same({}, H.errors)

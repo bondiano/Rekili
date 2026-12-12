@@ -4,20 +4,20 @@ Type: How-to
 Audience: players
 Prerequisites: None.
 -->
-This page shows how to change how one ability or item is recommended: never recommend it, tie it to a toggle, limit it by the number of enemies or to boss fights, or change the keybind text or icon shown for it. Abilities are under **/hekili > Abilities** and items under **/hekili > Gear and Items**. The settings apply to one specialization.
+This page shows how to change how one ability or item is recommended: never recommend it, tie it to a toggle, limit it by the number of enemies or to boss fights, or change the keybind text or icon shown for it. Abilities are under **/rekili > Abilities** and items under **/rekili > Gear and Items**. The settings apply to one specialization.
 
 ## Before you start
 
-1. Type `/hekili` and open **Abilities**, or **Gear and Items** for an item.
+1. Type `/rekili` and open **Abilities**, or **Gear and Items** for an item.
 2. Choose the specialization in **Specialization** at the top. It starts on your current one.
 3. Pick the ability or item from the list on the left. Its page opens.
 
 ![The Abilities page for Abolish Poison with its options: Disable and Boss Encounter Only unchecked, Require Toggle Default (none), target limits all 0](images/Abilities-And-Items-1.png)
-<!-- Hekili Forever 0.11.0; Druid Feral; options, Abilities -->
+<!-- Rekili 0.11.0; Druid Feral; options, Abilities -->
 
 ## Disable an ability
 
-Check **Disable *ability name*** at the top of the ability's page. Hekili Forever then never recommends it, and the priority moves on to its next line.
+Check **Disable *ability name*** at the top of the ability's page. Rekili then never recommends it, and the priority moves on to its next line.
 
 Some priorities depend on an ability: disabling it can change what the rest of the priority recommends.
 
@@ -30,20 +30,20 @@ Some priorities depend on an ability: disabling it can change what the rest of t
 - Cooldowns, Minor CDs, Defensives, Interrupts or Potions;
 - Custom 1 or Custom 2, the two custom toggles.
 
-For example, to keep a long cooldown for boss fights, tie it to Custom 1 and bind a key to Custom #1 under **/hekili > Toggles**.
+For example, to keep a long cooldown for boss fights, tie it to Custom 1 and bind a key to Custom #1 under **/rekili > Toggles**.
 
 ## Limit by targets or encounters
 
 - **Boss Encounter Only**: the ability is recommended only during a boss encounter.
 - **Minimum Targets** and **Maximum Targets**: the ability is recommended only with at least, or at most, that many enemies counted ([How targets are counted](How-Targets-Are-Counted)). 0 turns the limit off.
 - **Maximum Applications**: for an ability that applies a debuff, it is not recommended once the debuff is on this many enemies, unless it can be refreshed on your current target. 0 turns the limit off.
-- **Clash**: Hekili Forever treats the ability as ready this many seconds before it really is. Use it to prefer an important ability over one that becomes ready only slightly sooner.
+- **Clash**: Rekili treats the ability as ready this many seconds before it really is. Use it to prefer an important ability over one that becomes ready only slightly sooner.
 
 All of these come on top of the priority's own conditions: an ability still needs its line in the priority to pass.
 
 ## Override the keybind text or icon
 
-- **Override Keybind Text**: the text shown on the icon in place of the key Hekili Forever finds on your action bars. Use it when the ability is cast from a macro, or sits on several bars and the wrong key shows. The page shows the key it currently finds.
+- **Override Keybind Text**: the text shown on the icon in place of the key Rekili finds on your action bars. Use it when the ability is cast from a macro, or sits on several bars and the wrong key shows. The page shows the key it currently finds.
 - **Icon Replacement**: a texture ID or a texture path to show in place of the ability's icon. Clear the box and press Enter to go back to the default icon.
 
 ## Gear and items

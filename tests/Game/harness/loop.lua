@@ -1,4 +1,4 @@
--- tests/Game/harness/loop.lua (headless loop design §2, §4): stock Hekili pressing its own first icon against the
+-- tests/Game/harness/loop.lua (headless loop design §2, §4): stock Rekili pressing its own first icon against the
 -- harness's world. Two instances in lockstep on one world (§2.2): ours, reading the Forever client the observer
 -- encodes, and the oracle, reading a secret-free client (k.plain, design §4/D4) with the target's health rows raw.
 -- Run A: ours drives, the oracle shadows; run B: the same seed, a fresh world, the oracle drives (§2.3).
@@ -380,7 +380,7 @@ end
 --- (ticks) and pressed, and (L1808) the combat ticks the Defensives display showed one (the driver presses Primary only).
 function M.healthLine(run, st)
     local VI = st.H.ns.VirtualStateInternal
-    local abilities = st.H.Hekili.Class.abilities
+    local abilities = st.H.Rekili.Class.abilities
     local function shielded(key)
         local a = key and abilities[key]
         return a and a.toggle == "defensives" or false
@@ -549,11 +549,11 @@ M.LO_EPS = 0.05
 M.PULL = 3 -- the world starts this long before the pull, the target selected (precombat presses)
 M.GAP = 30 -- out of combat between two fights on one boot (consecutive pulls)
 -- The display-side hold experiment (flicker.hold) on our instance's shown queue: o.hold, else this switch (off)
-M.HOLD = os.getenv("HEKILI_LOOP_HOLD") == "1"
+M.HOLD = os.getenv("REKILI_LOOP_HOLD") == "1"
 -- The shipped steady icons (Engine/Output.lua, always on for players) on our instance: o.steady, else this switch
--- (1, what players see, so the gates and make accuracy measure it; the oracle shadow stays plain). o.steady is true (hold 1) or the updates to hold (1 to 3); HEKILI_LOOP_STEADY=N sets the switch to N, 0 off.
-M.STEADY = tonumber(os.getenv("HEKILI_LOOP_STEADY")) or os.getenv("HEKILI_LOOP_HOLD") == "3" or 1
--- The oracle's facade rows answered by the client (§4's override): the target's health, and the debuff row Hekili's
+-- (1, what players see, so the gates and make accuracy measure it; the oracle shadow stays plain). o.steady is true (hold 1) or the updates to hold (1 to 3); REKILI_LOOP_STEADY=N sets the switch to N, 0 off.
+M.STEADY = tonumber(os.getenv("REKILI_LOOP_STEADY")) or os.getenv("REKILI_LOOP_HOLD") == "3" or 1
+-- The oracle's facade rows answered by the client (§4's override): the target's health, and the debuff row Rekili's
 -- aura scan reads (raw since VirtualState counted a modelled stack on top of a plain read that arrived before the
 -- cast's drain, fixed in Auras.lua's I.AuraModel and pinned in loop_warrior_spec). The buff row stays VirtualState's: our
 -- forms become buffs in the belief, and the client's list does not hold them.
@@ -566,7 +566,7 @@ M.SETTINGS = require("Forever.helpers.harness_settings")
 --- Writes M.SETTINGS's values for instance `H`'s class on its profile, under each priority of each listed spec, through
 --- the settings store; then the effective values and the belief's copy follow.
 function M.applySettings(H)
-    local hk = H.Hekili
+    local hk = H.Rekili
     local kit = hk.Class.kit
     local Engine = hk.Engine
     for key, values in pairs(kit and M.SETTINGS[kit.token] or {}) do
@@ -608,7 +608,7 @@ function M.new(content)
     L.oracle.ctl.healthPlain = true
     -- the core's missable tracker (Spec/Abilities.lua trackMisses) off in the oracle: its raw debuff row is the truth,
     -- and a SPELL_MISSED its belief synthesized from another source's avoid would remove a debuff that row shows
-    for _, spec in pairs(L.oracle.Hekili.Class.specs) do
+    for _, spec in pairs(L.oracle.Rekili.Class.specs) do
         for id in pairs(type(spec) == "table" and spec.missAura or {}) do
             spec.missAura[id] = nil
         end
@@ -673,7 +673,7 @@ M.feed = feed -- a spec with its own ticks over a world (a fight past a kill: te
 -- slot flicker.FOCUS (the display's focus: the best tier within the Timeline's 2 s horizon, then the soonest); returns
 -- how many.
 local function queue(H, q, n, res)
-    local out = H.Hekili.Engine.Output.Primary
+    local out = H.Rekili.Engine.Output.Primary
     local k = math.min(n, out.count)
     for i = 1, k do
         local r = out.recs[i]
@@ -763,7 +763,7 @@ end
 -- The believed cooldown remaining of ability `x` of instance `H` into `cd` (false: untracked), once a tick.
 local function cooldown(cd, H, x, now)
     if x and cd[x] == nil then
-        local a = H.Hekili.Class.abilities[x]
+        local a = H.Rekili.Class.abilities[x]
         local rec = a and type(a.id) == "number" and a.id > 0 and H.ns.VirtualState.Cooldown(a.id, now)
         cd[x] = rec and math.max(0, rec.est - now) or false
     end
@@ -803,7 +803,7 @@ end
 
 -- The first on-GCD name of an instance's Primary queue (false: none): the replay's decision-point pick.
 local function firstGcd(H)
-    local out, abilities = H.Hekili.Engine.Output.Primary, H.Hekili.Class.abilities
+    local out, abilities = H.Rekili.Engine.Output.Primary, H.Rekili.Class.abilities
     for i = 1, out.count do
         local a = abilities[out.recs[i].actionName]
         if a and a.gcd ~= "off" then
@@ -826,7 +826,7 @@ end
 --- first one's first icon pressed, each press resolved from the run's truth instance (the oracle when it is driven,
 --- else the first driver). `o`: duration (combat seconds [180]), mobHealth, hz [5], react [REACT], reaction
 --- (seconds an icon shows ready before the press [0]), others (archetypes on our target), trace (the facade's trace
---- each tick), on(run, steps, t) (a per-tick hook), arm (an ab.ARMS name over HEKILI_AB's: a spec's own). Returns the run { W, us, ticks, presses, pressedBy (by key), refused (by reason),
+--- each tick), on(run, steps, t) (a per-tick hook), arm (an ab.ARMS name over REKILI_AB's: a spec's own). Returns the run { W, us, ticks, presses, pressedBy (by key), refused (by reason),
 --- attempts, episodes, errors, raises, misses (unexpected run names), secrets (Facade.secrets), selfCheck (ticks where
 --- the oracle's belief missed the truth, by field), combat, full, idle, up (by debuff key: in-combat ticks), ours and
 --- theirs (first icons by in-combat tick), pressed and shadowPress (the driver's press, the shadow's would-be press, by
@@ -950,18 +950,18 @@ function M.run(L, seed, o, drivers)
         out.steady = (steady and not d.plain) and true or false -- the oracle shadow never holds
         out.hold = type(steady) == "number" and steady or 1
         -- Movement ON in a replay (wowsims's rotation moves: tested as it runs), OFF in a loop and ws.live
-        d.H.Hekili.DB.profile.toggles.movement.value = (R ~= nil)
+        d.H.Rekili.DB.profile.toggles.movement.value = (R ~= nil)
         -- the A/B arm's providers, applied out of combat (no option since cdm-default Task 6): the viewer through the
-        -- debug session switch Hekili.cdmOff, the driver's only (the plain oracle shadow stays the viewer-off
+        -- debug session switch Rekili.cdmOff, the driver's only (the plain oracle shadow stays the viewer-off
         -- reference); the meter, which no build selects any more, written into the build's providers (harness only)
         local ctl = d.H.ctl -- a fresh world: the client's answers about it start fresh too
         local cdm = arm.viewer and not d.plain
         local first = cdm and ctl.viewer.layout == nil -- this call builds the instance's frames (scenarios.viewerLayout)
         local layout = cdm and M.viewerLayout(d.H, arm.layout, seed, wo) or nil
-        d.H.Hekili.cdmOff = not cdm
+        d.H.Rekili.cdmOff = not cdm
         -- a bands arm's driver (ab.lua): the fake library in this instance's LibStub, once (the belief keeps the
         -- library it found), on the instance's clock, with its pushed truth (M.bandCheck); the switch is the debug
-        -- session flag Hekili.bandOff, as cdmOff (with no library in the default arm it changes nothing)
+        -- session flag Rekili.bandOff, as cdmOff (with no library in the default arm it changes nothing)
         local bands = arm.bands and not d.plain or false
         if bands and not ctl.lhv then
             local placed = nil -- (the aura-bands arm) the aura kind's placement (M.auraPlacement)
@@ -1002,8 +1002,8 @@ function M.run(L, seed, o, drivers)
             local stub = rawget(d.H.env, "LibStub")
             assert(stub.libs["LibHiddenValues-1.0"] == nil and stub.libs["LibTimeToDie-1.0"] == nil, "lib-absent")
         end
-        d.H.Hekili.bandOff = not (bands or absent)
-        d.H.Hekili:ProvidersChanged()
+        d.H.Rekili.bandOff = not (bands or absent)
+        d.H.Rekili:ProvidersChanged()
         local VI = d.H.ns.VirtualStateInternal
         if VI and VI.def then -- (loop_spec's fake drivers have no belief)
             VI.def.providers.outcomes = arm.outcomes
@@ -1023,7 +1023,7 @@ function M.run(L, seed, o, drivers)
             -- Recommend Target Swaps per the arm, the enemy plates shown and counted (the spec's default Enemy Range
             -- Radius: 30 yd for a ranged spec; past 10 yd only plates in combat count, L644), and the observer's
             -- nameplate1..N existing
-            local sp = d.H.Hekili.Engine.settings.specs[d.H.Hekili.State.spec.id]
+            local sp = d.H.Rekili.Engine.settings.specs[d.H.Rekili.State.spec.id]
             sp.cycle = aw.cycle or false
             ctl.cvars.nameplateShowEnemies = aw.plates and "1" or nil
             ctl.cvars.nameplateShowAll = aw.plates and "1" or nil
@@ -1058,7 +1058,7 @@ function M.run(L, seed, o, drivers)
         end
         ctl.auraError.target, ctl.auraError.player = nil, nil
         -- UnitLevel is plain in combat on Forever (the facade's passthrough row); fake_api answers an unset unit secret
-        -- `targetLevel` the content's answer for the target (-1: a boss, as Hekili's `boss` reads it)
+        -- `targetLevel` the content's answer for the target (-1: a boss, as Rekili's `boss` reads it)
         ctl.level.target, ctl.level.nameplate1 = wo.targetLevel or wo.level, wo.targetLevel or wo.level
         ctl.creature.target = us.target and us.target.creatureType -- the world's mob (nil: the fake's default)
         local k = setmetatable({
@@ -1071,7 +1071,7 @@ function M.run(L, seed, o, drivers)
         })
         k.meter, k.viewer = arm.outcomes == "meter", cdm -- the arm's shapes (none in the default arm)
         k.bands = bands
-        for key, v in pairs(bands and arm.bandKnobs or {}) do -- a lead arm's (ab.lua): the run's arm, HEKILI_AB's or its own
+        for key, v in pairs(bands and arm.bandKnobs or {}) do -- a lead arm's (ab.lua): the run's arm, REKILI_AB's or its own
             k[key] = v
         end
         k.platesDie = wo.mobHealths and true or nil -- (lane x5) several lives: a dead mob's plate reads dead
@@ -1175,9 +1175,9 @@ function M.run(L, seed, o, drivers)
     local traced = {}
     run.cals = {}
     run.bytes, run.sampled = 0, 0
-    if o.trace then -- the facade's trace (§5.1): Hekili's own debug pass, its lines counted and dropped
+    if o.trace then -- the facade's trace (§5.1): Rekili's own debug pass, its lines counted and dropped
         for i, st in ipairs(steps) do
-            local hk = st.H.Hekili
+            local hk = st.H.Rekili
             traced[i] = { hk.Debug, hk.SaveDebugSnapshot }
             hk.Debug = function() end
             hk.SaveDebugSnapshot = function()
@@ -1191,7 +1191,7 @@ function M.run(L, seed, o, drivers)
     -- the target's time to die (GetTTD, target.time_to_die: L1902's target-bound lines) answers the same.
     local ttd, ttdTarget = {}, {}
     for i, st in ipairs(R and steps or {}) do
-        local hk, ctl, endAt = st.H.Hekili, st.H.ctl, st.base + R.pull + R.duration
+        local hk, ctl, endAt = st.H.Rekili, st.H.ctl, st.base + R.pull + R.duration
         local own = hk.GetTTD
         ttd[i], ttdTarget[i] = hk.GetGreatestTTD, own
         hk.GetGreatestTTD = function()
@@ -1217,9 +1217,9 @@ function M.run(L, seed, o, drivers)
         end
         for i, st in ipairs(steps) do
             if st.plain then -- the mob is the target: its own time to die (L1902's target-bound lines) the same truth
-                local own = st.H.Hekili.GetTTD
-                ttd[i], st.H.Hekili.GetGreatestTTD = st.H.Hekili.GetGreatestTTD, left
-                ttdTarget[i], st.H.Hekili.GetTTD =
+                local own = st.H.Rekili.GetTTD
+                ttd[i], st.H.Rekili.GetGreatestTTD = st.H.Rekili.GetGreatestTTD, left
+                ttdTarget[i], st.H.Rekili.GetTTD =
                     own, function(self, unit, isGUID)
                         if unit == "target" and not isGUID then
                             return left()
@@ -1290,7 +1290,7 @@ function M.run(L, seed, o, drivers)
             if st.ttd then -- the library's sinks and driver, outside the cycle's time and its sampled bytes
                 ttd_rig.poll(st.ttd)
             end
-            st.H.Hekili.ActiveDebug = o.trace or false
+            st.H.Rekili.ActiveDebug = o.trace or false
             local counted = i == 1 and not o.trace -- the traced fight's debug pass is not runtime cost
             -- the seed turns the phase: a fight's first cycle, the most expensive, must not be every fight's first sample
             if counted and #run.cpu % M.CAL_EVERY == 0 then -- outside the tick's time and its sampled bytes
@@ -1311,7 +1311,7 @@ function M.run(L, seed, o, drivers)
                 run.bytes, run.sampled = run.bytes + (collectgarbage("count") - b0) * 1024, run.sampled + 1
                 collectgarbage("restart")
             end
-            st.H.Hekili.ActiveDebug = false
+            st.H.Rekili.ActiveDebug = false
             if not ok then
                 run.raises = run.raises + 1
             end
@@ -1321,11 +1321,11 @@ function M.run(L, seed, o, drivers)
             if st.ttd and tc >= wo.pull then -- fight_remains as the core answers it this poll (the kill is known later)
                 local r = run.ttd
                 r.polls = r.polls + 1
-                r[r.polls] = st.H.Hekili:GetGreatestTTD()
+                r[r.polls] = st.H.Rekili:GetGreatestTTD()
                 r[-r.polls] = tc
             end
             if wo.mobHealths and st.H == drivers[1].H and tc >= wo.pull then -- the multi-life record (M.ttdmRow)
-                local r, hk = run.ttdm, st.H.Hekili
+                local r, hk = run.ttdm, st.H.Rekili
                 r[#r + 1] = { hk:GetGreatestTTD(), hk:GetTTD("target"), tc, st.H.ctl.guid.target }
                 r.ens = math.max(r.ens or 0, hk.State.active_enemies or 0)
             end
@@ -1407,7 +1407,7 @@ function M.run(L, seed, o, drivers)
                     run.selfCheck.power = (run.selfCheck.power or 0) + 1
                 end
                 local tgt = us.target
-                local debuff = st.H.ns.Facade.C_UnitAuras.GetDebuffDataByIndex -- what Hekili's aura scan reads
+                local debuff = st.H.ns.Facade.C_UnitAuras.GetDebuffDataByIndex -- what Rekili's aura scan reads
                 for _, u in ipairs(L.uptime) do
                     local a = tgt and tgt.auras[u[2]]
                     local seen
@@ -1472,13 +1472,13 @@ function M.run(L, seed, o, drivers)
             end
         end
         visited[us.target or false] = true
-        local rec1 = follow and steps[1].H.Hekili.Engine.Output.Primary.recs[1]
+        local rec1 = follow and steps[1].H.Rekili.Engine.Output.Primary.recs[1]
         if press and rec1 and rec1.indicator == "cycle" and rec1.actionName == key then
-            local ab_ = truth.Hekili.Class.abilities[key]
+            local ab_ = truth.Rekili.Class.abilities[key]
             -- the line's key aura (cycle_aura, lane FMT), else the ability's own
-            local sc = rec1.script and steps[1].H.Hekili.Scripts.DB[rec1.script]
+            local sc = rec1.script and steps[1].H.Rekili.Scripts.DB[rec1.script]
             local keyed = sc and sc.Modifiers and sc.Modifiers.cycle_aura and sc.Modifiers.cycle_aura()
-            local aura = truth.Hekili.Class.auras[keyed or ab_.cycle or ab_.aura or key]
+            local aura = truth.Rekili.Class.auras[keyed or ab_.cycle or ab_.aura or key]
             local ids = { aura and aura.id }
             for _, id in ipairs(aura and type(aura.copy) == "table" and aura.copy or {}) do
                 ids[#ids + 1] = id
@@ -1496,14 +1496,14 @@ function M.run(L, seed, o, drivers)
             run.cyclePresses = run.cyclePresses + 1
         end
         if press then
-            truth.Hekili.State.reset("Primary", true) -- Update leaves its last prediction (a predicted buff, query_time ahead of now)
+            truth.Rekili.State.reset("Primary", true) -- Update leaves its last prediction (a predicted buff, query_time ahead of now)
             -- the world's us: its auras price the press (L1233); an on-use trinket is the harness's own (M.itemPress)
-            local p = M.itemPress(truth.Hekili.Class, key) or content.resolve(key, truth, us)
+            local p = M.itemPress(truth.Rekili.Class, key) or content.resolve(key, truth, us)
             -- the driver's shown press of another spell during our channel cuts it, as a player's press does in game
             -- (the engine moved off the channel: a pack's interrupt_if, CheckChannel); W.press keeps the GCD and the
             -- queue's reach. A verdict arm's forced recast is not the engine's pick: refused "casting", as before.
             p.clip = not forced and us.channel ~= nil and us.channel.spell ~= p.spell
-            p.heldBy = M.heldBy(truth.Hekili.Class, key) -- the client holds its cooldown until that aura leaves us
+            p.heldBy = M.heldBy(truth.Rekili.Class, key) -- the client holds its cooldown until that aura leaves us
             local pre = W.res(us, p.pt)
             local n0 = #W.truth
             local ok, why = W.press(us, key, p)
@@ -1554,11 +1554,11 @@ function M.run(L, seed, o, drivers)
                 run.up[u[1]] = (run.up[u[1]] or 0) + ((tgt and tgt.auras[u[2]]) and 1 or 0)
             end
             run.ours[n] = steps[1].q.name[1]
-            local out = steps[1].H.Hekili.Engine.Output.Primary
+            local out = steps[1].H.Rekili.Engine.Output.Primary
             if out.count > 0 and out.recs[1].focus then
                 run.focus = run.focus + 1
             end
-            if steps[1].H.Hekili.Engine.Output.Defensives.count > 0 then
+            if steps[1].H.Rekili.Engine.Output.Defensives.count > 0 then
                 run.defShown = run.defShown + 1
             end
             run.pressed[n] = R and {} or pressedKey -- the driver's own press this tick; a replay's casts (loop.flips)
@@ -1670,22 +1670,22 @@ function M.run(L, seed, o, drivers)
             ab.check(true, "ttd", M.ttdRow(run.ttd, W.killAt, seed, content.PACK))
         end
         if i == 1 and not st.plain and not R then -- (L1805) the record-only "health" row, every arm's
-            local who = tostring(st.H.ctl.class) .. " " .. tostring(st.H.Hekili.State.spec.key)
+            local who = tostring(st.H.ctl.class) .. " " .. tostring(st.H.Rekili.State.spec.key)
             ab.record("health", ("%s arm %s seed %d %s"):format(who, armName, seed, M.healthLine(run, st)))
         end
         if i == 1 and run.power.n > 0 then -- the record-only "power" row: every arm's, a replay's too (re-review H4)
-            local who = tostring(st.H.ctl.class) .. " " .. tostring(st.H.Hekili.State.spec.key)
+            local who = tostring(st.H.ctl.class) .. " " .. tostring(st.H.Rekili.State.spec.key)
             local row = R and "%s arm %s seed %d replay %s" or "%s arm %s seed %d %s"
             ab.record("power", row:format(who, armName, seed, M.powerLine(run)))
         end
         if traced[i] then
-            st.H.Hekili.Debug, st.H.Hekili.SaveDebugSnapshot = traced[i][1], traced[i][2]
+            st.H.Rekili.Debug, st.H.Rekili.SaveDebugSnapshot = traced[i][1], traced[i][2]
         end
         if ttd[i] then
-            st.H.Hekili.GetGreatestTTD = ttd[i]
+            st.H.Rekili.GetGreatestTTD = ttd[i]
         end
         if ttdTarget[i] then
-            st.H.Hekili.GetTTD = ttdTarget[i]
+            st.H.Rekili.GetTTD = ttdTarget[i]
         end
         for name, n in pairs(st.H.ns.Facade.secrets) do
             run.secrets[name] = (run.secrets[name] or 0) + n
@@ -1693,7 +1693,7 @@ function M.run(L, seed, o, drivers)
         if st.layout then -- a viewer arm: the layout's coverage at the fight's end, a line in the arm's .ab file
             local VI = st.H.ns.VirtualStateInternal
             local ctl, Q, P = st.H.ctl, VI.PRESENCE.viewer, VI.presence
-            local who = tostring(ctl.class) .. " " .. tostring(st.H.Hekili.State.spec.key)
+            local who = tostring(ctl.class) .. " " .. tostring(st.H.Rekili.State.spec.key)
             -- the fight's CDM audit (Sources/Auras.lua's snapshot counters, per fight) as player/target sums (Task 9)
             local function sum(c)
                 local p, tg = 0, 0
@@ -1777,7 +1777,7 @@ end
 --- no fixture runs viewer-fixture with no item and says so once in the arm's .ab file.
 function M.viewerLayout(H, preset, seed, wo)
     local ctl, I = H.ctl, H.ns.VirtualStateInternal
-    local who = tostring(ctl.class) .. " " .. tostring(H.Hekili.State.spec.key)
+    local who = tostring(ctl.class) .. " " .. tostring(H.Rekili.State.spec.key)
     local fixture
     if preset == "fixture" then
         local f = loadfile("tools/data/cooldownviewer/" .. tostring(ctl.class):upper() .. ".lua")

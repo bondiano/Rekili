@@ -6,7 +6,7 @@ Prerequisites: [Contributing](Contributing).
 -->
 A **wowsims recipe** is the Lua file from which one "(wowsims.com)" priority pack is generated. It names the wowsims.com build to export (race, gear, talents, options) and holds the translation data, mostly a map from wowsims's spell IDs to the addon's keys. This page describes the recipe and the three steps that turn it into the priorities the class addons ship: export, translate and pack.
 
-Every default priority in Hekili Forever comes from a recipe. There are no hand-built priorities. A priority follows wowsims as closely as the Forever client allows: a difference the client forces is recorded with its reason, and any other difference is a gap to fix in the layer that is wrong (the class kit, the translator, the test harness or the core). [wowsims priorities explained](APL-wowsims-Packs-Explained) gives the background for players.
+Every default priority in Rekili comes from a recipe. There are no hand-built priorities. A priority follows wowsims as closely as the Forever client allows: a difference the client forces is recorded with its reason, and any other difference is a gap to fix in the layer that is wrong (the class kit, the translator, the test harness or the core). [wowsims priorities explained](APL-wowsims-Packs-Explained) gives the background for players.
 
 ## The recipe
 
@@ -91,7 +91,7 @@ return {
 }
 ```
 
-The generated `src/Hekili_Warrior/APLs/Arms (wowsims.com).simc` then holds the `extra` line just above Mortal Strike, and the Thunder Clap leveling line behind its maintenance setting:
+The generated `src/Rekili_Warrior/APLs/Arms (wowsims.com).simc` then holds the `extra` line just above Mortal Strike, and the Thunder Clap leveling line behind its maintenance setting:
 
 ```text
 actions+=/victory_rush,focus=1
@@ -124,7 +124,7 @@ make packs                              # 3. write the priorities into the class
 | `make wowsims-export SPEC=<spec>` | Writes the request `tests/Forever/wowsims/<spec>.json` from the recipe and the checkout's preset files, runs wowsims's command-line simulator on it and writes the fight log `tests/Forever/wowsims/<spec>.log`. A recipe with `siml` converts its build first. | A wowsims/forever checkout at the spec's pinned commit and its simulator. |
 | `make wowsims-siml SPEC=<spec>` | Converts a recipe's `siml` build to `tests/Forever/wowsims/<spec>.build.json`. The export runs it too. | The same checkout. |
 | `make wowsims-learn CLASS=<TOKEN>` | Writes the class's learn levels, `tests/Forever/wowsims/learn_<class>.lua`, from the game's spell data. | A DB2 reader. |
-| `make wowsims-packs` | Translates every recipe into `src/Hekili_<Class>/APLs/<Pack>.simc` from its checked-in request and log. | Nothing outside the repository. |
+| `make wowsims-packs` | Translates every recipe into `src/Rekili_<Class>/APLs/<Pack>.simc` from its checked-in request and log. | Nothing outside the repository. |
 | `make packs` | Rewrites each class file's generated priority blocks from its `APLs/` folder. | Nothing outside the repository. |
 
 ### Exporting
@@ -149,7 +149,7 @@ Read its `# Omitted:` lines after each translation. A `spell N`, `aura N` or `it
 
 ### Packing
 
-`make packs` runs `tools/make_pack.lua` for every class. It reads the class's manifest, `src/Hekili_<Class>/APLs/packs.lua`, and each `.simc` beside it, and rewrites the class file's generated priority blocks. The date of a class's priorities changes only when one of its blocks changed, so running it on a clean tree changes nothing.
+`make packs` runs `tools/make_pack.lua` for every class. It reads the class's manifest, `src/Rekili_<Class>/APLs/packs.lua`, and each `.simc` beside it, and rewrites the class file's generated priority blocks. The date of a class's priorities changes only when one of its blocks changed, so running it on a clean tree changes nothing.
 
 ### The packs check
 

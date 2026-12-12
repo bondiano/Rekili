@@ -128,7 +128,7 @@ local function sampler(o, plates)
         end
         s.runs[run] = true
         if t >= loop.PULL and not steps[1].plain then
-            local hk = steps[1].H.Hekili
+            local hk = steps[1].H.Rekili
             s.fr[#s.fr + 1] = { t, hk:GetGreatestTTD() }
             s.before[#s.before + 1] = hk:GetNumTTDsBefore(6) -- (X5 H-MT3) the swap count's subtrahend at cycle_min 6
             for i = 1, plates do

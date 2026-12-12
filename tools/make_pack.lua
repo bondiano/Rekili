@@ -1,7 +1,7 @@
--- tools/make_pack.lua: builds a Forever class's priorities in the share format RegisterPack takes ("Hekili:" +
+-- tools/make_pack.lua: builds a Forever class's priorities in the share format RegisterPack takes ("Rekili:1:" +
 -- LibDeflate print encoding of the AceSerializer'd package) headless with the vendored libraries, and keeps the
 -- class file's RegisterPack blocks in step with them. Each class pack addon has a manifest
--- src/Hekili_<Class>/APLs/packs.lua ({ class, packs = { "<Pack>", ... } in block order,
+-- src/Rekili_<Class>/APLs/packs.lua ({ class, packs = { "<Pack>", ... } in block order,
 -- specs = { [<Pack>] = <spec key> } }) and one <Pack>.simc per pack beside it (dev-only: no TOC lists them): its
 -- leading `#` lines are the description, other `#` lines and blank lines are dropped, the rest is SimC-style text.
 -- The manifest's optional `imports = { [<Pack>] = { from = <Pack>, as = <prefix>, aura = <key>, omit = { <list>, ... } } }` merges another
@@ -22,12 +22,12 @@ local function Class(class)
     return class:sub(1, 1):upper() .. class:sub(2)
 end
 
--- src/Hekili_<Class>/<Class>.lua (the class pack addon) holds the RegisterPack blocks; APLs/ beside it, the sources.
+-- src/Rekili_<Class>/<Class>.lua (the class pack addon) holds the RegisterPack blocks; APLs/ beside it, the sources.
 local function classFile(class)
-    return "src/Hekili_" .. Class(class) .. "/" .. Class(class) .. ".lua"
+    return "src/Rekili_" .. Class(class) .. "/" .. Class(class) .. ".lua"
 end
 local function aplRoot(class)
-    return "src/Hekili_" .. Class(class) .. "/APLs/"
+    return "src/Rekili_" .. Class(class) .. "/APLs/"
 end
 
 local OPTIONS = {
@@ -184,6 +184,7 @@ local function text(e)
         .. (e.icon_if and ",icon_if=" .. e.icon_if or "")
         .. (e.pure and ",pure=" .. e.pure or "")
         .. (e.value and ",value=" .. e.value:gsub("||", "|") or "")
+        .. (e.interrupt_if and ",interrupt_if=" .. e.interrupt_if or "")
         .. (e.criteria and ",if=" .. e.criteria:gsub("||", "|") or "")
     for _, m in ipairs(e.steps or {}) do
         s = s .. ":" .. text(m)
@@ -374,7 +375,7 @@ end
 -- file on disk) gives it; a pack in `from.bump` (a set of names) gets the next one for `from.today`, a new one
 -- `from.today` * 1000. A listed pack
 -- without a file or a .simc file not listed is refused, and a line parse refuses is reported with its .simc file.
--- `root` (default src/Hekili_<Class>/APLs/) is for the specs.
+-- `root` (default src/Rekili_<Class>/APLs/) is for the specs.
 local function load(class, root, from)
     root = root or aplRoot(class)
     from = from or {}
@@ -493,16 +494,20 @@ local function libs()
         }, { __index = _G })
         env._G = env
         for _, lib in ipairs({ "LibStub/LibStub", "LibDeflate/LibDeflate", "AceSerializer-3.0/AceSerializer-3.0" }) do
-            setfenv(assert(loadfile("src/Hekili/Libs/" .. lib .. ".lua")), env)()
+            setfenv(assert(loadfile("src/Rekili/Libs/" .. lib .. ".lua")), env)()
         end
         LibDeflate, Serializer = env.LibStub("LibDeflate"), env.LibStub("AceSerializer-3.0")
     end
     return LibDeflate, Serializer
 end
 
+local SHARE_FORMAT = "Rekili:1"
+local SHARE_PREFIX = SHARE_FORMAT .. ":"
+
 local function encode(p)
     local deflate, serializer = libs()
     local pack = {
+        format = SHARE_FORMAT,
         type = "package",
         name = p.name,
         date = p.version,
@@ -512,26 +517,35 @@ local function encode(p)
             hidden = false,
             date = p.version,
             version = p.version,
-            author = "Hekili (Forever)",
+            author = "Rekili (Forever)",
             desc = p.desc,
             profile = p.simc,
             lists = p.lists,
         },
     }
-    return "Hekili:" .. deflate:EncodeForPrint(deflate:CompressDeflate(serializer:Serialize(pack), { level = 5 }))
+    return SHARE_PREFIX .. deflate:EncodeForPrint(deflate:CompressDeflate(serializer:Serialize(pack), { level = 5 }))
 end
 
 -- encode's inverse, as Options.lua's StringToTable reads a chat string; returns the package's payload.
 local function decode(s)
     local deflate, serializer = libs()
-    local decoded = deflate:DecodeForPrint((s:gsub("^Hekili:", "")))
+    if s:sub(1, #SHARE_PREFIX) ~= SHARE_PREFIX then
+        error("expected a " .. SHARE_FORMAT .. " package", 0)
+    end
+    local decoded = deflate:DecodeForPrint(s:sub(#SHARE_PREFIX + 1))
     local decompressed = decoded and deflate:DecompressDeflate(decoded)
     if not decompressed then
         error("unable to decode or decompress the string", 0)
     end
     local ok, pack = serializer:Deserialize(decompressed)
-    if not ok or type(pack) ~= "table" or type(pack.payload) ~= "table" then
-        error("not a Hekili package: " .. tostring(pack), 0)
+    if
+        not ok
+        or type(pack) ~= "table"
+        or pack.format ~= SHARE_FORMAT
+        or pack.type ~= "package"
+        or type(pack.payload) ~= "table"
+    then
+        error("not a Rekili package: " .. tostring(pack), 0)
     end
     return pack.payload
 end
@@ -550,7 +564,7 @@ local function sync(src, packs)
     end
     while at do
         local s, e, name =
-            src:find('^spec:RegisterPack%(\n    "([^"\n]+)",\n    %d+,\n    %[%[Hekili:[^%]\n]*%]%]\n%)\n', at - 5)
+            src:find('^spec:RegisterPack%(\n    "([^"\n]+)",\n    %d+,\n    %[%[Rekili:1:[^%]\n]*%]%]\n%)\n', at - 5)
         if not s then
             local line = select(2, src:sub(1, at):gsub("\n", "")) + 1
             error("line " .. line .. ": a RegisterPack( not in the generated block layout", 0)

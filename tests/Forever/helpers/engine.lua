@@ -1,10 +1,10 @@
 -- tests/Forever/helpers/engine.lua
--- Loads Hekili's REAL spec engine headless: Engine/Sim/Constants.lua, then every Engine\Schema\ file Hekili.toc
+-- Loads Rekili's REAL spec engine headless: Engine/Sim/Constants.lua, then every Engine\Schema\ file Rekili.toc
 -- lists (Engine/Schema/Races.lua, Engine/Schema/Spec.lua, Engine/Schema/Shared.lua), then every content addon's files
--- in dependency order (tests/helpers/addons.lua: Hekili_Shared's Shared and Races, then the class packs), so each Register* call runs Engine/Schema/Spec.lua's own code (setfenv( f, state ),
+-- in dependency order (tests/helpers/addons.lua: Rekili_Shared's Shared and Races, then the class packs), so each Register* call runs Engine/Schema/Spec.lua's own code (setfenv( f, state ),
 -- the `funcs`/__index wrapper, the `item` resolution). Around it,
--- the smallest stub client: a plain ns.Facade, `Item`, `Enum`, a Hekili without Ace3, and STRICT stand-ins for
--- Hekili.Class, Enum.PowerType and `state`: a key they lack raises, so an ability function reading a name State.lua does not provide (a
+-- the smallest stub client: a plain ns.Facade, `Item`, `Enum`, a Rekili without Ace3, and STRICT stand-ins for
+-- Rekili.Class, Enum.PowerType and `state`: a key they lack raises, so an ability function reading a name State.lua does not provide (a
 -- bare `state`, `math`, `error`) fails the caller instead of reading nil.
 local vload = require("Game.State.helpers.load")
 local addons = require("helpers.addons")
@@ -191,12 +191,12 @@ local function newState(class, race)
 end
 
 --- Loads the engine for a player of class token `classToken` (UnitClassBase) and race token `race` (UnitRace's second
---- return; default "Scourge"). Returns `{ Hekili, ns, state, class, errors, loadErrors, client }`: `errors` the
---- Hekili:Error calls, `loadErrors` one "<file>: <error>" per file whose main chunk raised (the rest still load),
+--- return; default "Scourge"). Returns `{ Rekili, ns, state, class, errors, loadErrors, client }`: `errors` the
+--- Rekili:Error calls, `loadErrors` one "<file>: <error>" per file whose main chunk raised (the rest still load),
 --- `client` the scripted answers (`now` GetTime's, `threat`, `isUnit[unit]`, `exists[unit]`, `canAttack`; `client.SECRET` a secret answer).
 function M.load(classToken, race)
     race = race or "Scourge"
-    -- Hekili.lua's Class (Hekili.lua:102-130), strict: a misspelt field (class.abilites) raises at the reader
+    -- Rekili.lua's Class (Rekili.lua:102-130), strict: a misspelt field (class.abilites) raises at the reader
     local class = { specs = {}, num = 0, file = "NONE", initialized = false, range = 8 }
     for _, k in ipairs({
         "resources",
@@ -238,27 +238,27 @@ function M.load(classToken, race)
     local state = newState(class, race)
     local client = { SECRET = {}, isUnit = {}, exists = {} }
     local env = { errors = {}, loadErrors = {}, class = class, state = state, client = client }
-    local hekili = { Class = class, State = state }
-    function hekili:GetLocale()
+    local rekili = { Class = class, State = state }
+    function rekili:GetLocale()
         return english
     end
-    function hekili.IsForever()
+    function rekili.IsForever()
         return false
     end
-    function hekili:Error(...)
+    function rekili:Error(...)
         table.insert(env.errors, select("#", ...) > 1 and string.format(...) or (...))
     end
-    function hekili:Loadstring(str)
+    function rekili:Loadstring(str)
         return loadstring(str)
     end
-    function hekili:ContinueOnSpellLoad(_, fn)
+    function rekili:ContinueOnSpellLoad(_, fn)
         fn(true)
     end
-    env.Hekili = hekili
+    env.Rekili = rekili
     -- The race registry: every race file's token and the keys it registers (`races`, `raceKeys[token]` = { abilities,
     -- auras }), recorded whether or not the race is live (Engine/Schema/Races.lua registers another race's unknown).
     env.races, env.raceKeys = {}, {}
-    setmetatable(hekili, {
+    setmetatable(rekili, {
         __newindex = function(t, k, v)
             if k == "NewRace" then
                 local newRace = v
@@ -294,7 +294,7 @@ function M.load(classToken, race)
                 return 0
             end,
             GetItemSpell = noop,
-            GetItemInfo = noop, -- no item cached: Hekili_Shared's own names (Consumables.lua itemName)
+            GetItemInfo = noop, -- no item cached: Rekili_Shared's own names (Consumables.lua itemName)
             IsUsableItem = function()
                 return true
             end,
@@ -374,7 +374,8 @@ function M.load(classToken, race)
     ns.commitKey = noop
     ns.metatables = { mt_resource = {} }
     ns.RegisterEvent, ns.RegisterUnitEvent = noop, noop
-    hekili.Client = ns.Facade -- the content's one engine name for the client (Hekili.lua)
+    ns.RegisterTargetImmunities = noop -- Targets.lua's event listeners are outside the schema-only loader.
+    rekili.Client = ns.Facade -- the content's one engine name for the client (Rekili.lua)
     -- the belief's reads content calls through `state` (State.lua's names), from the real VirtualState
     local VS = ns.VirtualState
     rawset(state, "knownRank", VS.KnownRank)
@@ -402,13 +403,13 @@ function M.load(classToken, race)
         }
     end
     local fakes = {
-        Hekili = hekili,
+        Rekili = rekili,
         Item = {
             CreateFromItemID = function(_, id)
                 return item(id)
             end,
         },
-        INVTYPE_WEAPONMAINHAND = "Main Hand", -- Hekili_Shared/Shared/Items.lua's main_hand name (a GlobalStrings constant)
+        INVTYPE_WEAPONMAINHAND = "Main Hand", -- Rekili_Shared/Shared/Items.lua's main_hand name (a GlobalStrings constant)
         -- the client's power types, every one Constants.lua's ResourceInfo reads; strict, so a misspelt type raises
         Enum = {
             PowerType = strict({
@@ -442,9 +443,9 @@ function M.load(classToken, race)
         saved[k] = rawget(_G, k) or false
         _G[k] = v
     end
-    assert(loadfile(vload.ROOT .. "Engine/Sim/Constants.lua"))("Hekili", ns)
+    assert(loadfile(vload.ROOT .. "Engine/Sim/Constants.lua"))("Rekili", ns)
     for _, path in ipairs(M.files()) do
-        local ok, err = pcall(assert(loadfile(path)), "Hekili", ns)
+        local ok, err = pcall(assert(loadfile(path)), "Rekili", ns)
         if not ok then
             table.insert(env.loadErrors, path .. ": " .. tostring(err))
         end
@@ -455,7 +456,7 @@ function M.load(classToken, race)
     return env
 end
 
--- Hekili.Class's abilities and auras after Engine/Schema/Spec/Activation.lua's SpecializationChanged merge of loaded `env`: the
+-- Rekili.Class's abilities and auras after Engine/Schema/Spec/Activation.lua's SpecializationChanged merge of loaded `env`: the
 -- kit's, then the shared `all` spec's for the keys the kit lacks, then the live race pack's over both (ns.applyRace).
 local function merged(env)
     local class = env.class
@@ -474,11 +475,11 @@ local function merged(env)
 end
 
 --- The character's ability set for class token `classToken`: the abilities and auras the engine itself holds for it
---- (Hekili.Class after SpecializationChanged: the class kit's, the shared content's (Hekili_Shared: consumables,
+--- (Rekili.Class after SpecializationChanged: the class kit's, the shared content's (Rekili_Shared: consumables,
 --- items, auras) and the engine's own, a race pack's over both), each its registered object (gcd, cooldown, cast,
 --- known and the rest as registered). `race`: one race token (UnitRace's second return), that race's racials; nil:
 --- every race the registry holds (a pack's priority serves every race). Returns { abilities, auras (keyed like
---- Hekili.Class's: keys, names, IDs), talents (the kit's), racial = { [key] = race token }, stateExprs (the kit's) }.
+--- Rekili.Class's: keys, names, IDs), talents (the kit's), racial = { [key] = race token }, stateExprs (the kit's) }.
 function M.abilitySet(classToken, race)
     local base = M.load(classToken, race or "")
     local set = merged(base)

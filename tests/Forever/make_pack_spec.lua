@@ -11,8 +11,17 @@ local function slurp(path)
     return s
 end
 
-local CLASSES =
-    { warrior = "Warrior", druid = "Druid", rogue = "Rogue", paladin = "Paladin", shaman = "Shaman", hunter = "Hunter" }
+local CLASSES = {
+    warrior = "Warrior",
+    druid = "Druid",
+    rogue = "Rogue",
+    paladin = "Paladin",
+    shaman = "Shaman",
+    hunter = "Hunter",
+    mage = "Mage",
+    priest = "Priest",
+    warlock = "Warlock",
+}
 
 describe("tools/make_pack.lua #puc", function()
     it("binds each pack to its spec's share key from the manifest", function()
@@ -28,6 +37,16 @@ describe("tools/make_pack.lua #puc", function()
         }, by)
     end)
 
+    it("only accepts versioned Rekili packages", function()
+        local encoded = mp.encode(mp.load("warrior")[1])
+        local body = assert(encoded:match("^Rekili:1:(.+)$"))
+        for _, prefix in ipairs({ "", "Hekili:", "Rekili:", "Rekili:2:" }) do
+            assert.has_error(function()
+                mp.decode(prefix .. body)
+            end)
+        end
+    end)
+
     for class in pairs(CLASSES) do
         it("round-trips every " .. class .. " pack through encode, decode, unparse and parse", function()
             for _, p in ipairs(mp.load(class)) do
@@ -40,7 +59,7 @@ describe("tools/make_pack.lua #puc", function()
         end)
 
         it("leaves the checked-in " .. CLASSES[class] .. ".lua alone (every pack unchanged)", function()
-            local src = slurp("src/Hekili_" .. CLASSES[class] .. "/" .. CLASSES[class] .. ".lua")
+            local src = slurp("src/Rekili_" .. CLASSES[class] .. "/" .. CLASSES[class] .. ".lua")
             local out, report = mp.sync(src, mp.load(class))
             assert.is_true(src == out, "the source changed")
             for _, r in ipairs(report) do
@@ -53,7 +72,7 @@ describe("tools/make_pack.lua #puc", function()
     describe("sync on an in-memory Warrior.lua", function()
         local src, packs, furyBlock
         before_each(function()
-            src = slurp("src/Hekili_Warrior/Warrior.lua")
+            src = slurp("src/Rekili_Warrior/Warrior.lua")
             packs = mp.load("warrior")
             furyBlock = src:match('spec:RegisterPack%(\n    "Fury %(wowsims%.com%)",\n.-\n%)\n')
             assert.is_not_nil(furyBlock)
@@ -79,7 +98,7 @@ describe("tools/make_pack.lua #puc", function()
         end)
 
         it("removes a block the manifest does not list", function()
-            local zzz = 'spec:RegisterPack(\n    "Zzz",\n    1,\n    [[Hekili:x]]\n)\n'
+            local zzz = 'spec:RegisterPack(\n    "Zzz",\n    1,\n    [[Rekili:1:x]]\n)\n'
             local edited, n = src:gsub(
                 "%)\n\n%-%- %(1%.0%.0 settings%) each priority's stable id",
                 ")\n" .. zzz .. "\n-- (1.0.0 settings) each priority's stable id"
@@ -93,7 +112,7 @@ describe("tools/make_pack.lua #puc", function()
         it("refuses a RegisterPack it cannot parse, a duplicate, stray content or no block", function()
             local _, n = src:gsub("\n", "")
             assert.has_error(function()
-                mp.sync(src .. 'spec:RegisterPack("Zzz", 1, [[Hekili:x]])\n', packs)
+                mp.sync(src .. 'spec:RegisterPack("Zzz", 1, [[Rekili:1:x]])\n', packs)
             end, "line " .. (n + 1) .. ": a RegisterPack( not in the generated block layout")
             assert.has_error(function()
                 mp.sync(src .. furyBlock, packs)
@@ -132,7 +151,7 @@ describe("tools/make_pack.lua #puc", function()
     end)
 
     it("refuses a manifest with no class", function()
-        local root = scratch("src/Hekili_Warrior/APLs/", {
+        local root = scratch("src/Rekili_Warrior/APLs/", {
             ["packs.lua"] = 'return { packs = { "Arms (wowsims.com)" } }\n',
             ["Arms (wowsims.com).simc"] = true,
         })
@@ -319,14 +338,14 @@ describe("tools/make_pack.lua #puc", function()
 
         for class, Class in pairs(CLASSES) do
             it("leaves the checked-in " .. Class .. ".lua alone on any day", function()
-                local src = slurp("src/Hekili_" .. Class .. "/" .. Class .. ".lua")
+                local src = slurp("src/Rekili_" .. Class .. "/" .. Class .. ".lua")
                 assert.is_true(src == mp.write(src, class, TODAY), "the source changed")
             end)
         end
 
         -- writes the Warrior file with Fury's .simc text edited by `from` -> `to` (gsub patterns), from `src`, on `day`
         local function edit(src, from, to, day)
-            local apls = "src/Hekili_Warrior/APLs/"
+            local apls = "src/Rekili_Warrior/APLs/"
             local fury, n = slurp(apls .. "Fury (wowsims.com).simc"):gsub(from, to, 1)
             assert.are.equal(1, n)
             local root = scratch(apls, {
@@ -349,19 +368,19 @@ describe("tools/make_pack.lua #puc", function()
         end
 
         it("versions only the pack whose text changed: unchanged keeps it, a later day gives today * 1000", function()
-            local src = slurp("src/Hekili_Warrior/Warrior.lua")
+            local src = slurp("src/Rekili_Warrior/Warrior.lua")
             local out, report = edit(src, "rage.lo>=10", "rage.lo>10", TODAY) -- one character
             assert.are.same({ "Fury (wowsims.com)", "updated" }, report[2])
             assert.are.equal(TODAY * 1000, version(out, "Fury (wowsims.com)"))
             for _, name in ipairs({ "Protection (wowsims.com)", "Arms (wowsims.com)", "Fury 2H (wowsims.com)" }) do
                 assert.are.equal(version(src, name), version(out, name), name)
             end
-            local druid = slurp("src/Hekili_Druid/Druid.lua")
+            local druid = slurp("src/Rekili_Druid/Druid.lua")
             assert.is_true(druid == mp.write(druid, "druid", TODAY), "the Druid file changed")
         end)
 
         it("counts up on the same day, once per change", function()
-            local src = slurp("src/Hekili_Warrior/Warrior.lua")
+            local src = slurp("src/Rekili_Warrior/Warrior.lua")
             local one = edit(src, "rage.lo>=10", "rage.lo>10", TODAY)
             local two = edit(one, "rage.lo>=10", "rage.lo>11", TODAY) -- Fury's text differs from `one`'s again
             assert.are.equal(TODAY * 1000 + 1, version(two, "Fury (wowsims.com)"))
@@ -370,7 +389,7 @@ describe("tools/make_pack.lua #puc", function()
         end)
 
         it("refuses a thousandth same-day change", function()
-            local src = slurp("src/Hekili_Warrior/Warrior.lua")
+            local src = slurp("src/Rekili_Warrior/Warrior.lua")
             local one = edit(src, "rage.lo>=10", "rage.lo>10", TODAY)
             local full = one:gsub('(Fury %(wowsims%.com%)",\n    )%d+', "%1" .. TODAY * 1000 + 999)
             assert.has_error(function()

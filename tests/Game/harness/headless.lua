@@ -1,10 +1,10 @@
--- tests/Game/harness/headless.lua (headless loop design §1): stock Hekili loaded headless under busted, one
+-- tests/Game/harness/headless.lua (headless loop design §1): stock Rekili loaded headless under busted, one
 -- instance per Lua environment, with its content addons (tests/helpers/addons.lua). Every chunk of every addon TOC
 -- runs with setfenv( chunk, H.env ), so two instances (ours and
--- the oracle, §4) keep their own `Hekili`, `LibStub`, frames and saved variables, and the real _G gains nothing. The
+-- the oracle, §4) keep their own `Rekili`, `LibStub`, frames and saved variables, and the real _G gains nothing. The
 -- client is fake_api (copied per instance, each with its own `ctl`); this file holds only load and UI scaffolding
 -- (WoW's Lua aliases, frames, C_Timer, constants), never a client answer a secret could touch (§1.2).
--- Process-wide effect, the only one: `string.trim` and `string.split` (WoW adds them; Hekili calls `s:trim()`, which
+-- Process-wide effect, the only one: `string.trim` and `string.split` (WoW adds them; Rekili calls `s:trim()`, which
 -- reads the one string metatable), idempotent additions to the real `string` table.
 -- Class-neutral (the boundary rule): the character (class, spec, spells, talents) comes from the content.
 local fake = require("Game.State.helpers.fake_api")
@@ -12,23 +12,23 @@ local addons = require("helpers.addons")
 
 local M = {}
 
-M.ROOT = "src/Hekili/"
+M.ROOT = "src/Rekili/"
 M.SETTLE = 5 -- seconds the clock runs after login before the instance is handed over
 -- The one file the loader skips, and why.
-M.SKIPPED = { ["src/Hekili/UI/PopupSlider.xml"] = "XML frames (no XML frame loader headless; not on the queue path)" }
+M.SKIPPED = { ["src/Rekili/UI/PopupSlider.xml"] = "XML frames (no XML frame loader headless; not on the queue path)" }
 
 -- Reads of unset globals while the TOC loads and at login: feature probes the client also answers nil (other
 -- addons, retail- or classic-only names). A name not listed fails `H.unexpected` (§1.4): a person decides.
 M.KNOWN_LOAD_NILS = {
-    ElvUI = "another addon (Hekili skins for it when present)",
+    ElvUI = "another addon (Rekili skins for it when present)",
     WeakAuras = "another addon",
     io = "LibDeflate.lua:3453 probes the standalone Lua io library (absent in WoW)",
     ["LibDualSpec-1.0-35 test"] = "LibStub probes a minor version",
     LibStub = "LibStub.lua's own `_G.LibStub` probe before it defines it",
-    HekiliDB = "no saved variables (a fresh profile)",
-    HekiliCDMLayout = "no managed Cooldown Manager layout saved (the player never opted in; read once at login)",
+    RekiliDB = "no saved variables (a fresh profile)",
+    RekiliCDMLayout = "no managed Cooldown Manager layout saved (the player never opted in; read once at login)",
     GAME_LOCALE = "AceLocale-3.0's translator override (unset on a player's client)",
-    HekiliCustomEditorInsertLink = "Hekili's own probe of an optional hook",
+    RekiliCustomEditorInsertLink = "Rekili's own probe of an optional hook",
     AceGUIEditBoxInsertLink = "AceGUI's own probe",
     AceGUIMultiLineEditBoxInsertLink = "AceGUI's own probe",
     ChatEdit_InsertLink = "chat UI (not on Forever's headless client)",
@@ -65,7 +65,7 @@ M.KNOWN_LOAD_NILS = {
     WOW_PROJECT_WRATH_CLASSIC = "the flavour probes",
     WOW_PROJECT_CATACLYSM_CLASSIC = "the flavour probes",
     WOW_PROJECT_MISTS_CLASSIC = "the flavour probes",
-    id = "Hekili reads an unset global `id` (an upstream slip, nil in game too)",
+    id = "Rekili reads an unset global `id` (an upstream slip, nil in game too)",
     squawk = "Scripts.lua:1032 reads an unset global (upstream, nil in game too)",
     -- namespace members: the facade's five passthrough rows absent on Forever
     ["C_SpellBook.GetSpellBookItemInfo"] = "facade row absent on Forever (retail spellbook item API)",
@@ -170,7 +170,7 @@ local BIT = {
 }
 
 -- Stub widgets: a frame whose unknown WoW-style methods are no-ops; `Get*` answers a stub, `Is*`/`Has*` false, a short
--- list of getters numbers; any other missing key reads nil, so Hekili's own fields on a frame behave.
+-- list of getters numbers; any other missing key reads nil, so Rekili's own fields on a frame behave.
 local VERBS = {
     "Set",
     "Get",
@@ -252,17 +252,17 @@ local function isVerb(k)
     end
 end
 
---- A new instance: Hekili loaded and logged in. `o.character` (the content's, set before login: §1.3) {
+--- A new instance: Rekili loaded and logged in. `o.character` (the content's, set before login: §1.3) {
 --- class, classID, specID (the client's pseudo-spec id; the spec comes from `o.pack`), race (the race token, UnitRace's
 --- second return: its race pack goes live), level, known = { spellID... },
 --- talents = { [spellID] = rank }, power = { type, token, max, value (nil: secret, as on Forever) },
 --- speed = { main, off }, ranges = { [spellID] = { min, max } yards }, items = { [slot] = { itemID, name, equipLoc } },
 --- forms = { spellID... }, form }; `o.pack` the
 --- priority to select; `o.now` the clock [1000]; `o.raw` facade rows answered by the raw client (names: the oracle's
---- secret-free client, §4), replaced as Facade.lua loads; `o.saved` the HekiliDB saved variables (default nil: a fresh
---- profile); `o.cdmLayout` the HekiliCDMLayout saved table (nil: never opted in);
+--- secret-free client, §4), replaced as Facade.lua loads; `o.saved` the RekiliDB saved variables (default nil: a fresh
+--- profile); `o.cdmLayout` the RekiliCDMLayout saved table (nil: never opted in);
 --- `o.beforeLogin` called with the loaded core, before ADDON_LOADED.
---- Returns `H = { env, api, ctl, ns, Hekili, frames, timers, misses, errors, loadErrors, prints }`.
+--- Returns `H = { env, api, ctl, ns, Rekili, frames, timers, misses, errors, loadErrors, prints }`.
 function M.new(o)
     o = o or {}
     local api, ctl = fake.new()
@@ -364,7 +364,7 @@ function M.new(o)
         return false
     end
     env.date, env.time, env.bit = os.date, os.time, BIT
-    -- wall clock for Hekili's frame budget only; the loop calls Update directly and never reaches it (§1.3)
+    -- wall clock for Rekili's frame budget only; the loop calls Update directly and never reaches it (§1.3)
     function env.debugprofilestop()
         return os.clock() * 1000
     end
@@ -420,7 +420,7 @@ function M.new(o)
     local TEMPLATE_PARTS = {
         UIDropDownMenuTemplate = { "Left", "Middle", "Right", "Button", "Text" },
         UIPanelScrollFrameTemplate = { "ScrollBar" },
-        HekiliPopupDropdownRangeTemplate = { "Slider" }, -- the launcher menu's slider row (UI.lua)
+        RekiliPopupDropdownRangeTemplate = { "Slider" }, -- the launcher menu's slider row (UI.lua)
     }
     function frame(kind, name, parent, template)
         local f = stub(kind)
@@ -459,7 +459,7 @@ function M.new(o)
     --- Font strings that measure (the UI kit's width specs; off by default: every stub measures 10). Each object keeps
     --- its text and width; a visible character is `charW` units wide, an inline texture (|T..|t, |A..|a) one `lineH`
     --- square; colour, link and |W/|w codes take no room. Text wraps greedily at spaces into `lineH` lines at the
-    --- width last set; a |W..|w group (Hekili:GetSpellLinkWithTexture's icon + name) never breaks, and a unit wider
+    --- width last set; a |W..|w group (Rekili:GetSpellLinkWithTexture's icon + name) never breaks, and a unit wider
     --- than the width is truncated (IsTruncated, as the client's "..."). A character is one UTF-8 character (an
     --- accented letter is one); a CJK character (or a full-width sign) is two wide and the line may break after it, as
     --- the client wraps Chinese (SET-G: every language's settings page).
@@ -707,7 +707,7 @@ function M.new(o)
         end
     end
 
-    -- Hekili's and the libraries' load reads: constants, UI globals, item and spell loaders
+    -- Rekili's and the libraries' load reads: constants, UI globals, item and spell loaders
     env.Item = {
         CreateFromItemID = function(_, id)
             return {
@@ -998,7 +998,7 @@ function M.new(o)
 
     -- the loader: an addon TOC in order, an .xml line's Script/Include tags; a raising file is recorded, the load goes on
     -- ns.Error, counted (the engine-health metric) from the moment Utils.lua defines it, so the copies files take
-    -- at load (State.lua's `local Error = ns.Error`) and Hekili:Error all count
+    -- at load (State.lua's `local Error = ns.Error`) and Rekili:Error all count
     local ns = setmetatable({}, {
         __newindex = function(t, k, v)
             if k == "Error" and type(v) == "function" then
@@ -1020,7 +1020,7 @@ function M.new(o)
         end
         setfenv(f, env)
         local ok, e = xpcall(function()
-            return f(name or "Hekili", addonNs or ns)
+            return f(name or "Rekili", addonNs or ns)
         end, debug.traceback)
         if not ok then
             H.loadErrors[#H.loadErrors + 1] = path .. ": " .. tostring(e)
@@ -1098,7 +1098,7 @@ function M.new(o)
     end
     -- An addon as the client loads it (tests/helpers/addons.lua): its TOC's files, the content each with its own
     -- (name, ns), then its ADDON_LOADED. Every content addon is load-on-demand: Engine/Content.lua's LoadAddOn calls at
-    -- OnInitialize (Hekili_Shared, then the class pack) load a shipped one here. A dependency is never loaded for it:
+    -- OnInitialize (Rekili_Shared, then the class pack) load a shipped one here. A dependency is never loaded for it:
     -- one not loaded yet answers false, "DEP_DEMAND_LOADED" (the client's reason for a load-on-demand dependency), so
     -- the explicit order is what the tests run. Any other name answers false, "MISSING".
     local loaded = {}
@@ -1133,8 +1133,8 @@ function M.new(o)
         H.Fire("ADDON_LOADED", name)
         return true
     end
-    env.HekiliDB = o.saved -- saved variables, as the client sets them before the addon's ADDON_LOADED (nil: fresh)
-    env.HekiliCDMLayout = o.cdmLayout -- the managed Cooldown Manager layout's per-character table (nil: never opted in)
+    env.RekiliDB = o.saved -- saved variables, as the client sets them before the addon's ADDON_LOADED (nil: fresh)
+    env.RekiliCDMLayout = o.cdmLayout -- the managed Cooldown Manager layout's per-character table (nil: never opted in)
     loadAddon(addons.CORE)
     -- the vendored LibRangeCheck-3.0 answers from this client's world (fake_api's spellbook, interact and item checks)
     -- with fake_api's knobs on its GetRange; H.realGetRange is the library's own, unwrapped
@@ -1142,7 +1142,7 @@ function M.new(o)
     if lrc then
         H.realGetRange = fake.wrapRangeLib(lrc, ctl)
     end
-    local core = rawget(env, "Hekili")
+    local core = rawget(env, "Rekili")
     if not (core and core.Engine) then
         error("headless.new: the core did not load: " .. table.concat(H.loadErrors, "; "), 2)
     end
@@ -1150,11 +1150,11 @@ function M.new(o)
         o.beforeLogin(core)
     end
 
-    -- login: ADDON_LOADED (OnInitialize: Hekili_Shared, the class pack, then the AceDB profile), PLAYER_LOGIN
+    -- login: ADDON_LOADED (OnInitialize: Rekili_Shared, the class pack, then the AceDB profile), PLAYER_LOGIN
     -- (OnEnable, VS.Start, the content notice) and PLAYER_ENTERING_WORLD
     H.phase = "login"
     local ok, err = xpcall(function()
-        H.Fire("ADDON_LOADED", "Hekili")
+        H.Fire("ADDON_LOADED", "Rekili")
         loggedIn = true
         H.Fire("PLAYER_LOGIN")
         H.Fire("PLAYER_ENTERING_WORLD", true, false)
@@ -1165,8 +1165,8 @@ function M.new(o)
     -- the seconds after login: the display visibility (UI.lua:2102, +3 s) and the spec's pack review (+5 s) run
     ctl.now = ctl.now + M.SETTLE
     H.RunTimers(ctl.now)
-    H.Hekili = rawget(env, "Hekili")
-    local hk = H.Hekili
+    H.Rekili = rawget(env, "Rekili")
+    local hk = H.Rekili
     if hk and o.pack and ctl.specID then
         -- the priority's spec becomes the character's choice (a class on NewClass), then the priority its package
         local pack = rawget(hk.DB.profile.packs, o.pack)
@@ -1198,7 +1198,7 @@ function M.unexpected(H, phase)
     return out
 end
 
---- One client frame at `t` with no Hekili.Update (L1793): the clock, the VirtualState frame's OnUpdate (the staged
+--- One client frame at `t` with no Rekili.Update (L1793): the clock, the VirtualState frame's OnUpdate (the staged
 --- flush, the pairing windows' close, the rows' delivery), then the due timers. In game it runs every frame, between
 --- two event times; the engine's Update (the drain, its polls) is throttled to its rate (Engine/Driver.lua).
 --- `H` may be a fake_api client's ({ ctl, ns, Fire }: its frame's scripts in `scripts`, no timers).
@@ -1215,11 +1215,11 @@ function M.frame(H, t)
     end
 end
 
---- One display cycle at `t`: a frame (M.frame), then Hekili.Update() called directly (never the wall-clock budgeted
+--- One display cycle at `t`: a frame (M.frame), then Rekili.Update() called directly (never the wall-clock budgeted
 --- frame update: §2.2). Returns false and the error when Update raised.
 function M.cycle(H, t)
     M.frame(H, t)
-    return xpcall(H.Hekili.Update, debug.traceback)
+    return xpcall(H.Rekili.Update, debug.traceback)
 end
 
 return M

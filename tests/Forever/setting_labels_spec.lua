@@ -1,7 +1,7 @@
 -- tests/Forever/setting_labels_spec.lua (lane KIT-FIX, owner 2026-11-30): a setting's label is a short noun phrase
 -- naming it ("Frenzied Regeneration Threshold"), never a sentence: at most about 40 characters, no colon; its tooltip
 -- says what it does. Checked on every class's registered settings (ns.HealthOption's included): the option's own name
--- (the old page, /hekili set: the form told apart, "Barkskin Threshold (Bear Form)") and the settings card's short one
+-- (the old page, /rekili set: the form told apart, "Barkskin Threshold (Bear Form)") and the settings card's short one
 -- (ns.shortNames: "Barkskin Threshold", the card's title says the form), each with a non-empty tooltip.
 local enus = require("Forever.helpers.enus_text")
 local addons = require("helpers.addons")
@@ -38,10 +38,10 @@ describe("every setting's label", function()
     it("is a short name without a colon, with a tooltip, on every class", function()
         local bad, n = {}, 0
         for _, name in ipairs(addons.CONTENT) do
-            local token = name:match("^Hekili_(%a+)$"):upper()
+            local token = name:match("^Rekili_(%a+)$"):upper()
             if enus.CLASSES[token] then
                 local H = enus.boot(token)
-                for id, spec in pairs(H.Hekili.Engine.Registry.Specs()) do
+                for id, spec in pairs(H.Rekili.Engine.Registry.Specs()) do
                     for _, e in ipairs(type(spec) == "table" and spec.settings or {}) do
                         n = n + 1
                         local o = e.info
@@ -53,7 +53,7 @@ describe("every setting's label", function()
                             if
                                 type(label) ~= "string"
                                 or #shown(label) > MAX
-                                or ownColon(shown(label), H.Hekili.Class.abilities)
+                                or ownColon(shown(label), H.Rekili.Class.abilities)
                             then
                                 bad[#bad + 1] = ("%s %s %s: %q"):format(token, tostring(id), e.name, tostring(label))
                             end

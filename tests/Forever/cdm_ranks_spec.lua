@@ -56,7 +56,7 @@ end
 describe("the pack auras cover the ranks the Cooldown Manager reports", function()
     local druid, war
     setup(function()
-        druid = loader.load(nil, "src/Hekili_Druid/Druid.lua", "DRUID")
+        druid = loader.load(nil, "src/Rekili_Druid/Druid.lua", "DRUID")
         war = warrior.load()
     end)
 
@@ -69,7 +69,7 @@ describe("the pack auras cover the ranks the Cooldown Manager reports", function
     end)
 
     -- DB2 rank families (Forever's own same-rank IDs included), verified 2026-11-09. Mark and Gift of the Wild are
-    -- Hekili_Shared's now (L971): tests/Forever/shared_spec.lua checks their families.
+    -- Rekili_Shared's now (L971): tests/Forever/shared_spec.lua checks their families.
     local FAMILIES = {
         bash = { 5211, 6798, 8983 },
         demoralizing_roar = { 99, 1735, 9490, 9747, 9898 },

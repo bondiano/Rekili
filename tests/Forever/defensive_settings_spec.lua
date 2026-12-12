@@ -38,7 +38,7 @@ describe("a shared setting", function()
     it("is registered on every spec of the class, the shared content's default (Healthstone 30)", function()
         local H = headless.new({ character = dlw.Guardian.character(), pack = "Guardian (wowsims.com)" })
         local n = 0
-        for _, s in ipairs(H.Hekili.Class.kit.trees) do
+        for _, s in ipairs(H.Rekili.Class.kit.trees) do
             if not s.unsupported then
                 local found
                 for _, e in ipairs(s.settings) do
@@ -64,18 +64,18 @@ for label, P in pairs(PACKS) do
         end)
 
         it("are registered with their default, a 1-100 slider each, and read by the lines", function()
-            local S = H.Hekili.State
-            local spec = H.Hekili.Class.specs[S.spec.id]
+            local S = H.Rekili.State
+            local spec = H.Rekili.Class.specs[S.spec.id]
             local byKey = {}
             for _, e in ipairs(spec.settings) do
                 byKey[e.name] = e
             end
             local text = {}
-            for _, entries in pairs(H.Hekili.DB.profile.packs[pack].lists) do
+            for _, entries in pairs(H.Rekili.DB.profile.packs[pack].lists) do
                 for _, e in ipairs(entries) do
                     -- (TRK-3, the controller's ruling: one Defensive Item Threshold a spec) a wowsims line naming one
                     -- defensive on-use item keeps wowsims's numbers (Guardian's reactive trinkets): not a setting's line
-                    local a = H.Hekili.Class.abilities[e.action]
+                    local a = H.Rekili.Class.abilities[e.action]
                     local item = a and type(rawget(a, "item")) == "number" and a.toggle == "defensives"
                     text[#text + 1] = not item and e.criteria or ""
                 end
@@ -159,14 +159,14 @@ for _, W in ipairs(WORLDS) do
             it("each read a 1-100 setting registered on the spec, the shared lines and the class's own", function()
                 local H = headless.new({ character = C.character(), pack = PACK })
                 assert.are.same({}, H.loadErrors)
-                local S = H.Hekili.State
+                local S = H.Rekili.State
                 local byKey = {}
-                for _, e in ipairs(H.Hekili.Class.specs[S.spec.id].settings) do
+                for _, e in ipairs(H.Rekili.Class.specs[S.spec.id].settings) do
                     byKey[e.name] = e
                 end
                 -- every line as built (an imported form's lists included): each health setting it reads is a number
                 local cast = {} -- [action] = its lines' criteria, the default list's first
-                for _, entries in pairs(H.Hekili.DB.profile.packs[PACK].lists) do
+                for _, entries in pairs(H.Rekili.DB.profile.packs[PACK].lists) do
                     for _, e in ipairs(entries) do
                         local crit = e.criteria or ""
                         for key in crit:gmatch("settings%.([%w_]+_health)") do
@@ -190,7 +190,7 @@ for _, W in ipairs(WORLDS) do
                         assert.is_truthy(found, PACK .. ": " .. action .. " reads " .. key)
                         assert.are.equal(default, byKey[key].default, key)
                         assert.are.equal(default, S.settings[key], key)
-                        assert.are.equal("defensives", H.Hekili.Class.abilities[action].toggle, action)
+                        assert.are.equal("defensives", H.Rekili.Class.abilities[action].toggle, action)
                     end
                 end
             end)
@@ -205,12 +205,12 @@ describe("the healing potion", function()
         local mw = require("Forever.helpers.mage_world")
         local H = headless.new({ character = mw.Arcane.character(), pack = mw.Arcane.PACK })
         assert.are.same({}, H.loadErrors)
-        local a = H.Hekili.Class.abilities.healing_potion
+        local a = H.Rekili.Class.abilities.healing_potion
         assert.are.equal("defensives", a.toggle)
         assert.are.equal(13446, a.items[1])
         assert.are.equal(11, #a.items)
         assert(headless.cycle(H, H.ctl.now + 0.2))
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         S.reset("Primary")
         assert.are.equal(0, S.cooldown.major_mana_potion.true_remains)
         S.runHandler("healing_potion")
@@ -232,7 +232,7 @@ describe("the healing potion", function()
             H.ctl.itemCount[id], H.ctl.itemUsable[id] = 1, true
         end
         H.ctl.regen[0] = { 10, 20 } -- not casting, casting: 5 s of casting regen is 100
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         local function usable(mana)
             H.ctl.power[0] = mana
             H.Fire("UNIT_POWER_UPDATE", "player", "MANA")
@@ -256,11 +256,11 @@ describe("the healing potion", function()
 end)
 
 -- L1808 (def-2 part 2, item 3): the shared lines' sliders name their item in the player's language: the client's item
--- name (plain) when it has the item, else the shared content's own string (Hekili_Shared's locale files)
+-- name (plain) when it has the item, else the shared content's own string (Rekili_Shared's locale files)
 describe("the Healthstone and healing potion sliders", function()
     local function label(H, key)
-        local S = H.Hekili.State
-        for _, e in ipairs(H.Hekili.Class.specs[S.spec.id].settings) do
+        local S = H.Rekili.State
+        for _, e in ipairs(H.Rekili.Class.specs[S.spec.id].settings) do
             if e.name == key then
                 return e.info.name()
             end
@@ -296,9 +296,9 @@ end)
 -- (the form's name in the client); Desperate Prayer's slider shows only for a Dwarf priest (its line's race)
 describe("the health sliders", function()
     local function entry(H, key)
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         local found
-        for _, e in ipairs(H.Hekili.Class.specs[S.spec.id].settings) do
+        for _, e in ipairs(H.Rekili.Class.specs[S.spec.id].settings) do
             if e.name == key then
                 found = e
             end
@@ -311,7 +311,7 @@ describe("the health sliders", function()
             local H = headless.new({ character = dlw[P[1]].character(), pack = P[2] })
             local bear, cat = entry(H, "barkskin_health").info.name(), entry(H, "barkskin_cat_health").info.name()
             assert.are_not.equal(bear, cat)
-            local A = H.Hekili.Class.abilities -- the forms' names, as the client gives them
+            local A = H.Rekili.Class.abilities -- the forms' names, as the client gives them
             assert.is_truthy(bear:find("(" .. A.bear_form.name .. ")", 1, true), bear)
             assert.is_truthy(cat:find("(" .. A.cat_form.name .. ")", 1, true), cat)
         end)
@@ -390,7 +390,7 @@ describe("the health sliders", function()
     it("pin Ice Barrier's defensive key to the Defensives toggle and the offensive key's spell", function()
         local mw = require("Forever.helpers.mage_world")
         local H = headless.new({ character = mw.Frost.character(), pack = "Frost (wowsims.com)" })
-        local A = H.Hekili.Class.abilities
+        local A = H.Rekili.Class.abilities
         assert.are.equal("defensives", A.ice_barrier_defensive.toggle)
         assert.is_nil(A.ice_barrier.toggle)
         assert.are.equal("ice_barrier", A.ice_barrier_defensive.variantOf)
@@ -406,7 +406,7 @@ describe("the Paladin's Stoneform setting", function()
         local pw = require("Forever.helpers.paladin_world")
         local function has(C)
             local H = headless.new({ character = C.character(), pack = C.PACK })
-            for _, e in ipairs(H.Hekili.Class.specs[H.Hekili.State.spec.id].settings) do
+            for _, e in ipairs(H.Rekili.Class.specs[H.Rekili.State.spec.id].settings) do
                 if e.name == "stoneform_health" then
                     return true
                 end

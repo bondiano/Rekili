@@ -1,12 +1,12 @@
 -- tests/Forever/content_spec.lua (restructure plan, Task 8): Engine/Content.lua, the content loader OnInitialize runs:
--- it loads Hekili_Shared first, then picks Hekili_<Class> by the player's class and loads it when its
--- X-Hekili-ContentAPI matches, and keeps a notice (shown at OnEnable by ns.ContentNotice) when the shared load fails,
+-- it loads Rekili_Shared first, then picks Rekili_<Class> by the player's class and loads it when its
+-- X-Rekili-ContentAPI matches, and keeps a notice (shown at OnEnable by ns.ContentNotice) when the shared load fails,
 -- the class cannot be read, or the pack is missing, of another content API (not loaded), or fails to load; once per
 -- session. A fake C_AddOns records the calls.
 local addons = require("helpers.addons")
 
 describe("Engine/Content.lua", function()
-    local WARRIOR = { "load Hekili_Shared", "meta Hekili_Warrior X-Hekili-ContentAPI", "load Hekili_Warrior" }
+    local WARRIOR = { "load Rekili_Shared", "meta Rekili_Warrior X-Rekili-ContentAPI", "load Rekili_Warrior" }
     local calls, notes, meta, loadResult, classToken, saved, ns
     local finished -- each Fields.Finish call: how many client calls had run by then
     local finishErr, inFile, logged -- Finish's raise, Fields.failed before it (a pack file's raise), ns.Error's log
@@ -46,12 +46,12 @@ describe("Engine/Content.lua", function()
                 },
             },
         }
-        _G.Hekili = {
+        _G.Rekili = {
             Notify = function(_, text)
                 notes[#notes + 1] = text
             end,
         }
-        assert(loadfile("src/Hekili/Engine/Content.lua"))("Hekili", ns)
+        assert(loadfile("src/Rekili/Engine/Content.lua"))("Rekili", ns)
         for i = 1, again and 2 or 1 do
             ns.LoadContent()
             ns.ContentNotice()
@@ -62,11 +62,11 @@ describe("Engine/Content.lua", function()
     end
 
     after_each(function()
-        _G.Hekili = saved or nil
+        _G.Rekili = saved or nil
     end)
 
     before_each(function()
-        saved = rawget(_G, "Hekili") or false
+        saved = rawget(_G, "Rekili") or false
         finishErr, inFile = nil, nil
         meta = {}
         for _, name in ipairs(addons.CONTENT) do
@@ -78,46 +78,46 @@ describe("Engine/Content.lua", function()
         classToken = "WARRIOR"
     end)
 
-    it("loads Hekili_Warrior for a Warrior, whose TOC declares the core's content API", function()
+    it("loads Rekili_Warrior for a Warrior, whose TOC declares the core's content API", function()
         run()
         assert.are.same(WARRIOR, calls)
         assert.are.same({}, notes)
         classToken = "DRUID"
         run()
-        assert.are.same({ "load Hekili_Shared", "meta Hekili_Druid X-Hekili-ContentAPI", "load Hekili_Druid" }, calls)
+        assert.are.same({ "load Rekili_Shared", "meta Rekili_Druid X-Rekili-ContentAPI", "load Rekili_Druid" }, calls)
     end)
 
     it("Notifies once for a class with no pack installed, and loads only the shared content", function()
         classToken = "NOPACK" -- a synthetic class with no content addon
         run()
-        assert.are.same({ "load Hekili_Shared", "meta Hekili_Nopack X-Hekili-ContentAPI" }, calls)
-        assert.are.same({ "no Forever pack for Nopack; install Hekili_Nopack" }, notes)
+        assert.are.same({ "load Rekili_Shared", "meta Rekili_Nopack X-Rekili-ContentAPI" }, calls)
+        assert.are.same({ "no Forever pack for Nopack; install Rekili_Nopack" }, notes)
     end)
 
     it("Notifies a content API mismatch and does not load the pack", function()
-        meta.Hekili_Warrior["X-Hekili-ContentAPI"] = "6"
+        meta.Rekili_Warrior["X-Rekili-ContentAPI"] = "6"
         run()
-        assert.are.same({ "load Hekili_Shared", "meta Hekili_Warrior X-Hekili-ContentAPI" }, calls)
+        assert.are.same({ "load Rekili_Shared", "meta Rekili_Warrior X-Rekili-ContentAPI" }, calls)
         assert.are.same(1, #notes)
-        assert.is_truthy(notes[1]:find("Hekili_Warrior", 1, true))
+        assert.is_truthy(notes[1]:find("Rekili_Warrior", 1, true))
         assert.is_truthy(notes[1]:find("content API 6", 1, true))
     end)
 
     it("Notifies a failed pack load, whether LoadAddOn refuses or raises", function()
         loadResult = function(name)
-            return name == "Hekili_Shared", "DISABLED"
+            return name == "Rekili_Shared", "DISABLED"
         end
         run()
         assert.are.same(WARRIOR, calls)
-        assert.are.same({ "could not load Hekili_Warrior (DISABLED)" }, notes)
+        assert.are.same({ "could not load Rekili_Warrior (DISABLED)" }, notes)
         loadResult = function(name)
-            if name ~= "Hekili_Shared" then
+            if name ~= "Rekili_Shared" then
                 error("boom", 0)
             end
             return true
         end
         run()
-        assert.are.same({ "could not load Hekili_Warrior (boom)" }, notes)
+        assert.are.same({ "could not load Rekili_Warrior (boom)" }, notes)
     end)
 
     it("Notifies a failed shared load and tries no pack (it depends on the shared content)", function()
@@ -125,18 +125,18 @@ describe("Engine/Content.lua", function()
             return false, "DISABLED"
         end
         run()
-        assert.are.same({ "load Hekili_Shared" }, calls)
-        assert.are.same({ "could not load Hekili_Shared (DISABLED)" }, notes)
+        assert.are.same({ "load Rekili_Shared" }, calls)
+        assert.are.same({ "could not load Rekili_Shared (DISABLED)" }, notes)
         loadResult = function()
             error("boom", 0)
         end
         run()
-        assert.are.same({ "could not load Hekili_Shared (boom)" }, notes)
+        assert.are.same({ "could not load Rekili_Shared (boom)" }, notes)
     end)
 
     it("records the loaded pack's addon (its string table labels the built-in priorities)", function()
         run()
-        assert.are.equal("Hekili_Warrior", ns.PackAddon)
+        assert.are.equal("Rekili_Warrior", ns.PackAddon)
         classToken = "NOPACK"
         run()
         assert.is_nil(ns.PackAddon)
@@ -147,8 +147,8 @@ describe("Engine/Content.lua", function()
         assert.are.same(WARRIOR, calls)
         classToken = "NOPACK" -- a synthetic class with no content addon
         run(true)
-        assert.are.same({ "load Hekili_Shared", "meta Hekili_Nopack X-Hekili-ContentAPI" }, calls)
-        assert.are.same({ "no Forever pack for Nopack; install Hekili_Nopack" }, notes)
+        assert.are.same({ "load Rekili_Shared", "meta Rekili_Nopack X-Rekili-ContentAPI" }, calls)
+        assert.are.same({ "no Forever pack for Nopack; install Rekili_Nopack" }, notes)
     end)
 
     -- refactor plan lane 3: V3 and V4 need every registration of the load, so they run once, after the last load, also
@@ -173,20 +173,20 @@ describe("Engine/Content.lua", function()
             run()
             assert.is_true(ns.Fields.closed)
             assert.are.same({}, logged)
-            finishErr = "Hekili field check V3: x"
+            finishErr = "Rekili field check V3: x"
             classToken = "NOPACK"
             run()
             assert.is_true(ns.Fields.closed)
             assert.are.same({
-                "no Forever pack for Nopack; install Hekili_Nopack\n"
-                    .. "a content load check failed, so that content may be incomplete: Hekili field check V3: x",
+                "no Forever pack for Nopack; install Rekili_Nopack\n"
+                    .. "a content load check failed, so that content may be incomplete: Rekili field check V3: x",
             }, notes)
             assert.are.same({ finishErr }, logged)
-            inFile, finishErr = "Hekili field check V2: y", nil -- a pack file raised; Finish passed: noted, not logged
+            inFile, finishErr = "Rekili field check V2: y", nil -- a pack file raised; Finish passed: noted, not logged
             classToken = "WARRIOR"
             run()
             assert.are.same(
-                { "a content load check failed, so that content may be incomplete: Hekili field check V2: y" },
+                { "a content load check failed, so that content may be incomplete: Rekili field check V2: y" },
                 notes
             )
             assert.are.same({}, logged)
@@ -195,9 +195,9 @@ describe("Engine/Content.lua", function()
 
     it("declares one content API in every content TOC", function()
         for _, name in ipairs(addons.CONTENT) do
-            assert.are.equal("18", addons.meta(name)["X-Hekili-ContentAPI"], name)
+            assert.are.equal("18", addons.meta(name)["X-Rekili-ContentAPI"], name)
         end
-        local src = assert(io.open("src/Hekili/Engine/Content.lua")):read("*a")
+        local src = assert(io.open("src/Rekili/Engine/Content.lua")):read("*a")
         assert.is_truthy(src:find("\nlocal CONTENT_API = 18\n", 1, true))
     end)
 
@@ -206,7 +206,7 @@ describe("Engine/Content.lua", function()
         run(function()
             classToken = "WARRIOR"
         end)
-        assert.are.same({ "load Hekili_Shared" }, calls)
+        assert.are.same({ "load Rekili_Shared" }, calls)
         assert.are.same({ "could not read your class at load; /reload" }, notes)
     end)
 end)

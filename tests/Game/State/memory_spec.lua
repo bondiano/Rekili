@@ -1,5 +1,5 @@
 -- tests/Game/State/memory_spec.lua (unit-registry spec §10): the registry, the ticket pool and the kinds are fixed
--- pools allocated at load; their resident memory stays under a ceiling. Measured at the first load, in Hekili.toc
+-- pools allocated at load; their resident memory stays under a ceiling. Measured at the first load, in Rekili.toc
 -- order (a reload into a loaded ns frees the old Kinds and nets about 0 for it): measured 149.2 KB on 2026-10-23
 -- (about Units 56, Tickets 71, Melee 14, Kinds 8). Ceiling 192 KB = measured + 25% rounded up to 8 KB (owner
 -- ruling 2026-10-23: more memory is fine). Refactor lane 9 (Pr-2) moved Rows.lua's claim arrays into Tickets (the same
@@ -20,7 +20,7 @@ describe("the registry's and tickets' resident memory", function()
             collectgarbage("collect")
             collectgarbage("collect")
             local before = collectgarbage("count")
-            assert(loadfile(path))("Hekili", ns)
+            assert(loadfile(path))("Rekili", ns)
             if mine then
                 collectgarbage("collect")
                 collectgarbage("collect")

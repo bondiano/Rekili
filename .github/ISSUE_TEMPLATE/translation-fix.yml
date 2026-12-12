@@ -1,5 +1,5 @@
 name: Translation fix
-description: Suggest a better translation for text in Hekili Forever
+description: Suggest a better translation for text in Rekili
 title: "[Translation] <language>: <short description>"
 labels: [translation]
 body:
@@ -19,8 +19,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Hekili Forever version
-      placeholder: 0.11.0 (shown at the top of /hekili)
+      label: Rekili version
+      placeholder: 0.11.0 (shown at the top of /rekili)
     validations:
       required: true
   - type: dropdown
@@ -39,7 +39,7 @@ body:
     id: path
     attributes:
       label: Where exactly?
-      placeholder: "e.g. /hekili > Priorities > Action Lists > the 'Display' heading"
+      placeholder: "e.g. /rekili > Priorities > Action Lists > the 'Display' heading"
   - type: textarea
     id: current
     attributes:

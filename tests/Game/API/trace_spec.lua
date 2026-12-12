@@ -1,5 +1,5 @@
--- tests/Game/API/trace_spec.lua (event-facade spec §5, decisions 3 and 8): while Hekili makes a snapshot
--- (`ActiveDebug`), every facade read and every event writes one line through Hekili:Debug, naming the class that
+-- tests/Game/API/trace_spec.lua (event-facade spec §5, decisions 3 and 8): while Rekili makes a snapshot
+-- (`ActiveDebug`), every facade read and every event writes one line through Rekili:Debug, naming the class that
 -- answered; a secret is shown as S and counted for a passthrough; off, nothing is written and nothing allocated.
 local load = require("Game.State.helpers.load")
 local fake = require("Game.State.helpers.fake_api")
@@ -7,7 +7,7 @@ local alloc = require("Game.State.helpers.alloc")
 local fs = require("Game.State.helpers.fake_spec")
 
 describe("the facade trace", function()
-    local api, ctl, ns, Facade, lines, hekili, saved
+    local api, ctl, ns, Facade, lines, rekili, saved
 
     before_each(function()
         api, ctl = fake.new()
@@ -42,16 +42,16 @@ describe("the facade trace", function()
         ns = load.module()
         Facade = ns.Facade
         lines = {}
-        hekili = { ActiveDebug = false }
-        function hekili:Debug(fmt, ...)
+        rekili = { ActiveDebug = false }
+        function rekili:Debug(fmt, ...)
             lines[#lines + 1] = string.format(fmt, ...)
         end
         ns.VirtualState.SetLog({
             active = function()
-                return hekili.ActiveDebug
+                return rekili.ActiveDebug
             end,
             write = function(...)
-                hekili:Debug(...)
+                rekili:Debug(...)
             end,
         })
         ns.VirtualStateInternal.Build(fs.def(fs.new(9)), 1)
@@ -86,14 +86,14 @@ describe("the facade trace", function()
         assert.are.equal("[vs] snapshot failed: snap boom", lines[2])
     end)
 
-    it("writes nothing while Hekili is not debugging", function()
+    it("writes nothing while Rekili is not debugging", function()
         Facade.UnitClass("player")
         ctl.Fire("PLAYER_TARGET_CHANGED")
         assert.are.same({}, lines)
     end)
 
     it("writes one line per read naming the class, with a secret shown as S and counted", function()
-        hekili.ActiveDebug = true
+        rekili.ActiveDebug = true
         Facade.UnitClass("player")
         Facade.UnitClass("target")
         Facade.GetHaste()
@@ -110,7 +110,7 @@ describe("the facade trace", function()
     end)
 
     it("counts a hybrid's secret raw answer (UnitExists of another unit), and not the pet's plain one", function()
-        hekili.ActiveDebug = true
+        rekili.ActiveDebug = true
         Facade.UnitExists("target")
         assert.is_false(Facade.UnitExists("pet"))
         assert.are.same({
@@ -121,17 +121,17 @@ describe("the facade trace", function()
     end)
 
     it("writes a table result's secret fields as S, and keeps tracing after a raising Debug", function()
-        hekili.ActiveDebug = true
+        rekili.ActiveDebug = true
         Facade.GetInstanceInfo()
         assert.are.same({ "[vs] passthrough GetInstanceInfo(nil, nil) -> aura:S/5/nil, cd:S/1, nil, nil #2" }, lines)
-        local debug = hekili.Debug
-        hekili.Debug = function()
+        local debug = rekili.Debug
+        rekili.Debug = function()
             error("boom")
         end
         assert.has_no.errors(function()
             Facade.UnitClass("player")
         end)
-        hekili.Debug = debug
+        rekili.Debug = debug
         Facade.UnitClass("player")
         assert.are.equal("[vs] passthrough UnitClass(player, nil) -> Me, nil, nil, nil #1", lines[#lines])
     end)
@@ -140,7 +140,7 @@ describe("the facade trace", function()
         local f = ns.VirtualStateInternal.Events.CreateFrame("Frame")
         f:SetScript("OnEvent", function() end)
         f:RegisterEvent("PLAYER_TARGET_CHANGED")
-        hekili.ActiveDebug = true
+        rekili.ActiveDebug = true
         ctl.Fire("PLAYER_TARGET_CHANGED", fake.SECRET)
         assert.are.same({ "[vs] event PLAYER_TARGET_CHANGED(nil, nil, nil)" }, lines)
     end)

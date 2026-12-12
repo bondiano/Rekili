@@ -1,4 +1,4 @@
--- tests/Game/harness/ab.lua (providers spec §4.1, decision 83): the arm (HEKILI_AB) and the floor assertions every gate
+-- tests/Game/harness/ab.lua (providers spec §4.1, decision 83): the arm (REKILI_AB) and the floor assertions every gate
 -- routes through: the default arm asserts; a provider arm records each cell in .ab/<arm>.tsv and never fails, but a
 -- gated one (`gate`: shipped) records and asserts. A recorded row (M.record) is judged in no arm and written in each,
 -- the default's in .ab/default.tsv.
@@ -185,7 +185,7 @@ M.ARMS["cycle-follow-off"] = {
 -- real library keeps it). The health families (lanes B2, B3) and the resources (B4) read theirs. The lead arms move
 -- what the bars show (observer.lua `bandLead`, `spendFirst`, `gainFirst`, all unmeasured).
 M.ARMS.bands = { outcomes = "default", presence = "router", viewer = false, bands = true }
--- (L1805, the fallback proof) both libraries absent with the switch on (Hekili.bandOff false, LibStub answering neither
+-- (L1805, the fallback proof) both libraries absent with the switch on (Rekili.bandOff false, LibStub answering neither
 -- major): every reader takes its library-off path; its rows must equal the default arm's row for row.
 M.ARMS["lib-absent"] = { outcomes = "default", presence = "router", viewer = false, libAbsent = true }
 -- (lane aura-stacks, L2023; record-only) the live-auras world (our auras raise in combat, the class's real layout) with
@@ -215,8 +215,8 @@ M.ARMS.ttd = {
     bandKnobs = { plateBands = true },
 }
 -- The shipped arm (L1814, Fable batch 4 I1; owner 2026-11-23 "Yes, before the tag"): the addon as it ships, every
--- switch on (Engine/Schema/Tracked.lua providersOf: the Cooldown Manager unless Hekili.cdmOff, the bands unless
--- Hekili.bandOff; Engine/Sim/Targets.lua: the time to die with the bands): the bands, the real LibTimeToDie (the ttd
+-- switch on (Engine/Schema/Tracked.lua providersOf: the Cooldown Manager unless Rekili.cdmOff, the bands unless
+-- Rekili.bandOff; Engine/Sim/Targets.lua: the time to die with the bands): the bands, the real LibTimeToDie (the ttd
 -- arm's, its plain oracle told the true time left: loop.run) and the Cooldown Manager with the class's real layout
 -- (tools/data/cooldownviewer's fixture; a class without one runs the viewer with no item). `gate`: it
 -- asserts as the default arm does (M.check), its own floors in pack_gate.ARM_FLOORS.shipped; `make gate` runs it.
@@ -251,7 +251,7 @@ M.ARMS["bands-spend-late"].midPoll = 0.08
 M.ARMS["bands-gain-first"].midPoll = 0.04
 -- bands-taken-lag, the ruled arm (L1723): live's secret amounts and the measured lag of the hit row on us
 -- (docs/research/2026-10-23-damagemeter-api.md), in `observe` and not bandKnobs, so the oracle's world is lagged too;
--- compare it with lagged-secret, the same without bands. `observe` is HEKILI_AB's arm's alone (M.observe).
+-- compare it with lagged-secret, the same without bands. `observe` is REKILI_AB's arm's alone (M.observe).
 for name, bands in pairs({ ["bands-taken-lag"] = true, ["lagged-secret"] = false }) do
     M.ARMS[name] = {
         outcomes = "default",
@@ -281,7 +281,7 @@ for _, name in ipairs(M.VERDICT) do -- each with the verdict off (`novd`: loop.l
 end
 
 function M.arm()
-    local a = os.getenv("HEKILI_AB")
+    local a = os.getenv("REKILI_AB")
     return (a and M.ARMS[a]) and a or "default"
 end
 

@@ -14,11 +14,11 @@ local SHORT = setmetatable({}, { __mode = "k" }) -- ns.shortNames: the card's ow
 local function page()
     local ns = { L = L, shortNames = SHORT }
     for _, f in ipairs({
-        "src/Hekili/UI/Kit/Style.lua",
-        "src/Hekili/UI/Kit/Solver.lua",
-        "src/Hekili/Options/SettingsPage.lua",
+        "src/Rekili/UI/Kit/Style.lua",
+        "src/Rekili/UI/Kit/Solver.lua",
+        "src/Rekili/Options/SettingsPage.lua",
     }) do
-        assert(loadfile(f))("Hekili", ns)
+        assert(loadfile(f))("Rekili", ns)
     end
     return ns.SettingsPage
 end
@@ -362,11 +362,11 @@ describe("the settings page controllers", function()
         local ns = { shortNames = SHORT }
         ns.L = setmetatable({ ["%s %s"] = "%s%s" }, { __index = L })
         for _, f in ipairs({
-            "src/Hekili/UI/Kit/Style.lua",
-            "src/Hekili/UI/Kit/Solver.lua",
-            "src/Hekili/Options/SettingsPage.lua",
+            "src/Rekili/UI/Kit/Style.lua",
+            "src/Rekili/UI/Kit/Solver.lua",
+            "src/Rekili/Options/SettingsPage.lua",
         }) do
-            assert(loadfile(f))("Hekili", ns)
+            assert(loadfile(f))("Rekili", ns)
         end
         local ctx = {
             powerName = function()
@@ -766,7 +766,7 @@ describe("the settings page's priority tabs", function()
         assert.is_true(t[1].marked)
         assert.is_nil(t[2].selected)
         assert.is_nil(t[2].marked)
-        assert.are.equal("Hekili uses this priority now.", strip.marker)
+        assert.are.equal("Rekili uses this priority now.", strip.marker)
         for _, x in ipairs(t) do
             assert.is_truthy(x.tooltip:find("Show and change this priority's settings.", 1, true))
         end

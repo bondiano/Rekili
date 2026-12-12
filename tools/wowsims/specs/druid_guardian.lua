@@ -63,7 +63,7 @@ return {
     },
     -- player-facing lines of the in-game description
     notes = {
-        "Barkskin and Frenzied Regeneration wait for low health. They show only while Hekili can read your health in combat; when it cannot, use them by hand.",
+        "Barkskin and Frenzied Regeneration wait for low health. They show only while Rekili can read your health in combat; when it cannot, use them by hand.",
     },
     -- a tank: the raid's tank (the target swings at it) and presets.ts:55-69's healing model (apply_defaults.ts:108-125)
     tank = true,

@@ -11,7 +11,7 @@ local WO = { level = 60, max = 100, pt = 1, weapons = { { 100, 150, 3.6 } } }
 
 -- Two trinkets of category 7 (windows 20 and 15 s) and a consumable without one.
 local H = {
-    Hekili = {
+    Rekili = {
         Class = {
             abilities = {
                 strike = { key = "strike", id = 900001, gcd = "spell" },
@@ -149,7 +149,7 @@ describe("the harness's item cooldowns", function()
         local W = world.new(1)
         local us = W.add(entities.new({ guid = "Player-1", weapons = entities.weapons(22) }))
         W.t = 5
-        local p = assert(loop.itemPress(H.Hekili.Class, "eye"))
+        local p = assert(loop.itemPress(H.Rekili.Class, "eye"))
         assert.is_true(W.press(us, "eye", p))
         local got = {}
         for _, ev in ipairs(W.truth) do
@@ -159,8 +159,8 @@ describe("the harness's item cooldowns", function()
         end
         assert.are.same({ "cast 900201 0", "itemCooldown 800201 300", "itemCooldown 800202 20" }, got)
         assert.are.same({ 305, 25 }, { us.cdUntil.eye, us.cdUntil.charm })
-        assert.is_nil(loop.itemPress(H.Hekili.Class, "tonic")) -- no category: the content's own press
+        assert.is_nil(loop.itemPress(H.Rekili.Class, "tonic")) -- no category: the content's own press
         W.t = 10
-        assert.are.same({ false, "cooldown" }, { W.press(us, "charm", loop.itemPress(H.Hekili.Class, "charm")) })
+        assert.are.same({ false, "cooldown" }, { W.press(us, "charm", loop.itemPress(H.Rekili.Class, "charm")) })
     end)
 end)

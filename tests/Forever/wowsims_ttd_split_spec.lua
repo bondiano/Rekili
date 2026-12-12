@@ -9,31 +9,31 @@ local PACKS = {
     -- three DoT refresh lines (Moonfire at <=2.5 s, Moonfire and Insect Swarm at >8 s) apply a target aura: T;
     -- Hurricane's `active_enemies>=3&fight_remains<14` (no target aura): F, and it never fires while the fight's length is
     -- unknown (fight_remains reads 3600 with several enemies and no time-to-die estimate)
-    ["Hekili_Druid/APLs/Balance (wowsims.com).simc"] = { 3, 4 },
+    ["Rekili_Druid/APLs/Balance (wowsims.com).simc"] = { 3, 4 },
     -- lane FMT: its 3 swap lines read target.time_to_die; re-pin a4bb3482df (RP-DRU dc388431f, b1f74bce3; the
     -- translator's classes, adjudication pending): Rake's line reads the target's
     -- (`target.time_to_die>settings.rake_min_fight_left`, as wowsims's timeUntilTargetDies; T stays 8), the short-fight term `(time+fight_remains)` is inlined 12 times (was 8: the new
     -- Howling and Ferocity builder terms carry it) and Innervate's mana cooldown line reads `fight_remains_known&
     -- fight_remains>=settings.mana_cooldown_min_fight_left` (was `fight_remains>=15`): F, fight-length
-    ["Hekili_Druid/APLs/Feral (wowsims.com).simc"] = { 8, 14 },
+    ["Rekili_Druid/APLs/Feral (wowsims.com).simc"] = { 8, 14 },
     -- the Rogues' F: Slice and Dice, and the L4 Gnome Eureka hold (cooldown alignment) on 21 lines a pack (SET-D: two
     -- of them the Use Backstab lines, Backstab and keeping Hemorrhage up); 23 -> 25 at 2ba0dc8425 (ROGUE-REPIN): Thistle
     -- Tea's line gains wowsims's two `remainingTime<=20s` terms (`fight_remains<=20`; our energy consumable: fight-length,
     -- F by L1902, as the ROGUE-REPIN review M3 confirms)
-    ["Hekili_Rogue/APLs/Assassination (wowsims.com).simc"] = { 2, 25 },
-    ["Hekili_Rogue/APLs/Combat (wowsims.com).simc"] = { 2, 25 },
-    ["Hekili_Rogue/APLs/Subtlety (wowsims.com).simc"] = { 2, 25 },
-    ["Hekili_Warlock/APLs/Affliction (wowsims.com).simc"] = { 9, 23 }, -- TRK-1: + the Frozen Heart line (7)
-    ["Hekili_Warlock/APLs/Demonology (wowsims.com).simc"] = { 9, 2 },
-    ["Hekili_Warlock/APLs/Destruction (wowsims.com).simc"] = { 12, 2 },
-    ["Hekili_Warlock/APLs/SM Ruin (wowsims.com).simc"] = { 1, 1 },
-    ["Hekili_Warlock/APLs/Shadow Brand (wowsims.com).simc"] = { 9, 2 },
+    ["Rekili_Rogue/APLs/Assassination (wowsims.com).simc"] = { 2, 25 },
+    ["Rekili_Rogue/APLs/Combat (wowsims.com).simc"] = { 2, 25 },
+    ["Rekili_Rogue/APLs/Subtlety (wowsims.com).simc"] = { 2, 25 },
+    ["Rekili_Warlock/APLs/Affliction (wowsims.com).simc"] = { 9, 23 }, -- TRK-1: + the Frozen Heart line (7)
+    ["Rekili_Warlock/APLs/Demonology (wowsims.com).simc"] = { 9, 2 },
+    ["Rekili_Warlock/APLs/Destruction (wowsims.com).simc"] = { 12, 2 },
+    ["Rekili_Warlock/APLs/SM Ruin (wowsims.com).simc"] = { 1, 1 },
+    ["Rekili_Warlock/APLs/Shadow Brand (wowsims.com).simc"] = { 9, 2 },
     -- the Warriors' F: 5 each from gear-1's Blackhand's Breadth lines (cd_trinkets; an item line is fight-length, L1902 point 3)
     -- Arms 20 -> 22 at a4bb3482df (RP-WAR): the new berserker_stance_recklessness strict sequence repeats Recklessness's
     -- own cooldown-alignment claim (a cooldown of ours: fight-length, L1902); Fury 2H as Fury (the same lines)
-    ["Hekili_Warrior/APLs/Arms (wowsims.com).simc"] = { 0, 22 },
-    ["Hekili_Warrior/APLs/Fury (wowsims.com).simc"] = { 0, 22 },
-    ["Hekili_Warrior/APLs/Fury 2H (wowsims.com).simc"] = { 0, 22 },
+    ["Rekili_Warrior/APLs/Arms (wowsims.com).simc"] = { 0, 22 },
+    ["Rekili_Warrior/APLs/Fury (wowsims.com).simc"] = { 0, 22 },
+    ["Rekili_Warrior/APLs/Fury 2H (wowsims.com).simc"] = { 0, 22 },
 }
 
 local function count(s, term)
@@ -50,7 +50,7 @@ end
 describe("the generated packs' remaining-time terms (owner rule L1902)", function()
     it("read target.time_to_die on target-bound lines, fight_remains elsewhere: 57 / 189", function()
         local got, want, t, f = {}, {}, 0, 0
-        local p = assert(io.popen("ls src/Hekili_*/APLs/*"))
+        local p = assert(io.popen("ls src/Rekili_*/APLs/*"))
         for path in p:read("*a"):gmatch("[^\n]+") do
             local file = assert(io.open(path, "rb"))
             local text = file:read("*a")
@@ -94,7 +94,7 @@ describe("the generated packs' long time-to-die claims left unguarded (X2, rule 
                 end
             end
         end
-        local p = assert(io.popen("ls src/Hekili_*/APLs/*wowsims.com*"))
+        local p = assert(io.popen("ls src/Rekili_*/APLs/*wowsims.com*"))
         for path in p:read("*a"):gmatch("[^\n]+") do
             for line in io.lines(path) do
                 -- every line: a list's first (`=`, no `/`) and a `value=` line too, scanning all after the action
@@ -145,9 +145,9 @@ describe("a switched line shape at an unknown time to die", function()
     it("reads as today, in the look-ahead too", function()
         local H = headless.new({ character = wl.Destruction.character(), pack = wl.Destruction.PACK })
         assert.are.same({}, H.loadErrors)
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         local function read(s)
-            local f = assert(loadstring("return " .. H.Hekili.Scripts.SimToLua(s)))
+            local f = assert(loadstring("return " .. H.Rekili.Scripts.SimToLua(s)))
             return setfenv(f, st)() and true or false
         end
         for _, ahead in ipairs({ 0, 3, 30, 300 }) do

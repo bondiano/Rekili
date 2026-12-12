@@ -1,15 +1,15 @@
 -- tests/Forever/helpers/load_druid.lua
--- Loads Hekili_Druid/Druid.lua headless against a recording stand-in for Hekili (load_warrior.lua's shape): each
+-- Loads Rekili_Druid/Druid.lua headless against a recording stand-in for Rekili (load_warrior.lua's shape): each
 -- spec:RegisterX call is kept by method name, and the plain game reads the file captures at load answer from `game`
 -- (known spells, queued spells, usability, bag counts, the shapeshift form, the time, the belief's per-hand base weapon
 -- speeds). `env()` is a stand-in `state` for running the file's handlers, state functions, expressions and hooks
--- (Hekili runs them with setfenv( f, state )).
+-- (Rekili runs them with setfenv( f, state )).
 local M = {}
 
 -- The core's registration-time derivation of `ranks` and `effect` (Engine/Schema/Spec/Ranks.lua), run on each
 -- recorded ability as RegisterAbility runs it, so a class file declaring them reads the same fields here.
 local Ranks = {}
-assert(loadfile("src/Hekili/Engine/Schema/Spec/Ranks.lua"))("Hekili", Ranks)
+assert(loadfile("src/Rekili/Engine/Schema/Spec/Ranks.lua"))("Rekili", Ranks)
 
 --- [spellID] = the name the fake client's C_Spell.GetSpellInfo answers (unset: no info, as for a spell the client has
 --- not cached); a spec fills it before M.load and empties it after.
@@ -23,7 +23,7 @@ M.SPELL_NAMES = {}
 --- `w.settings[key]` ({ default, option, specs: nil for every spec }), `w.totems` (the RegisterTotems table), `w.pets`
 --- (the RegisterPets table), `w.packs` (in order: { name, version, string }), `w.options`, `w.class` and
 --- `w.def` (NewClass's token and definition),
---- `w.spec` (the recording spec object), `w.state` (Hekili.State's stand-in) and `w.game`.
+--- `w.spec` (the recording spec object), `w.state` (Rekili.State's stand-in) and `w.game`.
 function M.load(vs, file, class)
     local reg = {}
     local spec = setmetatable({}, {
@@ -57,17 +57,17 @@ function M.load(vs, file, class)
             return { rank = 0, enabled = false }
         end,
     })
-    local hekili = { State = w.state }
-    function hekili:GetLocale()
+    local rekili = { State = w.state }
+    function rekili:GetLocale()
         return require("helpers.english")
     end
     w.spec = spec
-    function hekili:NewClass(token, def)
+    function rekili:NewClass(token, def)
         w.class, w.def = token, def
         return spec
     end
     local fakes = {
-        Hekili = hekili,
+        Rekili = rekili,
         UnitClassBase = function()
             return class or "DRUID"
         end,
@@ -113,7 +113,7 @@ function M.load(vs, file, class)
         saved[k] = rawget(_G, k) or false
         _G[k] = v
     end
-    hekili.Client = fakes -- the class file reads the game through Hekili.Client (Hekili.lua)
+    rekili.Client = fakes -- the class file reads the game through Rekili.Client (Rekili.lua)
     -- the belief's spellbook, as the file's knownRank calls it through `state` (State.lua's name)
     w.state.knownRank = vs and vs.KnownRank
         or function(ids) -- the plain known reads (`game.known`)
@@ -124,7 +124,7 @@ function M.load(vs, file, class)
             end
             return 0
         end
-    local ok, err = pcall(assert(loadfile(file or "src/Hekili_Druid/Druid.lua")))
+    local ok, err = pcall(assert(loadfile(file or "src/Rekili_Druid/Druid.lua")))
     for k, v in pairs(saved) do
         _G[k] = v or nil
     end
@@ -246,10 +246,10 @@ function M.env(w)
     e.combo_points = { current = 0 }
     e.combat, e.active_enemies, e.group = 0, 1, false
     e.set_bonus, e.equipped = default(0), default(false) -- no gear headless (State.lua's)
-    e.level = 60 -- Hekili's state.level (UnitLevel), the belief's `level` (Families/Now.lua)
+    e.level = 60 -- Rekili's state.level (UnitLevel), the belief's `level` (Families/Now.lua)
     e.victim_channel = false -- the belief's, outside a "kill" reaction (Families/Now.lua)
     e.instant, e.cast_start = false, 0 -- the belief's `now`-only names, as Families/Now.lua seeds them
-    e.pairs, e.ipairs = pairs, ipairs -- Hekili's state has them (State.lua)
+    e.pairs, e.ipairs = pairs, ipairs -- Rekili's state has them (State.lua)
     e.min = math.min -- state.min (State.lua)
     -- no duration: the aura's own duration function (the belief's `now` does the same)
     local function auraDuration(key, duration)

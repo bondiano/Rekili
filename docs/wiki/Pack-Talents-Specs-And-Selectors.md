@@ -4,14 +4,14 @@ Type: Reference
 Audience: Lua developers
 Prerequisites: [Pack API reference](Pack-API-Reference).
 -->
-This page describes how a class pack declares its **talents** and **specializations** (specs), how Hekili Forever numbers the specs, and how **selectors** pick the active spec and its priority from the player's talents. The Forever client reports one pseudo-spec per class, so the core works out the spec itself, from the talent points and the class pack's declarations.
+This page describes how a class pack declares its **talents** and **specializations** (specs), how Rekili numbers the specs, and how **selectors** pick the active spec and its priority from the player's talents. The Forever client reports one pseudo-spec per class, so the core works out the spec itself, from the talent points and the class pack's declarations.
 
 | Talents, specs and selectors | |
 |---|---|
 | Talents | `kit:RegisterTalents({ [key] = { tree, spellID, maxRank } })` |
-| Specs | The `specs` list of `Hekili:NewClass` |
+| Specs | The `specs` list of `Rekili:NewClass` |
 | Selectors | `kit:RegisterSelector(key, { spec, pack }, condition)` |
-| Defined in | `src/Hekili/Engine/Schema/Spec.lua`, `Spec/Kits.lua`, `Selectors.lua`, `Trees.lua` |
+| Defined in | `src/Rekili/Engine/Schema/Spec.lua`, `Spec/Kits.lua`, `Selectors.lua`, `Trees.lua` |
 | Tests | `tests/Forever/talent_trees_spec.lua`, each class spec |
 
 ## Talents
@@ -24,7 +24,7 @@ This page describes how a class pack declares its **talents** and **specializati
 | 2 | Rank 1's spell ID |
 | 3 | The maximum rank |
 
-From `src/Hekili_Druid/Druid.lua`:
+From `src/Rekili_Druid/Druid.lua`:
 
 ```lua
 spec:RegisterTalents({
@@ -43,11 +43,11 @@ Register every talent the class can take, even one no current priority reads, wi
 
 ## Spec entries
 
-Each entry of `specs` in `Hekili:NewClass(token, { specs = { ... } })` is one spec of the class. The order of the list is the order of the slots that number the specs.
+Each entry of `specs` in `Rekili:NewClass(token, { specs = { ... } })` is one spec of the class. The order of the list is the order of the slots that number the specs.
 
 | Field | Meaning |
 |---|---|
-| `key` | The spec's key, such as `"feral"`. Used by `RegisterSetting`, selectors, the priority manifest, exports and `/hekili spec`. |
+| `key` | The spec's key, such as `"feral"`. Used by `RegisterSetting`, selectors, the priority manifest, exports and `/rekili spec`. |
 | `name` | The name shown to the player, as `L["Feral"]` |
 | `tree` | The talent tree the spec rides, 1 to 3. Two specs may share a tree. |
 | `icon` | The spec's icon, a texture file ID |
@@ -61,7 +61,7 @@ Each entry of `specs` in `Hekili:NewClass(token, { specs = { ... } })` is one sp
 | `unsupported` | True for a spec with no priorities on Forever: its displays are off and its options page says so |
 | `settingsPage` | True when the spec's **Specialization Settings** tab is the settings page in cards; the other specs keep the plain list of settings |
 
-From `src/Hekili_Druid/Druid.lua`:
+From `src/Rekili_Druid/Druid.lua`:
 
 ```lua
 {
@@ -91,7 +91,7 @@ The ids are the addon's own, not the client's. Each class has one id per slot: s
 id = 100000 + client class ID x 10 + slot
 ```
 
-For the Druid (client class ID 11), the kit is 100110, Balance 100111, Feral 100112, Guardian 100113 and Restoration 100114. The formula is `ns.TreeSpecID` in `src/Hekili/Engine/Schema/Trees.lua`. Exports do not carry the number: they name a spec by its share key, `"<TOKEN>:<key>"` such as `"DRUID:feral"`, which the importer resolves to the id.
+For the Druid (client class ID 11), the kit is 100110, Balance 100111, Feral 100112, Guardian 100113 and Restoration 100114. The formula is `ns.TreeSpecID` in `src/Rekili/Engine/Schema/Trees.lua`. Exports do not carry the number: they name a spec by its share key, `"<TOKEN>:<key>"` such as `"DRUID:feral"`, which the importer resolves to the id.
 
 ## Selectors
 
@@ -104,7 +104,7 @@ The talent tree with the most points decides which specs are candidates. When tw
 | `target.pack` | A built-in priority of that spec |
 | `condition` | `function(tab1, tab2, tab3)`, given the points in each tree, returning true when the selector applies |
 
-The condition runs in its own small environment, not in the simulation: it can read `talent.<key>.rank` for the kit's registered talents, `level`, `max` and `min`. From `src/Hekili_Druid/Druid.lua`:
+The condition runs in its own small environment, not in the simulation: it can read `talent.<key>.rank` for the kit's registered talents, `level`, `max` and `min`. From `src/Rekili_Druid/Druid.lua`:
 
 ```lua
 spec:RegisterSelector("guardian", { spec = "guardian", pack = "Guardian (wowsims.com)" }, function(tab1, tab2, tab3)
@@ -122,7 +122,7 @@ Selectors run at login, on a talent change and on a spec change, never on each u
 
 At each of those moments the core picks the spec for the tree with the most points, in this order:
 
-1. The spec whose priority the player activated for that tree, with **Priority** on the spec's page, a priority's **Active** toggle, `/hekili priority`, or `/hekili spec`.
+1. The spec whose priority the player activated for that tree, with **Priority** on the spec's page, a priority's **Active** toggle, `/rekili priority`, or `/rekili spec`.
 2. Otherwise, the first selector that holds.
 3. Otherwise, a spec stored for the tree earlier.
 4. Otherwise, the tree's first spec in `specs` order.
@@ -132,7 +132,7 @@ With no points spent, or a tie between trees, the last spec settled with points 
 A selector also sets its priority, but only over the spec's default or over a priority an earlier selector set. A priority the player chose, a custom priority, or no priority stays as it is. When no selector holds any more, a priority a selector set goes back to the default. A notice tells the player when a selector switches the priority, or the spec after the first settle.
 
 > [!WARNING]
-> **Different from retail Hekili:** Retail Hekili takes the spec from the game. On the Forever client the game reports one spec per class, so Hekili Forever picks the spec and its priority from the talents.
+> **Different from retail Hekili:** Retail Hekili takes the spec from the game. On the Forever client the game reports one spec per class, so Rekili picks the spec and its priority from the talents.
 
 ## See also
 

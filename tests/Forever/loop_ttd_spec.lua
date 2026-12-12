@@ -31,7 +31,7 @@ describe("the ttd arm (record-only) #slow", function()
         polls, live, scored = tonumber(polls), tonumber(live), tonumber(scored)
         assert.is_true(polls > 0 and live > 0, row)
         assert.is_true(scored > 0, row) -- a kill in the fight: the error is known
-        assert.is_truthy(H.Hekili:GetTTDInfo():match("^time to die: "), H.Hekili:GetTTDInfo())
+        assert.is_truthy(H.Rekili:GetTTDInfo():match("^time to die: "), H.Rekili:GetTTDInfo())
         assert.are.equal(run.ttd.polls, polls)
     end)
 
@@ -48,7 +48,7 @@ describe("the ttd arm (record-only) #slow", function()
         ab.record = function() end
         loop.TRUTH_SEEDS = 1 -- one calibration fight: the rate's arithmetic, not its accuracy
         local L = loop.new(ww)
-        local ours, oracle = L.us.Hekili.GetGreatestTTD, L.oracle.Hekili.GetGreatestTTD
+        local ours, oracle = L.us.Rekili.GetGreatestTTD, L.oracle.Rekili.GetGreatestTTD
         local o = { duration = 60, arm = "ttd" }
         local rate = loop.truthRate(L.content, o)
         assert.is_true(rate.A > 0 and rate.B > 0)
@@ -64,9 +64,9 @@ describe("the ttd arm (record-only) #slow", function()
                 for _, e in ipairs(run.W.ents) do
                     mob = mob or (e.kind == "mob" and e) or nil
                 end
-                seen.oracle = steps[2].H.Hekili:GetGreatestTTD()
+                seen.oracle = steps[2].H.Rekili:GetGreatestTTD()
                 seen.want = math.min(mob.health / rate.A, run.W.stopAt - run.W.t)
-                seen.ours = steps[1].H.Hekili.GetGreatestTTD
+                seen.ours = steps[1].H.Rekili.GetGreatestTTD
             end
         end
         loop.tally(L, 1, o)
@@ -74,6 +74,6 @@ describe("the ttd arm (record-only) #slow", function()
         assert.is_true(seen.oracle < 3600, seen.oracle)
         assert.is_near(seen.want, seen.oracle, 1e-6)
         assert.are.equal(ours, seen.ours) -- plain side only
-        assert.are.equal(oracle, L.oracle.Hekili.GetGreatestTTD) -- restored after the run
+        assert.are.equal(oracle, L.oracle.Rekili.GetGreatestTTD) -- restored after the run
     end)
 end)

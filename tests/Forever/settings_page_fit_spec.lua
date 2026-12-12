@@ -48,10 +48,10 @@ local function boot(token, locale)
     fake.new = new
     assert(ok, H)
     assert.are.same({}, H.loadErrors)
-    H.Hekili:EmbedSpecOptions()
-    H.Hekili:EmbedPackOptions()
+    H.Rekili:EmbedSpecOptions()
+    H.Rekili:EmbedPackOptions()
     H.FontMetrics(CW, LH)
-    H.Hekili.DB.profile.settingsAdvanced = true -- every advanced setting shows
+    H.Rekili.DB.profile.settingsAdvanced = true -- every advanced setting shows
     return H
 end
 
@@ -121,7 +121,7 @@ end
 
 local function supported(H)
     local out = {}
-    for _, t in ipairs(H.Hekili.Engine.Registry.Kit().trees) do
+    for _, t in ipairs(H.Rekili.Engine.Registry.Kit().trees) do
         if not t.unsupported then
             out[#out + 1] = t
         end
@@ -131,13 +131,13 @@ end
 
 describe("every settings page fits", function()
     for _, name in ipairs(addons.CONTENT) do
-        local token = name:match("^Hekili_(%a+)$"):upper()
+        local token = name:match("^Rekili_(%a+)$"):upper()
         if CLASSES[token] then
             for _, locale in ipairs(LOCALES) do
                 it(token .. " in " .. locale .. ": nothing truncates, short labels, titled cards", function()
                     local H = boot(token, locale)
                     local P, AceGUI = H.ns.SettingsPage, H.env.LibStub("AceGUI-3.0")
-                    local abilities, bad = H.Hekili.Class.abilities, {}
+                    local abilities, bad = H.Rekili.Class.abilities, {}
                     local runs = {} -- (lane SET-E) each tree on the tab it opens on, then on each other tab (review M-1)
                     for _, tree in ipairs(supported(H)) do
                         runs[#runs + 1] = { tree = tree }
@@ -152,7 +152,7 @@ describe("every settings page fits", function()
                         local tree = run.tree
                         local where = locale .. " " .. tree.key .. (run.tab and (" tab " .. run.tab) or "")
                         P.picked[tree.id] = run.tab
-                                and { tab = run.tab, running = H.Hekili.DB.profile.specs[tree.id].package }
+                                and { tab = run.tab, running = H.Rekili.DB.profile.specs[tree.id].package }
                             or nil
                         -- the controllers' tree: labels, tooltips, titles
                         local ctx = P.Context(tree.id)
@@ -186,7 +186,7 @@ describe("every settings page fits", function()
                         end
                         -- the page drawn
                         for _, width in ipairs(WIDTHS) do
-                            local page = AceGUI:Create("HekiliSettingsPage")
+                            local page = AceGUI:Create("RekiliSettingsPage")
                             page:SetCustomData(tree.id)
                             page:SetWidth(width)
                             local n = 0
@@ -205,7 +205,7 @@ describe("every settings page fits", function()
                                 if
                                     w.kit
                                     and w.label
-                                    and (w.oneLine or w.type == "HekiliKitToggle")
+                                    and (w.oneLine or w.type == "RekiliKitToggle")
                                     and w.label:GetStringHeight() > 2 * LH
                                 then
                                     bad[#bad + 1] = ("%s @%d three lines %q"):format(where, width, w.label:GetText())
@@ -217,11 +217,11 @@ describe("every settings page fits", function()
                                 -- not the layout, cuts it (listed for the owner in the lane's report)
                                 -- (the bare header drop-down is SET-H's approved squeeze, cut up to about 620 wide:
                                 -- listed for the owner too; a card's drop-down must hold its entry from 420 up)
-                                local whole = w.type == "HekiliKitChoice"
+                                local whole = w.type == "RekiliKitChoice"
                                     and width < WIDTHS[#WIDTHS]
                                     and (w:Bare() or (width == WIDTHS[1] and not w.oneLine))
                                 if
-                                    w.type == "HekiliKitChoice"
+                                    w.type == "RekiliKitChoice"
                                     and not whole
                                     and w.dd.frame.width < w:ItemWidth() - 8
                                 then

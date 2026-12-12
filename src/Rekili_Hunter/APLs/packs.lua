@@ -1,0 +1,25 @@
+-- src/Rekili_Hunter/APLs/packs.lua: the Forever Hunter's pack manifest for tools/make_pack.lua (lua5.1
+-- tools/make_pack.lua hunter): the class token, the packs in RegisterPack order (each one's text in <Pack>.simc beside
+-- this file) and each pack's spec key. Dev-only (no TOC lists it); the pack date lives in Hunter.lua's generated
+-- blocks, and `make packs` sets it to today only when a pack changed.
+-- Each pack is generated from wowsims/forever's APLs (ui/specs/hunter/dps/apls/; MIT) by `make wowsims-packs` from its
+-- recipe in tools/wowsims/specs/: the Turret packs (each tree's default, Hunter.lua's `package`), Survival's Melee
+-- Weave and Survival Melee (wowsims's other builds, picked by hand).
+
+return {
+    class = "HUNTER",
+    packs = {
+        "Survival (wowsims.com)",
+        "Beast Mastery Turret (wowsims.com)",
+        "Marksmanship Turret (wowsims.com)",
+        "Survival Turret (wowsims.com)",
+        "Survival Melee (wowsims.com)",
+    },
+    specs = {
+        ["Survival (wowsims.com)"] = "survival",
+        ["Beast Mastery Turret (wowsims.com)"] = "beast_mastery",
+        ["Marksmanship Turret (wowsims.com)"] = "marksmanship",
+        ["Survival Turret (wowsims.com)"] = "survival",
+        ["Survival Melee (wowsims.com)"] = "survival",
+    },
+}

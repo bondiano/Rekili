@@ -1,6 +1,6 @@
 -- tests/Forever/bands_contract_spec.lua (LibHiddenValues integration design 5.4 item 1, lane B0): the real
--- LibHiddenValues on its own Testing/FakeClient.lua runs in one busted process beside Hekili's fake_api, the belief and
--- headless Hekili (the B0 spike). The shape the contract specs use:
+-- LibHiddenValues on its own Testing/FakeClient.lua runs in one busted process beside Rekili's fake_api, the belief and
+-- headless Rekili (the B0 spike). The shape the contract specs use:
 --   1. dofile the FakeClient first: it installs its globals into the real _G (the library reads _G);
 --   2. `api, ctl = fake_api.new()` and `ctl.LibStub = LibStub` (the FakeClient's): api.LibStub then answers the real
 --      library, while fake_api's own libraries (LibRangeCheck-3.0) still come from its vendored LibStub;
@@ -66,9 +66,9 @@ describe("the band contract: LibHiddenValues on its FakeClient beside fake_api",
 
     -- (integration design 3.4, lane B7) the compiler leaves out a resource whose priority compares it with more exact
     -- values than the library takes per source: the two caps are one number
-    it("Hekili's APL point cap is the library's points per source", function()
+    it("Rekili's APL point cap is the library's points per source", function()
         local ns = {}
-        assert(loadfile("src/Hekili/Engine/Sim/AplThresholds.lua"))("Hekili", ns)
+        assert(loadfile("src/Rekili/Engine/Sim/AplThresholds.lua"))("Rekili", ns)
         local LHV = api.LibStub(MAJOR)
         assert.are.equal(LHV.POINTS_PER_SOURCE, ns.APL_POINT_CAP)
         assert.are.equal(LHV.POINTS_PER_SOURCE, select(5, LHV:GetPool()))
@@ -77,7 +77,7 @@ describe("the band contract: LibHiddenValues on its FakeClient beside fake_api",
     it("a target health watch primes: unknown until login and priming, then the true 1% cell", function()
         local LHV = api.LibStub(MAJOR)
         W.unit.target = { health = 0.537 }
-        local h = assert(LHV:Watch("HekiliBelief", { kind = "health", unit = "target", step = 1 }))
+        local h = assert(LHV:Watch("RekiliBelief", { kind = "health", unit = "target", step = 1 }))
         assert.is_nil((h:Get()))
         assert.are.equal("pending", (h:State()))
         assert.is_true(Fake.login())
@@ -114,7 +114,7 @@ describe("the band contract: LibHiddenValues on its FakeClient beside fake_api",
     end)
 
     it(
-        "headless Hekili loads with no errors and no unexpected reads with the FakeClient installed; its belief's LibStub is the client's own",
+        "headless Rekili loads with no errors and no unexpected reads with the FakeClient installed; its belief's LibStub is the client's own",
         function()
             local H = headless.new()
             assert.are.same({}, H.loadErrors)
@@ -268,7 +268,7 @@ describe("the band source on the real library (Game/State/Sources/Bands.lua)", f
 
     -- INT-1 phase 2: the vendored library's bool kind (minor 11) feeds the target cast's interruptibility: a cast the
     -- client says can be interrupted reads 1 once its bar fires, a shielded one 0, unknown (-1) before either; the end
-    -- event ends the cast (Hekili's own cast-present check)
+    -- event ends the cast (Rekili's own cast-present check)
     it("the real library's bool kind: a target cast reads interruptible 1, a shielded one 0, unknown before", function()
         boot()
         live()
@@ -610,7 +610,7 @@ describe("the band source on the real library (Game/State/Sources/Bands.lua)", f
         assert.are.equal(lo .. " " .. hi, frames(1, MANA))
         local mine
         for _, h in ipairs(LHV.reg) do
-            mine = (h.owner == "HekiliBelief" and h.power == 0) and h or mine
+            mine = (h.owner == "RekiliBelief" and h.power == 0) and h or mine
         end
         function mine.Get() -- shadows the handle's method: two cells, the L1624 shape
             return lo, hi + 6400 / 100, t, LHV.BAND
@@ -731,7 +731,7 @@ describe("the band source on the real library (Game/State/Sources/Bands.lua)", f
     describe("the active priority's points", function()
         local function mine()
             for _, h in ipairs(LHV.reg) do
-                if h.owner == "HekiliBelief" and h.power == 0 and not h.released then
+                if h.owner == "RekiliBelief" and h.power == 0 and not h.released then
                     return h
                 end
             end
@@ -872,7 +872,7 @@ describe("the band source on the real library (Game/State/Sources/Bands.lua)", f
         live()
         local h
         for _, x in ipairs(LHV.reg) do
-            h = (x.owner == "HekiliBelief" and x.power == 0) and x or h
+            h = (x.owner == "RekiliBelief" and x.power == 0) and x or h
         end
         assert.are.equal(h:Latency() + I.BAND_MARGIN, I.bandShows[MANA])
         assert.is_true(I.BAND_MARGIN >= 3 * FRAME)
@@ -896,7 +896,7 @@ describe("the band source on the real library (Game/State/Sources/Bands.lua)", f
     it("a power that reads plain in combat releases its watch when combat ends (decision 89)", function()
         local function watched()
             for _, h in ipairs(LHV.reg) do
-                if h.owner == "HekiliBelief" and h.power == 0 and not h.released then
+                if h.owner == "RekiliBelief" and h.power == 0 and not h.released then
                     return true
                 end
             end

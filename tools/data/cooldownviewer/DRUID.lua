@@ -1,5 +1,5 @@
 -- tools/data/cooldownviewer/DRUID.lua: the Forever client's Cooldown Manager entries for the Druid, from the owner's
--- probe of 2026-11-07 (level 21; ~/src/hekili-central-needs/druid-probe-2026-11-07.txt): section 2, the TrackedBuff set
+-- probe of 2026-11-07 (level 21; ~/src/rekili-central-needs/druid-probe-2026-11-07.txt): section 2, the TrackedBuff set
 -- (category 2, allowUnlearned, 40 IDs: spellID only, no override or links dumped), and section 8, the owner's layout
 -- (its Essential and Utility entries; its Buff icon entries are all in section 2; its two Buff bar slots unconfigured).
 -- Omen of Clarity's links from section 7 (linkedSpellIDs 16870, Clearcasting). Dev-only: tools/check_cooldown_viewer.lua

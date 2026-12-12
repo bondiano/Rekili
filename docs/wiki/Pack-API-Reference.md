@@ -4,14 +4,14 @@ Type: Reference
 Audience: Lua developers
 Prerequisites: [Pack overview](Pack-Overview).
 -->
-The **pack API** is the set of calls a content addon uses to declare a class, the shared content or a race to the Hekili Forever core. A class file calls `Hekili:NewClass` and then the `Register*` calls on the kit it returns; the shared content and the race files use smaller objects from `Hekili:NewShared` and `Hekili:NewRace`. The table below lists every call with its parameters, and the sections after it give an example of each call from a shipped file.
+The **pack API** is the set of calls a content addon uses to declare a class, the shared content or a race to the Rekili core. A class file calls `Rekili:NewClass` and then the `Register*` calls on the kit it returns; the shared content and the race files use smaller objects from `Rekili:NewShared` and `Rekili:NewRace`. The table below lists every call with its parameters, and the sections after it give an example of each call from a shipped file.
 
 | Pack API | |
 |---|---|
-| Entry points | `Hekili:NewClass(token, definition)`, `Hekili:NewShared()`, `Hekili:NewRace(token, raceID)` |
-| Other public names | `Hekili.State`, `Hekili.Class`, `Hekili.Client`, `Hekili:GetLocale(addonName)` |
-| Defined in | `src/Hekili/Engine/Schema/Spec.lua`, `Spec/*.lua`, `Shared.lua`, `Races.lua`, `Spec/Kits.lua` |
-| Version | `CONTENT_API` in `src/Hekili/Engine/Content.lua` ([Pack overview](Pack-Overview#the-content-api-version)) |
+| Entry points | `Rekili:NewClass(token, definition)`, `Rekili:NewShared()`, `Rekili:NewRace(token, raceID)` |
+| Other public names | `Rekili.State`, `Rekili.Class`, `Rekili.Client`, `Rekili:GetLocale(addonName)` |
+| Defined in | `src/Rekili/Engine/Schema/Spec.lua`, `Spec/*.lua`, `Shared.lua`, `Races.lua`, `Spec/Kits.lua` |
+| Version | `CONTENT_API` in `src/Rekili/Engine/Content.lua` ([Pack overview](Pack-Overview#the-content-api-version)) |
 
 ## Every call
 
@@ -28,20 +28,20 @@ The examples are shortened from the files named, with comments written for this 
 
 ### Entry points
 
-`Hekili:NewClass(token, definition)` returns the class kit, or nil when the player is another class. `definition.specs` lists the specs ([Pack talents, specs and selectors](Pack-Talents-Specs-And-Selectors#spec-entries)). From `src/Hekili_Druid/Druid.lua`:
+`Rekili:NewClass(token, definition)` returns the class kit, or nil when the player is another class. `definition.specs` lists the specs ([Pack talents, specs and selectors](Pack-Talents-Specs-And-Selectors#spec-entries)). From `src/Rekili_Druid/Druid.lua`:
 
 ```lua
-local spec = Hekili:NewClass("DRUID", { specs = { --[[ one entry per spec ]] } })
+local spec = Rekili:NewClass("DRUID", { specs = { --[[ one entry per spec ]] } })
 if not spec then
     return
 end
 ```
 
-`Hekili:NewShared()` returns the shared object, whose registrations apply to every class. `Hekili:NewRace(token, raceID)` returns a race object, live only when the player is that race. `Hekili:GetLocale(addonName)` returns the addon's string table.
+`Rekili:NewShared()` returns the shared object, whose registrations apply to every class. `Rekili:NewRace(token, raceID)` returns a race object, live only when the player is that race. `Rekili:GetLocale(addonName)` returns the addon's string table.
 
 ### Abilities and auras
 
-`RegisterAbility(key, data)` and `RegisterAbilities({ [key] = data })` declare abilities ([Pack abilities reference](Pack-Abilities-Reference)). `RegisterAura(key, data)` and `RegisterAuras({ [key] = data })` declare auras ([Pack auras reference](Pack-Auras-Reference)). The shared and race objects offer the single forms. From `src/Hekili_Shared/Shared/Consumables.lua`:
+`RegisterAbility(key, data)` and `RegisterAbilities({ [key] = data })` declare abilities ([Pack abilities reference](Pack-Abilities-Reference)). `RegisterAura(key, data)` and `RegisterAuras({ [key] = data })` declare auras ([Pack auras reference](Pack-Auras-Reference)). The shared and race objects offer the single forms. From `src/Rekili_Shared/Shared/Consumables.lua`:
 
 ```lua
 shared:RegisterAura("potion", {
@@ -56,19 +56,19 @@ A race ability registers on every character, but is known only to that race. `Re
 
 ### Resources
 
-`RegisterResource(powerType, regen, model, meta)` declares a resource ([Pack resources and regen](Pack-Resources-And-Regen)). From `src/Hekili_Druid/Druid.lua`:
+`RegisterResource(powerType, regen, model, meta)` declares a resource ([Pack resources and regen](Pack-Resources-And-Regen)). From `src/Rekili_Druid/Druid.lua`:
 
 ```lua
 spec:RegisterResource(Enum.PowerType.ComboPoints)
 ```
 
-The shared and race objects offer `RegisterResourceMod({ max = pct })`, which raises every resource's maximum by a share. From `src/Hekili_Shared/Races/Gnome.lua`:
+The shared and race objects offer `RegisterResourceMod({ max = pct })`, which raises every resource's maximum by a share. From `src/Rekili_Shared/Races/Gnome.lua`:
 
 ```lua
 race:RegisterResourceMod({ max = 0.05 })
 ```
 
-The race object and the shared object offer `RegisterRegenMod({ resource, aura, mult | spirit | share | mp5 | mp5Mult })`, a regeneration entry on the class's resource while a player aura is up. A shared entry applies to every class (Innervate's is in `src/Hekili_Shared/Shared/Auras.lua`). From `src/Hekili_Shared/Races/HighOrderSkyborne.lua`:
+The race object and the shared object offer `RegisterRegenMod({ resource, aura, mult | spirit | share | mp5 | mp5Mult })`, a regeneration entry on the class's resource while a player aura is up. A shared entry applies to every class (Innervate's is in `src/Rekili_Shared/Shared/Auras.lua`). From `src/Rekili_Shared/Races/HighOrderSkyborne.lua`:
 
 ```lua
 race:RegisterRegenMod({ resource = "mana", aura = "energized", mult = 1.5 })
@@ -76,7 +76,7 @@ race:RegisterRegenMod({ resource = "mana", aura = "energized", mult = 1.5 })
 
 ### Cost and GCD modifiers
 
-`RegisterCostMod({ aura, talent, pct | flat, charges, spells, unless })` makes the abilities in scope cheaper while the player's aura is up. With `talent` (a talent key) it also needs that talent taken and needs no `aura`, for a passive talent's cut; `pct` or `flat` may then be a list by rank, such as `{ -0.04, -0.08, -0.12 }`. `spells` lists spell IDs (an ability matches by its `id` or a `copy` rank); without it every ability paid from the resource is in scope. A cost that is a share of base mana is priced to the whole mana first and then cut, without rounding again (11% of 1720 is 189, halved 94.5). Out of combat, the cost the game shows for such an ability teaches the addon its base mana; a passive talent's `pct` cut is divided back out of that cost, while a cost cut by an aura's modifier or a flat one teaches nothing. With `charges`, each cast whose declared cost is above 0 takes a stack. While the aura named by `unless` is up, the modifier does nothing. The class kit, the shared object and the race object all offer it. From `src/Hekili_Druid/Druid.lua`:
+`RegisterCostMod({ aura, talent, pct | flat, charges, spells, unless })` makes the abilities in scope cheaper while the player's aura is up. With `talent` (a talent key) it also needs that talent taken and needs no `aura`, for a passive talent's cut; `pct` or `flat` may then be a list by rank, such as `{ -0.04, -0.08, -0.12 }`. `spells` lists spell IDs (an ability matches by its `id` or a `copy` rank); without it every ability paid from the resource is in scope. A cost that is a share of base mana is priced to the whole mana first and then cut, without rounding again (11% of 1720 is 189, halved 94.5). Out of combat, the cost the game shows for such an ability teaches the addon its base mana; a passive talent's `pct` cut is divided back out of that cost, while a cost cut by an aura's modifier or a flat one teaches nothing. With `charges`, each cast whose declared cost is above 0 takes a stack. While the aura named by `unless` is up, the modifier does nothing. The class kit, the shared object and the race object all offer it. From `src/Rekili_Druid/Druid.lua`:
 
 ```lua
 spec:RegisterCostMod({
@@ -99,7 +99,7 @@ Both layers read both kinds of modifier, so an ability's own `spend` and `gcd` n
 
 `RegisterTalents({ [key] = { tree, spellID, maxRank } })` lists the class's talents. `RegisterSelector(key, { spec, pack }, condition)` picks a spec and its priority from the talents. Both are on [Pack talents, specs and selectors](Pack-Talents-Specs-And-Selectors). `RegisterPvpTalents` is inherited; no class pack uses it.
 
-`RegisterGear(key, itemID, ...)` names an item or a set by item IDs, and `RegisterSetBonus(key, spellID)` a set bonus by its hidden aura; both are read as `set_bonus.<key>`. From `src/Hekili_Hunter/Hunter.lua`:
+`RegisterGear(key, itemID, ...)` names an item or a set by item IDs, and `RegisterSetBonus(key, spellID)` a set bonus by its hidden aura; both are read as `set_bonus.<key>`. From `src/Rekili_Hunter/Hunter.lua`:
 
 ```lua
 spec:RegisterGear("cryptstalker", unpack(CRYPTSTALKER))
@@ -110,7 +110,7 @@ spec:RegisterSetBonus("cryptstalker_2pc", 28755)
 
 ### Pets and totems
 
-`RegisterPets({ [key] = { id, spell, duration, copy, cap } })` names the class's pets. A `cap` makes a guardian the belief counts per summon, read as `pet.<key>.count`. From `src/Hekili_Hunter/Hunter.lua`:
+`RegisterPets({ [key] = { id, spell, duration, copy, cap } })` names the class's pets. A `cap` makes a guardian the belief counts per summon, read as `pet.<key>.count`. From `src/Rekili_Hunter/Hunter.lua`:
 
 ```lua
 spec:RegisterPets({
@@ -120,7 +120,7 @@ spec:RegisterPets({
 
 `RegisterTotems({ [key] = { id, copy } })` names the totems; the Shaman's file builds its table from its totem list and passes it. `RegisterPet` and `RegisterTotem` are the single forms; no class pack calls them directly.
 
-`RegisterTotemSlots({ [element] = { slot = n } })` names the elements `totem.<element>` and the belief's `summonTotem` read, each with the game's totem slot (1 to 4) it fills. Only the belief reads them: the simulation's `totem.<element>` keeps its own four elements (fire, earth, water, air), so a new element name is seen by the belief alone. From `src/Hekili_Shaman/Shaman.lua`:
+`RegisterTotemSlots({ [element] = { slot = n } })` names the elements `totem.<element>` and the belief's `summonTotem` read, each with the game's totem slot (1 to 4) it fills. Only the belief reads them: the simulation's `totem.<element>` keeps its own four elements (fire, earth, water, air), so a new element name is seen by the belief alone. From `src/Rekili_Shaman/Shaman.lua`:
 
 ```lua
 spec:RegisterTotemSlots({ fire = { slot = 1 }, earth = { slot = 2 }, water = { slot = 3 }, air = { slot = 4 } })
@@ -130,7 +130,7 @@ spec:RegisterTotemSlots({ fire = { slot = 1 }, earth = { slot = 2 }, water = { s
 
 These add to the simulation only; the belief does not run them.
 
-`RegisterStateExpr(key, fn)` adds a value a priority reads by name. The shared object offers it too. From `src/Hekili_Druid/Druid.lua`:
+`RegisterStateExpr(key, fn)` adds a value a priority reads by name. The shared object offers it too. From `src/Rekili_Druid/Druid.lua`:
 
 ```lua
 spec:RegisterStateExpr("druid_bleed_active", function()
@@ -138,7 +138,7 @@ spec:RegisterStateExpr("druid_bleed_active", function()
 end)
 ```
 
-`RegisterStateFunction(key, fn)` adds a function that handlers and expressions can call, such as the Druid's `swap_form(form)`. `RegisterStateTable(key, table)` adds a table with its own lookups. From `src/Hekili_Rogue/Rogue.lua`, shortened:
+`RegisterStateFunction(key, fn)` adds a function that handlers and expressions can call, such as the Druid's `swap_form(form)`. `RegisterStateTable(key, table)` adds a table with its own lookups. From `src/Rekili_Rogue/Rogue.lua`, shortened:
 
 ```lua
 spec:RegisterStateTable(
@@ -154,7 +154,7 @@ spec:RegisterStateTable(
 )
 ```
 
-`RegisterHook(name, fn, noState)` runs a function at a point of the simulation's cycle, such as `reset_precast` (each reset, before the forecast) or `runHandler` (each cast the simulation runs). With `noState` true the function keeps its own environment. From `src/Hekili_Warrior/Warrior.lua`, shortened:
+`RegisterHook(name, fn, noState)` runs a function at a point of the simulation's cycle, such as `reset_precast` (each reset, before the forecast) or `runHandler` (each cast the simulation runs). With `noState` true the function keeps its own environment. From `src/Rekili_Warrior/Warrior.lua`, shortened:
 
 ```lua
 spec:RegisterHook("reset_precast", function()
@@ -165,7 +165,7 @@ spec:RegisterHook("reset_precast", function()
 end)
 ```
 
-`RegisterEvent(event, fn)` runs a function on a game event while the class's spec is active. From `src/Hekili_Hunter/Hunter.lua`:
+`RegisterEvent(event, fn)` runs a function on a game event while the class's spec is active. From `src/Rekili_Hunter/Hunter.lua`:
 
 ```lua
 spec:RegisterEvent("SPELL_UPDATE_USABLE", function()
@@ -181,7 +181,7 @@ end)
 
 ### Windows and reactions
 
-`RegisterWindow(name, data)` declares a rotation window, a span the client shows no aura for. `RegisterReaction(name, data)` runs a `now` function at an observed outcome instead of a cast. Both are on [Pack windows and reactions](Pack-Windows-And-Reactions). From `src/Hekili_Rogue/Rogue.lua`:
+`RegisterWindow(name, data)` declares a rotation window, a span the client shows no aura for. `RegisterReaction(name, data)` runs a `now` function at an observed outcome instead of a cast. Both are on [Pack windows and reactions](Pack-Windows-And-Reactions). From `src/Rekili_Rogue/Rogue.lua`:
 
 ```lua
 spec:RegisterWindow("riposte", {
@@ -194,7 +194,7 @@ spec:RegisterWindow("riposte", {
 
 ### Priorities and settings
 
-`RegisterSetting(key, default, option, specKey, ...)` adds a class setting ([Pack settings](Pack-Settings)). `RegisterPack(name, version, string)` registers a built-in priority; `make packs` writes these blocks, and they are never edited by hand. `RetirePacks({ name, ... })` names built-in priorities the class no longer ships: when the profile's defaults are restored, a saved copy of one leaves the profile (a player's own priority of the same name stays), and a spec that chose it falls back to its default. From `src/Hekili_Druid/Druid.lua`:
+`RegisterSetting(key, default, option, specKey, ...)` adds a class setting ([Pack settings](Pack-Settings)). `RegisterPack(name, version, string)` registers a built-in priority; `make packs` writes these blocks, and they are never edited by hand. `RetirePacks({ name, ... })` names built-in priorities the class no longer ships: when the profile's defaults are restored, a saved copy of one leaves the profile (a player's own priority of the same name stays), and a spec that chose it falls back to its default. From `src/Rekili_Druid/Druid.lua`:
 
 ```lua
 spec:RetirePacks({ "Feral", "Guardian", "Balance" })

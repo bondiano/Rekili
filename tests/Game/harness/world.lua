@@ -11,7 +11,7 @@ local M = {}
 M.CRIT = behaviours.RATES.crit
 M.MELEE = 5 -- yards: our white swings' reach (wowsims's MaxMeleeRange)
 
---- The share of its cost ability `key` of class data `class` (Hekili.Class) gives back when avoided, as the belief reads
+--- The share of its cost ability `key` of class data `class` (Rekili.Class) gives back when avoided, as the belief reads
 --- it: its `refundOnAvoid` (true: its resource meta's), or nil.
 function M.refundOf(class, key)
     local a = class.abilities[key]

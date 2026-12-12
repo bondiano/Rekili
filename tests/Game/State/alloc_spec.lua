@@ -47,7 +47,7 @@ describe("zero allocation", function()
         end
         function state:AddToHistory() end
         function state:QueueEvent() end
-        function h:ForceUpdate() end -- the fake records calls; Hekili's own only sets fields
+        function h:ForceUpdate() end -- the fake records calls; Rekili's own only sets fields
         fs.clock = api.GetTime
         ns.spendResources = fs.spend
         ns.ResourceRegenerates = function()
@@ -303,7 +303,7 @@ describe("zero allocation", function()
         def.providers = { presence = "router", viewer = true }
         I.Build(def, 1)
         -- a saved proof store (L1113) with an entry for a hidden-now-and-then viewer: judged by some reads, not others
-        api.HekiliCDMProof = { v = 1, items = { [501] = { key = "spender_a", viewer = 4, unit = 1, silent = 0 } } }
+        api.RekiliCDMProof = { v = 1, items = { [501] = { key = "spender_a", viewer = 4, unit = 1, silent = 0 } } }
         ns.VirtualState.Start(api)
         local R = I.presence
         local n = 0

@@ -1,6 +1,6 @@
 -- tests/Forever/cdm_map_spec.lua: every Cooldown Manager entry of the owner's live export (tests/Forever/fixtures/cdm,
 -- tools/cdm_fixtures.lua) against its class pack, the way the belief maps it. Each class boots headless (the real
--- Tracked def: the class pack, Hekili_Shared and the character's race pack), the fake C_CooldownViewer answers the
+-- Tracked def: the class pack, Rekili_Shared and the character's race pack), the fake C_CooldownViewer answers the
 -- fixture (every entry as unlearned, GetOverrideSpell from the export's own read), and the leaf's real build
 -- (Presence/CooldownViewer.lua build/candidates) makes the map: its verdict is the classification. This spec's own walk
 -- (`walk`, mirroring candidates()) only names what an entry hit, for the messages.

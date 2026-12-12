@@ -1,4 +1,4 @@
--- tests/Forever/driver_rate_spec.lua (perf phase 2, items 2.1a and 2.4): the rate of Hekili.Update through the real
+-- tests/Forever/driver_rate_spec.lua (perf phase 2, items 2.1a and 2.4): the rate of Rekili.Update through the real
 -- engine frame (Engine/Driver.lua's OnUpdate) at 60 frames a second on the fake clock. Traces call Update directly and
 -- bypass the Driver, so this spec is the proof of the aura force and the idle gate. Update is a counter here: the
 -- spec measures how often the Driver starts one, not what one does.
@@ -14,7 +14,7 @@ describe("the Driver's update rate", function()
         H = headless.new({ character = ww.character(), pack = ww.PACK })
         assert.are.same({}, H.loadErrors)
         f = H.ns.EngineFrame
-        H.Hekili.Update = function()
+        H.Rekili.Update = function()
             runs = runs + 1
         end
         runs = 0
@@ -40,7 +40,7 @@ describe("the Driver's update rate", function()
         local every = auraRate > 0 and math.floor(60 / auraRate + 0.5)
         return rate(20, function(i)
             if i % 3 == 0 then
-                H.Hekili:ForceUpdate("TEST")
+                H.Rekili:ForceUpdate("TEST")
             end
             if every and i % every == 0 then
                 H.Fire("UNIT_AURA", "player")

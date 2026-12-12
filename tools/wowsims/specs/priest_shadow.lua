@@ -31,7 +31,7 @@
 -- runs about 1000 under the truth after the Demonic Rune and Major Mana Potion (rule 13 lines; the replay emits no cast
 -- for an item's use: the Mage lane's shared gap); no decision reads it here.
 -- Omitted: the hidden entries (#10 Vampiric Embrace, #12 the Inner Focus -> Starshards sequence) and #11 (Starshards on
--- its expected damage: spellExpectedDpet, unsupported since the re-pin un-hid it); the Major Spellblasting Potion (item 250937, rule 13: no such consumable in Hekili_Shared; a
+-- its expected damage: spellExpectedDpet, unsupported since the re-pin un-hid it); the Major Spellblasting Potion (item 250937, rule 13: no such consumable in Rekili_Shared; a
 -- potion under Potions, off). Race lines: the Troll's pre-pull Shadowguard (`action.shadowguard.known`), the Night Elf's
 -- Elune's Light and the Gnome's Eureka! (wowsims's variables: at the old pin `time=3|time>=N|known`, now the GCD and the DoTs' time left, see Re-pin 4b0030a44b), the Undead's Dark Sacrifice: each
 -- silent for another race (the engine skips an unknown action). The Cooldowns group is not empty: use_items and eye_of_the_beast.

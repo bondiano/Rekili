@@ -171,7 +171,7 @@
 --    opposite bracket (`!(d>N)` is `target.within<N>`, `!(d<N)` `target.outside<N>`), as `!` of a bracket would read
 --    false for an unknown distance. API-forced deviation: the client gives no yards,
 --    only per-spell range checks (C_Spell.IsSpellInRange, plain in combat: probe W PR7), so the engine brackets the
---    distance between the tracked abilities' own ranges (src/Hekili/Game/State/Families/Enemies.lua VS.TargetRange)
+--    distance between the tracked abilities' own ranges (src/Rekili/Game/State/Families/Enemies.lua VS.TargetRange)
 --    and `within`/`outside` test the bracket's bounds (`maxR <= N`, `minR >= N`; `<` reads as `<=` and `>` as `>=`): a
 --    distance between two abilities' ranges answers neither side, and an unknown one (no plain answer yet for the
 --    target) answers both, never blocking a line. The last plain bracket stays believed if the reads go secret.
@@ -224,8 +224,8 @@
 --    be, nothing else between, and gives it back after the last or when the GCD is ready and the next member is not)
 --    is one line per member, in order, each the member's own line (rules 5-7, its own condition) whose condition also
 --    says the sequence is at it: the first under the sequence's condition, each later one when the member before it
---    is the last cast, `prev.1.<key>` (the engine's cast history, upstream Hekili's: casts heard and the queue's own
---    predictions; Hekili has no sequence action), or, while that member is unlearned (wowsims drops it from the
+--    is the last cast, `prev.1.<key>` (the engine's cast history, upstream Rekili's: casts heard and the queue's own
+--    predictions; Rekili has no sequence action), or, while that member is unlearned (wowsims drops it from the
 --    sequence: rule 6), under what put the sequence at it. A later member also carries the sequence's condition
 --    without the terms (of a top-level `and`, variables followed) that read a member already cast (a member's own
 --    readiness is false once it is cast): two sequences sharing a first member would otherwise both open on the one
@@ -289,7 +289,7 @@
 --    a type (R17): a move's rangeFromTarget, either side of a `unitDistance` comparison and every variable feeding them
 --    (transitively) are yards, and `math` over yards (a yard difference, a yard count over a speed) is a movement
 --    term ("yards math"), as is each variable whose value it empties (`variable "<name>"`). This supersedes every "falls to false", "reads false" and "constant run
---    speed" text. Hekili holds only the Movement toggle, the client's range gate (rule 11's bracket, `spellInRange`)
+--    speed" text. Rekili holds only the Movement toggle, the client's range gate (rule 11's bracket, `spellInRange`)
 --    and the rotation's timing terms. Each dropped term is a header line by entry,
 --    `# Dropped (movement): <list> #<n>: <node>`, once an entry.
 -- 19. Moves (re-pin plan Task 7; design §2.2, decisions 2, 5, 7; ruling R4): a `move` entry and a distance-only
@@ -333,8 +333,8 @@
 --    `# Deviation:` names the swap's other terms (the node kinds; a top-level `numberTargets>1` is the engine's own
 --    `active_enemies>1`), which are not carried: the list's order gives them. Any other changeTarget is omitted: to
 --    NextTarget with "no on-all-targets read of a cast before it in this list" (the Warlock Bane spread, Havoc's
---    swap away, Feral's 2/3-target swaps on another target's time to die), to Target with "no main target in Hekili"
---    (the swap back), to PreviousTarget with "no previous target in Hekili" (Feral's swap back, CN24).
+--    swap away, Feral's 2/3-target swaps on another target's time to die), to Target with "no main target in Rekili"
+--    (the swap back), to PreviousTarget with "no previous target in Rekili" (Feral's swap back, CN24).
 -- 21. A castSpell or channelSpell aimed at another target (`target` Target with an index above 0: wowsims's second
 --    target, Bane of Havoc) carries `,other_target=1`: shown only on another target with Recommend Target Swaps on,
 --    never on the current one (the engine's forced cycle). Any other action aimed there stays omitted (rule 2).
@@ -448,7 +448,7 @@
 --    emits: the client gives no facing and the creature type is not read (CN16); `targetIsBleedImmune` (current
 --    target only) is `settings.bleed_immune`, the spec setting the pack registers (default off), a `# Deviation:` line
 --    (owner 2026-11-28, L2035: a setting the client cannot observe is a setting, not a fold). Re-pin readiness 2.1:
---    `activeItemSwapSet` is a constant (Hekili never swaps items: `Main` true, `Swap1` false, absent unsupported) and
+--    `activeItemSwapSet` is a constant (Rekili never swaps items: `Main` true, `Swap1` false, absent unsupported) and
 --    `spellIsHitCapped` the recipe's `hitCapped` (the build's gear hit against the cap; absent: unsupported), each a
 --    `# Deviation:` line. `spellExpectedDpet` stays unsupported (no damage model: CN5, docs/dev/wowsims-packs.md), as
 --    does a class's own "on all targets" read with no recipe `select` field (rule 16's `activeAll`).
@@ -476,12 +476,12 @@
 -- Any node not handled below is unsupported (rule 2), so a new wowsims node omits its entry rather than mistranslating.
 --
 -- The engine facts rule 6 rests on (tools/check_pack_levels.lua checks every pack for it):
--- - src/Hekili/Engine/Sim/State.lua `mt_default_cooldown`: for an ability `state:IsKnown` says is unknown (the
+-- - src/Rekili/Engine/Sim/State.lua `mt_default_cooldown`: for an ability `state:IsKnown` says is unknown (the
 --   `if not state:IsKnown( t.key )` lines in its __index) `remains` is 0, `charges` max, `time_to_max_charges` 0, so
 --   an unguarded `cooldown.X.remains>Y` is false and would block its line;
 -- - State.lua `mt_default_action` answers `action.X.known`/`enabled` through `state:IsKnown` (its
 --   `if k == "enabled" or k == "known"` branch), the guard's test;
--- - src/Hekili/Engine/Sim/Core.lua's list walk recommends an entry only when `ability and known and enabled` (after
+-- - src/Rekili/Engine/Sim/Core.lua's list walk recommends an entry only when `ability and known and enabled` (after
 --   `known, reason = self:IsSpellKnown( action )`), so a line whose own action is unlearned is skipped, never an error.
 local M = {}
 
@@ -1044,10 +1044,10 @@ M.PERCENT = { currentManaPercent = true, currentHealthPercent = true }
 M.KNOWN = { currentHealthPercent = "health.known", currentHealth = "health.known" }
 
 -- Rule 23: whether line `s` reads the player's health without its enablement term guarding the whole condition: the
--- core's own check (src/Hekili/Engine/Sim/AplThresholds.lua ns.HealthUnguarded, which also warns a custom line at
+-- core's own check (src/Rekili/Engine/Sim/AplThresholds.lua ns.HealthUnguarded, which also warns a custom line at
 -- load), one function for both. Run from the repository root, as every tool here is.
 local core = {}
-assert(loadfile("src/Hekili/Engine/Sim/AplThresholds.lua"))("Hekili", core)
+assert(loadfile("src/Rekili/Engine/Sim/AplThresholds.lua"))("Rekili", core)
 M.unguarded = core.HealthUnguarded
 
 -- Rule 23 (L1808): the setting key of the line's own action's health threshold `n` (`<action>_health`), recorded with
@@ -1349,9 +1349,9 @@ local function canRead(c, n, want, neg)
 end
 local FACING = "frontOfTarget is the request's in-front setting (%s the target); the client gives no facing."
 local MOB_TYPE = "targetIsMobType is the request's target type (%s); the client's creature type is not read."
-local BLEED_IMMUNE = "targetIsBleedImmune is the spec setting bleed_immune (default off: /hek set spec bleed_immune);"
+local BLEED_IMMUNE = "targetIsBleedImmune is the spec setting bleed_immune (default off: /rek set spec bleed_immune);"
     .. " the client gives no immunity."
-local SWAP_SET = "activeItemSwapSet %s is a constant: Hekili never swaps items, so the main set is always the one on."
+local SWAP_SET = "activeItemSwapSet %s is a constant: Rekili never swaps items, so the main set is always the one on."
 local HIT_CAPPED = "spellIsHitCapped is the recipe's build constant (%s); the client's hit chance is not read."
 local PREPULL_CAST = "the pre-pull time uses the kit's base cast time; wowsims uses the hasted cast."
 local PREPULL_GCD =
@@ -2090,7 +2090,7 @@ local function bool(c, n)
         deviate(c, d)
         c.folds[#c.folds + 1] = d -- S4: an entry this fold empties keeps the reason on its `never`
         return nil, c.inFront, false
-    elseif k == "activeItemSwapSet" then -- re-pin readiness 2.1: Hekili never swaps items, the main set stays on
+    elseif k == "activeItemSwapSet" then -- re-pin readiness 2.1: Rekili never swaps items, the main set stays on
         local set = v.swapSet
         if set ~= "Main" and set ~= "Swap1" then -- absent: the enum's Unknown, which wowsims rejects
             unsupported("activeItemSwapSet " .. tostring(set))
@@ -3119,9 +3119,9 @@ local function swaps(c, entries, at)
             local to = ct.newTarget and ct.newTarget.type
             swapAt[j] = "changeTarget " .. tostring(to) .. ": no on-all-targets read of a cast before it in this list"
             if to == "Target" then
-                swapAt[j] = "changeTarget Target: no main target in Hekili"
+                swapAt[j] = "changeTarget Target: no main target in Rekili"
             elseif to == "PreviousTarget" then -- CN24
-                swapAt[j] = "changeTarget PreviousTarget: no previous target in Hekili"
+                swapAt[j] = "changeTarget PreviousTarget: no previous target in Rekili"
             end
             local vals = to == "NextTarget" and e.action.condition and flatAnd(e.action.condition, {}) or {}
             local x, ia
@@ -4390,7 +4390,7 @@ function M.translate(rotation, c)
 end
 
 --- The pack file of recipe `spec` (`ex`: tools/wowsims/export.lua's module) from its checked-in request: its path
---- (src/Hekili_<Class>/APLs/<recipe.pack>.simc), its text (the description with the recipe's `notes`, player-facing
+--- (src/Rekili_<Class>/APLs/<recipe.pack>.simc), its text (the description with the recipe's `notes`, player-facing
 --- lines, the toggles and omitted entries in the header), its omitted and toggle counts.
 function M.render(spec, ex)
     local json = require("dkjson")
@@ -4438,7 +4438,7 @@ function M.render(spec, ex)
     end
     out[#out + 1] = ""
     out[#out + 1] = text
-    return ("src/Hekili_%s/APLs/%s.simc"):format(Class, r.pack), table.concat(out, "\n") .. "\n", #omitted, #toggles
+    return ("src/Rekili_%s/APLs/%s.simc"):format(Class, r.pack), table.concat(out, "\n") .. "\n", #omitted, #toggles
 end
 
 --- Writes spec `spec`'s pack (M.render's text to its path) and prints its counts.

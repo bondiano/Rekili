@@ -4,13 +4,13 @@ Type: Explanation
 Audience: theorycrafters
 Prerequisites: None.
 -->
-An **action priority list** (APL) is the text form of a priority: an ordered list of abilities, each with the conditions under which it should be used. Hekili Forever reads APLs in the SimulationCraft dialect that the original Hekili used, and recommends the first ability whose conditions hold. This page explains how a priority is split into lists, how Hekili Forever walks it to build the queue of upcoming abilities, and why each walk starts from nothing.
+An **action priority list** (APL) is the text form of a priority: an ordered list of abilities, each with the conditions under which it should be used. Rekili reads APLs in the SimulationCraft dialect that the original Hekili used, and recommends the first ability whose conditions hold. This page explains how a priority is split into lists, how Rekili walks it to build the queue of upcoming abilities, and why each walk starts from nothing.
 
 The other pages in this group are references: [APL syntax reference](APL-Syntax-Reference) for the grammar, [APL expression reference](APL-Expression-Reference) for the values a condition can test, and [APL line options](APL-Line-Options) for the options a line can carry.
 
 ## What a priority is
 
-A priority is a named bundle of action lists for one specialization. Each specialization has one active priority, chosen under **/hekili > Priorities**, on the page of that specialization. The built-in priorities are generated from the rotations at [wowsims.com](https://wowsims.com) and carry "(wowsims.com)" in their names ([wowsims priorities explained](APL-wowsims-Packs-Explained)). A player can copy a built-in priority and edit the copy, or write a new one.
+A priority is a named bundle of action lists for one specialization. Each specialization has one active priority, chosen under **/rekili > Priorities**, on the page of that specialization. The built-in priorities are generated from the rotations at [wowsims.com](https://wowsims.com) and carry "(wowsims.com)" in their names ([wowsims priorities explained](APL-wowsims-Packs-Explained)). A player can copy a built-in priority and edit the copy, or write a new one.
 
 Each line of an APL names one action and, after `if=`, its condition. From Feral (wowsims.com):
 
@@ -37,16 +37,16 @@ A list that is already being walked is not entered again: a call that would loop
 
 ## The walk and the forecast
 
-On each update, Hekili Forever copies its picture of the game into a simulated state and walks the active priority:
+On each update, Rekili copies its picture of the game into a simulated state and walks the active priority:
 
-1. It goes down the lists line by line, looking for a line whose ability is known, enabled and usable and whose condition holds. A line whose ability is not ready yet is not dropped: Hekili Forever works out how long the ability takes to become ready and whether the condition holds then. It keeps the line that is ready soonest, and a later line displaces it only by being ready earlier.
+1. It goes down the lists line by line, looking for a line whose ability is known, enabled and usable and whose condition holds. A line whose ability is not ready yet is not dropped: Rekili works out how long the ability takes to become ready and whether the condition holds then. It keeps the line that is ready soonest, and a later line displaces it only by being ready earlier.
 2. The chosen ability becomes the first recommendation.
 3. The simulated clock moves past that cast: its cost is spent, its cooldown starts, and its effects are applied as the class pack describes them.
 4. The walk starts again from the top to find the next recommendation.
 
-Repeating the walk fills the queue of upcoming abilities that the displays show. This look ahead is the forecast. Because the forecast waits on time, a line such as `energy.lo>=60` does not have to hold now. Hekili Forever finds when it will hold, and shows the ability that far ahead, with its wait ([Comparisons that wait](APL-Expression-Reference#comparisons-that-wait)).
+Repeating the walk fills the queue of upcoming abilities that the displays show. This look ahead is the forecast. Because the forecast waits on time, a line such as `energy.lo>=60` does not have to hold now. Rekili finds when it will hold, and shows the ability that far ahead, with its wait ([Comparisons that wait](APL-Expression-Reference#comparisons-that-wait)).
 
-On Forever, many game values are hidden from addons ([What Hekili Forever can and cannot know](What-Hekili-Forever-Can-And-Cannot-Know)). The simulated state starts from Hekili Forever's estimates of those values, not from the game's own numbers.
+On Forever, many game values are hidden from addons ([What Rekili can and cannot know](What-Rekili-Can-And-Cannot-Know)). The simulated state starts from Rekili's estimates of those values, not from the game's own numbers.
 
 ## Each evaluation stands alone
 
@@ -58,7 +58,7 @@ This has three consequences for a priority author:
 - Waiting for a resource needs no line of its own, because the forecast already waits for each line's cost. `pool_resource` either delays the walk until the next line is affordable (`for_next=1`) or holds the lines below it while its condition is true (see [APL line options](APL-Line-Options#pooling)).
 - Two walks that start from the same state give the same answer. A recommendation changes because the game changed, or because an estimate was corrected.
 
-A recommendation that changes and changes back within a few updates is called flicker, and Hekili Forever treats it as a defect. [APL debugging](APL-Debugging) describes how to avoid it.
+A recommendation that changes and changes back within a few updates is called flicker, and Rekili treats it as a defect. [APL debugging](APL-Debugging) describes how to avoid it.
 
 ## See also
 

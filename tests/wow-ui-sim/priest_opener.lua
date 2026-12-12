@@ -15,8 +15,8 @@ local function advanceFrames(count)
 end
 
 local function withPriest(partySize, scenario, secondTarget)
-    local pack = assert(rawget(Hekili.DB.profile.packs, PACK), PACK)
-    local settings = Hekili.DB.profile.specs[pack.spec]
+    local pack = assert(rawget(Rekili.DB.profile.packs, PACK), PACK)
+    local settings = Rekili.DB.profile.specs[pack.spec]
     local oldCycle, oldNameplates, oldDamageOnScreen = settings.cycle, settings.nameplates, settings.damageOnScreen
     local oldShowEnemies, oldShowAll = GetCVar("nameplateShowEnemies"), GetCVar("nameplateShowAll")
     local recommendation, readyAt, list, indicator
@@ -32,7 +32,7 @@ local function withPriest(partySize, scenario, secondTarget)
             assertEquals(listName, list)
         end
         assertEquals(expectedIndicator, indicator)
-        local button = HekiliDisplayPrimary.Buttons[1]
+        local button = RekiliDisplayPrimary.Buttons[1]
         assertTrue(button:IsVisible())
         assertEquals(action, button.lastAction)
         assertEquals(expectedIndicator ~= nil, button.Icon:IsShown())
@@ -42,9 +42,9 @@ local function withPriest(partySize, scenario, secondTarget)
         return recommendation and readyAt
     end
 
-    assertTrue(Hekili:RegisterRecommendationListener(onRecommendation, "Primary"))
+    assertTrue(Rekili:RegisterRecommendationListener(onRecommendation, "Primary"))
     local ok, err = pcall(function()
-        assertTrue(Hekili:ActivatePack(pack.spec, PACK))
+        assertTrue(Rekili:ActivatePack(pack.spec, PACK))
         A_Admin.SetPartySize(partySize)
         for _, spell in ipairs(SPELLS) do
             A_Admin.LearnSpell(spell)
@@ -58,18 +58,18 @@ local function withPriest(partySize, scenario, secondTarget)
             SetCVar("nameplateShowEnemies", "1")
             SetCVar("nameplateShowAll", "1")
             settings.cycle, settings.nameplates, settings.damageOnScreen = true, true, false
-            Hekili:SettingsChanged()
+            Rekili:SettingsChanged()
             A_Admin.SetFocus(secondTarget, 63, 1, true)
         end
         A_Admin.AddBuff(FORM, "Shadowform", 136200, 0, 1)
         -- Allow the addon to settle the pack and leave the combat resume window.
         A_Admin.AdvanceTime(6)
         advanceFrames(8)
-        assertEquals(PACK, Hekili.Engine.Output.status.packName)
+        assertEquals(PACK, Rekili.Engine.Output.status.packName)
         scenario(expect, nextReadyAt)
     end)
 
-    Hekili:UnregisterRecommendationListener(onRecommendation)
+    Rekili:UnregisterRecommendationListener(onRecommendation)
     A_Admin.SetInCombat(false)
     A_Admin.StopCasting()
     A_Admin.StopChannel()
@@ -81,7 +81,7 @@ local function withPriest(partySize, scenario, secondTarget)
         SetCVar("nameplateShowEnemies", oldShowEnemies)
         SetCVar("nameplateShowAll", oldShowAll)
         settings.cycle, settings.nameplates, settings.damageOnScreen = oldCycle, oldNameplates, oldDamageOnScreen
-        Hekili:SettingsChanged()
+        Rekili:SettingsChanged()
     end
     A_Admin.SetPartySize(0)
     for _, spell in ipairs(SPELLS) do
@@ -132,7 +132,7 @@ local function castOpeningSpells(expect, nextReadyAt)
     castMindBlast("Cast-Pull", true)
 
     expect(PAIN, "shadow_word_pain")
-    assertTrue(Hekili.Engine.Output.status.combat)
+    assertTrue(Rekili.Engine.Output.status.combat)
     castInstant(PAIN)
     expect(PLAGUE, "devouring_plague")
     castInstant(PLAGUE, 24)
@@ -175,11 +175,11 @@ test("Shadow follows the Wowhead AoE opener and shows the Shadow Word: Pain targ
     withPriest(1, function(expect, nextReadyAt)
         castFade(expect)
         castOpeningSpells(expect, nextReadyAt)
-        assertEquals(2, (Hekili:GetNumTargets()))
+        assertEquals(2, (Rekili:GetNumTargets()))
         expect(PAIN, "shadow_word_pain", "opener_finish", "cycle")
 
         A_Admin.ClearFocus()
         expect(FLAY, "mind_flay")
-        assertEquals(1, (Hekili:GetNumTargets()))
+        assertEquals(1, (Rekili:GetNumTargets()))
     end, SECOND_TARGET)
 end)

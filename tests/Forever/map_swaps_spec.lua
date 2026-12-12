@@ -36,7 +36,7 @@ local function queue(H, t)
         assert.is_true(headless.cycle(H, t))
     end
     assert.are.same({}, H.errors)
-    local out, recs = H.Hekili.Engine.Output.Primary, {}
+    local out, recs = H.Rekili.Engine.Output.Primary, {}
     for i = 1, out.count do
         recs[i] = { out.recs[i].actionName, out.recs[i].indicator or "" }
     end
@@ -60,22 +60,22 @@ end
 describe("a dungeon pull through the token plate count (T1)", function()
     it("Elemental: 3 plates count 3 and the AoE totem line fires; 1 plate: the single-target one", function()
         local H = mw.new("C", {
-            character = character("src/Hekili_Shaman/Shaman.lua", "SHAMAN", 7, 1489),
+            character = character("src/Rekili_Shaman/Shaman.lua", "SHAMAN", 7, 1489),
             pack = "Elemental (wowsims.com)",
         })
-        assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
         for k = 1, 3 do
             mw.plate(H, k)
         end
         mw.target(H, 1)
         local recs, t = queue(H, H.ctl.now)
-        assert.are.equal(3, H.Hekili.State.active_enemies)
+        assert.are.equal(3, H.Rekili.State.active_enemies)
         assert.is_truthy(find(recs, "magma_totem"), names(recs))
         assert.is_nil(find(recs, "searing_totem"), names(recs))
         mw.unplate(H, 2)
         mw.unplate(H, 3)
         recs = queue(H, t)
-        assert.are.equal(1, H.Hekili.State.active_enemies)
+        assert.are.equal(1, H.Rekili.State.active_enemies)
         assert.is_truthy(find(recs, "searing_totem"), names(recs))
         assert.is_nil(find(recs, "magma_totem"), names(recs))
     end)
@@ -84,12 +84,12 @@ describe("a dungeon pull through the token plate count (T1)", function()
         "Destruction with Recommend Target Swaps: its curse and DoTs swap to the other plate until it carries them",
         function()
             local H = mw.new("C", {
-                character = character("src/Hekili_Warlock/Warlock.lua", "WARLOCK", 9, 1490),
+                character = character("src/Rekili_Warlock/Warlock.lua", "WARLOCK", 9, 1490),
                 pack = "Destruction (wowsims.com)",
             })
-            assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
-            local spec = H.Hekili.Engine.settings.specs[100093]
-            local A = H.Hekili.Class.abilities
+            assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
+            local spec = H.Rekili.Engine.settings.specs[100093]
+            local A = H.Rekili.Class.abilities
             local SPREAD = { "curse_of_the_elements", "immolate", "corruption" } -- the cycle_targets=1 lines' debuffs
             mw.plate(H, 1)
             mw.plate(H, 2)
@@ -98,12 +98,12 @@ describe("a dungeon pull through the token plate count (T1)", function()
             local start = t
             local recs
             recs, t = queue(H, t)
-            assert.are.equal(2, H.Hekili.State.active_enemies)
+            assert.are.equal(2, H.Rekili.State.active_enemies)
             assert.is_nil(find(recs, nil, "cycle"))
             -- the enemies the belief holds aura `k` up on now (Facade.DebuffCount: active_dot's source; the State after an
             -- update is the queue's last simulated step, where Conflagrate may have eaten an Immolate)
             local function carriers(k)
-                return H.ns.Facade.DebuffCount(H.Hekili.Class.auras[k].id, t)
+                return H.ns.Facade.DebuffCount(H.Rekili.Class.auras[k].id, t)
             end
             local n = 0
             local function cast(id) -- our cast on the current target, folded there (the belief's drain) before a tab
@@ -167,8 +167,8 @@ describe("a dungeon pull through the token plate count (T1)", function()
     it("Feral: the bleed swaps show only with the toggle on, 0 combo points held and another plate", function()
         local dlw = require("Forever.helpers.druid_loop_world")
         local H = mw.new("C", { character = dlw.Feral.character(), pack = dlw.Feral.PACK })
-        assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
-        local spec, A, ctl = H.Hekili.Engine.settings.specs[dlw.Feral.SPEC], H.Hekili.Class.abilities, H.ctl
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
+        local spec, A, ctl = H.Rekili.Engine.settings.specs[dlw.Feral.SPEC], H.Rekili.Class.abilities, H.ctl
         local VS = H.ns.VirtualState
         local power, full = VS.Power, { est = 100, lo = 100, hi = 100, conf = 1 }
         VS.Power = function(pt, now)
@@ -210,8 +210,8 @@ describe("a dungeon pull through the token plate count (T1)", function()
         spec.cycle = true
         recs, t = queue(H, t)
         assert.is_nil(find(recs, nil, "cycle"), "no time-to-die estimate: no swap " .. names(recs))
-        local greatest = H.Hekili.GetGreatestTTD
-        H.Hekili.GetGreatestTTD = function()
+        local greatest = H.Rekili.GetGreatestTTD
+        H.Rekili.GetGreatestTTD = function()
             return 60 -- the fight's estimate: fight_remains_known
         end
         recs, t = queue(H, t)
@@ -235,7 +235,7 @@ describe("a dungeon pull through the token plate count (T1)", function()
         recs, t = queue(H, t)
         assert.is_nil(find(recs, nil, "cycle"), "one plate: no swap " .. names(recs))
         spec.cycle = false
-        H.Hekili.GetGreatestTTD = greatest
+        H.Rekili.GetGreatestTTD = greatest
     end)
 
     it("a stable ID is never an identity: no GUID, no row destination, no count (unit-registry spec 2.8)", function()
@@ -255,7 +255,7 @@ describe("a dungeon pull through the token plate count (T1)", function()
         local t = H.ctl.now
         local _, settled = queue(H, t)
         t = settled
-        local count = H.Hekili.State.active_enemies
+        local count = H.Rekili.State.active_enemies
         for _, k in ipairs({ 0, 1 }) do
             mw.target(H, k)
             _, t = queue(H, t)
@@ -264,7 +264,7 @@ describe("a dungeon pull through the token plate count (T1)", function()
             H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-id" .. k, ww.character().known[1])
             _, t = queue(H, t)
         end
-        assert.are.equal(count, H.Hekili.State.active_enemies)
+        assert.are.equal(count, H.Rekili.State.active_enemies)
         assert.are.equal(0, bad)
     end)
 
@@ -274,12 +274,12 @@ describe("a dungeon pull through the token plate count (T1)", function()
         local H, A, t, n
         local function boot(plates)
             H = mw.new("C", {
-                character = character("src/Hekili_Warlock/Warlock.lua", "WARLOCK", 9, 1490),
+                character = character("src/Rekili_Warlock/Warlock.lua", "WARLOCK", 9, 1490),
                 pack = "Destruction (wowsims.com)",
             })
-            assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
-            H.Hekili.Engine.settings.specs[100093].cycle = true
-            A, t, n = H.Hekili.Class.abilities, H.ctl.now, 0
+            assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
+            H.Rekili.Engine.settings.specs[100093].cycle = true
+            A, t, n = H.Rekili.Class.abilities, H.ctl.now, 0
             for k = 1, plates do
                 mw.plate(H, k)
             end
@@ -302,7 +302,7 @@ describe("a dungeon pull through the token plate count (T1)", function()
             t = t + 0.2
             assert.is_true(headless.cycle(H, t))
             assert.are.same({}, H.errors)
-            local out, recs = H.Hekili.Engine.Output.Primary, {}
+            local out, recs = H.Rekili.Engine.Output.Primary, {}
             for i = 1, out.count do
                 recs[i] = { out.recs[i].actionName, out.recs[i].indicator or "" }
             end
@@ -412,16 +412,16 @@ describe("a dungeon pull through the token plate count (T1)", function()
         -- World `w` ("A" open, "C" Map), both in combat with the target's walk raising; curse and Doom on plates 2 and 1.
         local function boot(w)
             H = mw.new(w, {
-                character = character("src/Hekili_Warlock/Warlock.lua", "WARLOCK", 9, 1490),
+                character = character("src/Rekili_Warlock/Warlock.lua", "WARLOCK", 9, 1490),
                 pack = "Destruction (wowsims.com)",
             })
-            assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+            assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
             if w == "A" then
                 H.ctl.combat = true
                 H.ctl.auraError.target = true
                 H.Fire("PLAYER_REGEN_DISABLED")
             end
-            A, S = H.Hekili.Class.abilities, H.Hekili.State
+            A, S = H.Rekili.Class.abilities, H.Rekili.State
             mw.plate(H, 1)
             mw.plate(H, 2)
             t = H.ctl.now
@@ -446,7 +446,7 @@ describe("a dungeon pull through the token plate count (T1)", function()
             t = t + 0.1
             assert.is_true(headless.cycle(H, t))
             assert.are.same({}, H.errors)
-            local out, r = H.Hekili.Engine.Output.Primary, {}
+            local out, r = H.Rekili.Engine.Output.Primary, {}
             for i = 1, out.count do
                 r[i] = { out.recs[i].actionName, out.recs[i].indicator or "" }
             end

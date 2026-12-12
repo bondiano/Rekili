@@ -64,7 +64,7 @@ describe("the wowsims settings generator", function()
         local d = G.declaration(class)
 
         it("matches the class file's generated block (" .. class .. ")", function()
-            local src = slurp("src/Hekili_" .. C .. "/" .. C .. ".lua")
+            local src = slurp("src/Rekili_" .. C .. "/" .. C .. ".lua")
             local s = assert(src:find(G.BEGIN:format(class), 1, true), "no generated block")
             local _, e = assert(src:find(G.END, s, true))
             assert.are.equal(G.block(class), src:sub(s, e))
@@ -73,7 +73,7 @@ describe("the wowsims settings generator", function()
         it("declares only settings an emitted line reads, each default in range (" .. class .. ")", function()
             local packs = G.packs(class)
             for _, p in ipairs(packs) do
-                p.text = slurp("src/Hekili_" .. C .. "/APLs/" .. p.name .. ".simc")
+                p.text = slurp("src/Rekili_" .. C .. "/APLs/" .. p.name .. ".simc")
             end
             local hits = {}
             for _, st in ipairs(d.settings) do
@@ -101,7 +101,7 @@ describe("the wowsims settings generator", function()
         end)
 
         it("writes player text only, and names real abilities (" .. class .. ")", function()
-            local src = slurp("src/Hekili_" .. C .. "/" .. C .. ".lua")
+            local src = slurp("src/Rekili_" .. C .. "/" .. C .. ".lua")
             -- (SET-D review M6) the abilities the engine merges (the class kit, the shared content, the racials): a
             -- talent table's key is no ability
             local abilities = require("Forever.helpers.engine").abilitySet(class:upper()).abilities
@@ -153,7 +153,7 @@ describe("the wowsims settings generator", function()
             end
             -- each section title is translated in every locale the class ships
             for _, loc in ipairs({ "deDE", "esES", "frFR", "itIT", "zhCN" }) do
-                local lf = slurp("src/Hekili_" .. C .. "/Locales/" .. loc .. ".lua")
+                local lf = slurp("src/Rekili_" .. C .. "/Locales/" .. loc .. ".lua")
                 for id, sec in pairs(d.sections or {}) do
                     -- (a title that is only a {spell:id} token is the client's own name: nothing to translate)
                     local token = sec.name:match("^{spell:%d+}$")
@@ -172,10 +172,10 @@ describe("the wowsims settings generator", function()
     for _, class in ipairs(CLASSES) do
         local C = class:sub(1, 1):upper() .. class:sub(2)
         it("translates every label short and every tooltip (" .. class .. ")", function()
-            local src = slurp("src/Hekili_" .. C .. "/" .. C .. ".lua")
+            local src = slurp("src/Rekili_" .. C .. "/" .. C .. ".lua")
             local hits = {}
             for _, loc in ipairs({ "deDE", "esES", "frFR", "itIT", "zhCN" }) do
-                local lf = slurp("src/Hekili_" .. C .. "/Locales/" .. loc .. ".lua")
+                local lf = slurp("src/Rekili_" .. C .. "/Locales/" .. loc .. ".lua")
                 for body in src:gmatch("spec:RegisterSetting%((.-)\n}") do
                     local label, desc = M.key(body, "name"), M.key(body, "desc")
                     local tl = label and M.translation(lf, label)

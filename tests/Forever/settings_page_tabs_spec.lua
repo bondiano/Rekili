@@ -11,13 +11,13 @@ local SURV, TURRET, MELEE = "Survival (wowsims.com)", "Survival Turret (wowsims.
 local function boot()
     local H = headless.new({ character = hw.Survival.character(), pack = SURV })
     assert.are.same({}, H.loadErrors)
-    H.Hekili:EmbedSpecOptions()
-    H.Hekili:EmbedPackOptions()
+    H.Rekili:EmbedSpecOptions()
+    H.Rekili:EmbedPackOptions()
     return H
 end
 
 local function treeOf(H, key)
-    for _, t in ipairs(H.Hekili.Engine.Registry.Kit().trees) do
+    for _, t in ipairs(H.Rekili.Engine.Registry.Kit().trees) do
         if t.key == key then
             return t
         end
@@ -99,8 +99,8 @@ describe("Survival's priority tabs", function()
     it(
         "binds a tab's fields to its priority: its own default, its own saved value, the running one untouched",
         function()
-            local R, E = H.Hekili.Engine.Registry, H.Hekili.Engine
-            local sp = H.Hekili.DB.profile.specs[id]
+            local R, E = H.Rekili.Engine.Registry, H.Rekili.Engine
+            local sp = H.Rekili.DB.profile.specs[id]
             local melee = P.Store(id, function()
                 return MELEE
             end)
@@ -134,12 +134,12 @@ describe("Survival's priority tabs", function()
         "renders the strip; a pick shows that tab through a rebuild, a priority change goes back to the running one",
         function()
             local AceGUI = H.env.LibStub("AceGUI-3.0")
-            local page = AceGUI:Create("HekiliSettingsPage")
+            local page = AceGUI:Create("RekiliSettingsPage")
             page:SetCustomData(id)
             page:SetWidth(700)
             local strip
             for _, c in ipairs(page.children) do
-                if c.type == "HekiliKitTabs" then
+                if c.type == "RekiliKitTabs" then
                     strip = c
                 end
             end
@@ -148,7 +148,7 @@ describe("Survival's priority tabs", function()
             assert.is_true(strip.tabs[1].selected)
             strip:Fire("OnTabSelected", 2) -- Melee
             AceGUI:Release(page)
-            page = AceGUI:Create("HekiliSettingsPage") -- the window's rebuild (NotifyChange) renders the page again
+            page = AceGUI:Create("RekiliSettingsPage") -- the window's rebuild (NotifyChange) renders the page again
             page:SetCustomData(id)
             page:SetWidth(700)
             assert.are.equal(MELEE, page.ctx.tab)
@@ -166,7 +166,7 @@ describe("Survival's priority tabs", function()
                 end
             end
             AceGUI:Release(page)
-            page = AceGUI:Create("HekiliSettingsPage")
+            page = AceGUI:Create("RekiliSettingsPage")
             page:SetCustomData(id)
             page:SetWidth(700)
             assert.are.equal(TURRET, page.ctx.tab)
@@ -177,17 +177,17 @@ describe("Survival's priority tabs", function()
 
     it("opens on the running priority after a change made while the page was closed (review I-1)", function()
         local AceGUI = H.env.LibStub("AceGUI-3.0")
-        local page = AceGUI:Create("HekiliSettingsPage")
+        local page = AceGUI:Create("RekiliSettingsPage")
         page:SetCustomData(id)
         page:SetWidth(700)
         for _, c in ipairs(page.children) do
-            if c.type == "HekiliKitTabs" then
+            if c.type == "RekiliKitTabs" then
                 c:Fire("OnTabSelected", 2) -- Melee
             end
         end
         AceGUI:Release(page)
-        P.Store(id).set("package", TURRET) -- the minimap menu, /hekili set: no page open
-        page = AceGUI:Create("HekiliSettingsPage")
+        P.Store(id).set("package", TURRET) -- the minimap menu, /rekili set: no page open
+        page = AceGUI:Create("RekiliSettingsPage")
         page:SetCustomData(id)
         page:SetWidth(700)
         assert.are.equal(TURRET, page.ctx.tab)
@@ -197,17 +197,17 @@ describe("Survival's priority tabs", function()
 
     it("drops a pick when the running priority changes under an open page (refresh, review I-1)", function()
         local AceGUI = H.env.LibStub("AceGUI-3.0")
-        local page = AceGUI:Create("HekiliSettingsPage")
+        local page = AceGUI:Create("RekiliSettingsPage")
         page:SetCustomData(id)
         page:SetWidth(700)
         for _, c in ipairs(page.children) do
-            if c.type == "HekiliKitTabs" then
+            if c.type == "RekiliKitTabs" then
                 c:Fire("OnTabSelected", 2)
             end
         end
         assert.are.equal(MELEE, P.picked[id].tab)
-        H.Hekili.DB.profile.specs[id].package = TURRET -- elsewhere
-        H.Hekili:SettingsChanged()
+        H.Rekili.DB.profile.specs[id].package = TURRET -- elsewhere
+        H.Rekili:SettingsChanged()
         assert.is_nil(P.picked[id])
         AceGUI:Release(page)
         assert.are.same({}, H.errors)

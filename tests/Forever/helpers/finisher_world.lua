@@ -1,6 +1,6 @@
 -- tests/Forever/helpers/finisher_world.lua (lane finisher-miss, L1810, L1763): a missed 5-point Rip (and a missed Rake)
 -- through the real Feral priority, the real belief and the fake client, with the client's events fired at their own
--- times and Hekili.Update run at the real driver's cadence (Engine/Driver.lua: a forced update waits 0.2 s, an unforced
+-- times and Rekili.Update run at the real driver's cadence (Engine/Driver.lua: a forced update waits 0.2 s, an unforced
 -- one 0.5 s in combat). Each case asserts, over time from the cast: slot 1's sequence, when it returns to the missed
 -- spell, that the finisher (Ferocious Bite) or the builder never shows while the bleed is truly down beyond the case's
 -- information window, the believed bleed against the truth, energy and combo points, and that each change of slot 1
@@ -54,7 +54,7 @@ local function frame(W, ft)
     eng.refreshTimer = (eng.refreshTimer or 0) + W.dt
     if eng.refreshTimer > (eng.criticalUpdate and 0.2 or (W.ctl.combat and 0.5 or 0.25)) then
         eng.criticalUpdate, eng.refreshTimer = false, 0
-        local ok, err = xpcall(W.H.Hekili.Update, debug.traceback)
+        local ok, err = xpcall(W.H.Rekili.Update, debug.traceback)
         assert(ok, err)
     end
 end
@@ -74,7 +74,7 @@ function M.world(o)
     assert(#H.loadErrors == 0, table.concat(H.loadErrors, "; "))
     local W = scenario.new(H, { plain = o.plain, frame = frame, rows = o.rows })
     W.o, W.pubs, W.items = o, {}, {}
-    W.S, W.VS, W.I = H.Hekili.State, H.ns.VirtualState, H.ns.VirtualStateInternal
+    W.S, W.VS, W.I = H.Rekili.State, H.ns.VirtualState, H.ns.VirtualStateInternal
     local ctl = H.ctl
     ctl.viewer.log = false
     if o.viewer then
@@ -90,7 +90,7 @@ function M.world(o)
     ctl.power[3] = nil -- energy: secret, as live
     ctl.power[4] = 0 -- combo points: plain (UnitPower(player, 4) in combat, 2026-10-18)
     H.Fire("PLAYER_TARGET_CHANGED")
-    assert(H.Hekili.Engine.Subscribe("Primary", function(_, _, out)
+    assert(H.Rekili.Engine.Subscribe("Primary", function(_, _, out)
         local r, t = out.recs[1], ctl.now
         local p = M.belief(W, t)
         p.t, p.name, p.wait = t, r and r.actionName or false, r and r.time or 0

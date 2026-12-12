@@ -85,7 +85,7 @@ and reset at the end. Start in caster form, out of combat; `/lhvp watch off` bet
 
 Report the µs per frame of S3, S7 and S8, every desync, and any wrong band (with the mana or health your frame showed).
 
-Stage CDM-2 (the managed layout, Mode B) is gone: it moved to Hekili's integration lane C5.
+Stage CDM-2 (the managed layout, Mode B) is gone: it moved to Rekili's integration lane C5.
 
 ## Lane C1: up from all four viewers, watch by entry, truths, the position set beside the ring (minor 5 or later)
 

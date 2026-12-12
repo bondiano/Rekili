@@ -1,7 +1,7 @@
 -- tests/Forever/cdm_layout_spec.lua (lane CDM-2 / C5): the managed Cooldown Manager layout, alone
 -- (Options/CooldownManagerLayout.lua against tests/Forever/helpers/cdm_store.lua). Ported from the reviewed
 -- LibHiddenValues managed_spec (forever 9d03be787; removed in a1c5a45b9): the caller hands its saved table and a ctx
--- (the wanted auras' entries, their default categories, the items the client built); Manage adds one layout "Hekili" (a
+-- (the wanted auras' entries, their default categories, the items the client built); Manage adds one layout "Rekili" (a
 -- copy of the active one with each wanted aura's entry shown), the player reloads, Update checks the result and hides
 -- the four viewers (alpha 0) while it holds; Restore puts the player's layouts back (byte-exact when nothing else
 -- changed). Plus: an empty store touches nothing; items not built yet keep the check waiting; nothing to arrange.
@@ -112,7 +112,7 @@ describe("the managed Cooldown Manager layout", function()
         local t = layouts()
         assert.are.equal(3, t[2][TAG]) -- a new id: the largest + 1, active for the tag
         assert.are.equal(2, t[2][121]) -- another tag's active layout untouched
-        assert.are.equal("Hekili", t[4][3])
+        assert.are.equal("Rekili", t[4][3])
         -- a copy of "Mine" with 22 (the aura entry, never 21: the cooldown) and 26 (not learned yet) on bars; 23 is one
         assert.are.same({ [1] = { 21, 22, 23, 24 }, [2] = { [3] = { 24, 22, 26 }, [HID] = { 25 } } }, t[3][TAG][3])
         local before = playerLayouts()
@@ -183,7 +183,7 @@ describe("the managed Cooldown Manager layout", function()
         tick()
         assert.are.same({ "drift", "switched" }, mode())
         assert.are.same({ 0.5, 0.5, 0.5, 0.5 }, Fake.alphas()) -- the player's layout shows: never fought
-        assert.is_true(M.Manage(store, ctx())) -- "use the Hekili layout": ours again, same id
+        assert.is_true(M.Manage(store, ctx())) -- "use the Rekili layout": ours again, same id
         t = layouts()
         assert.are.equal(3, t[2][TAG])
         assert.are.same({ [1] = { 21, 22, 23, 24 }, [2] = { [3] = { 24, 22, 26 }, [HID] = { 25 } } }, t[3][TAG][3])
@@ -405,7 +405,7 @@ describe("the managed Cooldown Manager layout", function()
         assert.are.equal(orig, W.store)
     end)
 
-    -- (owner 2026-11-28, L2039) The player edits the Hekili layout in Cooldown Settings: the client saves the store.
+    -- (owner 2026-11-28, L2039) The player edits the Rekili layout in Cooldown Settings: the client saves the store.
     local function edit(f)
         local t = layouts()
         f(t[3][TAG][3], t)
@@ -414,7 +414,7 @@ describe("the managed Cooldown Manager layout", function()
         tick()
     end
 
-    it("stays managed when the player reorders the Hekili layout", function()
+    it("stays managed when the player reorders the Rekili layout", function()
         boot()
         managedAfterReload()
         edit(function(ours)
@@ -425,7 +425,7 @@ describe("the managed Cooldown Manager layout", function()
         assert.are.same({ 0, 0, 0, 0 }, Fake.alphas())
     end)
 
-    it("stays managed when the player adds entries of their own to the Hekili layout", function()
+    it("stays managed when the player adds entries of their own to the Rekili layout", function()
         boot()
         managedAfterReload()
         edit(function(ours)
@@ -528,7 +528,7 @@ describe("the managed Cooldown Manager layout", function()
         assert.are.equal(orig, W.store)
     end)
 
-    it("restores the player's original byte-exact after the player edited the Hekili layout", function()
+    it("restores the player's original byte-exact after the player edited the Rekili layout", function()
         boot()
         managedAfterReload()
         edit(function(ours)
@@ -544,7 +544,7 @@ describe("the managed Cooldown Manager layout", function()
         assert.is_nil(next(store))
     end)
 
-    it("never takes a layout named Hekili that the player made after deleting ours", function()
+    it("never takes a layout named Rekili that the player made after deleting ours", function()
         boot()
         managedAfterReload()
         local t = layouts()
@@ -552,7 +552,7 @@ describe("the managed Cooldown Manager layout", function()
         W.store = Fake.encode(t)
         tick()
         assert.are.same({ "drift", "deleted" }, mode())
-        t[3][TAG][3], t[4][3], t[2][TAG] = { [2] = { [3] = { 23 } } }, "Hekili", 3 -- a new one: id 3, named Hekili
+        t[3][TAG][3], t[4][3], t[2][TAG] = { [2] = { [3] = { 23 } } }, "Rekili", 3 -- a new one: id 3, named Rekili
         W.store = Fake.encode(t)
         local theirs = W.store
         tick()
@@ -602,7 +602,7 @@ describe("the managed Cooldown Manager layout", function()
     it("gives the viewers back while the caller says no hiding, and hides them again after", function()
         boot()
         managedAfterReload()
-        hide = false -- the debug switch Hekili.cdmOff
+        hide = false -- the debug switch Rekili.cdmOff
         tick()
         assert.are.same({ 0.5, 0.5, 0.5, 0.5 }, Fake.alphas())
         hide = true
@@ -652,7 +652,7 @@ describe("the managed Cooldown Manager layout", function()
         local r = layouts()
         assert.are.same(Fake.decode(theirs)[3][TAG][3], r[3][TAG][3])
         assert.are.equal("Player New", r[4][3])
-        assert.are.equal("Hekili", r[4][4])
+        assert.are.equal("Rekili", r[4][4])
         assert.are.equal(4, r[2][TAG])
         assert.is_true(M.Restore(store, ctx())) -- an undo: theirs back, byte for byte
         assert.are.equal(theirs, W.store)

@@ -8,7 +8,7 @@ local fake = require("Game.State.helpers.fake_api")
 local C = require("Forever.helpers.mage_world").Frost
 
 local SECRET = fake.SECRET
-local POTION, POTION_SPELL = 13444, 17531 -- Major Mana Potion and its use spell (Hekili_Shared Consumables.lua)
+local POTION, POTION_SPELL = 13444, 17531 -- Major Mana Potion and its use spell (Rekili_Shared Consumables.lua)
 local STONE = 5509 -- a Healthstone: no use spell declared, so no ability the belief tracks
 
 local function boot()
@@ -19,20 +19,20 @@ local function boot()
     H.Fire("PLAYER_TARGET_CHANGED")
     local t = H.ctl.now + 0.2
     assert(headless.cycle(H, t))
-    local lines = H.Hekili:ParseActionList("actions+=/major_mana_potion")
+    local lines = H.Rekili:ParseActionList("actions+=/major_mana_potion")
     lines[1].enabled = true
     lines[2] = { enabled = true, action = "frostbolt" }
-    H.Hekili.DB.profile.packs[C.PACK].lists = { precombat = {}, default = lines }
-    H.Hekili:LoadScripts()
+    H.Rekili.DB.profile.packs[C.PACK].lists = { precombat = {}, default = lines }
+    H.Rekili:LoadScripts()
     H.ctl.itemCount[POTION], H.ctl.itemUsable[POTION] = 1, true
-    H.Hekili:FireToggle("potions", "on") -- off on a fresh profile
+    H.Rekili:FireToggle("potions", "on") -- off on a fresh profile
     H.Fire("PLAYER_REGEN_DISABLED")
-    assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+    assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
     return H, t
 end
 
 local function first(H)
-    local recs = H.Hekili.Engine.Output.Primary.recs
+    local recs = H.Rekili.Engine.Output.Primary.recs
     return recs[1] and recs[1].actionName
 end
 
@@ -59,7 +59,7 @@ describe("an item cooldown read secret in combat", function()
         assert(headless.cycle(H, t))
         assert.are.same({}, H.errors)
         assert.are_not.equal("major_mana_potion", first(H))
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         st.reset("Primary", true)
         assert.is_true(math.abs(st.cooldown.major_mana_potion.remains - 110.1) < 0.5)
         assert.are.same({}, H.errors)
@@ -82,7 +82,7 @@ describe("an item cooldown read secret in combat", function()
         H.ctl.itemCooldown[STONE] = { SECRET, SECRET }
         t = t + 0.2
         assert(headless.cycle(H, t))
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         st.reset("Primary", true)
         assert.is_true(st.cooldown.healthstone.true_remains > 600) -- the Defensives toggle (off) feigns `remains`
         assert.are.same({}, H.errors)

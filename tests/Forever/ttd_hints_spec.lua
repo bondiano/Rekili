@@ -1,10 +1,10 @@
--- tests/Forever/ttd_hints_spec.lua (lane B8, owner L1651, L1658): Hekili's time-to-die hints to LibTimeToDie.
--- HintBelow("Hekili", pct), threshold only (the factor learned), with the highest execute line present: the player's
+-- tests/Forever/ttd_hints_spec.lua (lane B8, owner L1651, L1658): Rekili's time-to-die hints to LibTimeToDie.
+-- HintBelow("Rekili", pct), threshold only (the factor learned), with the highest execute line present: the player's
 -- own from its pack (abilities with `healthGate` while known, `ttdBelow` lines while their talent has a rank; these
 -- replace the shared default for the player's class), and each group member's class default from shared content
 -- (Shared:RegisterTtdLines), tanks out. Sent out of combat at login/spec change and GROUP_ROSTER_UPDATE (in combat:
 -- at PLAYER_REGEN_ENABLED). Core's existing
--- handlers are extended, never doubled (owner 2026-11-22: "please do not construct new things when hekili had already
+-- handlers are extended, never doubled (owner 2026-11-22: "please do not construct new things when rekili had already
 -- previously been designed with cleu in mind"). The library is a double in the instance's LibStub.
 local headless = require("Game.harness.headless")
 local ww = require("Forever.helpers.warrior_world")
@@ -58,7 +58,7 @@ local function below(lib)
     for i = #lib.hints, 1, -1 do
         local x = lib.hints[i]
         if x[1] == "below" then
-            assert.are.equal("Hekili", x[2])
+            assert.are.equal("Rekili", x[2])
             assert.is_nil(x[4]) -- threshold only: the factor is learned
             return x[3] or false
         end
@@ -80,14 +80,14 @@ describe("time-to-die hints (lane B8)", function()
 
     it("the pack's line replaces the shared default for the player's class", function()
         local H, lib = new(ww)
-        H.Hekili:NewShared():RegisterTtdLines({ WARRIOR = 50 })
+        H.Rekili:NewShared():RegisterTtdLines({ WARRIOR = 50 })
         H.Fire("GROUP_ROSTER_UPDATE")
         assert.are.equal(20, below(lib))
     end)
 
     it("a talent line counts while its talent has a rank", function()
         local H, lib = new(ww)
-        local st, key = H.Hekili.State, nil
+        local st, key = H.Rekili.State, nil
         for k, t in pairs(st.talent) do
             if type(t) == "table" and (t.rank or 0) > 0 then
                 key = k
@@ -95,7 +95,7 @@ describe("time-to-die hints (lane B8)", function()
             end
         end
         assert.is_string(key)
-        local a = H.Hekili.Class.abilities.hamstring
+        local a = H.Rekili.Class.abilities.hamstring
         rawset(a, "ttdBelow", { pct = 30, talent = key })
         H.Fire("GROUP_ROSTER_UPDATE")
         assert.are.equal(30, below(lib))
@@ -107,7 +107,7 @@ describe("time-to-die hints (lane B8)", function()
 
     it("group members add their class's default line; a tank's does not count", function()
         local H, lib = new(mw.Frost)
-        H.Hekili:NewShared():RegisterTtdLines({ ROGUE = 35 })
+        H.Rekili:NewShared():RegisterTtdLines({ ROGUE = 35 })
         H.ctl.groupMembers = 3
         member(H, "party1", "WARRIOR", "DAMAGER")
         H.Fire("GROUP_ROSTER_UPDATE")
@@ -135,7 +135,7 @@ describe("time-to-die hints (lane B8)", function()
 
     it("the highest line of the group, whoever comes first", function()
         local H, lib = new(mw.Frost)
-        H.Hekili:NewShared():RegisterTtdLines({ ROGUE = 35 })
+        H.Rekili:NewShared():RegisterTtdLines({ ROGUE = 35 })
         H.ctl.groupMembers = 3
         member(H, "party1", "ROGUE", "DAMAGER")
         member(H, "party2", "WARRIOR", "DAMAGER")
@@ -153,7 +153,7 @@ describe("time-to-die hints (lane B8)", function()
 
     it("in a raid the player's own token adds no class default over the pack's line", function()
         local H, lib = new(ww)
-        H.Hekili:NewShared():RegisterTtdLines({ WARRIOR = 50 })
+        H.Rekili:NewShared():RegisterTtdLines({ WARRIOR = 50 })
         H.ctl.raid, H.ctl.groupMembers = true, 1
         member(H, "raid1", "WARRIOR", "DAMAGER")
         H.ctl.unitIs.raid1 = "player"
@@ -190,7 +190,7 @@ describe("time-to-die hints (lane B8)", function()
     it("a library found late is sent the line at the first track", function()
         local H, lib = new(ww)
         assert.is_nil(below(lib))
-        H.Hekili:GetTTD("target")
+        H.Rekili:GetTTD("target")
         assert.are.equal(20, below(lib))
     end)
 
@@ -215,17 +215,17 @@ describe("time-to-die hints (lane B8)", function()
                 H.ctl.traits.nodes[n].activeRank = 0
             end
         end
-        H.Hekili:SpecializationChanged()
+        H.Rekili:SpecializationChanged()
         assert.is_false(below(lib))
     end)
 
     it("shared content loads on a core without RegisterTtdLines", function()
-        local f = assert(loadfile("src/Hekili_Shared/Shared/TimeToDie.lua"))
+        local f = assert(loadfile("src/Rekili_Shared/Shared/TimeToDie.lua"))
         local older = {}
         function older.NewShared()
             return {}
         end
-        setfenv(f, { Hekili = older })
+        setfenv(f, { Rekili = older })
         assert.has_no.errors(f)
     end)
 
@@ -243,7 +243,7 @@ describe("time-to-die hints (lane B8)", function()
 
     it("a shipped pack line is readable as registered: the talent's 35 while it has a rank", function()
         local H, lib = new(lw.Demonology)
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         st.talent.decimation.rank = 2
         H.Fire("GROUP_ROSTER_UPDATE")
         assert.are.equal(35, below(lib))
@@ -253,7 +253,7 @@ describe("time-to-die hints (lane B8)", function()
     end)
 
     it("time to die registers no event core already handles (the combat's end)", function()
-        local fh = assert(io.open("src/Hekili/Engine/Sim/Targets.lua"))
+        local fh = assert(io.open("src/Rekili/Engine/Sim/Targets.lua"))
         local src = fh:read("*a")
         fh:close()
         local at = src:find("local TTD_MAJOR", 1, true)

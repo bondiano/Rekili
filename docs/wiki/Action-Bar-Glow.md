@@ -4,11 +4,11 @@ Type: How-to
 Audience: players
 Prerequisites: None.
 -->
-This page shows how to make the action buttons that cast Hekili Forever's recommendation glow on your own action bars. The first recommendation glows gold and the second blue, by default. The glow works even with the display itself hidden, so it can replace the display.
+This page shows how to make the action buttons that cast Rekili's recommendation glow on your own action bars. The first recommendation glows gold and the second blue, by default. The glow works even with the display itself hidden, so it can replace the display.
 
 | Action Bar Glow | |
 |---|---|
-| Where | **/hekili > Displays > Action Bar Glow** |
+| Where | **/rekili > Displays > Action Bar Glow** |
 | Default | Off |
 | Follows | The **Primary** display, by default |
 | Works on | The game's keyboard and gamepad bars, ElvUI, Bartender and Dominos |
@@ -16,7 +16,7 @@ This page shows how to make the action buttons that cast Hekili Forever's recomm
 
 ## Turn it on
 
-1. Type `/hekili` and open **Displays**, then **Action Bar Glow**.
+1. Type `/rekili` and open **Displays**, then **Action Bar Glow**.
 2. Check **Enabled**.
 
 ## Choose what glows
@@ -30,14 +30,14 @@ The glow is placed on every button that casts the ability, so an ability on two 
 
 ## Hide the display
 
-To use the glow instead of the icons, keep the display enabled and set its transparency to 0: on the display's **Visibility** tab, set **PvE Alpha** and **PvP Alpha** to 0. Hekili Forever keeps working out the followed display's recommendations for the glow while every display is hidden.
+To use the glow instead of the icons, keep the display enabled and set its transparency to 0: on the display's **Visibility** tab, set **PvE Alpha** and **PvP Alpha** to 0. Rekili keeps working out the followed display's recommendations for the glow while every display is hidden.
 
 ## Check that it works
 
 Enter combat with an enemy targeted. The button that casts the first recommendation glows gold, and the button of the second glows blue.
 
 ![An action bar button with the gold glow of the first recommendation](images/Action-Bar-Glow-1.png)
-<!-- Hekili Forever 0.11.0; Druid Feral; in game, in combat on an open-world enemy -->
+<!-- Rekili 0.11.0; Druid Feral; in game, in combat on an open-world enemy -->
 
 ## See also
 

@@ -1,7 +1,7 @@
 -- tests/Game/State/pets_spec.lua (class-completion C1): the Pets family. The pet unit is observed from UNIT_PET and a
 -- poll of UnitExists / UnitIsDead("pet") (plain, through Plain); our summon's `now` (`summonPet`) models it up until the
 -- first observation after it, or for the cast window when none comes. A guardian (a pet registered with a `cap`) is
--- counted per summon, each with its own expiry, the oldest giving way at the cap. Hekili reads both through the facade
+-- counted per summon, each with its own expiry, the oldest giving way at the cap. Rekili reads both through the facade
 -- (UnitExists / UnitIsDead of "pet") and `pet.<key>.count`.
 local load = require("Game.State.helpers.load")
 local fake = require("Game.State.helpers.fake_api")
@@ -236,7 +236,7 @@ describe("the pets family", function()
     it("allocates nothing across 1000 UNIT_PETs, polls, summons and facade reads", function()
         local alloc = require("Game.State.helpers.alloc")
         start()
-        function h:ForceUpdate() end -- the fake records each call; Hekili's own only sets fields
+        function h:ForceUpdate() end -- the fake records each call; Rekili's own only sets fields
         local t = 50
         local bytes = alloc.bytes(function()
             t = t + 1
@@ -258,9 +258,9 @@ describe("the simulation's pet reads", function()
     it("answers pet.up from the modelled summon and pet.<key>.count from the guardians", function()
         local H = headless.new()
         local VS, I = H.ns.VirtualState, H.ns.VirtualStateInternal
-        H.Hekili.Class.pets.guardian_a = { token = "guardian_a", cap = 2, duration = 18, slot = 6 }
+        H.Rekili.Class.pets.guardian_a = { token = "guardian_a", cap = 2, duration = 18, slot = 6 }
         H.ns.BuildTracked()
-        local t, S = H.ctl.now, H.Hekili.State
+        local t, S = H.ctl.now, H.Rekili.State
         S.reset("AOE") -- partial: a class-neutral boot has no spec, whose state tables a full reset walks
         assert.is_false(S.pet.up)
         assert.are.equal(0, S.pet.guardian_a.count)
@@ -276,7 +276,7 @@ describe("the simulation's pet reads", function()
 
     it("answers pet.<resource> with the pet's power through the facade (a wowsims Pet resource read)", function()
         local H = headless.new()
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         H.ctl.exists.pet, H.ctl.petPower = true, 420
         H.ns.BuildTracked()
         S.reset("AOE") -- partial: a class-neutral boot has no spec, whose state tables a full reset walks

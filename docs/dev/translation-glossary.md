@@ -5,7 +5,7 @@ One table per group. Fill a row once, then every draft and review uses it, so th
 - **enUS** is the term as the addon writes it. **deDE, esES, frFR** are the official words the Forever client shows in that language. **Source** says where each one was read: the localized client (spellbook, talent frame, options screens) or the DB2 locale names (wowdb 70707). A cell with no source is not final.
 - Spanish is written once, in neutral wording that reads well in Spain and Mexico (the esES file serves both clients); where the client's two Spanish words differ, note the esMX word in the Source column.
 - **Register:** informal address in German, French and Spanish (du, tu, tú), matching the Forever client's own register. Confirm it with a native reviewer before the first translated release.
-- **Jargon:** use the client's words for game terms and interface words. Keep English only where players say it in English, for example AOE. Keep `wowsims.com`, `Hekili`, `/hekili ...` commands, APL expression names, colour codes and format codes verbatim.
+- **Jargon:** use the client's words for game terms and interface words. Keep English only where players say it in English, for example AOE. Keep `wowsims.com`, `Rekili`, `/rekili ...` commands, APL expression names, colour codes and format codes verbatim.
 - **Source** and **Notes** carry one entry per language (de, es, fr). Where the Spanish client's two words differ, the esES cell adds the esMX word as `(esMX: ...)`.
 - **Owner-ruled exceptions to "names exactly as the client":** French writes accented capitals (Équilibre, Élémentaire, Éclats stellaires) where the Forever client writes E without the accent; French Feral and Guardian are Farouche and Gardien (the client has one "Combat farouche" tab and no Guardian). wowsims build names that are not game terms stay English: Shadow Brand, SM Ruin.
 - Spell and spec names come from the client or DB2, never from memory. wow-ui-source has no per-locale game strings.
@@ -31,7 +31,7 @@ Where to read this group: client class name (DB2 ChrClasses).
 | enUS | deDE | esES | frFR | Source | Notes |
 |---|---|---|---|---|---|
 | Balance | Gleichgewicht | Equilibrio | Équilibre | de: F-DB2 TalentTab 283; es: DB2 wowf TalentTab 283; fr: F-DB2 TalentTab (« Equilibre ») | fr: accent normalized |
-| Feral | Wildheit | Feral | Farouche | de: retail ChrSpecialization 103; es: DB2 wowf TalentTab 281 "Combate feral"; fr: R-DB2 ChrSpecialization | de: Forever tab 281 is "Wilder Kampf" (Feral Combat); Hekili splits it into Feral (cat) and Guardian (bear), retail names used. UNCERTAIN; es: tab is "Combate feral"; spec word alone "Feral" (retail ChrSpecialization 103); fr: retail-only: Forever's talent tab is « Combat farouche » (Feral Combat) |
+| Feral | Wildheit | Feral | Farouche | de: retail ChrSpecialization 103; es: DB2 wowf TalentTab 281 "Combate feral"; fr: R-DB2 ChrSpecialization | de: Forever tab 281 is "Wilder Kampf" (Feral Combat); Rekili splits it into Feral (cat) and Guardian (bear), retail names used. UNCERTAIN; es: tab is "Combate feral"; spec word alone "Feral" (retail ChrSpecialization 103); fr: retail-only: Forever's talent tab is « Combat farouche » (Feral Combat) |
 | Guardian | Wächter | Guardián | Gardien | de: retail ChrSpecialization 104; es: retail ChrSpecialization 104; fr: R-DB2 ChrSpecialization | de: no Forever tab; UNCERTAIN; es: no Forever tab (Feral Combat covers bears); fr: retail-only: no Forever tab of that name |
 | Restoration | Wiederherstellung | Recuperación (esMX: Restauración) | Restauration | de: retail ChrSpecialization 105/264; es: DB2 wowf TalentTab 262/282; fr: F-DB2 TalentTab | de: Forever tabs 262/282 truncate to "Wiederherst" (tab width); full word used; es: esES client says Recuperación, esMX Restauración; esES name ships |
 | Beast Mastery | Tierherrschaft | Dominio de bestias (esMX: Bestias) | Maîtrise des bêtes | de: F-DB2 TalentTab 361; es: DB2 wowf TalentTab 361; fr: F-DB2 TalentTab | es: retail esES also "Bestias" |
@@ -129,7 +129,7 @@ Where to read this group: localized spellbook or DB2 spell name.
 | Talent | Talent | Talento | talent | de: F-GS TALENT; es: GS TALENTS; fr: GS TALENTS |  |
 | Specialization (noun) | Spezialisierung | Especialización | spécialisation | de: F-GS SPECIALIZATION; es: GS SPECIALIZATION; fr: GS SPECIALIZATION | es: short "espec." where space is tight; fr: « spé » never in UI text |
 | Level | Stufe | Nivel | niveau | de: F-GS GUILD_RECRUITMENT_LEVEL; es: GS LEVEL; fr: GS LEVEL | de: client short form "St." |
-| Time to Die | Zeit bis zum Tod | Tiempo hasta morir | temps avant la mort | de: addons; es: lane; fr: Recall | de: TTD in tight labels; es: addons write "tiempo hasta morir" / TTD; fr: Hekili's TTD; French players say « TTD » or « temps restant » |
+| Time to Die | Zeit bis zum Tod | Tiempo hasta morir | temps avant la mort | de: addons; es: lane; fr: Recall | de: TTD in tight labels; es: addons write "tiempo hasta morir" / TTD; fr: Rekili's TTD; French players say « TTD » or « temps restant » |
 
 Where to read this group: localized client resource and stat names.
 
@@ -180,7 +180,7 @@ Where to read this group: localized client resource and stat names.
 | Defensives | Defensive | Defensivas | Défensifs | de: addons, review-deDE; es: lane; fr: GS PET_DEFENSIVE (« Défensif ») | de: noun (plural), as toggle and display name ("Defensive aktivieren", Anzeige „Defensive“); adjective only in prose ("defensive Fähigkeiten"); fr: the toggle |
 | Potion | Trank | Poción | Potion | de: F-DB2 item names (…trank); es: client UI (unverified); fr: Recall |  |
 | Trinket | Schmuck (slot labels) / Schmuckstück (running text) | Abalorio | Bijou | de: F-GS TRINKET0SLOT, INVTYPE_TRINKET; es: GS INVTYPE_TRINKET (esMX Abalorio; current esES client says Alhaja); fr: GS TRINKET0SLOT | de: controller ruling: slot labels and dropdown entries use the client's "Schmuck" ("Schmuck #1"); prose keeps "Schmuckstück"; es: Abalorio is the older esES word too, so both regions read it; reviewers may prefer Alhaja |
-| Toggles | Schalter | Interruptores | Bascules | de: addons; es: lane; fr: Recall | es: on/off switches; no client word; fr: Hekili's on/off toggles (Cooldowns, Interrupts…) |
+| Toggles | Schalter | Interruptores | Bascules | de: addons; es: lane; fr: Recall | es: on/off switches; no client word; fr: Rekili's on/off toggles (Cooldowns, Interrupts…) |
 | Keybinds | Tastenbelegung | Atajos | Raccourcis | de: F-GS KEY_BINDINGS (Tastaturbelegung) / addons; es: lane (GS KEY_BINDINGS esES "Configurar teclado", esMX "Teclado"); fr: GS KEY_BINDINGS | de: per-button binding text as Bartender4 deDE writes it; es: short label "Atajos"; prose "atajo de teclado" |
 | Profile | Profil | Perfil | Profil | de: addons (AceDB deDE); es: client UI / Ace3; fr: Recall |  |
 | Description | Beschreibung | Descripción | Description | de: F-GS DESCRIPTION; es: client UI (unverified); fr: Recall |  |
@@ -197,7 +197,7 @@ Where to read this group: localized client resource and stat names.
 | Alpha | Transparenz | Opacidad | Opacité | de: F-GS OPACITY; es: addons; fr: GS OPACITY | de: also for every "Opacity" key (one word for one concept; the client uses Transparenz for its opacity sliders) |
 | Glow | Leuchten | Brillo | Lueur | de: addons; es: addons (WeakAuras); fr: Recall (believed WeakAuras frFR wording, not looked up) | fr: action-button glow; shorter than « Surbrillance », which stays only for the red range highlight |
 | Icon | Symbol | Icono | Icône | de: F-GS SELF_HIGHLIGHT_ICON; es: client UI (unverified); fr: GS SELF_HIGHLIGHT_ICON |  |
-| Display | Anzeige | Panel | Affichage | de: F-GS DISPLAY; es: lane; fr: GS DISPLAY_LABEL | es: Hekili's icon group ("Primary Display" = "Panel principal") |
+| Display | Anzeige | Panel | Affichage | de: F-GS DISPLAY; es: lane; fr: GS DISPLAY_LABEL | es: Rekili's icon group ("Primary Display" = "Panel principal") |
 | Notification | Benachrichtigung | Notificación | Notification | de: addons; es: client UI (unverified); fr: Recall |  |
 | Nameplate | Namensplakette | Placa de nombre | Barre d’info | de: F-GS NAMEPLATES_LABEL (Namensplaketten); es: GS NAMEPLATES_LABEL; fr: GS NAMEPLATES_LABEL (« Barres d’info ») | es: "Show Enemy Nameplates" = "Mostrar placas de nombre de enemigos" (GS BINDING_NAME_NAMEPLATES esMX; esES binding "Placas de nombre: ver enemigos"); "Show All Nameplates" likewise; fr: « Barres d’info des adversaires » = BINDING_NAME_NAMEPLATES; « Montrer toutes les barres d’info » = BINDING_NAME_ALLNAMEPLATES |
 
@@ -235,7 +235,7 @@ Terms found while translating that the table above does not list; each language 
 
 | enUS | deDE | esES | frFR | Source | Notes |
 |---|---|---|---|---|---|
-| Cooldown Manager | Abklingzeitmanager | Gestor de tiempos de reutilización (esMX: Administrador de habilidades) |  | de: F-GS COOLDOWN_VIEWER_LABEL; es: GS COOLDOWN_VIEWER_LABEL | de: the game's Cooldown Manager; es: the game option Hekili points players at |
+| Cooldown Manager | Abklingzeitmanager | Gestor de tiempos de reutilización (esMX: Administrador de habilidades) |  | de: F-GS COOLDOWN_VIEWER_LABEL; es: GS COOLDOWN_VIEWER_LABEL | de: the game's Cooldown Manager; es: the game option Rekili points players at |
 | Boss encounter | Bossbegegnung |  |  | de: addons (DBM deDE) |  |
 | Spell | Zauber |  |  | de: F-GS SPELLS |  |
 | Ability | Fähigkeit |  |  | de: F-GS ABILITIES |  |
@@ -246,7 +246,7 @@ Terms found while translating that the table above does not list; each language 
 | Options | Optionen |  |  | de: F-GS OPTIONS |  |
 | General | Allgemein |  |  | de: F-GS GENERAL |  |
 | Mode | Modus |  |  | de: F-GS MODE |  |
-| Snapshot | Snapshot | Instantánea | instantané | de: addons; es: native review (I12); fr: Recall | de: the debug Snapshots page; players and Hekili users say Snapshot; es: "captura" alone reads as a screenshot; screenshot stays "captura de pantalla" |
+| Snapshot | Snapshot | Instantánea | instantané | de: addons; es: native review (I12); fr: Recall | de: the debug Snapshots page; players and Rekili users say Snapshot; es: "captura" alone reads as a screenshot; screenshot stays "captura de pantalla" |
 | Warnings | Warnungen |  |  | de: F-GS PING_TYPE_WARNING (Warnung) |  |
 | Spell queue window | Zauberwarteschlange |  |  | de: addons | de: client tooltip wording "neuen Zauber anreihen" (REDUCED_LAG_TOLERANCE) |
 | Minimap | Minikarte |  |  | de: F-GS MINIMAP_LABEL |  |
@@ -260,7 +260,7 @@ Terms found while translating that the table above does not list; each language 
 | Turret (Hunter builds) | Turret |  |  | de: addons | de: wowsims build name, players say it |
 | battlefield (non-PvP) | Kampfgebiet |  |  | de: review-deDE | de: "Schlachtfeld" is the PvP battleground in the client |
 | Ctrl key | STRG |  |  | de: F-GS CTRL_KEY_TEXT | de: "STRG+A", "STRG+C" |
-| names in messages | „%s“ |  |  | de: review-deDE | de: German quotes for names; '...' only around typed commands ('/hekili help', 'on'/'off', 'cycle', a typed mode) |
+| names in messages | „%s“ |  |  | de: review-deDE | de: German quotes for names; '...' only around typed commands ('/rekili help', 'on'/'off', 'cycle', a typed mode) |
 | training dummy | Trainingsattrappe |  |  | de: review-deDE (client "-attrappe", SpellName 3932 Zielattrappe) | de: NPC name not verified in this build |
 | dungeon pack | Pack (im Dungeon) |  |  | de: review-deDE | de: "Gruppe" is the player's own party |
 | Maul |  | Machaque (esMX: Magullar) |  | es: DB2 wowf SpellName 6807 | es: extra (in pack strings) |
@@ -272,7 +272,7 @@ Terms found while translating that the table above does not list; each language 
 | Turret |  | en torreta |  | es: native review (I15) | es: apposition keeps gender agreement: "Puntería en torreta (wowsims.com)" |
 | Unpause |  | Reanudar / REANUDADO |  | es: native review (M1) | es: one wording for the state |
 | tooltip |  | tooltip |  | es: native review (M12) | es: esES/esMX GlobalStrings both use "tooltip"; "descripción emergente" is esMX-only |
-| switch |  | opción |  | es: native review (M18) | es: "interruptor" stays reserved for Hekili's Toggles |
+| switch |  | opción |  | es: native review (M18) | es: "interruptor" stays reserved for Rekili's Toggles |
 | focus (Timeline focus ability, focus=N, Focus Tier) |  |  | mise en avant (« technique mise en avant », « niveau de mise en avant ») | fr: Recall | fr: not « focalisation », which is the focus target and the hunter resource |
 | pick (Timeline lane) |  |  | choix | fr: Recall |  |
 | now circle / next box |  |  | cercle Maintenant / case Suivant | fr: Recall |  |

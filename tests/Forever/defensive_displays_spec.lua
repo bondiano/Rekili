@@ -10,14 +10,14 @@ local function load(Class)
     if Class == "Warrior" then
         return require("Forever.helpers.load_warrior").load()
     end
-    return loader.load(nil, "src/Hekili_" .. Class .. "/" .. Class .. ".lua", Class:upper())
+    return loader.load(nil, "src/Rekili_" .. Class .. "/" .. Class .. ".lua", Class:upper())
 end
 
 describe("the defensive and interrupt displays", function()
     it("are separate by default (a fresh profile)", function()
         local dlw = require("Forever.helpers.druid_loop_world")
         local H = headless.new({ character = dlw.Guardian.character(), pack = "Guardian (wowsims.com)" })
-        local t = H.Hekili.DB.profile.toggles
+        local t = H.Rekili.DB.profile.toggles
         assert.is_true(t.defensives.separate)
         assert.is_true(t.interrupts.separate)
         assert.is_true(t.defensives.value)
@@ -79,7 +79,7 @@ describe("the defensive and interrupt displays", function()
         end)
 
         it("leaves the spell's IDs and the belief's record to the original", function()
-            local abilities = H.Hekili.Class.abilities
+            local abilities = H.Rekili.Class.abilities
             assert.are.equal("death_coil", abilities[6789].key)
             assert.are.equal("death_coil_defensive", abilities.death_coil_defensive.key)
             local n = 0
@@ -91,14 +91,14 @@ describe("the defensive and interrupt displays", function()
             end
             assert.are.equal(1, n)
             -- the options list is keyed by label: each key has its own, the variant's naming its toggle
-            local list = H.Hekili.Class.abilityList
+            local list = H.Rekili.Class.abilityList
             assert.are_not.equal(list.death_coil, list.death_coil_defensive)
             assert.is_truthy(list.death_coil_defensive:find("(Defensives)", 1, true))
         end)
 
         it("shares the cooldown both ways in the simulation", function()
             assert(headless.cycle(H, H.ctl.now + 0.2))
-            local S = H.Hekili.State
+            local S = H.Rekili.State
             S.reset("Primary")
             assert.are.equal(0, S.cooldown.death_coil.true_remains)
             S.runHandler("death_coil_defensive")
@@ -115,7 +115,7 @@ describe("the defensive and interrupt displays", function()
         local H = headless.new({ character = mw.Frost.character(), pack = mw.Frost.PACK })
         assert.are.same({}, H.loadErrors)
         assert(headless.cycle(H, H.ctl.now + 0.2))
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         S.reset("Primary")
         S.setCooldown("ice_barrier", 30) -- a cast's: its own key's cooldown, and its handler the other's
         S.setCooldown("ice_barrier_defensive", 30)
@@ -158,9 +158,9 @@ describe("a variant's keybind and bar glow (Warlock, Death Coil)", function()
 
     it("shows the original's keybind", function()
         H.ns.ReadKeybindings()
-        local conf = H.Hekili.DB.profile.displays.Defensives
-        assert.are.equal("5", H.Hekili:GetBindingForAction("death_coil", conf, 1))
-        assert.are.equal("5", H.Hekili:GetBindingForAction("death_coil_defensive", conf, 1))
+        local conf = H.Rekili.DB.profile.displays.Defensives
+        assert.are.equal("5", H.Rekili:GetBindingForAction("death_coil", conf, 1))
+        assert.are.equal("5", H.Rekili:GetBindingForAction("death_coil_defensive", conf, 1))
     end)
 
     it("glows the original's button", function()
@@ -174,7 +174,7 @@ describe("a variant's keybind and bar glow (Warlock, Death Coil)", function()
                 lit[b] = nil
             end,
         }
-        local cfg = H.Hekili.DB.profile.barGlow
+        local cfg = H.Rekili.DB.profile.barGlow
         cfg.enabled, cfg.combatOnly = true, false
         BG.Apply()
         H.env.ActionButton1 = { action = 1 }
@@ -208,8 +208,8 @@ describe("every built-in priority's Defensives lines", function()
         for class, C in pairs(CLASSES) do
             local H = headless.new({ character = C.character(), pack = C.PACK or "Protection (wowsims.com)" })
             assert.are.same({}, H.loadErrors)
-            local abilities, DB = H.Hekili.Class.abilities, H.Hekili.Scripts.DB
-            for name, p in pairs(H.Hekili.DB.profile.packs) do
+            local abilities, DB = H.Rekili.Class.abilities, H.Rekili.Scripts.DB
+            for name, p in pairs(H.Rekili.DB.profile.packs) do
                 if p.builtIn then
                     local key = class .. " " .. name
                     packs[key] = packs[key] or 0
@@ -250,7 +250,7 @@ describe("a separate display with no line in the active priority", function()
         H = headless.new({ character = rw.Combat.character(), pack = rw.Combat.PACK })
         assert.are.same({}, H.loadErrors)
         walked = {}
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         local reset = S.reset
         S.reset = function(dispName, ...)
             if dispName then
@@ -270,14 +270,14 @@ describe("a separate display with no line in the active priority", function()
 
     -- the active priority without a kick (INT-1: the shipped Combat priority has one, translator rule 28)
     local function noKick()
-        local spec = H.Hekili.State.spec.id
-        H.Hekili.DB.profile.packs["No Kicks"] = {
+        local spec = H.Rekili.State.spec.id
+        H.Rekili.DB.profile.packs["No Kicks"] = {
             spec = spec,
             builtIn = false,
             lists = { default = { { enabled = true, action = "sinister_strike" } } },
         }
-        H.Hekili.DB.profile.specs[spec].package = "No Kicks"
-        H.Hekili.Scripts:LoadScripts()
+        H.Rekili.DB.profile.specs[spec].package = "No Kicks"
+        H.Rekili.Scripts:LoadScripts()
     end
 
     it("is skipped: Interrupts (no kick in the priority), while Primary is walked", function()
@@ -313,11 +313,11 @@ describe("a separate display with no line in the active priority", function()
         local fake_lhv = require("Game.harness.fake_lhv")
 
         local function custom(entries)
-            local spec = H.Hekili.State.spec.id
-            H.Hekili.DB.profile.packs["My Evasion"] = { spec = spec, builtIn = false, lists = { default = entries } }
-            H.Hekili.DB.profile.specs[spec].package = "My Evasion"
-            H.Hekili.Scripts:LoadScripts()
-            return H.Hekili.DB.profile.specs[spec]
+            local spec = H.Rekili.State.spec.id
+            H.Rekili.DB.profile.packs["My Evasion"] = { spec = spec, builtIn = false, lists = { default = entries } }
+            H.Rekili.DB.profile.specs[spec].package = "My Evasion"
+            H.Rekili.Scripts:LoadScripts()
+            return H.Rekili.DB.profile.specs[spec]
         end
 
         -- the library answering the player's health (a reading after its first prime)
@@ -330,8 +330,8 @@ describe("a separate display with no line in the active priority", function()
             local major, minor = lhv:GetVersion()
             local stub = rawget(H.env, "LibStub")
             stub.libs[major], stub.minors[major] = lhv, minor
-            H.Hekili.bandOff = false
-            H.Hekili:ProvidersChanged()
+            H.Rekili.bandOff = false
+            H.Rekili:ProvidersChanged()
             H.ctl.health, H.ctl.healthMax = 1000, 1000
             lhv:Push("health", "player", nil, 1000, 1000, H.ctl.now)
             return lhv
@@ -340,7 +340,7 @@ describe("a separate display with no line in the active priority", function()
         -- n updates, one at a time: each walks Defensives exactly when the health is read (the skip's live read,
         -- Core.lua canPass, the same instant); returns the first update that read it, or nil
         local function each(n, want)
-            local S, first = H.Hekili.State, nil
+            local S, first = H.Rekili.State, nil
             for i = 1, n do
                 local w = cycles(1)
                 local known = S.health.known == true
@@ -368,17 +368,17 @@ describe("a separate display with no line in the active priority", function()
                 local lhv = library()
                 each(14)
                 each(1, true)
-                local toggles = H.Hekili.DB.profile.toggles
+                local toggles = H.Rekili.DB.profile.toggles
                 toggles.defensives.value = false
                 assert.is_nil(cycles(3).Defensives)
                 toggles.defensives.value = true
                 each(1, true)
-                H.Hekili.Scripts:LoadScripts() -- a pack reload sets each script's NeedsHealth again
+                H.Rekili.Scripts:LoadScripts() -- a pack reload sets each script's NeedsHealth again
                 each(1, true)
                 lhv:SetAvailable("unavailable", "error", "health")
                 each(2)
                 each(1, false)
-                H.Hekili.Scripts:LoadScripts()
+                H.Rekili.Scripts:LoadScripts()
                 each(3, false)
             end
         )
@@ -397,10 +397,10 @@ describe("a separate display with no line in the active priority", function()
             local spec = custom({ entry, { enabled = true, action = "sinister_strike" } })
             assert.is_nil(cycles(5).Defensives)
             entry.enabled = true
-            H.Hekili.Scripts:LoadScripts()
+            H.Rekili.Scripts:LoadScripts()
             assert.is_true((cycles(5).Defensives or 0) > 0)
             spec.abilities.evasion.disabled = true
-            H.Hekili:ResetSpellCaches()
+            H.Rekili:ResetSpellCaches()
             assert.is_nil(cycles(5).Defensives)
         end)
     end)
@@ -408,23 +408,23 @@ describe("a separate display with no line in the active priority", function()
     it("is walked once a player moves an ability of the priority onto its toggle", function()
         noKick()
         assert.is_nil(cycles(5).Interrupts)
-        local spec = H.Hekili.DB.profile.specs[H.Hekili.State.spec.id]
+        local spec = H.Rekili.DB.profile.specs[H.Rekili.State.spec.id]
         spec.abilities.sinister_strike.toggle = "interrupts"
-        H.Hekili:ResetSpellCaches()
+        H.Rekili:ResetSpellCaches()
         assert.is_true((cycles(5).Interrupts or 0) > 0)
     end)
 
     it("is walked for a custom priority with a kick line", function()
-        local spec = H.Hekili.State.spec.id
-        H.Hekili.DB.profile.packs["My Kicks"] = {
+        local spec = H.Rekili.State.spec.id
+        H.Rekili.DB.profile.packs["My Kicks"] = {
             spec = spec,
             builtIn = false,
             lists = {
                 default = { { enabled = true, action = "kick" }, { enabled = true, action = "sinister_strike" } },
             },
         }
-        H.Hekili.DB.profile.specs[spec].package = "My Kicks"
-        H.Hekili.Scripts:LoadScripts()
+        H.Rekili.DB.profile.specs[spec].package = "My Kicks"
+        H.Rekili.Scripts:LoadScripts()
         assert.is_true((cycles(5).Interrupts or 0) > 0)
     end)
 end)
@@ -439,7 +439,7 @@ describe("the Druid packs' imported kick lines", function()
             local H = headless.new({ character = C.character(), pack = C.PACK })
             assert.are.same({}, H.loadErrors)
             local walked = 0
-            local S = H.Hekili.State
+            local S = H.Rekili.State
             local reset = S.reset
             S.reset = function(dispName, ...)
                 if dispName == "Interrupts" then
@@ -460,7 +460,7 @@ describe("the Druid packs' imported kick lines", function()
     -- rest is `&...` with no top-level `|`; the health guard shares it
     it("reads the bare term inside a group as the guard", function()
         local core = {}
-        assert(loadfile("src/Hekili/Engine/Sim/AplThresholds.lua"))("Hekili", core)
+        assert(loadfile("src/Rekili/Engine/Sim/AplThresholds.lua"))("Rekili", core)
         for s, want in pairs({
             ["target.casting"] = true,
             ["(target.casting)"] = true,

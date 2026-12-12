@@ -155,7 +155,7 @@ below), the read-only cut (minor 6) and the fix lane (minor 7, below). Its in-ga
 ## The managed layout (Mode B) is not in the library
 
 Minor 6 removed it: the library only reads and writes no game state (no layout store, no viewer alpha, no reload).
-The reviewed code is in git history (forever 9d03be787, d8118f21b) and moves into Hekili's integration lane C5.
+The reviewed code is in git history (forever 9d03be787, d8118f21b) and moves into Rekili's integration lane C5.
 
 ## Built in stage 3
 
@@ -245,7 +245,7 @@ this code has not run in game. Until an in-game run passes, treat every aura ans
 | `left` on an aura with no duration | the lowest band while up | the client pushes 0 seconds for it (review M3) |
 | `stacks` edge 1 | no bar: told only by the aura being absent | the count text is `""` for one stack or none |
 | A count of `""` or plain digits | `tonumber(text) or 0` | out of combat the client passes a string |
-| Identity | the item's `cooldownID` read at each use; secret: the item is unknown (its watches `gone`) and its pushes are dropped (lane C1 fix round 1; was the item's `layoutIndex` in the order last read plain) | frames reshuffle and the layout can be edited in combat (F13), so an index read before could name another entry; Hekili's leaf also requires a plain ID; the in-combat secrecy of the ID is unprobed |
+| Identity | the item's `cooldownID` read at each use; secret: the item is unknown (its watches `gone`) and its pushes are dropped (lane C1 fix round 1; was the item's `layoutIndex` in the order last read plain) | frames reshuffle and the layout can be edited in combat (F13), so an index read before could name another entry; Rekili's leaf also requires a plain ID; the in-combat secrecy of the ID is unprobed |
 | A shown aura on the other unit | unknown (`gone`) for this watch (lane C1; was not up): a watch on each unit of one entry reads unknown on one while the aura is up on the other; a secret or absent unit is unknown too | the item scans player then target; whether a target aura can outrank a player one is unsettled, so 0 would be a guess |
 | Priming | a new bar holds low 4 frames, then counts; it is read `SETTLE` (4) frames after the client's first push (and again after each absence); after a prime the handle is unknown until then, after an absence or a run the band stands | a secret is never kept, so nothing can be re-fed; stacks come only when the count is rewritten; a firing can trail its push (review I2, as the percent prime settle) |
 | `IsAvailable(kind, spec)` | answers from the last read and asks for a new one next frame | it must not call capability callbacks (review M5) |
@@ -269,7 +269,7 @@ this code has not run in game. Until an in-game run passes, treat every aura ans
 | Edges | numbers in (0.05, 100]; duplicates and edges closer than 0.05 merge into the lower | an edge needs room for its guard point above 0 |
 | `step` (stage 3) | any step is granted as 1 (the Gray 7 + parity set); `Domain()` says 1 | finer needs more curve points than proven; coarser saves at most 2 bars |
 | Error codes (stage 3, L1616) | the brief's list plus `owner-invalid`, `spec-invalid`, `sink-invalid`, `kind-invalid` for the other refusals | every refusal gets a code; the API doc was not reachable from the lane |
-| Points units (stage 3) | a handle with `points` (or point precision) answers in points, every other in percent; `SetPoints` on a percent handle is `points-invalid` | a handle never changes units; Hekili's APL thresholds are points |
+| Points units (stage 3) | a handle with `points` (or point precision) answers in points, every other in percent; `SetPoints` on a percent handle is `points-invalid` | a handle never changes units; Rekili's APL thresholds are points |
 | Point caps (stage 3, L1613) | 8 / 64 distinct points, each counted as edges mode would place it (with a bar), checked at the request; so a mode ending (a step or precision listener leaving) stays within them; a new max allocates without re-checking (the pool can still refuse: `suspended`) | admission control, never revocation; review I5 |
 | `pool-limit` | for points, point-precision and (since lane C1) step requests; plain percent edges over the pool stay `suspended` (stage 1 rule) | the brief scopes it to those requests; a step joining a full precision source suspended the whole source |
 | Curve size (stage 3) | at most 256 points per curve (BandProbe2 D1: 256 accepted, 512 refused), so 127 guarded steps; the ring's point step grows past a max of 3175 | the brief's "256 steps" would build 513-point curves |

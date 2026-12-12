@@ -2,14 +2,14 @@
 -- loop: the character the instance logs in as, each ability's press in the world's generic verbs (W.press's
 -- `requires` and `effect`), the client's usability answers and the true rage per landed hit. Spell and aura IDs,
 -- costs, cooldowns, durations and stance requirements come from the class file (load_warrior's recording load for the
--- character; the booted instance's Hekili.Class and Hekili.State for the rest), never copied here. Damage amounts are
+-- character; the booted instance's Rekili.Class and Rekili.State for the rest), never copied here. Damage amounts are
 -- Classic's rank-60 values: the loop compares two runs of one model (A/B), so they set only what a choice is worth.
 local loadWarrior = require("Forever.helpers.load_warrior")
 local world = require("Game.harness.world")
 
 local M = {}
 
--- M.SPEC: the Arms spec's id (Hekili:NewClass); M.CLIENT_SPEC: the client's pseudo-spec the character reports.
+-- M.SPEC: the Arms spec's id (Rekili:NewClass); M.CLIENT_SPEC: the client's pseudo-spec the character reports.
 M.SPEC, M.CLIENT_SPEC, M.CLASS_ID, M.PACK = 100011, 1491, 1, "Arms (wowsims.com)"
 
 -- The Arms kit a level 60 Warrior has trained (every rank: Classic trains them all by 60) and the talent-granted
@@ -127,7 +127,7 @@ local WRATH, UNBRIDLED_WRATH = 0.119, 12322
 local function wrath(rank)
     return (rank or 0) > 0 and M.wrng.chance(WRATH * rank) and 1 or 0
 end
--- True rage per landed white wound: the class file's own model restated (Hekili_Warrior/Warrior.lua, "Rage per white
+-- True rage per landed white wound: the class file's own model restated (Rekili_Warrior/Warrior.lua, "Rage per white
 -- swing": 4.5 x the unhasted speed with a two-hander; a crit doubles it, W1), plus Unbridled Wrath's roll at the
 -- character's rank (none at M.TALENTS). Circular on purpose:
 -- the loop measures recommendations, not the rage model (its own specs measure that). The loop's gain hook: rage is
@@ -310,7 +310,7 @@ M.MAP = {
             end
         end,
     },
-    blood_fury = selfAura("blood_fury"), -- the Orc racial (Hekili_Shared/Races/Orc.lua; the wowsims Arms build's race)
+    blood_fury = selfAura("blood_fury"), -- the Orc racial (Rekili_Shared/Races/Orc.lua; the wowsims Arms build's race)
     shatter_curse = selfAura("shatter_curse"), -- the Orc defensive racial (L1805: Protection's line at <= 50% health)
     shield_block = selfAura("shield_block"),
     last_stand = selfAura("last_stand"), -- its health gain not modelled
@@ -413,9 +413,9 @@ local function classData(H)
     if cache[H] then
         return cache[H]
     end
-    local X = { aura = {}, talent = H.Hekili.State.talent }
+    local X = { aura = {}, talent = H.Rekili.State.talent }
     cache[H] = X
-    for key, a in pairs(H.Hekili.Class.auras) do
+    for key, a in pairs(H.Rekili.Class.auras) do
         if type(key) == "string" and type(a) == "table" and a.id then
             X.aura[key] = { id = a.id, duration = a.duration, max_stack = a.max_stack }
         end
@@ -423,7 +423,7 @@ local function classData(H)
     local w = loadWarrior.load()
     w.game.known = H.ctl.known
     local env = loadWarrior.env(w)
-    env.talent, env.rage.current = H.Hekili.State.talent, 100
+    env.talent, env.rage.current = H.Rekili.State.talent, 100
     env.swap_stance("battle_stance")
     X.keep = 100 - (env.spent[1] or 0)
     return X
@@ -464,18 +464,18 @@ function M.resolve(key, H)
         error("unmapped key " .. tostring(key), 2)
     end
     assert(next(M.IDS), "M.character() fills M.IDS before a press resolves")
-    local a = H.Hekili.Class.abilities[key]
+    local a = H.Rekili.Class.abilities[key]
     local X = classData(H)
     local p = {
         spell = H.ns.VirtualState.KnownID(a.id), -- the rank the client casts: the highest known
         ids = ranks(key, a),
-        cost = H.Hekili.State.action[key].cost or 0,
+        cost = H.Rekili.State.action[key].cost or 0,
         cooldown = tonumber(a.cooldown) or 0,
         gcd = type(a.gcdTime) == "number" and a.gcdTime or 1.5, -- Reckless Swings' 1 s (Slam's, a function, keeps 1.5)
         offGcd = a.gcd == "off",
         cast = tonumber(a.cast) or 0,
         onNextSwing = a.onNextSwing or a.nextSwing,
-        refund = world.refundOf(H.Hekili.Class, key), -- an avoid gives back the kit's share (W.hit)
+        refund = world.refundOf(H.Rekili.Class, key), -- an avoid gives back the kit's share (W.hit)
         outcomes = M.OUTCOMES[key], -- nil: the special melee tables
     }
     if m.amount then
@@ -506,14 +506,14 @@ function M.usable(H)
     local out = {}
     local X = classData(H)
     for key, m in pairs(M.MAP) do
-        local a = H.Hekili.Class.abilities[key]
+        local a = H.Rekili.Class.abilities[key]
         local ids = a and ranks(key, a)
         local known = ids and M.IDS[key] ~= nil
         for _, id in ipairs(ids or {}) do
             known = known or H.ctl.known[id] ~= nil
         end
         if known then
-            local cost = H.Hekili.State.action[key].cost or 0
+            local cost = H.Rekili.State.action[key].cost or 0
             local function answer(W, e, power)
                 if not stanceOk(a, e) or (m.requires and not m.requires(W, e, X)) then
                     return false, false
@@ -640,7 +640,7 @@ M.Protection = setmetatable({
 function M.uptime(H)
     local out = {}
     for _, key in ipairs({ "sunder_armor", "demoralizing_shout" }) do
-        out[#out + 1] = { key, H.Hekili.Class.auras[key].id }
+        out[#out + 1] = { key, H.Rekili.Class.auras[key].id }
     end
     return out
 end

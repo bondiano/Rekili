@@ -57,7 +57,7 @@ describe("the tracked set", function()
         assert.are.same({ fs.RAGE }, out)
         assert.are.equal(2, VS.Tracked("unit", out))
         assert.are.equal(1, I.res.swing[1]) -- the mainhand swing model makes rage swing-paid
-        assert.is_nil(h.Virtual) -- the debug bridge is the core's (Hekili.lua), not the build's
+        assert.is_nil(h.Virtual) -- the debug bridge is the core's (Rekili.lua), not the build's
     end)
 
     it("carries the core's game constants in the build, and the belief reads them from it alone", function()
@@ -115,7 +115,7 @@ describe("the tracked set", function()
         assert.are.same({}, I.def.gear) -- a class without gear: an empty list, wiped each build
     end)
 
-    it("reads each ability's GCD kind and a declared gcdTime from Hekili's ability table as it is", function()
+    it("reads each ability's GCD kind and a declared gcdTime from Rekili's ability table as it is", function()
         h.Class.abilities.spender_t = { key = "spender_t", id = fs.SPENDER_T, gcd = "totem", funcs = {} }
         h.Class.abilities.spender_u = { key = "spender_u", id = fs.SPENDER_U, gcdTime = 0.8, funcs = {} }
         ns.BuildTracked()
@@ -137,7 +137,7 @@ describe("the tracked set", function()
         assert.is_nil(rec.funcs)
         assert.are.equal("function", type(rec.usable))
         assert.are.equal(10, rec.spend)
-        assert.are_not.equal(h.Class.abilities.spender_a, rec) -- a copy, never Hekili's table
+        assert.are_not.equal(h.Class.abilities.spender_a, rec) -- a copy, never Rekili's table
         assert.is_nil(getmetatable(I.auras.obj[1]))
     end)
 
@@ -390,7 +390,7 @@ describe("the tracked set", function()
         ctl.Fire("UNIT_SPELLCAST_FAILED", "player", "Cast-3", fs.SPENDER_C)
         assert.are.same({}, state.history) -- CLEU_HANDLER writes them from the rows (cleu_rows_spec)
         assert.are.same({}, state.removed)
-        assert.are.same({}, state.queue) -- the cycle is Hekili's own handlers' (border batch 2, E14)
+        assert.are.same({}, state.queue) -- the cycle is Rekili's own handlers' (border batch 2, E14)
         ctl.Fire("PLAYER_SWING", 2.6, 0)
         assert.are.equal(0, state.swings.mh_actual) -- CLEU_HANDLER writes it from the swing row
     end)
@@ -415,7 +415,7 @@ describe("the tracked set", function()
         end
     )
 
-    -- A UNIT_AURA subscriber (Hekili's handler, Events.lua): records each delivery's unit and a copy of its lists.
+    -- A UNIT_AURA subscriber (Rekili's handler, Events.lua): records each delivery's unit and a copy of its lists.
     local function auraSubscriber()
         local log = {}
         local f = I.Events.CreateFrame("Frame")
@@ -436,18 +436,18 @@ describe("the tracked set", function()
         return log
     end
 
-    it("never resets or replays Hekili's state in the drain, and delivers a moved unit's believed delta", function()
+    it("never resets or replays Rekili's state in the drain, and delivers a moved unit's believed delta", function()
         local log = auraSubscriber()
         ctl.now = 3
         VS.Drain(3)
         ctl.now = 5
         ctl.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", fs.SPENDER_C)
         ctl.Tick(5.05)
-        assert.are.equal(0, #log) -- the delta is the drain's (inside Hekili.Update, before its resets), not the event's
+        assert.are.equal(0, #log) -- the delta is the drain's (inside Rekili.Update, before its resets), not the event's
         VS.Drain(5.1)
         assert.are.same({ 0, 0, 0 }, { state.resets, state.offset, state.delay })
         assert.are.equal(1, I.drainCasts)
-        assert.is_false(state.target.updated) -- Hekili's own handler sets it; the drain writes no Hekili state
+        assert.is_false(state.target.updated) -- Rekili's own handler sets it; the drain writes no Rekili state
         assert.are.equal(1, #log) -- spender_c's `now` moved the target's set: UNIT_AURA(target, { addedAuras })
         local rec, _, _, inst = VS.Aura("target", fs.SPENDER_C, 5.1)
         assert.is_truthy(rec)

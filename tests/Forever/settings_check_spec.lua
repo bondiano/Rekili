@@ -12,11 +12,11 @@ local CLASSES = { "druid", "hunter", "mage", "paladin", "priest", "rogue", "sham
 
 -- the store's default rule, from the shipped Settings.lua
 local Engine = (function()
-    local env = setmetatable({ Hekili = { Engine = {} } }, { __index = _G })
-    local f = assert(loadfile("src/Hekili/Engine/Settings.lua"))
+    local env = setmetatable({ Rekili = { Engine = {} } }, { __index = _G })
+    local f = assert(loadfile("src/Rekili/Engine/Settings.lua"))
     setfenv(f, env)
-    f("Hekili", {})
-    return env.Hekili.Engine
+    f("Rekili", {})
+    return env.Rekili.Engine
 end)()
 
 local function word(v)
@@ -47,7 +47,7 @@ end
 -- (owner 2026-11-29) a class file's priority ids: { [pack name] = id }, from its hand-written RegisterPackIDs
 local function packIDs(class)
     local C = class:sub(1, 1):upper() .. class:sub(2)
-    local f = assert(io.open("src/Hekili_" .. C .. "/" .. C .. ".lua"))
+    local f = assert(io.open("src/Rekili_" .. C .. "/" .. C .. ".lua"))
     local src = f:read("*a")
     f:close()
     local out = {}
@@ -66,13 +66,13 @@ local function load(class)
         return require("Forever.helpers.load_warrior").load()
     end
     local C = class:sub(1, 1):upper() .. class:sub(2)
-    return require("Forever.helpers.load_druid").load(nil, "src/Hekili_" .. C .. "/" .. C .. ".lua", class:upper())
+    return require("Forever.helpers.load_druid").load(nil, "src/Rekili_" .. C .. "/" .. C .. ".lua", class:upper())
 end
 
 -- the shared content's settings (every spec): { [key] = default }
 local function shared()
     local out = {}
-    local p = io.popen("cat src/Hekili_Shared/Shared/*.lua src/Hekili_Shared/Races/*.lua")
+    local p = io.popen("cat src/Rekili_Shared/Shared/*.lua src/Rekili_Shared/Races/*.lua")
     for key, v in p:read("*a"):gmatch('shared:RegisterSetting%(%s*"([%w_]+)",%s*([^,%s]+)') do
         out[key] = word(v)
     end
@@ -124,7 +124,7 @@ describe("the settings default check", function()
                     packsOf[specKey] = packsOf[specKey] or {}
                     packsOf[specKey][ids[p.name] or p.name] = true
                     local C = class:sub(1, 1):upper() .. class:sub(2)
-                    local f = assert(io.open("src/Hekili_" .. C .. "/APLs/" .. p.name .. ".simc"))
+                    local f = assert(io.open("src/Rekili_" .. C .. "/APLs/" .. p.name .. ".simc"))
                     local simc = f:read("*a") -- the header comments (the records' text has none)
                     f:close()
                     for _, h in ipairs(headers(simc)) do

@@ -1,24 +1,24 @@
--- tests/Forever/races_spec.lua (event-facade spec §12b): the race packs. Every race file Hekili_Shared.toc lists
--- (Races/*.lua), loaded through Engine/Schema/Races.lua headless against a stand-in for Hekili: registered unknown for
+-- tests/Forever/races_spec.lua (event-facade spec §12b): the race packs. Every race file Rekili_Shared.toc lists
+-- (Races/*.lua), loaded through Engine/Schema/Races.lua headless against a stand-in for Rekili: registered unknown for
 -- another race, registered for its own, over `all`'s stale entries, and its cost modifier's numbers in the simulation. Engine/Schema/Races.lua's
 -- own rules, with a fake race, are tests/Game/State/races_spec.lua.
 
 local addons = require("helpers.addons")
 
--- Every race file Hekili_Shared.toc lists, in its order, and the race token (UnitRace's second return) each answers to.
+-- Every race file Rekili_Shared.toc lists, in its order, and the race token (UnitRace's second return) each answers to.
 local TOKEN = { Undead = "Scourge" } -- a file named otherwise than its token
 local RACES = {}
-for _, path in ipairs(addons.files("Hekili_Shared")) do
+for _, path in ipairs(addons.files("Rekili_Shared")) do
     local file = path:match("/Races/(%w+)%.lua$")
     if file then
         RACES[#RACES + 1] = { file = file, token = TOKEN[file] or file }
     end
 end
 
--- Runs every race file, as Hekili_Shared.toc loads them.
+-- Runs every race file, as Rekili_Shared.toc loads them.
 local function loadRaces(rns)
     for _, r in ipairs(RACES) do
-        assert(loadfile(addons.root("Hekili_Shared") .. "Races/" .. r.file .. ".lua"))("Hekili_Shared", rns)
+        assert(loadfile(addons.root("Rekili_Shared") .. "Races/" .. r.file .. ".lua"))("Rekili_Shared", rns)
     end
 end
 
@@ -40,9 +40,9 @@ local OWN = {
 local AURA_OF = { read_ley_line = "energized" }
 
 describe("race packs", function()
-    local ns, hekili, state, all, saved
+    local ns, rekili, state, all, saved
 
-    -- Hekili's state.removeStack (State.lua:857-868), on the fake buff table.
+    -- Rekili's state.removeStack (State.lua:857-868), on the fake buff table.
     local function removeStack(aura, stacks)
         stacks = stacks or 1
         local b = state.buff[aura]
@@ -89,10 +89,10 @@ describe("race packs", function()
             register(self.auras, key, def)
         end
         -- Engine/Schema/Spec/All.lua sets class.file before any race file runs
-        hekili = { State = state, Class = { specs = { [0] = all }, abilities = {}, file = class or "WARRIOR" } }
-        _G.Hekili = hekili
+        rekili = { State = state, Class = { specs = { [0] = all }, abilities = {}, file = class or "WARRIOR" } }
+        _G.Rekili = rekili
         ns = {}
-        assert(loadfile("src/Hekili/Engine/Schema/Races.lua"))("Hekili", ns)
+        assert(loadfile("src/Rekili/Engine/Schema/Races.lua"))("Rekili", ns)
         loadRaces(ns)
     end
 
@@ -140,16 +140,16 @@ describe("race packs", function()
             end
         end
         ns.costMods.Wrap(a)
-        hekili.Class.abilities[key] = a
+        rekili.Class.abilities[key] = a
         return a
     end
 
     before_each(function()
-        saved = rawget(_G, "Hekili") or false
+        saved = rawget(_G, "Rekili") or false
     end)
 
     after_each(function()
-        _G.Hekili = saved or nil
+        _G.Rekili = saved or nil
     end)
 
     it(
@@ -251,11 +251,11 @@ describe("race packs", function()
     end)
 
     it(
-        "loads the race files after the core's `all` (Hekili_Shared depends on Hekili), each registering only its own",
+        "loads the race files after the core's `all` (Rekili_Shared depends on Rekili), each registering only its own",
         function()
             -- a race entry replaces `all`'s under the same key, so it must register after Engine/Schema/Spec/All.lua; a
             -- class pack registers into its own spec, and SpecializationChanged's ns.applyRace orders the two
-            assert.are.equal("Hekili", addons.meta("Hekili_Shared").Dependencies)
+            assert.are.equal("Rekili", addons.meta("Rekili_Shared").Dependencies)
             local files, want = {}, {}
             for _, r in ipairs(RACES) do
                 files[#files + 1] = r.file
@@ -268,7 +268,7 @@ describe("race packs", function()
                 end
                 table.sort(keys)
                 local own = OWN[r.file] or {}
-                local mods = hekili.RaceMods -- the table read in game (Engine/Schema/Races.lua)
+                local mods = rekili.RaceMods -- the table read in game (Engine/Schema/Races.lua)
                 assert.are.same(own, { keys, #mods.maxMods, #mods.costMods }, r.file)
             end
             for file in pairs(OWN) do
@@ -276,7 +276,7 @@ describe("race packs", function()
             end
             table.sort(files)
             table.sort(want)
-            assert.are.same(want, files) -- every race file is in Hekili_Shared.toc
+            assert.are.same(want, files) -- every race file is in Rekili_Shared.toc
         end
     )
 
@@ -394,7 +394,7 @@ describe("race packs in VirtualState's now context", function()
 
     before_each(function()
         saved = {}
-        for _, k in ipairs({ "Hekili", "GetTime", "UnitGUID", "CreateFrame", "issecretvalue", "debugprofilestop" }) do
+        for _, k in ipairs({ "Rekili", "GetTime", "UnitGUID", "CreateFrame", "issecretvalue", "debugprofilestop" }) do
             saved[k] = rawget(_G, k) or false
         end
     end)
@@ -406,7 +406,7 @@ describe("race packs in VirtualState's now context", function()
         fs.clock = nil
     end)
 
-    -- What the race files register into `all` for the player's race `token` (Engine/Schema/Races.lua against a stand-in Hekili).
+    -- What the race files register into `all` for the player's race `token` (Engine/Schema/Races.lua against a stand-in Rekili).
     local function registrations(token)
         local all = { abilities = {}, auras = {} }
         function all:RegisterAbility(key, def)
@@ -415,9 +415,9 @@ describe("race packs in VirtualState's now context", function()
         function all:RegisterAura(key, def)
             self.auras[key] = def
         end
-        _G.Hekili = { State = { race_token = token }, Class = { specs = { [0] = all }, file = "WARRIOR" } }
+        _G.Rekili = { State = { race_token = token }, Class = { specs = { [0] = all }, file = "WARRIOR" } }
         local rns = {}
-        assert(loadfile("src/Hekili/Engine/Schema/Races.lua"))("Hekili", rns)
+        assert(loadfile("src/Rekili/Engine/Schema/Races.lua"))("Rekili", rns)
         loadRaces(rns)
         return all
     end
@@ -469,7 +469,7 @@ describe("race packs in VirtualState's now context", function()
         VS.Drain(5.02)
         assert.are.same({ 0, 1 }, { I.nowErrors, I.nowRuns }, key .. ": " .. tostring(I.nowError))
         assert.is_not_nil(VS.Aura("player", aura.id, 5.1) or VS.Aura("target", aura.id, 5.1), key)
-        function h:ForceUpdate() end -- the fake records each call; Hekili's own only sets fields
+        function h:ForceUpdate() end -- the fake records each call; Rekili's own only sets fields
         local t = 5
         assert.are.equal(
             0,
@@ -485,7 +485,7 @@ describe("race packs in VirtualState's now context", function()
     end
 
     it(
-        "gives every channelled racial a `start` and no `handler` (Hekili's simulation runs a channel's `start`)",
+        "gives every channelled racial a `start` and no `handler` (Rekili's simulation runs a channel's `start`)",
         function()
             for _, r in ipairs(RACES) do
                 for key, a in pairs(registrations(r.token).abilities) do
@@ -523,11 +523,11 @@ describe("the Dwarf's Stoneform through the engine", function()
         c.race = "Dwarf"
         local H = headless.new({ character = c, pack = "Protection (wowsims.com)" })
         assert.are.same({}, H.loadErrors)
-        local a = H.Hekili.Class.abilities.stoneform
+        local a = H.Rekili.Class.abilities.stoneform
         assert.is_table(a)
         assert.is_nil(a.buff)
         assert.is_nil(a.debuff)
-        for _, k in ipairs(H.Hekili.ErrorKeys) do
+        for _, k in ipairs(H.Rekili.ErrorKeys) do
             assert.is_nil(k:find("Unknown buff", 1, true), k)
         end
     end)
@@ -544,9 +544,9 @@ describe("the Troll's Berserking through the engine", function()
         c.race = "Troll"
         local H = headless.new({ character = c, pack = mw.Frost.PACK })
         assert.are.same({}, H.loadErrors)
-        local aura = H.Hekili.Class.auras.berserking
+        local aura = H.Rekili.Class.auras.berserking
         assert.are.same({ 1.1, 1.1 }, { aura.spellHaste, aura.swingHaste })
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         H.ctl.spellHaste = 5 -- the out-of-combat read
         H.Fire("UNIT_SPELL_HASTE", "player")
         local t = H.ctl.now + 1

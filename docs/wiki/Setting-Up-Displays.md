@@ -9,19 +9,19 @@ This page shows how to move a display, change its size and look, choose between 
 ## Before you start
 
 - Leave combat. The displays cannot be unlocked in combat, and some options cannot be changed during it.
-- Each display has its own settings, under **/hekili > Displays**. Click a display's name to open its page, or click **Multiple** to change several displays at once.
+- Each display has its own settings, under **/rekili > Displays**. Click a display's name to open its page, or click **Multiple** to change several displays at once.
 
 ## Move a display
 
-1. Type `/hekili move`. The displays unlock and show.
+1. Type `/rekili move`. The displays unlock and show.
 2. Drag a display by its first icon to where you want it.
-3. Type `/hekili lock`.
+3. Type `/rekili lock`.
 
 The options window unlocks the displays too: while it is open, every display shows and can be dragged. To place a display exactly, set **X** and **Y** on its **Icons** tab. They are measured from the centre of the screen.
 
 ## Choose the style
 
-1. Open **/hekili > Displays > Primary**, or another display.
+1. Open **/rekili > Displays > Primary**, or another display.
 2. On the **Icons** tab, choose **Style**: Classic, a row of icons, or Timeline, a circle, a box and a lane.
 3. The tabs after **Icons** change with the style. The style's own settings are on its **Style** tab.
 
@@ -30,7 +30,7 @@ The options window unlocks the displays too: while it is open, every display sho
 - **Icons Shown**, on the **Icons** tab, sets how many recommendations the Classic style shows, from 1 to 10. Each extra icon shows one step further ahead.
 - In the Classic style, the size of the first icon is **Width** and **Height** in the first section of the **Style** tab, and the size of the queued icons is under **Queued Icon Size**. **Grow Direction** and **Icon Spacing** set where the queue goes.
 - In the Timeline style, each part has its own size: the **Now** circle, the **Next** box and the icons on the **Lane**, each on its own tab.
-- The font of all text on every display is set under **/hekili > Displays**, with **Font**, **Size**, **Style** and **Color**. Each element's own text settings, such as the keybind's, are on the display's **Style** tab.
+- The font of all text on every display is set under **/rekili > Displays**, with **Font**, **Size**, **Style** and **Color**. Each element's own text settings, such as the keybind's, are on the display's **Style** tab.
 
 ## Visibility and transparency
 
@@ -48,15 +48,15 @@ The **Modern** tab adds the game's own cooldown swipes, a grey icon when the gam
 Close the options and target an enemy. The display shows at its new place, in its new style and size. Out of combat with no target, a display shows at the **Default** transparency when **Advanced** is checked.
 
 ![The Primary display's Style tab, Icons section: Primary Icon width and height 50, Icon Zoom 30, Keep Aspect Ratio checked](images/Setting-Up-Displays-1.png)
-<!-- Hekili Forever 0.11.0; Druid Feral; options, Displays, Primary, Style tab -->
+<!-- Rekili 0.11.0; Druid Feral; options, Displays, Primary, Style tab -->
 
 ## Share a style
 
-**Share Styles**, under **/hekili > Displays**, makes an export string of the chosen displays' settings, or applies one. [Profiles and sharing](Profiles-And-Sharing) has the steps.
+**Share Styles**, under **/rekili > Displays**, makes an export string of the chosen displays' settings, or applies one. [Profiles and sharing](Profiles-And-Sharing) has the steps.
 
 ## Use with WeakAuras
 
-When WeakAuras is loaded, Hekili Forever sends it each recommendation of the **Primary**, **AOE**, **Cooldowns**, **Defensives** and **Interrupts** displays, so a WeakAura with a custom trigger can show them in its own way. A display that is hidden sends nothing new: Hekili Forever does not work out recommendations only for WeakAuras (an addon that follows that display, such as the [action bar glow](Action-Bar-Glow), keeps it worked out, and WeakAuras then gets its updates too). [WeakAuras](Integration-WeakAuras) describes the event and its arguments, and builds an icon from it.
+When WeakAuras is loaded, Rekili sends it each recommendation of the **Primary**, **AOE**, **Cooldowns**, **Defensives** and **Interrupts** displays, so a WeakAura with a custom trigger can show them in its own way. A display that is hidden sends nothing new: Rekili does not work out recommendations only for WeakAuras (an addon that follows that display, such as the [action bar glow](Action-Bar-Glow), keeps it worked out, and WeakAuras then gets its updates too). [WeakAuras](Integration-WeakAuras) describes the event and its arguments, and builds an icon from it.
 
 ## See also
 

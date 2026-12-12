@@ -4,7 +4,7 @@ Type: How-to
 Audience: Lua developers
 Prerequisites: [Pack overview](Pack-Overview).
 -->
-**Adding a spec or class** to Hekili Forever means adding a class pack, or a spec inside one, together with its generated priority, its tests and its gates. This page gives the steps as two checklists: one for a new spec in an existing class, and one for a new class, which includes the first.
+**Adding a spec or class** to Rekili means adding a class pack, or a spec inside one, together with its generated priority, its tests and its gates. This page gives the steps as two checklists: one for a new spec in an existing class, and one for a new class, which includes the first.
 
 The core is a generic engine. It names no class, spell, aura or talent, and a new class needs no change to it: everything about the class lives in its own addon and reaches the engine through the registration API. [Pack overview](Pack-Overview) describes the class addons, and [Pack class file anatomy](Pack-Class-File-Anatomy) the class file.
 
@@ -18,16 +18,16 @@ The core is a generic engine. It names no class, spell, aura or talent, and a ne
 
 In these steps `<class>_<spec>` is the recipe name (`warrior_arms`), `<Pack>` the priority name (`Arms (wowsims.com)`), `<key>` the spec key (`arms`) and `<Class>` the addon's class (`Warrior`).
 
-1. **Add the spec entry.** In the class file, add the spec to the `specs` list of `Hekili:NewClass` ([The spec entry](#the-spec-entry) below). A spec that shares its talent tree with another needs a selector that picks it from the talents ([Pack talents, specs and selectors](Pack-Talents-Specs-And-Selectors)).
+1. **Add the spec entry.** In the class file, add the spec to the `specs` list of `Rekili:NewClass` ([The spec entry](#the-spec-entry) below). A spec that shares its talent tree with another needs a selector that picks it from the talents ([Pack talents, specs and selectors](Pack-Talents-Specs-And-Selectors)).
 2. **Write the recipe.** Create `tools/wowsims/specs/<class>_<spec>.lua`, with a header comment naming the wowsims files and lines its values come from.
 3. **Export.** Run `make wowsims-export SPEC=<class>_<spec>`. Check the first lines of `tests/Forever/wowsims/<class>_<spec>.log`: the header names the pin, the spec and the build's talents, and a three-minute fight has many `Casting` lines. An error from the simulator means a recipe value is wrong.
-4. **Translate.** Run `make wowsims-packs` and read the `# Omitted:` lines of `src/Hekili_<Class>/APLs/<Pack>.simc`. For each spell, aura or item ID listed there, add a `map` entry if the class has it under another ID, add the ability to the class file if wowsims casts it and the class lacks it, or leave it omitted (another race's racial, a consumable). Repeat until only true gaps remain. Then the leveling check prints nothing:
+4. **Translate.** Run `make wowsims-packs` and read the `# Omitted:` lines of `src/Rekili_<Class>/APLs/<Pack>.simc`. For each spell, aura or item ID listed there, add a `map` entry if the class has it under another ID, add the ability to the class file if wowsims casts it and the class lacks it, or leave it omitted (another race's racial, a consumable). Repeat until only true gaps remain. Then the leveling check prints nothing:
 
    ```sh
-   .lua/bin/lua tools/check_pack_levels.lua "src/Hekili_<Class>/APLs/<Pack>.simc"
+   .lua/bin/lua tools/check_pack_levels.lua "src/Rekili_<Class>/APLs/<Pack>.simc"
    ```
 
-5. **Register the priority.** In `src/Hekili_<Class>/APLs/packs.lua`, add `<Pack>` to `packs` and map it to `<key>` in `specs`. Set the spec entry's `package` to `<Pack>`. For each `# Setting` line in the priority's header, register the setting on the spec with a player-facing name and tooltip, as in `src/Hekili_Warrior/Warrior.lua` (a declared wowsims constant is generated instead: [Pack settings](Pack-Settings), Generated settings):
+5. **Register the priority.** In `src/Rekili_<Class>/APLs/packs.lua`, add `<Pack>` to `packs` and map it to `<key>` in `specs`. Set the spec entry's `package` to `<Pack>`. For each `# Setting` line in the priority's header, register the setting on the spec with a player-facing name and tooltip, as in `src/Rekili_Warrior/Warrior.lua` (a declared wowsims constant is generated instead: [Pack settings](Pack-Settings), Generated settings):
 
    ```lua
    spec:RegisterSetting("wowsims_rend_weave", true, {
@@ -52,17 +52,17 @@ In these steps `<class>_<spec>` is the recipe name (`warrior_arms`), `<Pack>` th
 
 A new class follows these steps, then the spec checklist above for each of its specs. Copy the shape of an existing class at each step; the Druid's files are cited here.
 
-1. **Create the addon folder.** Its name is `src/Hekili_<Class>/`. The core finds the class pack by name: `"Hekili_"` followed by the class token with only its first letter in capitals, so the token `DRUID` loads `Hekili_Druid`.
-2. **Write the TOC.** Create `src/Hekili_<Class>/Hekili_<Class>.toc` by copying an existing class's. From `src/Hekili_Druid/Hekili_Druid.toc`, shortened, with the content API number replaced by a placeholder:
+1. **Create the addon folder.** Its name is `src/Rekili_<Class>/`. The core finds the class pack by name: `"Rekili_"` followed by the class token with only its first letter in capitals, so the token `DRUID` loads `Rekili_Druid`.
+2. **Write the TOC.** Create `src/Rekili_<Class>/Rekili_<Class>.toc` by copying an existing class's. From `src/Rekili_Druid/Rekili_Druid.toc`, shortened, with the content API number replaced by a placeholder:
 
    ```text
    ## Interface: 16001
    ## Version: @project-version@
-   ## Title: Hekili Forever - Druid
-   ## Dependencies: Hekili, Hekili_Shared
-   ## Group: Hekili
+   ## Title: Rekili - Druid
+   ## Dependencies: Rekili, Rekili_Shared
+   ## Group: Rekili
    ## LoadOnDemand: 1
-   ## X-Hekili-ContentAPI: <the core's CONTENT_API>
+   ## X-Rekili-ContentAPI: <the core's CONTENT_API>
 
    Locales\enUS.lua
    Locales\zhCN.lua
@@ -70,10 +70,10 @@ A new class follows these steps, then the spec checklist above for each of its s
    Druid.lua
    ```
 
-   The class pack is load-on-demand: the core loads `Hekili_Shared`, then the player's class pack, at login. `## X-Hekili-ContentAPI` must equal `CONTENT_API` in `src/Hekili/Engine/Content.lua`; on a mismatch the core shows a notice and does not load the class pack. The core raises that number only when the content surface (the registration API, the client facade or the names a class pack's code can read) changes. `tests/Forever/content_spec.lua` checks that every content TOC agrees with the core, and `tests/Forever/publication_spec.lua` checks the title, author, credit, website, icon and version fields shared by every TOC.
-3. **Write the class file.** The file `src/Hekili_<Class>/<Class>.lua` returns at once for any other class, then calls `Hekili:NewClass(token, def)`, which returns the class kit, and registers everything on that kit: talents, resources, auras, abilities, settings and priorities ([Pack class file anatomy](Pack-Class-File-Anatomy)). `NewClass` returns nil when the token is not the player's class.
-4. **Add the string table.** The class file reads its text through `local L = Hekili:GetLocale("Hekili_<Class>")`. Run `python3 tools/locales.py` to write `Locales/enUS.lua` and the language files; it finds a new addon by itself. The TOC lists the `Locales` files before the class file.
-5. **Add the priority manifest.** `src/Hekili_<Class>/APLs/packs.lua` holds the class token, the priorities in block order, and each priority's spec key. The `APLs/` folder is development-only: no TOC lists it, and the packager leaves it out. From `src/Hekili_Druid/APLs/packs.lua`, shortened:
+   The class pack is load-on-demand: the core loads `Rekili_Shared`, then the player's class pack, at login. `## X-Rekili-ContentAPI` must equal `CONTENT_API` in `src/Rekili/Engine/Content.lua`; on a mismatch the core shows a notice and does not load the class pack. The core raises that number only when the content surface (the registration API, the client facade or the names a class pack's code can read) changes. `tests/Forever/content_spec.lua` checks that every content TOC agrees with the core, and `tests/Forever/publication_spec.lua` checks the title, author, credit, website, icon and version fields shared by every TOC.
+3. **Write the class file.** The file `src/Rekili_<Class>/<Class>.lua` returns at once for any other class, then calls `Rekili:NewClass(token, def)`, which returns the class kit, and registers everything on that kit: talents, resources, auras, abilities, settings and priorities ([Pack class file anatomy](Pack-Class-File-Anatomy)). `NewClass` returns nil when the token is not the player's class.
+4. **Add the string table.** The class file reads its text through `local L = Rekili:GetLocale("Rekili_<Class>")`. Run `python3 tools/locales.py` to write `Locales/enUS.lua` and the language files; it finds a new addon by itself. The TOC lists the `Locales` files before the class file.
+5. **Add the priority manifest.** `src/Rekili_<Class>/APLs/packs.lua` holds the class token, the priorities in block order, and each priority's spec key. The `APLs/` folder is development-only: no TOC lists it, and the packager leaves it out. From `src/Rekili_Druid/APLs/packs.lua`, shortened:
 
    ```lua
    return {
@@ -108,7 +108,7 @@ A new class follows these steps, then the spec checklist above for each of its s
 
 ## The spec entry
 
-Each entry of `def.specs` in `Hekili:NewClass` describes one spec. The fields, from `src/Hekili/Engine/Schema/Spec/Kits.lua`:
+Each entry of `def.specs` in `Rekili:NewClass` describes one spec. The fields, from `src/Rekili/Engine/Schema/Spec/Kits.lua`:
 
 | Field | Meaning |
 |---|---|
@@ -123,13 +123,13 @@ Each entry of `def.specs` in `Hekili:NewClass` describes one spec. The fields, f
 | `movement` | `true` when the spec's priority reads `toggle.movement`; the options then show the Movement toggle for it. `tests/Forever/packs_spec.lua` checks that the two agree. |
 | `fillWindow` | A resource key, such as `"energy"`. Every forecast window of the spec reaches at least the time that pool takes to fill from empty at its combined regeneration. Assassination sets it. |
 | `unsupported` | `true` for a spec with no priority on Forever. Its displays are off, the engine idles and the options page says so. |
-| `settingsPage` | `true` when the spec's Specialization Settings tab is the settings page in cards (`src/Hekili/Options/SettingsPageView.lua`). The other specs keep the plain list of settings. |
+| `settingsPage` | `true` when the spec's Specialization Settings tab is the settings page in cards (`src/Rekili/Options/SettingsPageView.lua`). The other specs keep the plain list of settings. |
 | `formerPackages` | Priority names that count as the spec's default: a player on one of them counts as on the default when the spec picks its priority. |
 
-From `src/Hekili_Druid/Druid.lua`:
+From `src/Rekili_Druid/Druid.lua`:
 
 ```lua
-local spec = Hekili:NewClass("DRUID", {
+local spec = Rekili:NewClass("DRUID", {
     specs = {
         {
             key = "feral",

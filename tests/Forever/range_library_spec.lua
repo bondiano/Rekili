@@ -43,7 +43,7 @@ describe("LibRangeCheck-3.0 in the headless client", function()
         end)
     end
 
-    -- Hekili Forever's library patch (upstream PR pending): a minimum-range spell (Auto Shot 8-35) adds a "within
+    -- Rekili's library patch (upstream PR pending): a minimum-range spell (Auto Shot 8-35) adds a "within
     -- minRange" checker, so the library marks 8 yd beside its 5 and 10 yd items.
     for _, name in ipairs({ "BeastMasteryTurret", "MarksmanshipTurret", "Survival" }) do
         it("gives a " .. name .. " Hunter's target an 8 yd edge from Auto Shot's minimum range", function()

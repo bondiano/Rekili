@@ -1,5 +1,5 @@
 -- tools/wowsims/settings/druid.lua: the Druid's wowsims settings (lane SET-D; tools/wowsims/settings.lua writes their
--- registrations into src/Hekili_Druid/Druid.lua, defaults from the packs' `# Setting` headers). 26 of Feral's 27 APL
+-- registrations into src/Rekili_Druid/Druid.lua, defaults from the packs' `# Setting` headers). 26 of Feral's 27 APL
 -- constants of druid/feralcat/apls/adaptive.apl.siml at the pin (the translator reaches exactly these 27: the Tea and
 -- Ravage numbers sit only in entries the Feral pack omits) and Guardian's bleed-immune Swipe rage
 -- (feralbear/apls/adaptive.apl.siml). Left out (FABLE-FOR-OWNER D3, rp-owner-qs-decision.md): the Howling Shifting

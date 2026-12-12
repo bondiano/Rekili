@@ -1,5 +1,5 @@
 -- tools/wowsims/settings/warrior.lua: the Warrior's wowsims choice settings (lane SET-D2; tools/wowsims/settings.lua
--- writes their registrations into src/Hekili_Warrior/Warrior.lua). Both are wowsims's Rotation tab knobs that flip a
+-- writes their registrations into src/Rekili_Warrior/Warrior.lua). Both are wowsims's Rotation tab knobs that flip a
 -- group reference's `hide` (warrior/dps/spec.ts:180-208 at the pin): the translator's rule 27 `shows`. The defaults are
 -- the pin's (presets.ts:133-138: Sunder Help, Overpower on), today's play. Protection has neither group.
 -- The older switches (Recklessness, Stance Dance, Rend Weave) stay hand-registered in Warrior.lua (rule 3).

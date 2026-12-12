@@ -19,7 +19,7 @@ index dcd554f3fccdf60233a2cc64b282f8f4502ef8bd..e43fb75977a4a86a561993a8c2c32564
  	"time"
  )
  
-+// Hekili oracle patch (tools/wowsims/sim-pin): 1435e39a74's pick at the cast end is off (no pick before the running
++// Rekili oracle patch (tools/wowsims/sim-pin): 1435e39a74's pick at the cast end is off (no pick before the running
 +// cast lands, no landed aura reads, no mana-after-cast), so a hardcast's next cast is picked once it has landed.
 +const noPickAtCastEnd = true
 +

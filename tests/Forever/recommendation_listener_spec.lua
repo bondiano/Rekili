@@ -1,8 +1,8 @@
--- tests/Forever/recommendation_listener_spec.lua: Hekili:RegisterRecommendationListener, the public recommendation
--- update for addons that are not WeakAuras (src/Hekili/Integrations/Recommendations.lua). Stock Hekili headless as Arms:
+-- tests/Forever/recommendation_listener_spec.lua: Rekili:RegisterRecommendationListener, the public recommendation
+-- update for addons that are not WeakAuras (src/Rekili/Integrations/Recommendations.lua). Stock Rekili headless as Arms:
 -- every publish of the five displays calls each listener with (display, payload), the WeakAuras event's payload; a
 -- listener that raises is reported once and stops nothing; a publish allocates nothing; an outside Engine.Subscribe
--- caller cannot push out Hekili's own subscribers.
+-- caller cannot push out Rekili's own subscribers.
 local alloc = require("Game.State.helpers.alloc")
 local headless = require("Game.harness.headless")
 local ww = require("Forever.helpers.warrior_world")
@@ -13,7 +13,7 @@ describe("recommendation listeners (headless Arms)", function()
     before_each(function()
         H = headless.new({ character = ww.character(), pack = ww.PACK })
         assert.are.same({}, H.loadErrors)
-        hk = H.Hekili
+        hk = H.Rekili
         Out = H.ns.Output
         assert(headless.cycle(H, H.ctl.now + 0.2))
         added = {}
@@ -338,13 +338,13 @@ describe("recommendation listeners (headless Arms)", function()
     it("names the refused display in the player's language, as the options do", function()
         local de = headless.new({ character = ww.character(), pack = ww.PACK, locale = "deDE" })
         local notices = {}
-        de.Hekili.Notify = function(_, msg)
+        de.Rekili.Notify = function(_, msg)
             notices[#notices + 1] = msg
         end
         for i = 1, 8 do
-            assert.is_true(de.Hekili:RegisterRecommendationListener(function() end, "AOE"), i)
+            assert.is_true(de.Rekili:RegisterRecommendationListener(function() end, "AOE"), i)
         end
-        assert.is_false(de.Hekili:RegisterRecommendationListener(function() end, "Cooldowns"))
+        assert.is_false(de.Rekili:RegisterRecommendationListener(function() end, "Cooldowns"))
         assert.are.equal(1, #notices)
         assert.truthy(notices[1]:find("Anzeige Abklingzeiten", 1, true), notices[1])
     end)

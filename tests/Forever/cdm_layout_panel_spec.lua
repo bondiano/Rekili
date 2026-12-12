@@ -11,8 +11,8 @@ describe("the managed Cooldown Manager layout's panel glue", function()
     local function boot(saved)
         H = headless.new({ character = ww.character(), pack = ww.PACK, cdmLayout = saved })
         said = {}
-        local print = H.Hekili.Print
-        H.Hekili.Print = function(self, msg, ...)
+        local print = H.Rekili.Print
+        H.Rekili.Print = function(self, msg, ...)
             said[#said + 1] = msg
             return print(self, msg, ...)
         end
@@ -33,18 +33,18 @@ describe("the managed Cooldown Manager layout's panel glue", function()
         assert.are.same({ "player" }, { M.Mode() })
         assert.are.equal("", P.ModeText())
         assert.is_false(P.ArrangeHidden())
-        assert.are.equal("Let Hekili arrange the Cooldown Manager", P.ArrangeName())
+        assert.are.equal("Let Rekili arrange the Cooldown Manager", P.ArrangeName())
         seconds(30)
         assert.is_false(M.Checking())
         assert.are.same({}, said)
-        assert.is_nil(H.env.HekiliCDMLayout)
+        assert.is_nil(H.env.RekiliCDMLayout)
         assert.are.same({}, headless.unexpected(H, "login"))
     end)
 
     it(
         "checks a saved pending manage from login with the options never opened, and says once that it failed",
         function()
-            local saved = { pending = "manage", orig = "", tag = 11, id = 1, name = "Hekili", lay = {}, bars = { 901 } }
+            local saved = { pending = "manage", orig = "", tag = 11, id = 1, name = "Rekili", lay = {}, bars = { 901 } }
             local P, M = boot(saved)
             assert.are.equal(saved, P.Store())
             assert.are.same({ "pending", "checking" }, { M.Mode() }) -- the harness client's store reads nothing
@@ -56,7 +56,7 @@ describe("the managed Cooldown Manager layout's panel glue", function()
             assert.are.equal("failed", saved.state)
             assert.are.equal(1, #said)
             assert.is_truthy(said[1]:find("did not take", 1, true))
-            assert.are.equal("Use the Hekili layout", P.ArrangeName())
+            assert.are.equal("Use the Rekili layout", P.ArrangeName())
             P.Refresh()
             seconds(5)
             assert.are.equal(1, #said) -- never twice for the same state
@@ -87,8 +87,8 @@ describe("the managed Cooldown Manager layout's panel glue", function()
         assert.is_truthy(P.ModeText():find("Reload to switch to it", 1, true))
     end)
 
-    it("names the aura taken off the Hekili layout's bars, once in chat, and offers the update", function()
-        local P, M = boot({ state = "managed", orig = "", tag = 11, id = 1, name = "Hekili", lay = {}, bars = { 901 } })
+    it("names the aura taken off the Rekili layout's bars, once in chat, and offers the update", function()
+        local P, M = boot({ state = "managed", orig = "", tag = 11, id = 1, name = "Rekili", lay = {}, bars = { 901 } })
         local missing = false
         M.Update = function()
             missing = true
@@ -109,13 +109,13 @@ describe("the managed Cooldown Manager layout's panel glue", function()
         assert.is_truthy(said[1]:find("901", 1, true))
         assert.is_truthy(said[1]:find("Update or Restore", 1, true))
         assert.are.equal(said[1], P.ModeText())
-        assert.are.equal("Update the Hekili layout", P.ArrangeName())
+        assert.are.equal("Update the Rekili layout", P.ArrangeName())
         assert.is_false(P.ArrangeHidden())
     end)
 
     it("re-reads the layout only for the Cooldown Manager's own CVar", function()
         local P, M =
-            boot({ pending = "manage", orig = "", tag = 11, id = 1, name = "Hekili", lay = {}, bars = { 901 } })
+            boot({ pending = "manage", orig = "", tag = 11, id = 1, name = "Rekili", lay = {}, bars = { 901 } })
         local n = 0
         local update = M.Update
         M.Update = function(...)
@@ -152,8 +152,8 @@ describe("the managed Cooldown Manager layout's panel glue", function()
             setup(true, true)
             P.Act("Manage")
             P.Act("Restore")
-            assert.are.same({ "HEKILI_CDM_RELOAD", "HEKILI_CDM_RELOAD" }, shown)
-            local d = H.env.StaticPopupDialogs.HEKILI_CDM_RELOAD
+            assert.are.same({ "REKILI_CDM_RELOAD", "REKILI_CDM_RELOAD" }, shown)
+            local d = H.env.StaticPopupDialogs.REKILI_CDM_RELOAD
             assert.are.equal("Reload now", d.button1)
             assert.are.equal("Later", d.button2)
             local dialog = {} -- over the options window (FULLSCREEN_DIALOG, SetToplevel): TOOLTIP, as AceConfigDialog's popup

@@ -1,4 +1,4 @@
-local L = LibStub("AceLocale-3.0"):GetLocale("Hekili")
+local L = LibStub("AceLocale-3.0"):GetLocale("Rekili")
 local sourceName = "Jasnah Fireball/Arcane 16/32/3"
 local pyroCondition = "buff.heating_up.stack=3&!action.pyroblast.executing"
 
@@ -16,21 +16,21 @@ end
 
 local function editor()
     A_Admin.AdvanceTime(0.05)
-    local window = _G.ReliliRotationEditor
+    local window = _G.RekiliRotationEditor
     assert(window and window:IsShown(), "Rotation editor window is missing")
     return assert(window.editor)
 end
 
 local function click(label)
     local w = find(editor(), function(item)
-        return (item.type == "HekiliRotationButton" or item.type == "HekiliRotationDisclosure") and item.raw == L[label]
+        return (item.type == "RekiliRotationButton" or item.type == "RekiliRotationDisclosure") and item.raw == L[label]
     end)
     assert(w, label).frame:Click()
 end
 
 local function clickRule(index)
     local row = find(editor(), function(w)
-        return w.type == "HekiliRotationRule" and tonumber(w.rank:GetText()) == index
+        return w.type == "RekiliRotationRule" and tonumber(w.rank:GetText()) == index
     end)
     assert(row, "Missing rule " .. index).frame:Click()
 end
@@ -66,7 +66,7 @@ local function frames()
 end
 
 test("Ice Block uses a single-line field and only commits the edited threshold on Apply", function()
-    local db = Hekili.DB.profile
+    local db = Rekili.DB.profile
     local frost = "Frost (wowsims.com)"
     local source = assert(rawget(db.packs, frost)).lists.default[1]
     local prefix = "health.known&health.pct<="
@@ -75,7 +75,7 @@ test("Ice Block uses a single-line field and only commits the edited threshold o
     assertEquals(original, source.criteria)
     local copyName
     local ok, err = pcall(function()
-        Hekili:OpenRotationEditor(frost, "default")
+        Rekili:OpenRotationEditor(frost, "default")
         clickRule(1)
         click("Edit a copy")
         copyName = editor().name
@@ -106,7 +106,7 @@ test("Ice Block uses a single-line field and only commits the edited threshold o
         -- An imported condition can already span lines. Keep them intact through the same Apply action.
         local multiline = "health.known&\nhealth.pct<=20"
         row.criteria = multiline
-        Hekili:OpenRotationEditor(copyName, "default", 1)
+        Rekili:OpenRotationEditor(copyName, "default", 1)
         local multi = field("MultiLineEditBox", "APL expression").editBox
         assertEquals(multiline, multi:GetText())
         multi:SetFocus()
@@ -115,18 +115,18 @@ test("Ice Block uses a single-line field and only commits the edited threshold o
         click("Apply condition")
         assertEquals(multiline .. "&!buff.ice_block.up", row.criteria)
     end)
-    if _G.ReliliRotationEditor then
-        _G.ReliliRotationEditor:Hide()
+    if _G.RekiliRotationEditor then
+        _G.RekiliRotationEditor:Hide()
     end
     if copyName and copyName ~= frost then
         db.packs[copyName] = nil
-        Hekili:EmbedPackOptions()
+        Rekili:EmbedPackOptions()
     end
     assert(ok, err)
 end)
 
 test("Rotation editor changes a copy, restores its condition, and builds a playable priority list", function()
-    local db = Hekili.DB.profile
+    local db = Rekili.DB.profile
     local source = assert(rawget(db.packs, sourceName))
     local active = db.specs[source.spec].package
     local pyroIndex
@@ -142,7 +142,7 @@ test("Rotation editor changes a copy, restores its condition, and builds a playa
         recommendation = payload[1].actionID
     end
     local ok, err = pcall(function()
-        Hekili:OpenRotationEditor(sourceName, "default")
+        Rekili:OpenRotationEditor(sourceName, "default")
         assertEquals(sourceName, editor().name)
         clickRule(pyroIndex)
         click("Edit a copy")
@@ -163,7 +163,7 @@ test("Rotation editor changes a copy, restores its condition, and builds a playa
         assertEquals(
             nil,
             find(editor(), function(w)
-                return w.type == "HekiliRotationRule"
+                return w.type == "RekiliRotationRule"
             end)
         )
         click("Add base ability")
@@ -181,9 +181,9 @@ test("Rotation editor changes a copy, restores its condition, and builds a playa
         assertEquals(active, db.specs[source.spec].package)
         click("Activate")
         assertEquals(newName, db.specs[source.spec].package)
-        _G.ReliliRotationEditor:Hide()
+        _G.RekiliRotationEditor:Hide()
 
-        assertTrue(Hekili:RegisterRecommendationListener(onRecommendation, "Primary"))
+        assertTrue(Rekili:RegisterRecommendationListener(onRecommendation, "Primary"))
         A_Admin.LearnSpell(133)
         A_Admin.LearnSpell(11366)
         A_Admin.FireEvent("SPELLS_CHANGED")
@@ -193,7 +193,7 @@ test("Rotation editor changes a copy, restores its condition, and builds a playa
         frames()
         A_Admin.SetInCombat(true)
         frames()
-        assertEquals(newName, Hekili.Engine.Output.status.packName)
+        assertEquals(newName, Rekili.Engine.Output.status.packName)
         A_Admin.AddBuff(400625, "Heating Up", 135824, 20, 2)
         frames()
         assertEquals(133, recommendation)
@@ -202,20 +202,20 @@ test("Rotation editor changes a copy, restores its condition, and builds a playa
         frames()
         assertEquals(11366, recommendation)
         A_Admin.SetInCombat(false)
-        Hekili:OpenRotationEditor(newName, "default", 1)
+        Rekili:OpenRotationEditor(newName, "default", 1)
         click("Move down")
         assertEquals("fireball", rows[1].action)
         assertEquals(pyroCondition, rows[2].criteria)
-        _G.ReliliRotationEditor:Hide()
+        _G.RekiliRotationEditor:Hide()
         A_Admin.AdvanceTime(6)
         frames()
         A_Admin.SetInCombat(true)
         frames()
         assertEquals(133, recommendation)
     end)
-    Hekili:UnregisterRecommendationListener(onRecommendation)
-    if _G.ReliliRotationEditor then
-        _G.ReliliRotationEditor:Hide()
+    Rekili:UnregisterRecommendationListener(onRecommendation)
+    if _G.RekiliRotationEditor then
+        _G.RekiliRotationEditor:Hide()
     end
     A_Admin.SetInCombat(false)
     A_Admin.ClearBuffs()
@@ -224,7 +224,7 @@ test("Rotation editor changes a copy, restores its condition, and builds a playa
     A_Admin.UnlearnSpell(11366)
     A_Admin.FireEvent("SPELLS_CHANGED")
     if active then
-        Hekili:ActivatePack(source.spec, active)
+        Rekili:ActivatePack(source.spec, active)
     end
     if newName then
         db.packs[newName] = nil
@@ -232,6 +232,6 @@ test("Rotation editor changes a copy, restores its condition, and builds a playa
     if copyName then
         db.packs[copyName] = nil
     end
-    Hekili:EmbedPackOptions()
+    Rekili:EmbedPackOptions()
     assert(ok, err)
 end)

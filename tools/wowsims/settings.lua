@@ -2,7 +2,7 @@
 -- (tools/wowsims/settings/<class>.lua: { sections = { [id] = { name, desc } }, settings = { { key, var, name, desc,
 -- section, spell, advanced, unit, min, max, step, threshold }, ... } }) plus its packs' `# Setting` headers (the translator's,
 -- rules 26 and 30: the pin's value of each wowsims constant an emitted line reads) give the class file's registrations,
--- written between the markers below in src/Hekili_<Class>/<Class>.lua: outside the RegisterPack blocks, so writing
+-- written between the markers below in src/Rekili_<Class>/<Class>.lua: outside the RegisterPack blocks, so writing
 -- them bumps no pack version. Per setting one RegisterSetting per group of specs with the same defaults: `default` is
 -- the spec's default priority's header value (its `package`; when that priority does not read it, the first that
 -- does in the manifest's order), `defaults = { [priority id] = value }` each other built-in priority's that differs.
@@ -71,8 +71,8 @@ end
 --- The class's built-in priorities in manifest order: { { name, spec, id, headers = { [key] = default } } }.
 function M.packs(class)
     local C = Class(class)
-    local manifest = dofile("src/Hekili_" .. C .. "/APLs/packs.lua")
-    local src = slurp("src/Hekili_" .. C .. "/" .. C .. ".lua")
+    local manifest = dofile("src/Rekili_" .. C .. "/APLs/packs.lua")
+    local src = slurp("src/Rekili_" .. C .. "/" .. C .. ".lua")
     local ids = {}
     for n, id in (src:match("spec:RegisterPackIDs%(%{(.-)%}%)") or ""):gmatch('%["([^"]+)"%] = "([^"]+)"') do
         ids[n] = id
@@ -80,7 +80,7 @@ function M.packs(class)
     local out = {}
     for _, name in ipairs(manifest.packs) do
         local h = {}
-        for line in slurp("src/Hekili_" .. C .. "/APLs/" .. name .. ".simc"):gmatch("[^\n]+") do
+        for line in slurp("src/Rekili_" .. C .. "/APLs/" .. name .. ".simc"):gmatch("[^\n]+") do
             local key, v = line:match("^# Setting ([%w_]+) %b(), default (.-)%.$")
             if key then
                 v = v:match("^(%S+) in game") or v -- the game's value (the harness's may follow)
@@ -304,7 +304,7 @@ end
 --- Rewrites class `class`'s generated block in its class file (the markers must be there).
 function M.write(class)
     local C = Class(class)
-    local path = "src/Hekili_" .. C .. "/" .. C .. ".lua"
+    local path = "src/Rekili_" .. C .. "/" .. C .. ".lua"
     local src = slurp(path)
     local b = M.BEGIN:format(class:lower())
     local s = src:find(b, 1, true) or error(path .. ": no generated settings block (add the two marker lines)")

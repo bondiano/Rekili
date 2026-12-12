@@ -8,44 +8,44 @@ local loaders = {
     Druid = require("Forever.helpers.load_druid"),
     Rogue = { -- the Rogue's class file through the Druid's recording loader
         load = function()
-            return require("Forever.helpers.load_druid").load(nil, "src/Hekili_Rogue/Rogue.lua", "ROGUE")
+            return require("Forever.helpers.load_druid").load(nil, "src/Rekili_Rogue/Rogue.lua", "ROGUE")
         end,
     },
     Paladin = { -- the Paladin's, likewise
         load = function()
-            return require("Forever.helpers.load_druid").load(nil, "src/Hekili_Paladin/Paladin.lua", "PALADIN")
+            return require("Forever.helpers.load_druid").load(nil, "src/Rekili_Paladin/Paladin.lua", "PALADIN")
         end,
     },
     Shaman = { -- the Shaman's, likewise
         load = function()
-            return require("Forever.helpers.load_druid").load(nil, "src/Hekili_Shaman/Shaman.lua", "SHAMAN")
+            return require("Forever.helpers.load_druid").load(nil, "src/Rekili_Shaman/Shaman.lua", "SHAMAN")
         end,
     },
     Hunter = { -- the Hunter's, likewise
         load = function()
-            return require("Forever.helpers.load_druid").load(nil, "src/Hekili_Hunter/Hunter.lua", "HUNTER")
+            return require("Forever.helpers.load_druid").load(nil, "src/Rekili_Hunter/Hunter.lua", "HUNTER")
         end,
     },
     Mage = { -- the Mage's, likewise
         load = function()
-            return require("Forever.helpers.load_druid").load(nil, "src/Hekili_Mage/Mage.lua", "MAGE")
+            return require("Forever.helpers.load_druid").load(nil, "src/Rekili_Mage/Mage.lua", "MAGE")
         end,
     },
     Priest = { -- the Priest's, likewise
         load = function()
-            return require("Forever.helpers.load_druid").load(nil, "src/Hekili_Priest/Priest.lua", "PRIEST")
+            return require("Forever.helpers.load_druid").load(nil, "src/Rekili_Priest/Priest.lua", "PRIEST")
         end,
     },
     Warlock = { -- the Warlock's, likewise
         load = function()
-            return require("Forever.helpers.load_druid").load(nil, "src/Hekili_Warlock/Warlock.lua", "WARLOCK")
+            return require("Forever.helpers.load_druid").load(nil, "src/Rekili_Warlock/Warlock.lua", "WARLOCK")
         end,
     },
 }
 
 -- Content names core may use, each with its reason.
 local ALLOW_KEYS = {
-    -- the resource vocabulary: core models resources generically by these names (Hekili's power type keys)
+    -- the resource vocabulary: core models resources generically by these names (Rekili's power type keys)
     rage = "a resource name",
     energy = "a resource name",
     mana = "a resource name",
@@ -185,7 +185,7 @@ local function content()
 
     -- the class packs' files, through their recording loaders (tests/Forever/helpers)
     for _, addon in ipairs(addons.CONTENT) do
-        local name = addon ~= "Hekili_Shared" and addon:match("^Hekili_(%w+)$") -- a class pack, not the shared addon
+        local name = addon ~= "Rekili_Shared" and addon:match("^Rekili_(%w+)$") -- a class pack, not the shared addon
         if name then
             local loader = assert(loaders[name], "no recording loader for " .. addon)
             local w = loader.load()
@@ -207,7 +207,7 @@ local function content()
     end
 
     -- the race and shared files, through Engine/Schema/Races.lua and Engine/Schema/Shared.lua against a recording `all`
-    local saved = rawget(_G, "Hekili") or false
+    local saved = rawget(_G, "Rekili") or false
     local function run(path, token)
         local all = { abilities = {}, auras = {} }
         function all:RegisterAbility(k, d)
@@ -222,7 +222,7 @@ local function content()
         function all:RegisterStateExpr(k)
             def(k, nil, path)
         end
-        _G.Hekili = { State = { race_token = token }, Class = { specs = { [0] = all }, file = "WARRIOR" } }
+        _G.Rekili = { State = { race_token = token }, Class = { specs = { [0] = all }, file = "WARRIOR" } }
         local any = setmetatable({}, {
             __index = function(t)
                 return t
@@ -233,18 +233,18 @@ local function content()
             end,
         })
         local ns = { Facade = any }
-        _G.Hekili.Client = any
-        function _G.Hekili.GetLocale() -- the English table (Hekili_Shared's locale files are skipped below)
+        _G.Rekili.Client = any
+        function _G.Rekili.GetLocale() -- the English table (Rekili_Shared's locale files are skipped below)
             return setmetatable({}, {
                 __index = function(_, k)
                     return k
                 end,
             })
         end
-        _G.Hekili.SCHOOL = require("Game.State.helpers.load").school() -- Auras.lua reads it at load
-        assert(loadfile("src/Hekili/Engine/Schema/Races.lua"))("Hekili", ns)
-        assert(loadfile("src/Hekili/Engine/Schema/Shared.lua"))("Hekili", ns)
-        -- a global the file reads at load (INVTYPE_*) answers `any`; Hekili and the Lua library stay real
+        _G.Rekili.SCHOOL = require("Game.State.helpers.load").school() -- Auras.lua reads it at load
+        assert(loadfile("src/Rekili/Engine/Schema/Races.lua"))("Rekili", ns)
+        assert(loadfile("src/Rekili/Engine/Schema/Shared.lua"))("Rekili", ns)
+        -- a global the file reads at load (INVTYPE_*) answers `any`; Rekili and the Lua library stay real
         local chunk = assert(loadfile("src/" .. path))
         setfenv(
             chunk,
@@ -258,16 +258,16 @@ local function content()
                 end,
             })
         )
-        chunk("Hekili", ns)
+        chunk("Rekili", ns)
         costMods(ns.raceMods.costMods, path)
     end
-    for _, file in ipairs(addons.lua({ "Hekili_Shared" })) do -- the race and shared files
+    for _, file in ipairs(addons.lua({ "Rekili_Shared" })) do -- the race and shared files
         local path = file:gsub("^src/", "")
         if not path:match("/Locales/") then -- the string tables: registrations only
             run(path, read(file):match('NewRace%("(%w+)"'))
         end
     end
-    _G.Hekili = saved or nil
+    _G.Rekili = saved or nil
     return { keys = keys, ids = ids, abilities = abilities }
 end
 

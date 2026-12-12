@@ -9,14 +9,14 @@ An **aura** is one entry of `RegisterAuras` (or one `RegisterAura` call): a buff
 | Aura | |
 |---|---|
 | Registered by | `kit:RegisterAuras({ [key] = data })`, `kit:RegisterAura(key, data)`; the shared and race objects' `RegisterAura` |
-| Defined in | `src/Hekili/Engine/Schema/Spec/Auras.lua` |
-| Read by | The simulation (`src/Hekili/Engine/Sim/State.lua`) and the belief (`src/Hekili/Game/State/Families/Auras.lua`) |
+| Defined in | `src/Rekili/Engine/Schema/Spec/Auras.lua` |
+| Read by | The simulation (`src/Rekili/Engine/Sim/State.lua`) and the belief (`src/Rekili/Game/State/Families/Auras.lua`) |
 | Defaults | `duration` 30 seconds, `max_stack` 1 |
-| Example | `barkskin = { id = 22812, duration = 15, max_stack = 1 }` in `src/Hekili_Druid/Druid.lua` |
+| Example | `barkskin = { id = 22812, duration = 15, max_stack = 1 }` in `src/Rekili_Druid/Druid.lua` |
 
 ## How fields are evaluated
 
-A field declared as a function runs with the simulated `state` as its environment each time it is read, except `generate`, which the simulation calls itself. The belief evaluates a `duration` function in its own context when a `now` applies the aura without a duration, so a duration that depends on a talent, a rank or gear is written once, on the aura, and both layers agree. From `src/Hekili_Druid/Druid.lua`:
+A field declared as a function runs with the simulated `state` as its environment each time it is read, except `generate`, which the simulation calls itself. The belief evaluates a `duration` function in its own context when a `now` applies the aura without a duration, so a duration that depends on a talent, a rank or gear is written once, on the aura, and both layers agree. From `src/Rekili_Druid/Druid.lua`:
 
 ```lua
 faerie_fire = {
@@ -55,7 +55,7 @@ An alias aura answers for a group of other auras, so a priority can test one nam
 | `aliasType` | string | `"buff"` or `"debuff"` |
 | `aliasMode` | string | `"first"` (the first member that is up; the default), `"longest"` or `"shortest"` (the member with the most or least time left) |
 
-From `src/Hekili_Druid/Druid.lua`:
+From `src/Rekili_Druid/Druid.lua`:
 
 ```lua
 bleed = {
@@ -75,7 +75,7 @@ bleed = {
 | `consumeIcd` | number | Limits `consumedBy` to one stack per this many seconds from the last spend |
 | `reapplies` | bool | `true`: the aura comes back on its own, with no cast of its own (a proc, or a buff a crit, a kill, a dodge or a swing puts up). Its Cooldown Manager light soon after the belief closed it is then taken as a new application, never as the entry being wrong, so it never stops the belief reading that entry. Belief only. |
 
-From `src/Hekili_Druid/Druid.lua`, Clearcasting procs at most once every 10 seconds:
+From `src/Rekili_Druid/Druid.lua`, Clearcasting procs at most once every 10 seconds:
 
 ```lua
 clearcasting = {
@@ -87,7 +87,7 @@ clearcasting = {
 },
 ```
 
-From `src/Hekili_Shaman/Shaman.lua`, each landed or blocked hit on the player spends a stack of Water Shield:
+From `src/Rekili_Shaman/Shaman.lua`, each landed or blocked hit on the player spends a stack of Water Shield:
 
 ```lua
 water_shield = { id = 408510, duration = 600, max_stack = 3, consumedBy = { WOUND = true, BLOCKED = true } },

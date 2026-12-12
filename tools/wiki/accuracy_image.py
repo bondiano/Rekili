@@ -286,8 +286,8 @@ def render(data, out):
     rect(PAD, y, CW, 1, T["line"])
     y += 1 + 14
     fy = y + 14 * 1.4 / 2
-    text(PAD, fy, "Hekili Forever ", F["sans14"], T["muted"])
-    text(PAD + F["sans14"].getlength("Hekili Forever ") / S, fy, data["version"], F["semi14"], T["fg"])
+    text(PAD, fy, "Rekili ", F["sans14"], T["muted"])
+    text(PAD + F["sans14"].getlength("Rekili ") / S, fy, data["version"], F["semi14"], T["fg"])
     right = "Compared with wowsims.com as of " + pretty_date(data["wowsimsAsOf"])
     text(PAD + CW, fy, right, F["sans14"], T["muted"], "rm")
 

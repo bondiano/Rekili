@@ -1,4 +1,4 @@
--- tests/Forever/loop_paladin_spec.lua (class-completion plan, "The per-pack gate"): stock Hekili headless as a level 60
+-- tests/Forever/loop_paladin_spec.lua (class-completion plan, "The per-pack gate"): stock Rekili headless as a level 60
 -- Paladin in each pack (tests/Forever/helpers/paladin_world.lua) against the harness's world; the mob swings at us
 -- (Protection's Holy Shield charges spent by its blocks). `make check` runs 3 fights a pack (#slow); `make test-paladin`
 -- the 20 (#paladin). Each gate also asserts its flagged lines ran (review focus 5).
@@ -23,9 +23,9 @@ describe("the Paladin loop worlds", function()
             local H = headless.new({ character = C.character(), pack = C.PACK })
             assert.are.same({}, H.loadErrors)
             local unmapped = {}
-            for _, list in pairs(H.Hekili.DB.profile.packs[C.PACK].lists) do
+            for _, list in pairs(H.Rekili.DB.profile.packs[C.PACK].lists) do
                 for _, entry in ipairs(list) do
-                    local a = entry.action and H.Hekili.Class.abilities[entry.action]
+                    local a = entry.action and H.Rekili.Class.abilities[entry.action]
                     if a and a.id and H.ctl.known[a.id] and not pw.MAP[entry.action] then
                         unmapped[#unmapped + 1] = entry.action
                     end
@@ -68,7 +68,7 @@ describe("the Assigned judgement setting before the pull", function()
     local function first(name, v)
         local C = pw[name]
         local L = loop.new(C)
-        local hk = L.us.Hekili
+        local hk = L.us.Rekili
         local spec = hk.DB.profile.packs[C.PACK].spec
         local entry = assert(L.us.ns.SettingEntry(spec, "assigned_judgement"))
         assert(hk.Engine.SetSetting(rawget(hk.DB.profile.specs, spec), entry, L.us.ns.PackID(C.PACK), v))
@@ -108,7 +108,7 @@ describe("the Paladin world's Judgement", function()
         local c = C.character()
         c.talents = { [1310735] = 1, [20101] = 5, [1311074] = 3 } -- Twist of Light, Benediction 5/5, Sanctified 3/3
         local H = headless.new({ character = c, pack = C.PACK })
-        local seal = H.Hekili.Class.auras.seal_of_command.id
+        local seal = H.Rekili.Class.auras.seal_of_command.id
         local e, gained = { auras = { [seal] = { stacks = 1 } } }, {}
         local W = { t = 0, emit = function() end, hit = function() end }
         function W.gain(_, n)
@@ -165,7 +165,7 @@ end)
 describe("Retribution's before_first_swing", function()
     it("agrees with the belief's first-swing term at every update, and turns false in every fight", function()
         local L = loop.new(pw.Retribution)
-        local S, VS, VSI = L.us.Hekili.State, L.us.ns.VirtualState, L.us.ns.VirtualStateInternal
+        local S, VS, VSI = L.us.Rekili.State, L.us.ns.VirtualState, L.us.ns.VirtualStateInternal
         local ticks, early, ended, bad = 0, 0, {}, {}
         loop.tally(L, 3, {
             on = function(run, steps, t)

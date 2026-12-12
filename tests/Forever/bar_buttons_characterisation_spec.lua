@@ -1,5 +1,5 @@
 -- tests/Forever/bar_buttons_characterisation_spec.lua: what the keybind reader (ns.ReadKeybindings,
--- Hekili:GetBindingForAction) and the action bar glow (ns.UI.BarGlow) answer for the bars Hekili supports itself:
+-- Rekili:GetBindingForAction) and the action bar glow (ns.UI.BarGlow) answer for the bars Rekili supports itself:
 -- Blizzard's keyboard bars (with the Druid form and Rogue stealth pages), Bartender4, ElvUI and Dominos. Written against
 -- the inherited readers before they moved onto the button-provider registry (ext-api-design.md §5.1 phase 0), so the
 -- move is proven behaviour-identical; the corners the move changes on purpose say so where they are pinned.
@@ -39,7 +39,7 @@ local function boot(character, pack)
 end
 
 local function id(H, name)
-    return H.Hekili.Engine.Registry.Abilities()[name].id
+    return H.Rekili.Engine.Registry.Abilities()[name].id
 end
 
 local function spell(H, name)
@@ -48,7 +48,7 @@ end
 
 local function info(H)
     H.ns.ReadKeybindings()
-    return H.Hekili.KeybindInfo
+    return H.Rekili.KeybindInfo
 end
 
 local function named(name)
@@ -80,7 +80,7 @@ local function glowing(H)
     local BG = H.ns.UI.BarGlow
     local g = recorder()
     BG.Glower = g
-    local cfg = H.Hekili.DB.profile.barGlow
+    local cfg = H.Rekili.DB.profile.barGlow
     cfg.enabled, cfg.combatOnly, cfg.glowNext = true, false, false
     BG.Apply()
     local function put(name)
@@ -153,13 +153,13 @@ describe("Blizzard's keyboard bars", function()
         world.actions[27], world.actions[79] = spell(H, "mortal_strike"), spell(H, "mortal_strike")
         world.keys.MULTIACTIONBAR3BUTTON3, world.keys.ACTIONBUTTON7 = "SHIFT-3", "7"
         info(H)
-        local conf = H.Hekili.DB.profile.displays.Primary
-        assert.are.same({ "S3", 3 }, { H.Hekili:GetBindingForAction("mortal_strike", conf, 1) })
+        local conf = H.Rekili.DB.profile.displays.Primary
+        assert.are.same({ "S3", 3 }, { H.Rekili:GetBindingForAction("mortal_strike", conf, 1) })
         world.actions[2] = spell(H, "mortal_strike")
         world.keys.ACTIONBUTTON2 = "2"
         info(H)
-        assert.are.same({ "2", 1 }, { H.Hekili:GetBindingForAction("mortal_strike", conf, 1) })
-        assert.are.equal("", H.Hekili:GetBindingForAction("slam", conf, 1))
+        assert.are.same({ "2", 1 }, { H.Rekili:GetBindingForAction("mortal_strike", conf, 1) })
+        assert.are.equal("", H.Rekili:GetBindingForAction("slam", conf, 1))
     end)
 
     it("glows the eight keyboard bars' buttons by their current action", function()
@@ -201,7 +201,7 @@ describe("Blizzard's keyboard bars", function()
         world.keys.ACTIONBUTTON1 = "SHIFT-1"
         H.Fire("UPDATE_BINDINGS")
         H.RunTimers(H.ctl.now + 1)
-        assert.are.equal("S1", H.Hekili.KeybindInfo.mortal_strike.upper[1])
+        assert.are.equal("S1", H.Rekili.KeybindInfo.mortal_strike.upper[1])
     end)
 end)
 
@@ -218,13 +218,13 @@ describe("the Druid's form pages", function()
         world.keys.ACTIONBUTTON4, world.keys.ACTIONBUTTON3 = "4", "3" -- slot 88 (page 8, button 4); slot 99 (page 9, button 3)
         world.keys.ACTIONBUTTON6 = "6" -- slot 114 (page 10, button 6)
         info(H)
-        local conf = H.Hekili.DB.profile.displays.Primary
-        local S = H.Hekili.State
+        local conf = H.Rekili.DB.profile.displays.Primary
+        local S = H.Rekili.State
         local buff = rawget(S, "buff")
         local function form(cat, bear, owl, prowl)
             rawset(S, "buff", { cat_form = { up = cat }, bear_form = { up = bear }, moonkin_form = { up = owl } })
             rawset(S, "prowling", prowl)
-            local text = H.Hekili:GetBindingForAction("rake", conf, 1)
+            local text = H.Rekili:GetBindingForAction("rake", conf, 1)
             rawset(S, "buff", buff)
             rawset(S, "prowling", nil)
             return text
@@ -245,13 +245,13 @@ describe("the Rogue's stealth pages", function()
         world.actions[5], world.actions[74] = spell(H, "sinister_strike"), spell(H, "sinister_strike")
         world.keys.ACTIONBUTTON5, world.keys.ACTIONBUTTON2 = "5", "2"
         info(H)
-        local conf = H.Hekili.DB.profile.displays.Primary
-        local S = H.Hekili.State
+        local conf = H.Rekili.DB.profile.displays.Primary
+        local S = H.Rekili.State
         local stealthed = rawget(S, "stealthed")
         rawset(S, "stealthed", { all = false })
-        assert.are.same({ "5", 1 }, { H.Hekili:GetBindingForAction("sinister_strike", conf, 1) })
+        assert.are.same({ "5", 1 }, { H.Rekili:GetBindingForAction("sinister_strike", conf, 1) })
         rawset(S, "stealthed", { all = true })
-        assert.are.same({ "2", 7 }, { H.Hekili:GetBindingForAction("sinister_strike", conf, 1) })
+        assert.are.same({ "2", 7 }, { H.Rekili:GetBindingForAction("sinister_strike", conf, 1) })
         rawset(S, "stealthed", stealthed)
     end)
 end)

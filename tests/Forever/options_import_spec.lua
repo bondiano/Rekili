@@ -3,26 +3,27 @@
 local headless = require("Game.harness.headless")
 local ww = require("Forever.helpers.warrior_world")
 
+local SHARE_PREFIX = "Rekili:1:"
 local PREFIX = "The Import String provided could not be decompressed.\n"
 
 local function boot()
     local H = headless.new({ character = ww.character(), pack = ww.PACK })
     assert.are.same({}, H.loadErrors)
-    H.Hekili:EmbedDisplayOptions()
-    H.Hekili:EmbedPackOptions()
+    H.Rekili:EmbedDisplayOptions()
+    H.Rekili:EmbedPackOptions()
     return H
 end
 
 -- the import groups (stage0, stage1, ...) of the priority and the style share panels
 local function boxes(H)
-    local O = H.Hekili.Options.args
+    local O = H.Rekili.Options.args
     return O.packs.args.sharePacks.args.import.args, O.displays.args.shareDisplays.args.import.args
 end
 
 -- the style export string for display `name`, as the Export tab makes it
 local function exportStyle(H, name)
-    H.Hekili:SetDisplayShareOption({ name }, true)
-    local ex = H.Hekili.Options.args.displays.args.shareDisplays.args.export.args
+    H.Rekili:SetDisplayShareOption({ name }, true)
+    local ex = H.Rekili.Options.args.displays.args.shareDisplays.args.export.args
     ex.stage0.args.exportBtn.func()
     return ex.stage1.args.exportString.get()
 end
@@ -52,10 +53,10 @@ describe("the import boxes", function()
     setup(function()
         H = boot()
         packBox, styleBox = boxes(H)
-        packString = H.Hekili.SerializeActionPack(next(H.Hekili.DB.profile.packs))
+        packString = H.Rekili.SerializeActionPack(next(H.Rekili.DB.profile.packs))
         styleString = exportStyle(H, "Primary")
-        assert.are.equal("Hekili:", packString:sub(1, 7))
-        assert.are.equal("Hekili:", styleString:sub(1, 7))
+        assert.are.equal(SHARE_PREFIX, packString:sub(1, #SHARE_PREFIX))
+        assert.are.equal(SHARE_PREFIX, styleString:sub(1, #SHARE_PREFIX))
     end)
 
     it("take their own kind to stage 1", function()
@@ -70,15 +71,27 @@ describe("the import boxes", function()
     end)
 
     it("garbage in either box: the message, stage 0 stays", function()
-        for _, s in ipairs({ "garbage", "Hekili:garbage" }) do
+        for _, s in ipairs({ "garbage", SHARE_PREFIX .. "garbage" }) do
             refused(packBox, s)
             refused(styleBox, s)
         end
     end)
 
-    it("a string without the Hekili: prefix (the removed legacy format): the decode message", function()
-        refused(packBox, packString:sub(8), "Unable to decode.")
-        refused(styleBox, styleString:sub(8), "Unable to decode.")
+    it("rejects foreign, missing and unsupported prefixes even on a valid payload", function()
+        for _, prefix in ipairs({ "", "Hekili:", "Rekili:", "Rekili:2:" }) do
+            refused(packBox, prefix .. packString:sub(#SHARE_PREFIX + 1), "Unable to decode.")
+            refused(styleBox, prefix .. styleString:sub(#SHARE_PREFIX + 1), "Unable to decode.")
+        end
+    end)
+
+    it("rejects legacy packages and styles even when their outer prefix was replaced", function()
+        local deflate, serializer = H.env.LibStub("LibDeflate"), H.env.LibStub("AceSerializer-3.0")
+        for kind, box in pairs({ package = packBox, style = styleBox }) do
+            local raw = serializer:Serialize({ type = kind, name = "Old", date = 1, payload = {} })
+            local body = deflate:EncodeForPrint(deflate:CompressDeflate(raw))
+            refused(box, "Hekili:" .. body, "Unable to decode.")
+            refused(box, SHARE_PREFIX .. body, "Unable to decode.")
+        end
     end)
 
     it("a style string in the priority box: the priority message", function()
@@ -95,7 +108,7 @@ end)
 describe("the style import's Apply Changes", function()
     it("fills the defaults an older export lacks, so the display builds", function()
         local H = boot()
-        local p = H.Hekili.DB.profile
+        local p = H.Rekili.DB.profile
         local saved = p.displays.Primary
         p.displays.Primary = { enabled = true, numIcons = 3, x = 0, y = -225 }
         local old = exportStyle(H, "Primary")
@@ -106,9 +119,9 @@ describe("the style import's Apply Changes", function()
         styleBox.stage1.args.apply.func()
 
         assert.has_no.errors(function()
-            H.Hekili:BuildUI()
+            H.Rekili:BuildUI()
         end)
-        assert.is_table(H.Hekili.DB.profile.displays.Primary.truth)
-        assert.is_table(H.Hekili.DB.profile.displays.Primary.classic)
+        assert.is_table(H.Rekili.DB.profile.displays.Primary.truth)
+        assert.is_table(H.Rekili.DB.profile.displays.Primary.classic)
     end)
 end)

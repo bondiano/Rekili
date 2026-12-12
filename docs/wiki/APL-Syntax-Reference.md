@@ -4,7 +4,7 @@ Type: Reference
 Audience: theorycrafters
 Prerequisites: [APL overview](APL-Overview).
 -->
-The **APL syntax reference** describes how Hekili Forever reads the text of a priority: the form of a line, the operators a condition can use and their precedence, the list and variable actions, and comments. The values a condition tests are in [APL expression reference](APL-Expression-Reference), and the options a line can carry are in [APL line options](APL-Line-Options).
+The **APL syntax reference** describes how Rekili reads the text of a priority: the form of a line, the operators a condition can use and their precedence, the list and variable actions, and comments. The values a condition tests are in [APL expression reference](APL-Expression-Reference), and the options a line can carry are in [APL line options](APL-Line-Options).
 
 Priority text reaches the addon by three paths, which read it slightly differently:
 
@@ -47,7 +47,7 @@ actions+=/shifting_power,if=((!action.cat_form.known|buff.cat_form.up)&energy.lo
 
 ## Operators and precedence
 
-Hekili Forever translates a condition to Lua before it runs it. The table lists the operators from the lowest precedence to the highest; operators on one row have the same precedence and group from left to right.
+Rekili translates a condition to Lua before it runs it. The table lists the operators from the lowest precedence to the highest; operators on one row have the same precedence and group from left to right.
 
 | Precedence | Operator | Meaning | Example |
 |---|---|---|---|
@@ -149,7 +149,7 @@ A `pure=1` line must:
 
 - have a `value` and no `if=`, `value_else=` or `op=` other than `set`;
 - be the only line of its name in the priority (a disabled line of the same name counts too);
-- sit in the default list, or in a list that every call reaches without a condition (no `if=` and no `strict_if=` on the call), starting from the default list. The precombat list counts only when the default list calls it with no condition; Hekili's own walk of precombat before the default list does not;
+- sit in the default list, or in a list that every call reaches without a condition (no `if=` and no `strict_if=` on the call), starting from the default list. The precombat list counts only when the default list calls it with no condition; Rekili's own walk of precombat before the default list does not;
 - not read itself, directly or through other pure variables.
 
 When a `pure=1` line breaks one of these rules, loading the priority reports an error that names the line and the rule, and the line works as a variable without `pure=1`. The same happens at once when an edit in the priority editor breaks a rule, for example a condition added to the call that reaches the line. A disabled line is never pure.

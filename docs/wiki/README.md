@@ -1,24 +1,6 @@
-# The Hekili Forever wiki's source
+# Rekili documentation
 
-This folder is the source of the wiki at [github.com/zmsl/hekili/wiki](https://github.com/zmsl/hekili/wiki). Edit the
-pages here, in the same branch and commit as the change they describe. The wiki itself is overwritten on every release:
-edits made on GitHub's wiki editor are lost.
-
-## How it is published
-
-`.github/workflows/wiki.yml` runs when a final release is published. It checks out the release tag, runs
-`make wiki-build` and `make wiki-check`, then clones the wiki repository, copies `build/wiki/` over it (this folder
-with the generated tables filled in, without `README.md`, `data/` and `.gitkeep`), fills the `{{VERSION}}` line of `_Footer.md` with the tag, and commits and pushes only if a
-page changed. It never deletes a page that exists only on the wiki, except the retired pages listed in `data/retired-pages.txt` (one file name per line, e.g. `Report-an-issue.md`): the job removes exactly those files from the clone before copying and logs each removal. `make wiki-check` fails if a retired name is also a page here. It runs no blanket `--delete`, never runs `git init` and never force-pushes, so
-the wiki's history is kept. A wiki page therefore always describes the latest release, never unreleased work.
-
-### Rehearsing a publish
-
-Run Actions > wiki > Run workflow on the branch or tag to rehearse. A manual run has `dry_run` ticked by default: it
-builds, checks, clones the wiki repository, retires pages, copies, commits locally and then runs `git push --dry-run`,
-which proves the token can push and publishes nothing. Untick `dry_run` to publish by hand; a published final release
-always pushes for real. Rehearse before the first release that ships the wiki: if the dry run is refused, add a
-`WIKI_TOKEN` secret and use it in the workflow. The job shares one concurrency group, so two runs never overlap.
+Edit the pages here with the changes they describe. Run `make wiki-build` to fill the generated tables in `build/wiki/` and `make wiki-check` to validate the source. GitHub hosts the source in [docs/wiki](https://github.com/bondiano/Rekili/tree/forever/docs/wiki).
 
 ## Pages
 
@@ -71,7 +53,7 @@ here; to see how a page renders, run `make wiki-build` and read `build/wiki/`.
 
 The collectors read the addon the way a player's client builds it: each class addon is loaded headless and the options
 tree, the class kits and the command table are read from the running code. The expression keys are the exception:
-they are branches inside a function, so they come from a scan of `src/Hekili/Engine/Sim/State.lua`, with their
+they are branches inside a function, so they come from a scan of `src/Rekili/Engine/Sim/State.lua`, with their
 meanings from `data/expressions.lua`. The accuracy image reads `data/accuracy.json`, because `make accuracy` takes the
 gate lock for every loop and cannot run in CI: copy `.accuracy/report.json` there after a batch accuracy run, and
 set `version` and `wowsimsAsOf` in the file.
@@ -85,10 +67,10 @@ put the empty marker pair in a page, and run `make wiki-build`.
 only at publish time); it fails on:
 
 - a malformed marker, or one the manifest does not name;
-- a bold option path (`**/hekili > A > *placeholder* > B**`) whose segments are not option labels, or a bold Title
-  Case label that names no option or is not an English string in `src/Hekili/Locales/enUS.lua` (a lead-in ending in a
+- a bold option path (`**/rekili > A > *placeholder* > B**`) whose segments are not option labels, or a bold Title
+  Case label that names no option or is not an English string in `src/Rekili/Locales/enUS.lua` (a lead-in ending in a
   colon or full stop, a sentence-case term and the page's bold title term are not checked);
-- a chat command in code (`` `/hekili ...` ``) that is not a published command or alias;
+- a chat command in code (`` `/rekili ...` ``) that is not a published command or alias;
 - a command in the code that `data/commands.lua` lists neither as public nor internal, or a listed one that is gone;
 - an expression key the scan finds with no entry in `data/expressions.lua`, an entry that no longer evaluates in a
   booted state, or an example that compiles in no class;

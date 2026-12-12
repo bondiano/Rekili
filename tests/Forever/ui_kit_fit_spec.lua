@@ -11,7 +11,7 @@ local ww = require("Forever.helpers.warrior_world")
 local CW, LH = 7, 14
 local NARROW, MEDIUM, WIDE = 300, 560, 1100
 
--- a spell name as Hekili:GetSpellLinkWithTexture draws it: icon + name, never broken (|W..|w)
+-- a spell name as Rekili:GetSpellLinkWithTexture draws it: icon + name, never broken (|W..|w)
 local function link(name)
     return "|W|T136097:0::::64:64:4:60:4:60|t |cff71d5ff" .. name .. "|r|w"
 end
@@ -27,7 +27,7 @@ describe("the UI kit at narrow, medium and wide widths", function()
     end)
 
     local function page(width, fill)
-        local p = AceGUI:Create("HekiliKitPage")
+        local p = AceGUI:Create("RekiliKitPage")
         p:PauseLayout()
         fill(p)
         p:ResumeLayout()
@@ -51,11 +51,11 @@ describe("the UI kit at narrow, medium and wide widths", function()
     }
 
     local function card(p)
-        local c = AceGUI:Create("HekiliKitCard")
+        local c = AceGUI:Create("RekiliKitCard")
         c:SetTitle("Bear Form (Guardian)")
         c:SetStyle({ columns = 2 })
         for i, text in ipairs(LABELS) do
-            local f = AceGUI:Create(i == 3 and "HekiliKitToggle" or "HekiliKitSlider")
+            local f = AceGUI:Create(i == 3 and "RekiliKitToggle" or "RekiliKitSlider")
             f:SetLabel(text)
             c:AddChild(f)
         end
@@ -74,7 +74,7 @@ describe("the UI kit at narrow, medium and wide widths", function()
         for _, f in ipairs(c.children) do
             if f.kit and f.label then
                 assertLabel(f)
-                if f.type == "HekiliKitSlider" then
+                if f.type == "RekiliKitSlider" then
                     assert.is_true(f.oneLine)
                 end
             end
@@ -84,7 +84,7 @@ describe("the UI kit at narrow, medium and wide widths", function()
         for _, f in ipairs(c.children) do
             if f.label then
                 assertLabel(f)
-                if f.type == "HekiliKitSlider" then
+                if f.type == "RekiliKitSlider" then
                     assert.is_true(f.oneLine)
                 end
             end
@@ -95,7 +95,7 @@ describe("the UI kit at narrow, medium and wide widths", function()
         for _, f in ipairs(c.children) do
             if f.label then
                 assertLabel(f)
-                stacked = stacked + ((f.type == "HekiliKitSlider" and not f.oneLine) and 1 or 0)
+                stacked = stacked + ((f.type == "RekiliKitSlider" and not f.oneLine) and 1 or 0)
             end
         end
         assert.is_true(stacked > 0) -- the long labels went above their sliders
@@ -105,10 +105,10 @@ describe("the UI kit at narrow, medium and wide widths", function()
     it("breakpoints come from measured widths: a short label keeps two columns where a long one cannot", function()
         local c
         page(MEDIUM, function(p)
-            c = AceGUI:Create("HekiliKitCard")
+            c = AceGUI:Create("RekiliKitCard")
             c:SetStyle({ columns = 2 })
             for _ = 1, 2 do
-                local f = AceGUI:Create("HekiliKitSlider")
+                local f = AceGUI:Create("RekiliKitSlider")
                 f:SetLabel("Delay")
                 c:AddChild(f)
             end
@@ -120,17 +120,17 @@ describe("the UI kit at narrow, medium and wide widths", function()
     it("sizes a button to its text (the stock button's 15-unit insets included), with a minimum width", function()
         local long, short, row
         page(360, function(p)
-            row = AceGUI:Create("HekiliKitRow")
+            row = AceGUI:Create("RekiliKitRow")
             row:SetStyle({ justify = "start" })
-            long = AceGUI:Create("HekiliKitButton")
-            long:SetText("Let Hekili arrange the Cooldown Manager")
-            short = AceGUI:Create("HekiliKitButton")
+            long = AceGUI:Create("RekiliKitButton")
+            long:SetText("Let Rekili arrange the Cooldown Manager")
+            short = AceGUI:Create("RekiliKitButton")
             short:SetText("Undo")
             row:AddChild(long)
             row:AddChild(short)
             p:AddChild(row)
         end)
-        local tw = #"Let Hekili arrange the Cooldown Manager" * CW
+        local tw = #"Let Rekili arrange the Cooldown Manager" * CW
         assert.is_true(long.frame.width >= tw + 30, long.frame.width)
         assert.is_true(short.frame.width >= 80) -- the minimum
         assert.is_true(short.frame.width >= #"Undo" * CW + 30)
@@ -143,8 +143,8 @@ describe("the UI kit at narrow, medium and wide widths", function()
     it("measures a button's text on the kit's own measurer: shrunk below its text, it takes two lines", function()
         local b
         local p = page(WIDE, function(p)
-            b = AceGUI:Create("HekiliKitButton")
-            b:SetText("Let Hekili arrange the Cooldown Manager")
+            b = AceGUI:Create("RekiliKitButton")
+            b:SetText("Let Rekili arrange the Cooldown Manager")
             p:AddChild(b)
         end)
         assert.are.equal(24, b.frame.height)
@@ -152,7 +152,7 @@ describe("the UI kit at narrow, medium and wide widths", function()
         b.button.text.SetWidth = function() end
         p:SetWidth(200)
         assert.are.equal(2 * LH + 10, b.frame.height)
-        assert.are.equal(2 * LH, K.TextHeight("Let Hekili arrange the Cooldown Manager", nil, 150))
+        assert.are.equal(2 * LH, K.TextHeight("Let Rekili arrange the Cooldown Manager", nil, 150))
     end)
 
     it("wraps the pooled stock button's text while it holds it and gives the stock wrap back on release", function()
@@ -160,7 +160,7 @@ describe("the UI kit at narrow, medium and wide widths", function()
         local stock = AceGUI:Create("Button")
         stock.text:SetWordWrap(false) -- AceConfigDialog's own: one line
         AceGUI:Release(stock)
-        local b = AceGUI:Create("HekiliKitButton")
+        local b = AceGUI:Create("RekiliKitButton")
         assert.are.equal(stock, b.button) -- the pool's
         assert.is_true(b.button.text:CanWordWrap())
         AceGUI:Release(b)
@@ -170,9 +170,9 @@ describe("the UI kit at narrow, medium and wide widths", function()
     it("draws an icon button from a real atlas, with its tooltip even while disabled", function()
         local icon
         page(MEDIUM, function(p)
-            local row = AceGUI:Create("HekiliKitRow")
+            local row = AceGUI:Create("RekiliKitRow")
             row:SetStyle({ justify = "start" })
-            icon = AceGUI:Create("HekiliKitIcon")
+            icon = AceGUI:Create("RekiliKitIcon")
             icon:SetIcon("communities-icon-searchmagnifyingglass", 24)
             row:AddChild(icon)
             p:AddChild(row)
@@ -201,7 +201,7 @@ describe("the UI kit at narrow, medium and wide widths", function()
         local scroll = AceGUI:Create("ScrollFrame")
         scroll:SetLayout("Flow")
         local c
-        local p = AceGUI:Create("HekiliKitPage")
+        local p = AceGUI:Create("RekiliKitPage")
         p:SetFullWidth(true)
         p:PauseLayout()
         c = card(p)
@@ -264,7 +264,7 @@ describe("the UI kit at narrow, medium and wide widths", function()
         CI.GetItemInfoInstant = instant
         assert.is_nil(s:find("[", 1, true))
         assert.is_truthy(s:find("|cff71d5ffTest Potion|r", 1, true))
-        assert.are.equal("|W|T", s:sub(1, 4)) -- as Hekili:GetSpellLinkWithTexture: never wrapped apart
+        assert.are.equal("|W|T", s:sub(1, 4)) -- as Rekili:GetSpellLinkWithTexture: never wrapped apart
         assert.are.equal("|w", s:sub(-2))
     end)
 
@@ -275,7 +275,7 @@ describe("the UI kit at narrow, medium and wide widths", function()
         end)
         H.env.GameTooltipTextLeft1 = line -- NumLines() is 1 in the harness: the footer's line
         H.env.GameTooltipText, H.env.GameTooltipTextSmall = "GameTooltipText", "GameTooltipTextSmall"
-        local f = AceGUI:Create("HekiliKitSlider")
+        local f = AceGUI:Create("RekiliKitSlider")
         f:SetLabel("Delay")
         f:SetTooltip("What it does.", "Default (25)")
         f:ShowTooltip()
@@ -308,10 +308,10 @@ describe("the UI kit at narrow, medium and wide widths", function()
     it("hides a child in place: it takes no room, one layout, nothing rebuilt", function()
         local c, f
         local p = page(WIDE, function(p)
-            c = AceGUI:Create("HekiliKitCard")
+            c = AceGUI:Create("RekiliKitCard")
             c:SetStyle({ columns = 1 })
             for i = 1, 3 do
-                local s = AceGUI:Create("HekiliKitSlider")
+                local s = AceGUI:Create("RekiliKitSlider")
                 s:SetLabel("Setting " .. i)
                 c:AddChild(s)
             end
@@ -335,7 +335,7 @@ describe("the UI kit at narrow, medium and wide widths", function()
             items[i] = { key = "k" .. i, text = "Aura With A Rather Long Name " .. i, value = true }
         end
         local p = page(WIDE, function(p)
-            grid = AceGUI:Create("HekiliCheckGrid")
+            grid = AceGUI:Create("RekiliCheckGrid")
             grid:SetSearch("Search auras")
             grid:SetSegments({
                 { key = "all", text = "All" },
@@ -367,9 +367,9 @@ describe("the UI kit at narrow, medium and wide widths", function()
         local function bare(list)
             local c
             local p = page(WIDE, function(p)
-                local row = AceGUI:Create("HekiliKitRow")
+                local row = AceGUI:Create("RekiliKitRow")
                 row:SetStyle({ justify = "start" })
-                c = AceGUI:Create("HekiliKitChoice")
+                c = AceGUI:Create("RekiliKitChoice")
                 c:SetBare(true)
                 c:SetList(list)
                 row:AddChild(c)

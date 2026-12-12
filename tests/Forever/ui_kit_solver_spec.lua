@@ -4,8 +4,8 @@
 -- Includes the client's division-by-zero cases (width 0, columns 0, `between` with one child, grow total 0, px 0).
 local function kit()
     local ns = {}
-    assert(loadfile("src/Hekili/UI/Kit/Style.lua"))("Hekili", ns)
-    assert(loadfile("src/Hekili/UI/Kit/Solver.lua"))("Hekili", ns)
+    assert(loadfile("src/Rekili/UI/Kit/Style.lua"))("Rekili", ns)
+    assert(loadfile("src/Rekili/UI/Kit/Solver.lua"))("Rekili", ns)
     return ns.UIKit
 end
 

@@ -4,12 +4,12 @@ Type: Reference
 Audience: Lua developers
 Prerequisites: [Pack API reference](Pack-API-Reference).
 -->
-A **class setting** is an option a class pack adds to its specializations' options pages, such as the Druid's Always Behind. The class pack registers it with `RegisterSetting`, the player changes it on the spec's page or with `/hekili set`, and priorities and class pack code read it as `settings.<key>`. This page describes the call, the kinds of setting, how each layer reads a setting, and lists every class setting the class packs ship.
+A **class setting** is an option a class pack adds to its specializations' options pages, such as the Druid's Always Behind. The class pack registers it with `RegisterSetting`, the player changes it on the spec's page or with `/rekili set`, and priorities and class pack code read it as `settings.<key>`. This page describes the call, the kinds of setting, how each layer reads a setting, and lists every class setting the class packs ship.
 
 | Class settings | |
 |---|---|
 | Call | `kit:RegisterSetting(key, default, option, specKey, ...)` |
-| Defined in | `src/Hekili/Engine/Schema/Spec.lua` |
+| Defined in | `src/Rekili/Engine/Schema/Spec.lua` |
 | Kinds | Toggle (`"toggle"`), number (`"range"`), choice (`"select"`) |
 | Shown on | The specialization's page under **Priorities** |
 | Read as | `settings.<key>` in a priority, a `handler`, a `now` or a `usable` |
@@ -28,13 +28,13 @@ kit:RegisterSetting(key, default, option, specKey, ...)
 | `option` | An AceConfig option table: `type`, `name`, `desc`, `width` and, for a choice, `values` and `sorting`. The extra fields are described below. |
 | `specKey, ...` | The specs that get the setting, by key. Without any, every supported spec gets it. An unknown key is an error. |
 
-Called on the class kit, the setting is registered on each wanted spec with its own copy of `option`, so each spec keeps its own value. From `src/Hekili_Druid/Druid.lua`:
+Called on the class kit, the setting is registered on each wanted spec with its own copy of `option`, so each spec keeps its own value. From `src/Rekili_Druid/Druid.lua`:
 
 ```lua
 local behind = {
     type = "toggle",
     name = L["Always Behind"],
-    desc = L["Hekili assumes you are always behind the target. ..."],
+    desc = L["Rekili assumes you are always behind the target. ..."],
     width = "full",
 }
 spec:RegisterSetting("behind", false, behind, "feral", "balance")
@@ -58,7 +58,7 @@ These fields of `option` are read by the core and removed before the table reach
 
 The test harness's own values (a raid boss's maintenance debuffs on) are not part of the registration: the harness sets them on its test profile (`tests/Forever/helpers/harness_settings.lua`, which the loop writes after each boot).
 
-From `src/Hekili_Druid/Druid.lua`: keeping Demoralizing Roar on the target is off in game.
+From `src/Rekili_Druid/Druid.lua`: keeping Demoralizing Roar on the target is off in game.
 
 ```lua
 local roar = {
@@ -73,17 +73,17 @@ spec:RegisterSetting("maintain_demoralizing_roar", false, roar, "guardian")
 
 ## String tokens
 
-One resolver serves every Hekili string that names something the client owns. A token is `{kind:argument}` in an already translated string: `{spell:99}` and `{item:5}` become the client's icon and name, in every language. The settings page draws the icon; chat shows the plain name. A token the resolver does not know, or whose argument its kind cannot read, stays as written.
+One resolver serves every Rekili string that names something the client owns. A token is `{kind:argument}` in an already translated string: `{spell:99}` and `{item:5}` become the client's icon and name, in every language. The settings page draws the icon; chat shows the plain name. A token the resolver does not know, or whose argument its kind cannot read, stays as written.
 
-Core resolves with `Hekili:ResolveTokens(text)` (or `Hekili:ResolveTokens(text, "plain")` for names without icons), which returns the text and whether the client is still loading something. A new kind is one call, `Hekili:RegisterToken(kind, fn, plainFn)`: `fn(argument)` returns the markup, nil while the client has not loaded it, or false to leave the token as written; `plainFn` is the same without an icon (without it `fn` serves both). Registering a kind twice raises an error. The locale check (`python3 tools/locales.py --check`) requires a translation to keep every `{kind:argument}` token of its English text.
+Core resolves with `Rekili:ResolveTokens(text)` (or `Rekili:ResolveTokens(text, "plain")` for names without icons), which returns the text and whether the client is still loading something. A new kind is one call, `Rekili:RegisterToken(kind, fn, plainFn)`: `fn(argument)` returns the markup, nil while the client has not loaded it, or false to leave the token as written; `plainFn` is the same without an icon (without it `fn` serves both). Registering a kind twice raises an error. The locale check (`python3 tools/locales.py --check`) requires a translation to keep every `{kind:argument}` token of its English text.
 
 ## Kinds of setting
 
-- Toggle, `type = "toggle"`: true or false. `/hekili set spec <key>` flips the value in force; `on` or `off` sets it.
-- Number, `type = "range"` with `min`, `max` and `step`: `/hekili set spec <key> <number>` sets it within its range.
-- Choice, `type = "select"`: one of several candidates. `values` maps each candidate key to the name shown, and `sorting` lists their order. The default and each of `defaults` must be candidates, or `RegisterSetting` raises an error. The options page shows a dropdown, and `/hekili set spec <key> <candidate>` sets it.
+- Toggle, `type = "toggle"`: true or false. `/rekili set spec <key>` flips the value in force; `on` or `off` sets it.
+- Number, `type = "range"` with `min`, `max` and `step`: `/rekili set spec <key> <number>` sets it within its range.
+- Choice, `type = "select"`: one of several candidates. `values` maps each candidate key to the name shown, and `sorting` lists their order. The default and each of `defaults` must be candidates, or `RegisterSetting` raises an error. The options page shows a dropdown, and `/rekili set spec <key> <candidate>` sets it.
 
-From `src/Hekili_Warlock/Warlock.lua`, shortened:
+From `src/Rekili_Warlock/Warlock.lua`, shortened:
 
 ```lua
 spec:RegisterSetting("assigned_curse", "elements", {
@@ -117,13 +117,13 @@ Class pack code reads the same name in both layers:
 - **In the simulation** (a `handler`, a `usable`, a state expression), `settings.<key>` reads the active spec's value under its selected priority.
 - **In the belief** (a `now`, a window's evaluator), `settings.<key>` reads a plain copy of the same values.
 
-The core keeps one table of those values (`Hekili.Engine.effective`) and rebuilds it, with the belief's copy, when a setting is changed, the spec or its priority changes, or the profile changes.
+The core keeps one table of those values (`Rekili.Engine.effective`) and rebuilds it, with the belief's copy, when a setting is changed, the spec or its priority changes, or the profile changes.
 
 ## Where a value is saved
 
-Nothing is saved until the player changes a setting; an unset setting reads its default, so a changed default reaches every player who never changed it. A value is saved for the priority it was set under, in `specs[<spec id>].packSettings[<priority id>]`, so each priority of a spec keeps its own. A priority's id never changes: a built-in's is written by hand in its class file (`spec:RegisterPackIDs({ [<name>] = "<class>-<spec>-wowsims" })`, beside the generated `RegisterPack` blocks), a custom one's is made once (`custom-<name as a slug>`, a number added if taken) and saved in the priority (`packs[<name>].id`). A setting the shared content registers on every spec (the Healthstone and Healing Potion thresholds), and every health threshold made with `HealthOption` (the class defensives, such as Divine Shield or Shield Wall), is common to the spec's priorities and saved in `specs[<spec id>].settings`. Copying a priority copies its values to the copy's new id, renaming one changes nothing (the id stays) and deleting one removes them. An imported priority keeps the id it carries unless another priority holds it; one imported over a priority of the same name keeps that priority's values when it carries that priority's id or no id. One imported over a built-in's name gets a custom id; the built-in's values stay under the built-in's id and return with it when it is restored. The saved values migrate in numbered steps (`Hekili.Engine.STORE_STEPS`, the spec's `settingsStore` marker): 1 moves values saved before the store under each priority, 2 moves values saved under a priority's name onto its id. When an update retires a built-in priority, its values go to the priority that replaces it (the spec's default; with none, every remaining priority of the spec), where that priority has none of its own.
+Nothing is saved until the player changes a setting; an unset setting reads its default, so a changed default reaches every player who never changed it. A value is saved for the priority it was set under, in `specs[<spec id>].packSettings[<priority id>]`, so each priority of a spec keeps its own. A priority's id never changes: a built-in's is written by hand in its class file (`spec:RegisterPackIDs({ [<name>] = "<class>-<spec>-wowsims" })`, beside the generated `RegisterPack` blocks), a custom one's is made once (`custom-<name as a slug>`, a number added if taken) and saved in the priority (`packs[<name>].id`). A setting the shared content registers on every spec (the Healthstone and Healing Potion thresholds), and every health threshold made with `HealthOption` (the class defensives, such as Divine Shield or Shield Wall), is common to the spec's priorities and saved in `specs[<spec id>].settings`. Copying a priority copies its values to the copy's new id, renaming one changes nothing (the id stays) and deleting one removes them. An imported priority keeps the id it carries unless another priority holds it; one imported over a priority of the same name keeps that priority's values when it carries that priority's id or no id. One imported over a built-in's name gets a custom id; the built-in's values stay under the built-in's id and return with it when it is restored. The saved values migrate in numbered steps (`Rekili.Engine.STORE_STEPS`, the spec's `settingsStore` marker): 1 moves values saved before the store under each priority, 2 moves values saved under a priority's name onto its id. When an update retires a built-in priority, its values go to the priority that replaces it (the spec's default; with none, every remaining priority of the spec), where that priority has none of its own.
 
-`/hekili set spec <key>` changes the value under the active priority. It takes the exact key, else the one key the text begins; when the text begins several keys, it lists them and changes nothing.
+`/rekili set spec <key>` changes the value under the active priority. It takes the exact key, else the one key the text begins; when the text begins several keys, it lists them and changes nothing.
 
 Each spec keeps its own value, and `settings.<key>` always reads the active spec's. A setting that another spec's imported lists read must therefore also be registered on the importing spec; the Druid registers `behind` on Guardian, and `maintain_demoralizing_roar` on Feral, each under a section that names where it comes from.
 

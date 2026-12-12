@@ -1,7 +1,7 @@
 -- tests/Forever/ttd_core_spec.lua (lane B8, owner L1676): the core's time to die from LibTimeToDie, called directly
--- (owner "Hekili", the target by token), inside Engine/Sim/Targets.lua's existing functions; every caller unchanged.
+-- (owner "Rekili", the target by token), inside Engine/Sim/Targets.lua's existing functions; every caller unchanged.
 -- A live estimate answers GetTTD, GetTimeToPct and fight_remains (GetGreatestTTD); every other state answers today's
--- unknown, 3600, priming too (nothing is kept through it). Tracked on the first query, released by Hekili.bandOff (the
+-- unknown, 3600, priming too (nothing is kept through it). Tracked on the first query, released by Rekili.bandOff (the
 -- bands' hidden switch) and at disable.
 -- The library here is a double in the instance's LibStub (its own specs pin the real one).
 local headless = require("Game.harness.headless")
@@ -55,7 +55,7 @@ describe("time to die from LibTimeToDie (lane B8)", function()
     before_each(function()
         H = headless.new({ character = ww.character(), pack = ww.PACK })
         assert.are.same({}, H.loadErrors)
-        hk = H.Hekili
+        hk = H.Rekili
         H.ctl.exists.target = true
         lib = double()
     end)
@@ -96,13 +96,13 @@ describe("time to die from LibTimeToDie (lane B8)", function()
         )
     end)
 
-    it("tracks the target lazily, once, as owner Hekili", function()
+    it("tracks the target lazily, once, as owner Rekili", function()
         install(H, lib)
         assert.are.equal(0, lib.tracks)
         hk:GetTTD("target")
         hk:GetTTD("target")
         hk:GetGreatestTTD()
-        assert.are.same({ 1, "Hekili", "target" }, { lib.tracks, lib.owner, lib.token })
+        assert.are.same({ 1, "Rekili", "target" }, { lib.tracks, lib.owner, lib.token })
     end)
 
     it("a live estimate answers GetTTD, GetGreatestTTD, GetLowestTTD and fight_remains", function()
@@ -315,7 +315,7 @@ describe("time to die from LibTimeToDie (lane B8)", function()
         assert.are.equal(0, hk:GetTimeToPct("target", 0)) -- health 0 and 0 percent: never 0 / 0
     end)
 
-    it("Hekili.bandOff releases the track and answers 3600; off again tracks anew", function()
+    it("Rekili.bandOff releases the track and answers 3600; off again tracks anew", function()
         install(H, lib)
         lib.h.state, lib.h.est = "live", 9
         assert.are.equal(9, hk:GetTTD("target"))
@@ -410,7 +410,7 @@ end)
 -- generic rule gives `fight_remains<X`); `<=` at x - X itself.
 describe("the time-to-die recheck (Scripts.lua)", function()
     it("L1935: a strict '<' lands 0.01 past the crossing, '<=' on it, as fight_remains", function()
-        local Sc = headless.new({ character = ww.character(), pack = ww.PACK }).Hekili.Scripts
+        local Sc = headless.new({ character = ww.character(), pack = ww.PACK }).Rekili.Scripts
         local function at(cond)
             local rs = assert(Sc:BuildRecheck(cond), cond)
             local env = { target = { time_to_die = 10 }, fight_remains = 10, safenum = tonumber }
@@ -458,7 +458,7 @@ describe("time to die with more than one enemy (lane B8)", function()
         install(H, lib)
         lib.h.state, lib.h.est = "live", 5
         if countsFirst then
-            local hk = H.Hekili
+            local hk = H.Rekili
             for _, key in ipairs({ "GetGreatestTTD", "GetLowestTTD" }) do
                 local f = hk[key]
                 hk[key] = function(self)
@@ -493,7 +493,7 @@ describe("time to die with more than one enemy (lane B8)", function()
     it("one enemy: fight_remains is the target's estimate", function()
         local H = boot()
         assert.are.equal(1, count(H, 1))
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         st.reset()
         assert.are.same({ 5, 5, 5 }, { st.fight_remains, st.longest_ttd, st.target.time_to_die })
     end)
@@ -502,7 +502,7 @@ describe("time to die with more than one enemy (lane B8)", function()
         local H = boot()
         assert.are.equal(3, count(H, 3))
         assert.are.equal(3, count(H, 3)) -- held one update
-        local st, hk = H.Hekili.State, H.Hekili
+        local st, hk = H.Rekili.State, H.Rekili
         st.reset()
         assert.are.same({ 3, 3600, 5 }, { st.active_enemies, st.fight_remains, st.target.time_to_die })
         -- (X5) the plates untracked (out of combat): the longest unknown (strict); the shortest skips them (L1903 1)
@@ -514,10 +514,10 @@ describe("time to die with more than one enemy (lane B8)", function()
         local H = boot()
         assert.are.equal(1, count(H, 1))
         local lib = rawget(H.env, "LibStub").libs[MAJOR]
-        local out = H.Hekili.Engine.Output.Primary
-        assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+        local out = H.Rekili.Engine.Output.Primary
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
         H.Fire("PLAYER_REGEN_DISABLED")
-        H.Hekili.DB.profile.packs[ww.PACK].lists = {
+        H.Rekili.DB.profile.packs[ww.PACK].lists = {
             default = {
                 {
                     enabled = true,
@@ -528,8 +528,8 @@ describe("time to die with more than one enemy (lane B8)", function()
                 { enabled = true, action = "battle_shout", criteria = "target.ttd_known&target.time_to_die>120" },
             },
         }
-        H.Hekili:LoadScripts()
-        H.Hekili:ReviewPacks()
+        H.Rekili:LoadScripts()
+        H.Rekili:ReviewPacks()
         local function first(state, est)
             lib.h.state, lib.h.est = state, est
             H.ctl.now = H.ctl.now + 0.2
@@ -548,14 +548,14 @@ describe("time to die with more than one enemy (lane B8)", function()
         local H = boot()
         assert.are.equal(1, count(H, 1))
         rawget(H.env, "LibStub").libs[MAJOR].h.est = 3
-        local out = H.Hekili.Engine.Output.Primary
-        assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+        local out = H.Rekili.Engine.Output.Primary
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
         H.Fire("PLAYER_REGEN_DISABLED")
-        H.Hekili.DB.profile.packs[ww.PACK].lists = {
+        H.Rekili.DB.profile.packs[ww.PACK].lists = {
             default = { { enabled = true, action = "battle_shout", criteria = "!(target.time_to_die<6)" } },
         }
-        H.Hekili:LoadScripts()
-        H.Hekili:ReviewPacks()
+        H.Rekili:LoadScripts()
+        H.Rekili:ReviewPacks()
         H.ctl.now = H.ctl.now + 0.2
         assert(headless.cycle(H, H.ctl.now))
         assert.are.same({}, H.errors)
@@ -567,7 +567,7 @@ describe("time to die with more than one enemy (lane B8)", function()
     -- swap is never set up with one enemy: cycle_enemies is 1)
     it("X2: target.ttd_known on a cycling line reads the fight's known term", function()
         local H = boot()
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         local cycling = st.IsCycling
         local function known(n, cycle, longest)
             count(H, n)
@@ -590,7 +590,7 @@ describe("time to die with more than one enemy (lane B8)", function()
         local H = boot()
         count(H, 3)
         assert.are.equal(3, count(H, 3))
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         st.reset()
         assert.are.same({ false, true }, { st.fight_remains_known, st.target.ttd_known })
     end)
@@ -599,7 +599,7 @@ describe("time to die with more than one enemy (lane B8)", function()
         local H = boot()
         count(H, 2)
         assert.are.equal(2, count(H, 2))
-        assert.are.same({ 3600, 5 }, { H.Hekili:GetGreatestTTD(), H.Hekili:GetLowestTTD() }) -- (X5) as above
+        assert.are.same({ 3600, 5 }, { H.Rekili:GetGreatestTTD(), H.Rekili:GetLowestTTD() }) -- (X5) as above
     end)
 
     -- X5 (H-MT2): while `several` holds one update after a fall to one (steps 8 and 10), the join reads the enemies
@@ -609,8 +609,8 @@ describe("time to die with more than one enemy (lane B8)", function()
         local H = boot()
         local counts, greatest = {}, {}
         for i, n in ipairs({ 1, 2, 1, 1, 2, 2, 3, 1, 2, 1, 1 }) do
-            counts[i], greatest[i] = count(H, n), H.Hekili:GetGreatestTTD()
-            assert.are.equal(5, H.Hekili:GetTTD("target"))
+            counts[i], greatest[i] = count(H, n), H.Rekili:GetGreatestTTD()
+            assert.are.equal(5, H.Rekili:GetTTD("target"))
         end
         assert.are.same({ 1, 2, 1, 1, 2, 2, 3, 1, 2, 1, 1 }, counts)
         assert.are.same({ 5, 5, 5, 5, 5, 3600, 3600, 5, 3600, 5, 5 }, greatest)
@@ -633,7 +633,7 @@ describe("time to die with more than one enemy (lane B8)", function()
         fighting(H)
         count(H, 3)
         assert.are.equal(3, count(H, 3))
-        local hk, st, lib = H.Hekili, H.Hekili.State, rawget(H.env, "LibStub").libs[MAJOR]
+        local hk, st, lib = H.Rekili, H.Rekili.State, rawget(H.env, "LibStub").libs[MAJOR]
         assert.are.equal(3600, hk:GetGreatestTTD(), "both plates priming")
         assert.are.equal(5, hk:GetLowestTTD(), "the unknown ones skipped")
         assert.is_nil(lib.plates.nameplate1, "the target's plate: the target's own estimate")
@@ -662,7 +662,7 @@ describe("time to die with more than one enemy (lane B8)", function()
         fighting(H)
         count(H, 3)
         count(H, 3)
-        local hk, lib = H.Hekili, rawget(H.env, "LibStub").libs[MAJOR]
+        local hk, lib = H.Rekili, rawget(H.env, "LibStub").libs[MAJOR]
         hk:GetGreatestTTD()
         plate(lib, "nameplate2", "live", 20, 2)
         plate(lib, "nameplate3", "live", 30, 3)
@@ -679,7 +679,7 @@ describe("time to die with more than one enemy (lane B8)", function()
         fighting(H)
         count(H, 6)
         assert.are.equal(6, count(H, 6))
-        local hk, lib = H.Hekili, rawget(H.env, "LibStub").libs[MAJOR]
+        local hk, lib = H.Rekili, rawget(H.env, "LibStub").libs[MAJOR]
         hk:GetGreatestTTD()
         local n = 0
         for tok in pairs(lib.plates) do
@@ -700,7 +700,7 @@ describe("time to die with more than one enemy (lane B8)", function()
             p.state, p.est = "live", tok == "nameplate2" and 20 or 25
         end
         assert.are.equal(25, hk:GetGreatestTTD(), hk:GetTTDInfo())
-        H.Hekili.Engine.settings.specs[ww.SPEC].damageOnScreen = false -- (default on: a plate is required)
+        H.Rekili.Engine.settings.specs[ww.SPEC].damageOnScreen = false -- (default on: a plate is required)
         H.ns.updateTarget("Creature-nop", H.ctl.now, true) -- an enemy we hit that has no plate: no estimate
         assert.are.equal(4, count(H, 3))
         assert.are.equal(3600, hk:GetGreatestTTD())
@@ -713,7 +713,7 @@ describe("time to die with more than one enemy (lane B8)", function()
         fighting(H)
         count(H, 5)
         assert.are.equal(5, count(H, 5))
-        local hk, lib, ctl = H.Hekili, rawget(H.env, "LibStub").libs[MAJOR], H.ctl
+        local hk, lib, ctl = H.Rekili, rawget(H.env, "LibStub").libs[MAJOR], H.ctl
         hk:GetGreatestTTD()
         for i = 2, 5 do
             plate(lib, "nameplate" .. i, "live", 10 + i, i)
@@ -742,7 +742,7 @@ describe("time to die with more than one enemy (lane B8)", function()
             fighting(H)
             count(H, 6)
             assert.are.equal(6, count(H, 6))
-            local hk, lib, ctl = H.Hekili, rawget(H.env, "LibStub").libs[MAJOR], H.ctl
+            local hk, lib, ctl = H.Rekili, rawget(H.env, "LibStub").libs[MAJOR], H.ctl
             local function pass()
                 ctl.now = ctl.now + 0.2 -- past LibRangeCheck's cache
                 return H.ns.getNumberTargets(true)
@@ -775,7 +775,7 @@ describe("time to die with more than one enemy (lane B8)", function()
             fighting(H)
             count(H, 6)
             assert.are.equal(6, count(H, 6))
-            local hk, lib, ctl = H.Hekili, rawget(H.env, "LibStub").libs[MAJOR], H.ctl
+            local hk, lib, ctl = H.Rekili, rawget(H.env, "LibStub").libs[MAJOR], H.ctl
             local function pass()
                 ctl.now = ctl.now + 0.2
                 H.ns.getNumberTargets(true)
@@ -811,7 +811,7 @@ describe("time to die with more than one enemy (lane B8)", function()
             fighting(H)
             count(H, 5)
             assert.are.equal(5, count(H, 5))
-            local hk, lib, ctl = H.Hekili, rawget(H.env, "LibStub").libs[MAJOR], H.ctl
+            local hk, lib, ctl = H.Rekili, rawget(H.env, "LibStub").libs[MAJOR], H.ctl
             local function pass()
                 ctl.now = ctl.now + 0.2
                 H.ns.getNumberTargets(true)
@@ -847,7 +847,7 @@ describe("time to die with more than one enemy (lane B8)", function()
                 fighting(H)
                 count(H, 2)
                 assert.are.equal(2, count(H, 2))
-                local hk, st, lib, ctl = H.Hekili, H.Hekili.State, rawget(H.env, "LibStub").libs[MAJOR], H.ctl
+                local hk, st, lib, ctl = H.Rekili, H.Rekili.State, rawget(H.env, "LibStub").libs[MAJOR], H.ctl
                 hk:GetGreatestTTD()
                 plate(lib, "nameplate2", "live", 20, 2)
                 local function reads(flap)
@@ -894,7 +894,7 @@ describe("time to die with more than one enemy (lane B8)", function()
         fighting(H)
         count(H, 3)
         assert.are.equal(3, count(H, 3))
-        local hk, lib, ctl = H.Hekili, rawget(H.env, "LibStub").libs[MAJOR], H.ctl
+        local hk, lib, ctl = H.Rekili, rawget(H.env, "LibStub").libs[MAJOR], H.ctl
         hk:GetGreatestTTD()
         assert.is_truthy(lib.plates.nameplate2 and lib.plates.nameplate3)
         local released, start = lib.released, ctl.now
@@ -917,7 +917,7 @@ describe("time to die with more than one enemy (lane B8)", function()
         local H = boot()
         count(H, 3)
         count(H, 3)
-        local hk, lib = H.Hekili, rawget(H.env, "LibStub").libs[MAJOR]
+        local hk, lib = H.Rekili, rawget(H.env, "LibStub").libs[MAJOR]
         assert.are.equal(3600, hk:GetGreatestTTD())
         assert.is_nil(next(lib.plates), "out of combat: none")
         fighting(H)
@@ -930,7 +930,7 @@ describe("time to die with more than one enemy (lane B8)", function()
         assert.is_true(lib.plates.nameplate2.released and lib.plates.nameplate3.released)
     end)
 
-    it("X5: library off or Hekili.bandOff: several reads 3600, no plate tracked, the slots released", function()
+    it("X5: library off or Rekili.bandOff: several reads 3600, no plate tracked, the slots released", function()
         local H = boot()
         local stub = rawget(H.env, "LibStub")
         local lib = stub.libs[MAJOR]
@@ -938,7 +938,7 @@ describe("time to die with more than one enemy (lane B8)", function()
         fighting(H)
         count(H, 3)
         count(H, 3)
-        local hk = H.Hekili
+        local hk = H.Rekili
         assert.are.same({ 3600, 3600, 3600 }, { hk:GetGreatestTTD(), hk:GetLowestTTD(), hk:GetTTD("nameplate2") })
         assert.are.same({}, H.errors)
         stub.libs[MAJOR] = lib
@@ -961,7 +961,7 @@ describe("time to die with more than one enemy (lane B8)", function()
         fighting(H)
         count(H, 2)
         count(H, 2)
-        local hk, lib = H.Hekili, rawget(H.env, "LibStub").libs[MAJOR]
+        local hk, lib = H.Rekili, rawget(H.env, "LibStub").libs[MAJOR]
         hk:GetGreatestTTD()
         plate(lib, "nameplate2", "live", 12, 7, "seed")
         assert.are.same({ 3600, 3600 }, { hk:GetTTD("nameplate2"), hk:GetGreatestTTD() })
@@ -978,7 +978,7 @@ describe("time to die with more than one enemy (lane B8)", function()
         fighting(H)
         count(H, 2)
         count(H, 2)
-        local hk, lib = H.Hekili, rawget(H.env, "LibStub").libs[MAJOR]
+        local hk, lib = H.Rekili, rawget(H.env, "LibStub").libs[MAJOR]
         hk:GetGreatestTTD()
         local now = H.ctl.now
         plate(lib, "nameplate2", "live", 20, 2)
@@ -995,7 +995,7 @@ describe("time to die with more than one enemy (lane B8)", function()
         fighting(H)
         count(H, 4)
         count(H, 4)
-        local hk, lib = H.Hekili, rawget(H.env, "LibStub").libs[MAJOR]
+        local hk, lib = H.Rekili, rawget(H.env, "LibStub").libs[MAJOR]
         hk:GetGreatestTTD()
         for tok in pairs(lib.plates) do
             plate(lib, tok, "live", 20, 9)
@@ -1015,19 +1015,19 @@ describe("time to die with more than one enemy (lane B8)", function()
 
     -- X5 H-MT3 (L1903 4): GetNumTTDsBefore(x) counts the join's members with a live estimate at most x (one a fact
     -- ended: as 0); GetNumTTDsAfter(x) is the rest of active_enemies (known over x, unknown, beyond the members).
-    -- Today's 0 and active_enemies with one enemy, without the library and on Hekili.bandOff.
+    -- Today's 0 and active_enemies with one enemy, without the library and on Rekili.bandOff.
     local function counts(H, x)
-        H.Hekili.State.reset()
-        return { H.Hekili:GetNumTTDsBefore(x), H.Hekili:GetNumTTDsAfter(x) }
+        H.Rekili.State.reset()
+        return { H.Rekili:GetNumTTDsBefore(x), H.Rekili:GetNumTTDsAfter(x) }
     end
     -- the swap count's own reader (State.lua cycle_enemies): the unheld count less Before(6 + delay + offset)
     local function swaps(H)
-        H.Hekili.Engine.settings.specs[ww.SPEC].cycle = true
-        H.Hekili.State.reset()
-        return H.Hekili.State.cycle_enemies
+        H.Rekili.Engine.settings.specs[ww.SPEC].cycle = true
+        H.Rekili.State.reset()
+        return H.Rekili.State.cycle_enemies
     end
 
-    it("X5 H-MT3: one enemy, no library or Hekili.bandOff: today's counts", function()
+    it("X5 H-MT3: one enemy, no library or Rekili.bandOff: today's counts", function()
         local H = boot()
         local stub = rawget(H.env, "LibStub")
         local lib = stub.libs[MAJOR]
@@ -1040,13 +1040,13 @@ describe("time to die with more than one enemy (lane B8)", function()
         assert.are.same({ 0, 3 }, counts(H, 10))
         H.ctl.dead.nameplate3 = nil
         stub.libs[MAJOR] = lib
-        H.Hekili:GetGreatestTTD()
+        H.Rekili:GetGreatestTTD()
         plate(lib, "nameplate2", "live", 20, 2)
         plate(lib, "nameplate3", "live", 3, 3)
         assert.are.same({ 2, 1 }, counts(H, 10), "the target's 5 and nameplate3's 3")
-        H.Hekili.bandOff = true
+        H.Rekili.bandOff = true
         assert.are.same({ 0, 3 }, counts(H, 10))
-        H.Hekili.bandOff = nil
+        H.Rekili.bandOff = nil
         count(H, 1)
         assert.are.equal(1, count(H, 1))
         assert.are.same({ 0, 1 }, counts(H, 10), "one enemy: the target's 5 is not counted")
@@ -1069,7 +1069,7 @@ describe("time to die with more than one enemy (lane B8)", function()
             assert.are.same({ 1, 3 }, counts(H, 5), "a tie counts Before (upstream's Within)")
             assert.are.same({ 2, 2 }, counts(H, 10))
             assert.are.same({ 3, 1 }, counts(H, 30), "nameplate3 unknown: After at any x")
-            assert.are.equal(3600, H.Hekili:GetGreatestTTD(), "fight_remains strict meanwhile")
+            assert.are.equal(3600, H.Rekili:GetGreatestTTD(), "fight_remains strict meanwhile")
             plate(lib, "nameplate4", "live", 8, 5, "seed") -- a new life's seed: unknown
             assert.are.same({ 1, 3 }, counts(H, 10))
             plate(lib, "nameplate4", "live", 8, 4)
@@ -1168,7 +1168,7 @@ describe("time to die with more than one enemy (lane B8)", function()
         end
         assert.are.equal(4, n)
         assert.are.same({ 5, 1 }, counts(H, 6), "the target's 5 and four plates' 3")
-        assert.are.equal(3600, H.Hekili:GetGreatestTTD())
+        assert.are.equal(3600, H.Rekili:GetGreatestTTD())
     end)
 
     it(
@@ -1177,7 +1177,7 @@ describe("time to die with more than one enemy (lane B8)", function()
             local H = boot()
             count(H, 3)
             count(H, 3)
-            local hk, lib = H.Hekili, rawget(H.env, "LibStub").libs[MAJOR]
+            local hk, lib = H.Rekili, rawget(H.env, "LibStub").libs[MAJOR]
             assert.are.same({ 1, 2 }, counts(H, 6))
             assert.is_nil(next(lib.plates), "out of combat: none")
             fighting(H)
@@ -1205,21 +1205,21 @@ describe("time to die with more than one enemy (lane B8)", function()
         local H = boot(true)
         count(H, 2)
         assert.are.equal(2, count(H, 2))
-        assert.are.equal(3600, H.Hekili:GetGreatestTTD())
+        assert.are.equal(3600, H.Rekili:GetGreatestTTD())
         -- (X5) the count holds its fall one update; the join reads the enemies counted now (the target alone): its time
-        assert.are.same({ 2, 5 }, { count(H, 1), H.Hekili:GetGreatestTTD() })
-        assert.are.same({ 1, 5 }, { count(H, 1), H.Hekili:GetGreatestTTD() })
+        assert.are.same({ 2, 5 }, { count(H, 1), H.Rekili:GetGreatestTTD() })
+        assert.are.same({ 1, 5 }, { count(H, 1), H.Rekili:GetGreatestTTD() })
     end)
 
     it("the target's time read while several is not what priming keeps for one", function()
         local H = boot()
         count(H, 2)
         count(H, 2)
-        assert.are.same({ 5, 3600 }, { H.Hekili:GetTTD("target"), H.Hekili:GetGreatestTTD() })
+        assert.are.same({ 5, 3600 }, { H.Rekili:GetTTD("target"), H.Rekili:GetGreatestTTD() })
         count(H, 1)
         count(H, 1)
         rawget(H.env, "LibStub").libs[MAJOR].h.state = "priming"
-        assert.are.equal(3600, H.Hekili:GetGreatestTTD())
+        assert.are.equal(3600, H.Rekili:GetGreatestTTD())
     end)
 
     -- L1902 caveat (b) (Fable lane check): a cycle set up by a swap line that turns out unusable (a usable one reaches
@@ -1231,10 +1231,10 @@ describe("time to die with more than one enemy (lane B8)", function()
         local H = boot()
         count(H, 3)
         assert.are.equal(3, count(H, 3))
-        H.Hekili.Engine.settings.specs[ww.SPEC].cycle = true
-        H.Hekili.Class.abilities.execute.cycle = "rend" -- its swap keyed on a debuff the kit models (SetupCycle)
-        local out = H.Hekili.Engine.Output.Primary
-        assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+        H.Rekili.Engine.settings.specs[ww.SPEC].cycle = true
+        H.Rekili.Class.abilities.execute.cycle = "rend" -- its swap keyed on a debuff the kit models (SetupCycle)
+        local out = H.Rekili.Engine.Output.Primary
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
         H.Fire("PLAYER_REGEN_DISABLED")
         local function first(swap)
             local default = {
@@ -1244,13 +1244,13 @@ describe("time to die with more than one enemy (lane B8)", function()
             if swap then -- a swap line set up, then unusable (Execute above 20%): never picked, its cycle left set
                 table.insert(default, 1, { enabled = true, action = "execute", other_target = 1 })
             end
-            H.Hekili.DB.profile.packs[ww.PACK].lists = {
+            H.Rekili.DB.profile.packs[ww.PACK].lists = {
                 default = default,
                 cds = { { enabled = true, action = "defensive_stance", use_off_gcd = 1 } },
             }
-            H.Hekili:LoadScripts()
-            H.Hekili:ReviewPacks() -- the new lists active
-            local st, cycled = H.Hekili.State, false
+            H.Rekili:LoadScripts()
+            H.Rekili:ReviewPacks() -- the new lists active
+            local st, cycled = H.Rekili.State, false
             local setup = st.SetupCycle
             st.SetupCycle = function(...) -- the swap line set a live cycle (the leak's precondition)
                 setup(...)
@@ -1274,7 +1274,7 @@ describe("time to die with more than one enemy (lane B8)", function()
     it("the translated target's death against the fight's end: the fold's constants unless it is known", function()
         local apl = require("tools.wowsims.apl")
         local H = boot()
-        local st, lib = H.Hekili.State, rawget(H.env, "LibStub").libs[MAJOR]
+        local st, lib = H.Rekili.State, rawget(H.env, "LibStub").libs[MAJOR]
         local kit = { abilities = { x = { key = "x", id = 1, gcd = "spell" } }, auras = {}, talents = {} }
         local FOLD = { OpLt = false, OpGt = false, OpNe = false, OpLe = true, OpGe = true, OpEq = true }
         local function reads()
@@ -1292,7 +1292,7 @@ describe("time to die with more than one enemy (lane B8)", function()
                         },
                     },
                 }, apl.context(kit, {}))
-                local f = assert(loadstring("return " .. H.Hekili.Scripts.SimToLua(text:match(",if=(.*)$"))))
+                local f = assert(loadstring("return " .. H.Rekili.Scripts.SimToLua(text:match(",if=(.*)$"))))
                 out[op] = setfenv(f, st)() and true or false
             end
             return out
@@ -1309,10 +1309,10 @@ describe("time to die with more than one enemy (lane B8)", function()
         assert.are.same(FOLD, world(1, "live"))
         assert.are.same(FOLD, world(1, "priming"))
         assert.are.same(FOLD, world(3, "priming"))
-        H.Hekili.bandOff = true
+        H.Rekili.bandOff = true
         assert.are.same(FOLD, world(3, "live"))
         assert.are.same(FOLD, world(1, "live"))
-        H.Hekili.bandOff = nil
+        H.Rekili.bandOff = nil
         local several = world(3, "live")
         assert.are.same({ true, false, true }, { several.OpLt, several.OpGe, several.OpNe })
     end)

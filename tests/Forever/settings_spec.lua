@@ -1,4 +1,4 @@
--- tests/Forever/settings_spec.lua (restructure plan, Task 6): the profile port, src/Hekili/Engine/Settings.lua.
+-- tests/Forever/settings_spec.lua (restructure plan, Task 6): the profile port, src/Rekili/Engine/Settings.lua.
 -- Configure hands the engine the profile's subtables by reference (an edit inside one is live) and copies its
 -- scalars (a scalar edit needs another Configure); the headless boot runs OnInitialize -> InitializeProfile ->
 -- Configure from the fresh AceDB profile, and the engine recommends from it.
@@ -9,13 +9,13 @@ local SUBTABLES =
     { "specs", "packs", "toggles", "displays", "performance", "notifications", "specChoice", "specMigrated" }
 local SCALARS = { "enabled", "screenshot" }
 
--- A fresh Settings.lua: returns Hekili.Engine.
+-- A fresh Settings.lua: returns Rekili.Engine.
 local function load()
-    local env = setmetatable({ Hekili = { Engine = {} } }, { __index = _G })
-    local f = assert(loadfile("src/Hekili/Engine/Settings.lua"))
+    local env = setmetatable({ Rekili = { Engine = {} } }, { __index = _G })
+    local f = assert(loadfile("src/Rekili/Engine/Settings.lua"))
     setfenv(f, env)
-    f("Hekili", {})
-    return env.Hekili.Engine
+    f("Rekili", {})
+    return env.Rekili.Engine
 end
 
 local function profile()
@@ -73,7 +73,7 @@ describe("Engine.Configure (headless Arms boot)", function()
     it("runs once from the fixture profile through OnInitialize -> InitializeProfile", function()
         local H = headless.new({ character = ww.character(), pack = ww.PACK })
         assert.are.same({}, H.loadErrors)
-        local s, p = H.Hekili.Engine.settings, H.Hekili.DB.profile
+        local s, p = H.Rekili.Engine.settings, H.Rekili.DB.profile
         assert.are.equal(1, s.version)
         for _, k in ipairs(SUBTABLES) do
             assert.are.equal(p[k], s[k], k)
@@ -84,7 +84,7 @@ describe("Engine.Configure (headless Arms boot)", function()
         H.ctl.inRange.target, H.ctl.level.target = true, 60
         H.Fire("PLAYER_TARGET_CHANGED")
         assert.is_true(headless.cycle(H, H.ctl.now + 0.2))
-        assert.is_string(H.Hekili.Engine.Output.Primary.recs[1].actionName)
+        assert.is_string(H.Rekili.Engine.Output.Primary.recs[1].actionName)
         assert.are.same({}, H.errors)
         assert.are.same({}, headless.unexpected(H, "run"))
     end)
@@ -100,14 +100,14 @@ describe("Engine.Configure (headless Arms boot)", function()
         }
         local H = headless.new({ character = ww.character(), pack = ww.PACK, saved = saved })
         assert.are.same({}, H.loadErrors)
-        local p = H.Hekili.DB.profile
+        local p = H.Rekili.DB.profile
         -- the settings store's migration moved it under the spec's priority; the default stays unset
         assert.is_true(p.specs[100011].packSettings["warrior-arms-wowsims"].wowsims_recklessness)
-        assert.is_true(H.Hekili.State.settings.wowsims_recklessness)
-        assert.is_true(H.Hekili.State.settings.wowsims_stance_dance) -- a default the spec registered (on since a4bb3482df)
+        assert.is_true(H.Rekili.State.settings.wowsims_recklessness)
+        assert.is_true(H.Rekili.State.settings.wowsims_stance_dance) -- a default the spec registered (on since a4bb3482df)
         assert.are.equal(p.iconStore, saved.profiles.Default.iconStore)
         local icon = H.env.LibStub("LibDBIcon-1.0", true)
-        local button = icon and icon:GetMinimapButton("Hekili")
+        local button = icon and icon:GetMinimapButton("Rekili")
         assert.is_not_nil(button)
         assert.are.equal(p.iconStore, button.db)
     end)
@@ -119,26 +119,26 @@ describe("the settings store at the boot", function()
     local function boot(saved)
         local H = headless.new({ character = ww.character(), pack = ww.PACK, saved = saved })
         assert.are.same({}, H.loadErrors)
-        return H, H.Hekili.State.spec.id
+        return H, H.Rekili.State.spec.id
     end
 
     it("seeds no default into the profile, at the spec load or the options build", function()
         local H, id = boot()
-        H.Hekili:EmbedSpecOptions()
-        local sp = H.Hekili.DB.profile.specs[id]
-        for _, e in ipairs(H.Hekili.Class.specs[id].settings) do
+        H.Rekili:EmbedSpecOptions()
+        local sp = H.Rekili.DB.profile.specs[id]
+        for _, e in ipairs(H.Rekili.Class.specs[id].settings) do
             assert.is_nil(rawget(sp.settings, e.name), e.name)
         end
         assert.is_nil(rawget(sp, "packSettings"))
         -- and every reader answers the registered default
-        assert.is_true(H.Hekili.State.settings.wowsims_stance_dance)
-        assert.is_true(H.Hekili.Engine.effective.wowsims_stance_dance)
-        assert.are.equal(30, H.Hekili.State.settings.healthstone_health) -- a common (shared content) setting
+        assert.is_true(H.Rekili.State.settings.wowsims_stance_dance)
+        assert.is_true(H.Rekili.Engine.effective.wowsims_stance_dance)
+        assert.are.equal(30, H.Rekili.State.settings.healthstone_health) -- a common (shared content) setting
     end)
 
     it("reads a value saved for the selected priority; another priority keeps its own", function()
         local H, id = boot()
-        local hk = H.Hekili
+        local hk = H.Rekili
         assert.is_true(H.ns.SetSpecSetting(id, "wowsims_stance_dance", false))
         assert.are.same(
             { ["warrior-arms-wowsims"] = { wowsims_stance_dance = false } },
@@ -158,7 +158,7 @@ describe("the settings store at the boot", function()
 
     it("saves a common setting on the spec, the same under every priority", function()
         local H, id = boot()
-        local hk = H.Hekili
+        local hk = H.Rekili
         assert.is_true(H.ns.SetSpecSetting(id, "healthstone_health", 45))
         assert.are.equal(45, hk.DB.profile.specs[id].settings.healthstone_health)
         hk.DB.profile.packs.Other = { spec = id, lists = {}, builtIn = false }
@@ -184,11 +184,11 @@ describe("the settings store at the boot", function()
             },
         }
         local H, id = boot(saved)
-        local sp = H.Hekili.DB.profile.specs[id]
+        local sp = H.Rekili.DB.profile.specs[id]
         assert.are.same({ healing_potion_health = 40 }, sp.settings)
         assert.are.same({ ["warrior-arms-wowsims"] = { wowsims_recklessness = true } }, sp.packSettings)
         assert.are.equal(2, sp.settingsStore)
-        local s = H.Hekili.State.settings
+        local s = H.Rekili.State.settings
         assert.are.same({ true, true, 30, 40 }, {
             s.wowsims_recklessness,
             s.wowsims_stance_dance,
@@ -202,14 +202,14 @@ describe("the settings store at the boot", function()
             profiles = { Default = { specs = { [100011] = { settings = { wowsims_stance_dance = false } } } } },
         }
         local H, id = boot(saved)
-        local sp = H.Hekili.DB.profile.specs[id]
+        local sp = H.Rekili.DB.profile.specs[id]
         assert.is_false(sp.packSettings["warrior-arms-wowsims"].wowsims_stance_dance)
-        assert.is_false(H.Hekili.State.settings.wowsims_stance_dance)
+        assert.is_false(H.Rekili.State.settings.wowsims_stance_dance)
     end)
 
     it("follows a profile switch", function()
         local H, id = boot()
-        local hk = H.Hekili
+        local hk = H.Rekili
         H.ns.SetSpecSetting(id, "wowsims_stance_dance", false)
         hk.DB:SetProfile("Other")
         H.RunTimers(H.ctl.now + 10)
@@ -225,19 +225,19 @@ describe("the harness's setting values", function()
         local loop = require("Game.harness.loop")
         local L = loop.new(ww)
         for _, H in ipairs({ L.us, L.oracle }) do
-            assert.is_true(H.Hekili.State.settings.maintain_thunder_clap)
+            assert.is_true(H.Rekili.State.settings.maintain_thunder_clap)
         end
         L = loop.new(setmetatable({ SCENARIO = "game" }, { __index = ww }))
         for _, H in ipairs({ L.us, L.oracle }) do
-            assert.is_false(H.Hekili.State.settings.maintain_thunder_clap)
+            assert.is_false(H.Rekili.State.settings.maintain_thunder_clap)
         end
     end)
 
     it("leave no `sim` in a registration: refused at load", function()
         local H = headless.new({ character = ww.character(), pack = ww.PACK })
-        local id = H.Hekili.State.spec.id
+        local id = H.Rekili.State.spec.id
         assert.error_matches(function()
-            H.Hekili.Class.specs[id]:RegisterSetting("probe_sim", false, { type = "toggle", name = "P", sim = true })
+            H.Rekili.Class.specs[id]:RegisterSetting("probe_sim", false, { type = "toggle", name = "P", sim = true })
         end, "RegisterSetting probe_sim: `sim` is gone", 1, true)
     end)
 end)
@@ -254,13 +254,13 @@ describe("a choice setting", function()
     local function boot()
         local H = headless.new({ character = ww.character(), pack = ww.PACK })
         assert.are.same({}, H.loadErrors)
-        local toggles = H.Hekili.DB.profile.toggles -- (L1808) one display: the snapshot read below is Primary's
+        local toggles = H.Rekili.DB.profile.toggles -- (L1808) one display: the snapshot read below is Primary's
         toggles.defensives.separate, toggles.interrupts.separate = false, false
-        local id = H.Hekili.State.spec.id
-        local spec = H.Hekili.Class.specs[id]
+        local id = H.Rekili.State.spec.id
+        local spec = H.Rekili.Class.specs[id]
         local option = { type = "select", name = "Pick", desc = "A choice.", values = CHOICES, sorting = ORDER }
         spec:RegisterSetting("pick", "beta", option)
-        H.Hekili:SpecializationChanged()
+        H.Rekili:SpecializationChanged()
         local function set(v)
             assert.is_true(H.ns.SetSpecSetting(id, "pick", v))
         end
@@ -269,9 +269,9 @@ describe("a choice setting", function()
 
     it("answers its default unset, leaves the option text alone and the profile empty", function()
         local H, _, option = boot()
-        assert.are.equal("beta", H.Hekili.State.settings.pick)
+        assert.are.equal("beta", H.Rekili.State.settings.pick)
         assert.are.equal("A choice.", option.desc)
-        assert.is_nil(rawget(H.Hekili.DB.profile.specs[H.Hekili.State.spec.id].settings, "pick"))
+        assert.is_nil(rawget(H.Rekili.DB.profile.specs[H.Rekili.State.spec.id].settings, "pick"))
     end)
 
     it("refuses a default or a per-priority default that is not a candidate", function()
@@ -290,7 +290,7 @@ describe("a choice setting", function()
 
     it("answers each candidate's condition, allocation-free once warm", function()
         local H, set = boot()
-        local lists = H.Hekili.DB.profile.packs[ww.PACK].lists
+        local lists = H.Rekili.DB.profile.packs[ww.PACK].lists
         local list = next(lists)
         for i, k in ipairs(ORDER) do
             table.insert(
@@ -299,13 +299,13 @@ describe("a choice setting", function()
                 { action = "battle_shout", criteria = "settings.pick='" .. k .. "'", enabled = true }
             )
         end
-        H.Hekili:LoadScripts()
+        H.Rekili:LoadScripts()
         local function fired()
             assert.is_true(headless.cycle(H, H.ctl.now + 1))
-            H.Hekili.State.reset()
+            H.Rekili.State.reset()
             local out = {}
             for i = 1, #ORDER do
-                out[i] = H.Hekili.Scripts:CheckScript(ww.PACK .. ":" .. list .. ":" .. i)
+                out[i] = H.Rekili.Scripts:CheckScript(ww.PACK .. ":" .. list .. ":" .. i)
             end
             return out
         end
@@ -319,7 +319,7 @@ describe("a choice setting", function()
         assert.are.equal(
             0,
             alloc.bytes(function()
-                H.Hekili.Scripts:CheckScript(id)
+                H.Rekili.Scripts:CheckScript(id)
             end, 500)
         )
     end)
@@ -327,7 +327,7 @@ describe("a choice setting", function()
     -- lane SET-D2 (translator rule 27): a choice is also read as `!='<candidate>'`, negated, and as an or of `=` terms
     it("answers the not-equal, negated and either-of forms", function()
         local H, set = boot()
-        local lists = H.Hekili.DB.profile.packs[ww.PACK].lists
+        local lists = H.Rekili.DB.profile.packs[ww.PACK].lists
         local list = next(lists)
         local forms = {
             "settings.pick!='none'",
@@ -338,13 +338,13 @@ describe("a choice setting", function()
         for i, f in ipairs(forms) do
             table.insert(lists[list], i, { action = "battle_shout", criteria = f, enabled = true })
         end
-        H.Hekili:LoadScripts()
+        H.Rekili:LoadScripts()
         local function fired()
             assert.is_true(headless.cycle(H, H.ctl.now + 1))
-            H.Hekili.State.reset()
+            H.Rekili.State.reset()
             local out = {}
             for i = 1, #forms do
-                out[i] = H.Hekili.Scripts:CheckScript(ww.PACK .. ":" .. list .. ":" .. i)
+                out[i] = H.Rekili.Scripts:CheckScript(ww.PACK .. ":" .. list .. ":" .. i)
             end
             return out
         end
@@ -360,7 +360,7 @@ describe("a choice setting", function()
     -- the candidate as a state key ("Unknown key 'alpha'").
     it("renders the term with its value in a snapshot, never reading the quoted candidate", function()
         local H, set = boot()
-        local hk = H.Hekili
+        local hk = H.Rekili
         hk.Engine.settings.screenshot = false -- the harness has no Screenshot()
         local lists = hk.DB.profile.packs[ww.PACK].lists
         table.insert(
@@ -384,22 +384,22 @@ describe("a choice setting", function()
         assert.is_true(hk.Scripts:CheckScript(ww.PACK .. ":precombat:2"))
     end)
 
-    it("is a dropdown on the spec's settings page, and /hekili set spec picks a candidate", function()
+    it("is a dropdown on the spec's settings page, and /rekili set spec picks a candidate", function()
         local H = boot()
-        local s = H.Hekili.State.settings
-        H.Hekili:EmbedSpecOptions()
-        H.Hekili:EmbedPackOptions()
-        local key = H.Hekili.State.spec.key
-        local o = H.Hekili.Options.args.packs.plugins.specializations[key].args.core.plugins.settings.pick
+        local s = H.Rekili.State.settings
+        H.Rekili:EmbedSpecOptions()
+        H.Rekili:EmbedPackOptions()
+        local key = H.Rekili.State.spec.key
+        local o = H.Rekili.Options.args.packs.plugins.specializations[key].args.core.plugins.settings.pick
         assert.are.same({ "select", CHOICES, ORDER }, { o.type, o.values, o.sorting })
         local info = { "packs", key, "core", "pick" }
         assert.are.equal("beta", o.get(info))
         o.set(info, "alpha")
         assert.are.equal("alpha", s.pick)
         assert.are.equal("alpha", o.get(info))
-        H.Hekili:CmdLine("set spec pick none")
+        H.Rekili:CmdLine("set spec pick none")
         assert.are.equal("none", s.pick)
-        H.Hekili:CmdLine("set spec pick gamma") -- not a candidate: unchanged
+        H.Rekili:CmdLine("set spec pick gamma") -- not a candidate: unchanged
         assert.are.equal("none", s.pick)
     end)
 end)
@@ -412,7 +412,7 @@ describe("the Warrior's health thresholds", function()
         local H = headless.new({ character = ww.character(), pack = ww.PACK })
         assert.are.same({}, H.loadErrors)
         local out = {}
-        for _, t in ipairs(H.Hekili.Class.kit.trees) do
+        for _, t in ipairs(H.Rekili.Class.kit.trees) do
             for _, key in ipairs({
                 "shield_wall_health",
                 "stoneform_health",
@@ -440,76 +440,76 @@ describe("the Warrior's health thresholds", function()
     end)
 end)
 
--- (1.0.0 settings, lane A) /hekili set spec through the settings store: the exact key first, then the one key it begins;
+-- (1.0.0 settings, lane A) /rekili set spec through the settings store: the exact key first, then the one key it begins;
 -- several: the candidates listed, nothing changed. A toggle flips the value in force (an unset default-on one goes off).
-describe("/hekili set spec", function()
+describe("/rekili set spec", function()
     local function boot()
         local H = headless.new({ character = ww.character(), pack = ww.PACK })
         assert.are.same({}, H.loadErrors)
-        local spec = H.Hekili.Class.specs[H.Hekili.State.spec.id]
+        local spec = H.Rekili.Class.specs[H.Rekili.State.spec.id]
         spec:RegisterSetting("probe", true, { type = "toggle", name = "Probe" })
         spec:RegisterSetting("probe_more", false, { type = "toggle", name = "More" })
         spec:RegisterSetting("probe_extra", 5, { type = "range", name = "Extra", min = 0, max = 10 })
-        H.Hekili:SpecializationChanged()
+        H.Rekili:SpecializationChanged()
         H.said = {}
-        H.Hekili.Print = function(_, ...)
+        H.Rekili.Print = function(_, ...)
             H.said[#H.said + 1] = table.concat({ ... }, " ")
         end
-        return H, H.Hekili.State.settings
+        return H, H.Rekili.State.settings
     end
 
     -- (SET-G final review m1) a choice's entry may name a spell by token; the chat line shows the client's plain name
     it("prints a choice's entry as plain text, never its {spell:id} token", function()
         local H = boot()
-        local spec = H.Hekili.Class.specs[H.Hekili.State.spec.id]
+        local spec = H.Rekili.Class.specs[H.Rekili.State.spec.id]
         spec:RegisterSetting("probe_pick", "a", {
             type = "select",
             name = "Pick",
             values = { a = "None", b = "{spell:6343}" },
             sorting = { "a", "b" },
         })
-        H.Hekili:SpecializationChanged()
+        H.Rekili:SpecializationChanged()
         H.said = {}
-        H.Hekili:CmdLine("set spec probe_pick b")
+        H.Rekili:CmdLine("set spec probe_pick b")
         local out = table.concat(H.said, "\n")
         assert.is_truthy(out:find("probe_pick", 1, true))
         assert.is_nil(out:find("{spell:", 1, true), out)
-        assert.is_truthy(out:find(H.Hekili:ResolveTokens("{spell:6343}", "plain"), 1, true), out)
+        assert.is_truthy(out:find(H.Rekili:ResolveTokens("{spell:6343}", "plain"), 1, true), out)
     end)
 
     -- (SET-G final review m2) the old page resolves a token of any kind, not only a numeric argument
     it("shows a non-numeric token as its plain text on the old options page", function()
         local H = boot()
-        H.Hekili:RegisterToken("tag", function(arg)
+        H.Rekili:RegisterToken("tag", function(arg)
             return "<" .. arg .. ">"
         end)
-        local spec = H.Hekili.Class.specs[H.Hekili.State.spec.id]
+        local spec = H.Rekili.Class.specs[H.Rekili.State.spec.id]
         spec:RegisterSetting("probe_tag", true, { type = "toggle", name = "Use {tag:abc}", desc = "Keeps {tag:xyz}" })
-        H.Hekili:SpecializationChanged()
-        H.Hekili:EmbedSpecOptions()
-        H.Hekili:EmbedPackOptions()
-        local key = H.Hekili.State.spec.key
-        local o = H.Hekili.Options.args.packs.plugins.specializations[key].args.core.plugins.settings.probe_tag
+        H.Rekili:SpecializationChanged()
+        H.Rekili:EmbedSpecOptions()
+        H.Rekili:EmbedPackOptions()
+        local key = H.Rekili.State.spec.key
+        local o = H.Rekili.Options.args.packs.plugins.specializations[key].args.core.plugins.settings.probe_tag
         assert.are.same({ "Use <abc>", "Keeps <xyz>" }, { o.name, o.desc })
     end)
 
     it("toggles the value in force: an unset setting whose default is on goes off", function()
         local H, s = boot()
         assert.is_true(s.probe)
-        H.Hekili:CmdLine("set spec probe")
+        H.Rekili:CmdLine("set spec probe")
         assert.is_false(s.probe)
-        H.Hekili:CmdLine("set spec probe")
+        H.Rekili:CmdLine("set spec probe")
         assert.is_true(s.probe)
     end)
 
     it("takes the exact key over a prefix, a unique prefix, and lists several without a change", function()
         local H, s = boot()
-        H.Hekili:CmdLine("set spec probe off") -- exact, though probe_more and probe_extra begin with it too
+        H.Rekili:CmdLine("set spec probe off") -- exact, though probe_more and probe_extra begin with it too
         assert.are.same({ false, false, 5 }, { s.probe, s.probe_more, s.probe_extra })
-        H.Hekili:CmdLine("set spec probe_m on") -- the one key it begins
+        H.Rekili:CmdLine("set spec probe_m on") -- the one key it begins
         assert.is_true(s.probe_more)
         local n = #H.said
-        H.Hekili:CmdLine("set spec probe_ 7") -- probe_more and probe_extra: listed, nothing set
+        H.Rekili:CmdLine("set spec probe_ 7") -- probe_more and probe_extra: listed, nothing set
         assert.are.same({ false, true, 5 }, { s.probe, s.probe_more, s.probe_extra })
         local out = table.concat(H.said, "\n", n + 1)
         assert.is_truthy(out:find("probe_more", 1, true) and out:find("probe_extra", 1, true))
@@ -519,19 +519,19 @@ describe("/hekili set spec", function()
     -- (review M-1) with no priority selected a per-priority value has nowhere to go: say so, never "set to"
     it("says a value was not saved while the spec runs no priority", function()
         local H, s = boot()
-        H.Hekili.DB.profile.specs[H.Hekili.State.spec.id].package = "(none)"
-        H.Hekili:CmdLine("set spec probe_extra 7")
+        H.Rekili.DB.profile.specs[H.Rekili.State.spec.id].package = "(none)"
+        H.Rekili:CmdLine("set spec probe_extra 7")
         assert.are.equal(5, s.probe_extra)
         assert.is_falsy(H.said[#H.said]:find("set to", 1, true), H.said[#H.said])
         assert.is_truthy(H.said[#H.said]:find("not saved", 1, true), H.said[#H.said])
-        H.Hekili:CmdLine("set spec probe")
+        H.Rekili:CmdLine("set spec probe")
         assert.is_true(s.probe)
         assert.is_truthy(H.said[#H.said]:find("not saved", 1, true), H.said[#H.said])
     end)
 
     it("answers a missing name as an invalid setting", function()
         local H = boot()
-        H.Hekili:CmdLine("set spec")
+        H.Rekili:CmdLine("set spec")
         assert.are.same({}, H.errors)
         assert.is_truthy(H.said[#H.said]:find("Invalid spec setting", 1, true))
     end)
@@ -539,7 +539,7 @@ describe("/hekili set spec", function()
     it("lists every setting with its value in force, an unset range included", function()
         local H = boot()
         local n = #H.said
-        H.Hekili:CmdLine("set")
+        H.Rekili:CmdLine("set")
         local out = table.concat(H.said, "\n", n + 1)
         assert.is_truthy(out:find("probe_extra", 1, true))
         assert.is_truthy(out:find("5.00", 1, true))
@@ -553,7 +553,7 @@ describe("a setting's registry fields", function()
     local function spec()
         local H = headless.new({ character = ww.character(), pack = ww.PACK })
         assert.are.same({}, H.loadErrors)
-        return H.Hekili.Class.specs[H.Hekili.State.spec.id], H
+        return H.Rekili.Class.specs[H.Rekili.State.spec.id], H
     end
 
     it("keeps each on the entry and out of the AceConfig option", function()
@@ -592,8 +592,8 @@ describe("a setting's registry fields", function()
             assert.is_nil(o[k], k)
         end
         -- the selected priority supplies the default
-        H.Hekili:SettingsChanged()
-        assert.are.equal(20, H.Hekili.State.settings.depth)
+        H.Rekili:SettingsChanged()
+        assert.are.equal(20, H.Rekili.State.settings.depth)
     end)
 
     it("refuses a bad one at load", function()

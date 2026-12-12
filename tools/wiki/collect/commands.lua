@@ -1,4 +1,4 @@
--- tools/wiki/collect/commands.lua: the /hekili commands (Options/ChatCommands.lua's ns.ChatCommands, read in a
+-- tools/wiki/collect/commands.lua: the /rekili commands (Options/ChatCommands.lua's ns.ChatCommands, read in a
 -- booted instance) against the reviewed list docs/wiki/data/commands.lua: every handler is public or internal, and
 -- only the public ones are published.
 local boot = require("tools.wiki.boot")
@@ -18,13 +18,13 @@ function M.load()
     local problems = {}
     for name in pairs(cc.handlers) do
         if not d.public[name] and not d.internal[name] then
-            problems[#problems + 1] = "command /hekili " .. name .. " is neither public nor internal in " .. M.DATA
+            problems[#problems + 1] = "command /rekili " .. name .. " is neither public nor internal in " .. M.DATA
         end
     end
     for _, list in ipairs({ "public", "internal" }) do
         for name in pairs(d[list]) do
             if not cc.handlers[name] and not (d.builtin or {})[name] then
-                problems[#problems + 1] = ("%s lists /hekili %s as %s, but there is no such command"):format(
+                problems[#problems + 1] = ("%s lists /rekili %s as %s, but there is no such command"):format(
                     M.DATA,
                     name,
                     list
@@ -72,12 +72,12 @@ function M.rows()
         local aliases = {}
         for alias, word in pairs(cc.aliases[1]) do
             if word == name then
-                aliases[#aliases + 1] = "`/hekili " .. alias .. "`"
+                aliases[#aliases + 1] = "`/rekili " .. alias .. "`"
             end
         end
         table.sort(aliases)
         rows[#rows + 1] = {
-            "`/hekili " .. (d.public[name].usage or name) .. "`",
+            "`/rekili " .. (d.public[name].usage or name) .. "`",
             #aliases > 0 and table.concat(aliases, ", ") or "n/a",
             d.public[name].does,
         }
@@ -85,7 +85,7 @@ function M.rows()
     return rows
 end
 
---- Word aliases inside a command (`/hekili set cds`): alias, the word it stands for, published words only.
+--- Word aliases inside a command (`/rekili set cds`): alias, the word it stands for, published words only.
 function M.wordRows()
     local cc, d = M.load()
     local rows = {}

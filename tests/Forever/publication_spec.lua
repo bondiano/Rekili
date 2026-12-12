@@ -20,17 +20,18 @@ local function tracked(...)
 end
 
 local TOCS = {
-    "src/Hekili/Hekili.toc",
-    "src/Hekili_Shared/Hekili_Shared.toc",
-    "src/Hekili_Druid/Hekili_Druid.toc",
-    "src/Hekili_Warrior/Hekili_Warrior.toc",
-    "src/Hekili_Rogue/Hekili_Rogue.toc",
-    "src/Hekili_Paladin/Hekili_Paladin.toc",
-    "src/Hekili_Shaman/Hekili_Shaman.toc",
-    "src/Hekili_Hunter/Hekili_Hunter.toc",
-    "src/Hekili_Mage/Hekili_Mage.toc",
-    "src/Hekili_Priest/Hekili_Priest.toc",
-    "src/Hekili_Warlock/Hekili_Warlock.toc",
+    "src/Rekili/Rekili.toc",
+    "src/Rekili_Shared/Rekili_Shared.toc",
+    "src/Rekili_Druid/Rekili_Druid.toc",
+    "src/Rekili_Warrior/Rekili_Warrior.toc",
+    "src/Rekili_Rogue/Rekili_Rogue.toc",
+    "src/Rekili_Paladin/Rekili_Paladin.toc",
+    "src/Rekili_Shaman/Rekili_Shaman.toc",
+    "src/Rekili_Hunter/Rekili_Hunter.toc",
+    "src/Rekili_Mage/Rekili_Mage.toc",
+    "src/Rekili_Priest/Rekili_Priest.toc",
+    "src/Rekili_Warlock/Rekili_Warlock.toc",
+    "src/Rekili_JasnahMage/Rekili_JasnahMage.toc",
 }
 
 local function field(toc, key)
@@ -39,25 +40,25 @@ local function field(toc, key)
 end
 
 describe("licence", function()
-    it("ships the full GPLv3 text at the root and in src/Hekili, byte-identical", function()
+    it("ships the full GPLv3 text at the root and in src/Rekili, byte-identical", function()
         local root = read("LICENSE")
         assert.truthy(root:find("GNU GENERAL PUBLIC LICENSE", 1, true))
         assert.truthy(root:find("Version 3, 29 June 2007", 1, true))
         assert.truthy(root:find("END OF TERMS AND CONDITIONS", 1, true))
-        assert.are.equal(root, read("src/Hekili/LICENSE"))
+        assert.are.equal(root, read("src/Rekili/LICENSE"))
     end)
 
-    it("ships wowsims/forever's MIT notice in src/Hekili for the translated (wowsims.com) priorities", function()
-        local mit = read("src/Hekili/LICENSE-wowsims.txt")
+    it("ships wowsims/forever's MIT notice in src/Rekili for the translated (wowsims.com) priorities", function()
+        local mit = read("src/Rekili/LICENSE-wowsims.txt")
         assert.truthy(mit:find("Copyright (c) 2022 wowsims team", 1, true))
         assert.truthy(mit:find("The above copyright notice and this permission notice shall be included", 1, true))
-        local credits = read("src/Hekili/Libs/CREDITS.md")
+        local credits = read("src/Rekili/Libs/CREDITS.md")
         assert.truthy(credits:find("LICENSE-wowsims.txt", 1, true))
         assert.truthy(credits:find("https://github.com/wowsims/forever", 1, true))
     end)
 
     it("states the modification notice in the core's header", function()
-        local head = read("src/Hekili/Hekili.lua"):sub(1, 1200)
+        local head = read("src/Rekili/Rekili.lua"):sub(1, 1200)
         assert.truthy(head:find("based on the original work by Hekili", 1, true))
         assert.truthy(head:find("Modified for WoW Forever by defzach", 1, true))
         assert.truthy(head:find("GNU General Public License", 1, true))
@@ -76,7 +77,7 @@ local FORBIDDEN = {
     "hekili#0001",
 }
 local ALLOW = {
-    ["src/Hekili/Engine/Sim/Targets.lua"] = "github%.com/hekili/hekili/issues/4845",
+    ["src/Rekili/Engine/Sim/Targets.lua"] = "github%.com/hekili/hekili/issues/4845",
     ["README.md"] = "discord%.gg/jac6w4pkur", -- the fork's own server, not the old project's
     ["docs/publishing/README.md"] = "discord", -- the fork's own release channel and webhook (Cutting a release)
 }
@@ -127,10 +128,10 @@ describe("upstream links", function()
     end)
 
     it("puts the fork notice on the General page", function()
-        local s = read("src/Hekili/Options/Options.lua")
-        assert.truthy(s:find("is a fork of the original |cFFFFD100Hekili|r project", 1, true))
-        assert.truthy(s:find("explicit permission of its original author", 1, true))
-        assert.truthy(s:find('name = "Hekili Forever " .. Hekili.Version', 1, true))
+        local s = read("src/Rekili/Options/Options.lua")
+        assert.truthy(s:find("is a fork of |cFFFFD100Hekili Forever|r by defzach", 1, true))
+        assert.truthy(s:find("Report problems to the Rekili project on GitHub.", 1, true))
+        assert.truthy(s:find('name = "Rekili " .. Rekili.Version', 1, true))
         assert.falsy(s:find("ns.Patrons", 1, true))
     end)
 end)
@@ -147,8 +148,8 @@ describe("readme", function()
             "based on the original work by Hekili",
             "explicit permission",
             "https://github.com/Hekili/hekili",
-            "https://github.com/bondiano/relili-forever/issues",
-            "https://github.com/bondiano/relili-forever/actions/workflows/relili-package.yml",
+            "https://github.com/bondiano/Rekili/issues",
+            "https://github.com/bondiano/Rekili/actions/workflows/rekili-package.yml",
             "GNU General Public License version 3 or later",
             "Modified for WoW Forever by defzach",
             "Libs/CREDITS.md",
@@ -161,54 +162,70 @@ end)
 describe("tocs", function()
     it("name the fork, its author and the original in every TOC", function()
         for i, toc in ipairs(TOCS) do
-            assert.are.equal("defzach", field(toc, "Author"), toc)
-            assert.truthy(field(toc, "Notes"):lower():find("based on the original work by hekili", 1, true), toc)
-            assert.are.equal("Interface\\AddOns\\Hekili\\Textures\\HekiliForever", field(toc, "IconTexture"), toc)
+            local module = toc:match("^src/Rekili_(%a+)/")
+            local companion = module == "JasnahMage"
+            assert.are.equal(companion and "bondiano" or "bondiano, defzach", field(toc, "Author"), toc)
+            if not companion then
+                assert.truthy(field(toc, "Notes"):lower():find("based on the original work by hekili", 1, true), toc)
+            end
+            local texture = module or "Rekili"
+            if module and module ~= "Shared" and not companion then
+                texture = module:upper()
+            end
+            assert.are.equal("Interface\\AddOns\\Rekili\\Textures\\" .. texture, field(toc, "IconTexture"), toc)
+            local header = read("src/Rekili/Textures/" .. texture .. ".tga")
+            assert.are.equal(2, header:byte(3), texture)
+            assert.are.equal(32, header:byte(17), texture)
             assert.is_nil(field(toc, "X-Curse-Project-ID"), toc)
             if i > 1 then
-                assert.truthy(field(toc, "Title"):find("^Hekili Forever"), toc)
-                assert.are.equal("https://github.com/zmsl/hekili", field(toc, "X-Website"), toc)
+                assert.truthy(field(toc, "Title"):find("^Rekili"), toc)
+                assert.are.equal("https://github.com/bondiano/Rekili", field(toc, "X-Website"), toc)
             end
         end
-        assert.are.equal("relili", field(TOCS[1], "Title"))
-        assert.are.equal("https://github.com/bondiano/relili-forever", field(TOCS[1], "X-Website"))
-        assert.are.equal("Hekili Forever - Shared", field(TOCS[2], "Title"))
-        assert.truthy(io.open("src/Hekili/Textures/HekiliForever.tga"))
+        assert.are.equal("Rekili", field(TOCS[1], "Title"))
+        assert.are.equal("https://github.com/bondiano/Rekili", field(TOCS[1], "X-Website"))
+        assert.are.equal("Rekili - Shared", field(TOCS[2], "Title"))
+        assert.truthy(io.open("src/Rekili/Textures/Rekili.tga"))
     end)
 
-    it("keep the Keep-as-is fields", function()
-        assert.are.equal("HekiliDB", field(TOCS[1], "SavedVariables"))
+    it("uses independent settings, module groups and dependencies", function()
+        assert.are.equal("RekiliDB", field(TOCS[1], "SavedVariables"))
         for i = 2, 4 do
-            assert.truthy(field(TOCS[i], "Dependencies"):find("^Hekili"), TOCS[i])
-            assert.are.equal("Hekili", field(TOCS[i], "Group"), TOCS[i])
-            assert.truthy(field(TOCS[i], "X-Hekili-ContentAPI"), TOCS[i])
+            assert.truthy(field(TOCS[i], "Dependencies"):find("^Rekili"), TOCS[i])
+            assert.are.equal("Rekili", field(TOCS[i], "Group"), TOCS[i])
+            assert.truthy(field(TOCS[i], "X-Rekili-ContentAPI"), TOCS[i])
         end
     end)
-    it("let the packager stamp the version in every TOC", function()
+    it("stamp the core and class versions and preserve Jasnah Mage’s own version", function()
         for _, toc in ipairs(TOCS) do
-            assert.are.equal("@project-version@", field(toc, "Version"), toc)
+            if toc:find("_JasnahMage/", 1, true) then
+                assert.matches("^%d+%.%d+%.%d+$", field(toc, "Version"), toc)
+            else
+                assert.are.equal("@project-version@", field(toc, "Version"), toc)
+            end
         end
     end)
 end)
 
 describe("pkgmeta", function()
-    it("moves the ten src/ folders to the zip root and ignores the dev tree", function()
+    it("moves all twelve src/ folders to the zip root and ignores the dev tree", function()
         local s = read(".pkgmeta")
-        assert.truthy(s:find("\npackage%-as: Hekili\n") or s:find("^package%-as: Hekili\n"))
+        assert.truthy(s:find("\npackage%-as: Rekili\n") or s:find("^package%-as: Rekili\n"))
         for _, a in ipairs({
-            "Hekili",
-            "Hekili_Shared",
-            "Hekili_Druid",
-            "Hekili_Warrior",
-            "Hekili_Rogue",
-            "Hekili_Paladin",
-            "Hekili_Shaman",
-            "Hekili_Hunter",
-            "Hekili_Mage",
-            "Hekili_Priest",
-            "Hekili_Warlock",
+            "Rekili",
+            "Rekili_Shared",
+            "Rekili_Druid",
+            "Rekili_Warrior",
+            "Rekili_Rogue",
+            "Rekili_Paladin",
+            "Rekili_Shaman",
+            "Rekili_Hunter",
+            "Rekili_Mage",
+            "Rekili_Priest",
+            "Rekili_Warlock",
+            "Rekili_JasnahMage",
         }) do
-            assert.truthy(s:find("\n    Hekili/src/" .. a .. ": " .. a .. "\n", 1, true), a)
+            assert.truthy(s:find("\n    Rekili/src/" .. a .. ": " .. a .. "\n", 1, true), a)
         end
         for _, p in ipairs({
             "tests",
@@ -222,7 +239,7 @@ describe("pkgmeta", function()
         end
         assert.falsy(s:find("LICENSE", 1, true)) -- never ignored
         assert.falsy(s:find("externals", 1, true)) -- libraries are vendored
-        -- a generated changelog would ship as Hekili/CHANGELOG.md; the tracked one is ignored for copying
+        -- a generated changelog would ship as Rekili/CHANGELOG.md; the tracked one is ignored for copying
         assert.truthy(s:find("\nmanual-changelog:\n    filename: CHANGELOG.md\n", 1, true))
     end)
 end)
@@ -230,6 +247,6 @@ end)
 describe("changelog", function()
     it("is tracked and opens with the Unreleased heading", function()
         assert.are.same({ "CHANGELOG.md" }, tracked("CHANGELOG.md"))
-        assert.truthy(read("CHANGELOG.md"):find("^# Hekili Forever changelog\n\n## Unreleased\n"))
+        assert.truthy(read("CHANGELOG.md"):find("^# Rekili changelog\n\n## Unreleased\n"))
     end)
 end)

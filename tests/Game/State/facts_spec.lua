@@ -80,7 +80,7 @@ describe("facts and polls", function()
         ctl.costs[fs.SPENDER_C] = { { type = 1, cost = 20 } }
         ctl.Fire("SPELLS_CHANGED") -- no cost read in combat
         assert.are.equal(255, VS.BasePower(fs.RAGE))
-        def.resources[1].base = nil -- no base: a fraction of the maximum, as Hekili prices it
+        def.resources[1].base = nil -- no base: a fraction of the maximum, as Rekili prices it
         I.Build(def, 1)
         assert.are.same({ 5.5, nil }, { I.CostOf(3), VS.BasePower(fs.RAGE) })
     end)

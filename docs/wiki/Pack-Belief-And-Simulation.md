@@ -4,7 +4,7 @@ Type: Explanation
 Audience: Lua developers
 Prerequisites: [Pack overview](Pack-Overview).
 -->
-Hekili Forever keeps two models of the game, the **belief** and the **simulation**, and a class pack describes each ability's effect once for each of them. The belief is the addon's running estimate of what has happened in the game, built from observed events. The simulation is the forecast of the casts ahead, which picks the recommendations. An ability's `now` function writes its effect into the belief; its `handler` function writes the same effect into the simulation. This page explains why there are two layers, how the two functions differ, and what the belief's estimates look like.
+Rekili keeps two models of the game, the **belief** and the **simulation**, and a class pack describes each ability's effect once for each of them. The belief is the addon's running estimate of what has happened in the game, built from observed events. The simulation is the forecast of the casts ahead, which picks the recommendations. An ability's `now` function writes its effect into the belief; its `handler` function writes the same effect into the simulation. This page explains why there are two layers, how the two functions differ, and what the belief's estimates look like.
 
 | Two layers | |
 |---|---|
@@ -13,22 +13,22 @@ Hekili Forever keeps two models of the game, the **belief** and the **simulation
 | Read by both | The ability's declared fields: cost, cooldown, cast time, GCD, auras |
 | Belief only | `now`, `onCrit`, `onLand`, `onAvoid`, `now_finish`, `refundOnAvoid`, `refundNowOnAvoid`, reactions |
 | Simulation only | `handler`, `start`, `tick`, `finish`, state functions and expressions |
-| Source | `src/Hekili/Game/` (belief), `src/Hekili/Engine/Sim/` (simulation) |
+| Source | `src/Rekili/Game/` (belief), `src/Rekili/Engine/Sim/` (simulation) |
 
 ## Two layers
 
-The Forever client hides many values from addons: resources such as energy, rage and mana, and target health, at all times, and cooldown times and aura durations during combat. The game's own frames can show a hidden value, but an addon cannot read it, compare it or calculate with it ([What Hekili Forever can and cannot know](What-Hekili-Forever-Can-And-Cannot-Know)). The original Hekili read all of these values on every update, so its simulation cannot start from the game directly.
+The Forever client hides many values from addons: resources such as energy, rage and mana, and target health, at all times, and cooldown times and aura durations during combat. The game's own frames can show a hidden value, but an addon cannot read it, compare it or calculate with it ([What Rekili can and cannot know](What-Rekili-Can-And-Cannot-Know)). The original Hekili read all of these values on every update, so its simulation cannot start from the game directly.
 
-Hekili Forever keeps the original simulation and puts the belief in front of it.
+Rekili keeps the original simulation and puts the belief in front of it.
 
-- **The belief** starts from what the client still answers plainly: values read out of combat, the player's own casts, whether an ability is usable, and whether a cooldown is ready. It carries those values forward with the models the class pack registers (costs, regeneration, durations) and corrects itself whenever the client reveals something new. It lives in `src/Hekili/Game/`.
-- **The simulation** is the original Hekili's forecast, in `src/Hekili/Engine/Sim/`. On each update the engine copies the belief into the simulated state, walks the active priority, picks the first ability whose conditions hold, advances the simulated clock past that cast, and walks the priority again. The repeated walk fills the queue of recommendations.
+- **The belief** starts from what the client still answers plainly: values read out of combat, the player's own casts, whether an ability is usable, and whether a cooldown is ready. It carries those values forward with the models the class pack registers (costs, regeneration, durations) and corrects itself whenever the client reveals something new. It lives in `src/Rekili/Game/`.
+- **The simulation** is the original Hekili's forecast, in `src/Rekili/Engine/Sim/`. On each update the engine copies the belief into the simulated state, walks the active priority, picks the first ability whose conditions hold, advances the simulated clock past that cast, and walks the priority again. The repeated walk fills the queue of recommendations.
 
 The belief answers "what is true now"; the simulation answers "what happens if the player presses these abilities". Both run class pack code, and both need to know what an ability does.
 
 ## now and handler
 
-An ability whose cast changes more than its cost, cooldown and GCD states that effect twice. Barkskin, in `src/Hekili_Druid/Druid.lua`, applies its buff in both layers (comments added for this page):
+An ability whose cast changes more than its cost, cooldown and GCD states that effect twice. Barkskin, in `src/Rekili_Druid/Druid.lua`, applies its buff in both layers (comments added for this page):
 
 ```lua
 barkskin = {
@@ -61,7 +61,7 @@ Where the two bodies are the same code, the ability may declare it once as `effe
 |---|---|---|
 | Layer | Belief | Simulation |
 | Runs when | The client reports that the player's cast succeeded | The forecast casts the ability, possibly many times per update |
-| Environment | The belief's `now` context (`src/Hekili/Game/State/Families/Now.lua`) | The simulated `state` (`src/Hekili/Engine/Sim/State.lua`) |
+| Environment | The belief's `now` context (`src/Rekili/Game/State/Families/Now.lua`) | The simulated `state` (`src/Rekili/Engine/Sim/State.lua`) |
 | Reads | Belief values at the cast's time | Simulated values at the forecast's time |
 | Writes | Modelled samples, which any later observation overrides | The simulated state, discarded at the next update |
 
@@ -78,7 +78,7 @@ The two layers also need different things.
 - **A gain that may not come is never promised.** Relentless Strikes restores energy after a finisher only by a chance below 100% at most talent ranks and combo points. Its `now` calls `mayGain`, which adds nothing to the estimate or the floor and only raises the ceiling by the amount, so that a proc that did come is neither promised nor mistaken for faster energy regeneration; the `handler` gains nothing either. Sanctified Judgement's mana refund below its last rank and the Bonescythe Armor 4-piece's 5 energy on a Backstab, Sinister Strike or Hemorrhage critical strike are declared the same way.
 - **A finisher that may refund declares what it spends.** A finisher whose cost can come back after a miss (a Rogue's Eviscerate, with its combo points) calls `spend(<plain counter>)` in its `now`, such as `spend(combo_points.current, "combo_points")`, so the belief takes the points as gone only when the counter plainly falls, which proves the finisher landed, and keeps them while it may have missed.
 
-From `src/Hekili_Druid/Druid.lua`, shortened:
+From `src/Rekili_Druid/Druid.lua`, shortened:
 
 ```lua
 bear_form = {
@@ -146,10 +146,10 @@ A resource exposes its band as `current` (the best guess), `lo` and `hi`, in bot
 
 ## The facade
 
-Neither layer calls the game client directly. Every read goes through the facade (`src/Hekili/Game/API/Facade.lua`), which a content addon reaches as `Hekili.Client`. A plain value passes through; a secret one is answered from the belief. A class file takes the client functions it needs from the facade at load:
+Neither layer calls the game client directly. Every read goes through the facade (`src/Rekili/Game/API/Facade.lua`), which a content addon reaches as `Rekili.Client`. A plain value passes through; a secret one is answered from the belief. A class file takes the client functions it needs from the facade at load:
 
 ```lua
-local Facade = Hekili.Client
+local Facade = Rekili.Client
 local C_Spell, UnitClassBase = Facade.C_Spell, Facade.UnitClassBase
 ```
 
@@ -161,4 +161,4 @@ A content addon never names a game API global. `make check` runs `tools/check_ap
 - [Pack abilities reference](Pack-Abilities-Reference)
 - [Pack environment names](Pack-Environment-Names)
 - [Pack tutorial: add an ability](Pack-Tutorial-Add-An-Ability)
-- [What Hekili Forever can and cannot know](What-Hekili-Forever-Can-And-Cannot-Know)
+- [What Rekili can and cannot know](What-Rekili-Can-And-Cannot-Know)

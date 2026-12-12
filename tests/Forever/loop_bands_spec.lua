@@ -363,15 +363,15 @@ describe("the order arms' extra cycle", function()
         c = drive.boot({
             max = 100,
             boot = function(b)
-                local hekili = fs.new()
-                local a = hekili.Class.abilities.spender_a
+                local rekili = fs.new()
+                local a = rekili.Class.abilities.spender_a
                 a.spend = cost or 0
                 if gains then
                     a.now = function() -- the plain record's field, as Engine/Schema/Tracked.lua leaves it
                         gain(20, "rage") -- luacheck: ignore 113 (the `now` context's verb)
                     end
                 end
-                local def = fs.def(hekili)
+                local def = fs.def(rekili)
                 def.providers = ab.providers("default")
                 def.providers.bands = true
                 b.ctl.lhv = fake_lhv.new({

@@ -16,7 +16,7 @@ body:
           required: true
         - label: I confirm I am playing on official Blizzard servers (not private servers).
           required: true
-        - label: I checked for an [existing, open ticket](https://github.com/zmsl/hekili/issues) for this issue and was not able to find one.
+        - label: I checked for an [existing, open ticket](https://github.com/bondiano/Rekili/issues) for this issue and was not able to find one.
           required: true
         - label: I have updated the issue title to clearly describe the problem.
           required: true
@@ -115,7 +115,7 @@ body:
       label: Snapshot (Link)
       description: |
         Please provide a **Snapshot** from the addon, which is a **text** output created by a built-in command, **not** a screenshot.  
-        👉 [How to get a Snapshot](https://github.com/zmsl/hekili#reporting-a-problem)
+        👉 [How to get a Snapshot](https://github.com/bondiano/Rekili#reporting-a-problem)
 
         ⚠️ **If you do not provide this information, your ticket may be declined.**
       placeholder: http://pastebin.com/AbCdEfGh

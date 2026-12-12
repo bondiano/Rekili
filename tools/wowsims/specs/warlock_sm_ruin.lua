@@ -6,7 +6,7 @@
 -- Builds list) at the pin. The build's own gear (#1048, owner L1397; was preraid.gear.json, central fix 27).
 -- Spec binding: 30 Affliction points to 21 Destruction (0 Demonology), so the pack is Affliction's second (the
 -- Fire/Frostfire shape: mage_frostfire.lua); Affliction's default stays "Affliction (wowsims.com)" (aff_wrack). The
--- name is wowsims's "SM/Ruin" without the slash (a pack name is a file name: src/Hekili_Warlock/APLs/<pack>.simc).
+-- name is wowsims's "SM/Ruin" without the slash (a pack name is a file name: src/Rekili_Warlock/APLs/<pack>.simc).
 -- Re-pin e2842f0a78 (Task 16): the build is now Human (Sesam's lists: Life Tap below 30% mana, Major Mana Potion and
 -- Demonic Rune lines); the replay answers `fight_remains` from the log's length (R42, a replay-world assumption; in
 -- game it reads 3600, gap AN, so the last-minute lines take the long-fight branch).
@@ -24,7 +24,7 @@
 -- Worked: as warlock_affliction.lua.
 -- Deviations: Berserking (Troll) and Eureka! are other races' racials, never known to the Orc. The on-use trinkets
 -- (Weakness Analyzer 272438, Eye of the Beast 13968) are `use_items` (rule 13).
--- Filler (owner 2026-11-12, a player's report: "after putting my dots, Hekili wants me to spam Life Tap, even with full
+-- Filler (owner 2026-11-12, a player's report: "after putting my dots, Rekili wants me to spam Life Tap, even with full
 -- mana"; owner: "Life tap is not a good filler"): wowsims's list ends `shadow_bolt` then an unconditional Life Tap;
 -- `guard` "default #13" shows that Life Tap only under Shadow Bolt's cost, so never at full mana. In wowsims's build it
 -- fires only when Shadow Bolt cannot be paid, so the guard moves neither the replay nor the loops

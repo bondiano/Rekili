@@ -1,5 +1,5 @@
 -- tools/wowsims/settings/paladin.lua: the Paladin's wowsims settings (lane SET-D; tools/wowsims/settings.lua writes
--- their registrations into src/Hekili_Paladin/Paladin.lua, defaults from the packs' `# Setting` headers).
+-- their registrations into src/Rekili_Paladin/Paladin.lua, defaults from the packs' `# Setting` headers).
 -- Retribution's Delay Major CDs (retribution/inputs.ts delayMajorCds: a Rotation tab box, basic); every Retribution
 -- priority reads it at a4bb3482df (Holy Shock's consumable lines too).
 -- SET-D2 (translator rule 27): the Rotation tab's three icon choices at the pin (retribution/inputs.ts:36-88,

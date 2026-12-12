@@ -16,7 +16,7 @@ Read [APL overview](APL-Overview) first if lists, lines and conditions are new t
 
 ## Copy a built-in priority
 
-1. Type `/hekili`, open **Priorities → Feral → Feral (wowsims.com)** and select the Faerie Fire row in the `default` **Action List**. The first tab is **Rotation Editor**. If the Feral priority is already active, you can also open it through **Esc → Settings → AddOns → relili → Open Rotation Editor**.
+1. Type `/rekili`, open **Priorities → Feral → Feral (wowsims.com)** and select the Faerie Fire row in the `default` **Action List**. The first tab is **Rotation Editor**. If the Feral priority is already active, you can also open it through **Esc → Settings → AddOns → Rekili → Open Rotation Editor**.
 2. Select **Edit a copy**. The editor opens the copy with the same rule selected. The first copy is called `Feral (wowsims.com) (2)` if that name is available. The original stays active while you edit.
 
 ## Change a line
@@ -49,8 +49,8 @@ If the condition has a typing error, an error appears in **Warnings** and the li
 
 1. Close the options and attack an enemy in the open world. Forever has no target dummies.
 2. Build five combo points while Faerie Fire is missing from the target, so that the edited line matters.
-3. Type `/hekili snapshot`.
-4. Open `/hekili` again, then **Snapshots (Troubleshooting)**, and choose the newest snapshot in **Select a Snapshot**.
+3. Type `/rekili snapshot`.
+4. Open `/rekili` again, then **Snapshots (Troubleshooting)**, and choose the newest snapshot in **Select a Snapshot**.
 5. Find the `faerie_fire` entry of the `default` list. Its criteria read FAILS, with `combo_points.current` shown as 5. A finisher is recommended instead.
 
 From an abridged snapshot of the built-in Feral (wowsims.com) priority, the `faerie_fire` entry of the second recommendation, shortened with `...`:
@@ -66,7 +66,7 @@ RECOMMENDATION #2 ( Offset: 0.00, GCD: 1.30, Casting: 0.00 ).
 ```
 
 The `criteria FAILS` line is the one to look for. It shows each value of the condition in square brackets. This excerpt is from the unedited priority, so the failing value is `debuff.faerie_fire.remains[38.70] <= 0`: the debuff still had 38.70 seconds left. In the snapshot of your edited line, read the same line for the value you changed.
-<!-- Hekili Forever 0.11.0; Druid Feral; abridged snapshot of an out-of-combat test character -->
+<!-- Rekili 0.11.0; Druid Feral; abridged snapshot of an out-of-combat test character -->
 
 [Reading a snapshot](Reading-A-Snapshot) explains the rest of the snapshot.
 
@@ -76,7 +76,7 @@ The `criteria FAILS` line is the one to look for. It shows each value of the con
 2. Click in **Priority Export String**, press Ctrl+A to select the string, then Ctrl+C to copy it.
 3. Paste the string where you want to share it.
 
-Another player imports it in **/hekili > Priorities > Import / Export**, on the **Import** tab: paste it into **Import String** and click **Import Priority**. The priority's name, date and specialization then show in **Pack Name**, **Pack Date** and **Pack Specialization**; **Apply Changes** adds it, after a confirmation that names it. Like any copy, it then has to be made **Active**.
+Another player imports it in **/rekili > Priorities > Import / Export**, on the **Import** tab: paste it into **Import String** and click **Import Priority**. The priority's name, date and specialization then show in **Pack Name**, **Pack Date** and **Pack Specialization**; **Apply Changes** adds it, after a confirmation that names it. Like any copy, it then has to be made **Active**.
 
 ## Next steps
 

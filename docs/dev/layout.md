@@ -6,32 +6,32 @@ How the layers and the engine port fit together: `docs/dev/architecture.md`.
   relative to its folder); nothing else ships, and nothing dev-only goes in them except each class pack's `APLs/` (below), which no TOC lists
   and `.pkgmeta` ignores. `tests/helpers/addons.lua` lists them
   in dependency order, and every headless loader, spec and tool reads their files from it:
-  - `src/Hekili/`: the core (the engine, the belief, the UI and options);
-  - `src/Hekili_Shared/`: the content every class shares (`Shared/`: auras, consumables, items) and the race packs
-    (`Races/`); `## Dependencies: Hekili`, `## LoadOnDemand: 1`, loaded on demand by the core's `Engine/Content.lua`
+  - `src/Rekili/`: the core (the engine, the belief, the UI and options);
+  - `src/Rekili_Shared/`: the content every class shares (`Shared/`: auras, consumables, items) and the race packs
+    (`Races/`); `## Dependencies: Rekili`, `## LoadOnDemand: 1`, loaded on demand by the core's `Engine/Content.lua`
     at login, first (before the class pack, and for a class with no pack too);
-  - `src/Hekili_Warrior/`, `src/Hekili_Druid/`, `src/Hekili_Rogue/`, `src/Hekili_Paladin/`, `src/Hekili_Shaman/`,
-    `src/Hekili_Hunter/`, `src/Hekili_Mage/`, `src/Hekili_Priest/`, `src/Hekili_Warlock/`: one class pack each (the
+  - `src/Rekili_Warrior/`, `src/Rekili_Druid/`, `src/Rekili_Rogue/`, `src/Rekili_Paladin/`, `src/Rekili_Shaman/`,
+    `src/Rekili_Hunter/`, `src/Rekili_Mage/`, `src/Rekili_Priest/`, `src/Rekili_Warlock/`: one class pack each (the
     class file, its RegisterPack blocks written by `make packs`) and `Locales/` (its string table, AceLocale-3.0 app
-    `Hekili_<Class>`: `enUS.lua`, generated, and one file per language, listed in its TOC before the class file); `## LoadOnDemand: 1`, loaded at login by the core's
+    `Rekili_<Class>`: `enUS.lua`, generated, and one file per language, listed in its TOC before the class file); `## LoadOnDemand: 1`, loaded at login by the core's
     `Engine/Content.lua` for the player's class.
     The default priorities' sources sit beside the class file in `APLs/`: one `<Pack>.simc` per priority and the
     manifest `packs.lua` (`{ class = "<TOKEN>", packs = { ... }, specs = { [<Pack>] = <spec key> } }`, no date). Edit those, then `make packs`. The date is per
     class and lives only in the class file's first RegisterPack block: `make packs` keeps it while the generated
     blocks are unchanged and sets it to today (`PACK_DATE=YYYYMMDD`, else the system date) when any of that class's
     packs changed, so a clean tree is a no-op and one class's edit re-dates only that class.
-    `## Group: Hekili` nests each content addon under Hekili in the in-game addon list.
+    `## Group: Rekili` nests each content addon under Rekili in the in-game addon list.
   - The in-game probe addon (ForeverProbe) lives in its own repo, `~/src/ForeverProbe`, not here; it is linked into the client from there, and `.pkgmeta`, `tools/check_package.sh` and `tests/Forever/publication_spec.lua` still fail if anything named ForeverProbe would ship.
 
-  Content reaches the engine only through the public `Hekili` object (the registration API, `State`, `Class`,
-  `Client`, and `Hekili:GetLocale` for its text; `tests/boundary_spec.lua`). Every TOC's `## Version` is `@project-version@`; the packager stamps the release tag into every one (one zip, one version); the core's ContentAPI
-  (`CONTENT_API` in `Engine/Content.lua`, matched against each content TOC's `## X-Hekili-ContentAPI`) bumps only when
+  Content reaches the engine only through the public `Rekili` object (the registration API, `State`, `Class`,
+  `Client`, and `Rekili:GetLocale` for its text; `tests/boundary_spec.lua`). Every TOC's `## Version` is `@project-version@`; the packager stamps the release tag into every one (one zip, one version); the core's ContentAPI
+  (`CONTENT_API` in `Engine/Content.lua`, matched against each content TOC's `## X-Rekili-ContentAPI`) bumps only when
   the Schema or the content surface changes. The core's modules:
-  - root: `Hekili.toc`, `Hekili.lua` (the addon object), `embeds.xml`;
+  - root: `Rekili.toc`, `Rekili.lua` (the addon object), `embeds.xml`;
   - `Engine/Sim/`: upstream's simulation (`Core`, `State`, `Scripts`, `Events`, `Targets`, `Constants`, `Utils`);
   - `Engine/Schema/`: the class/race/shared registration API (`Spec`, `Races`, `Shared`, `Threat`), the engine core the
     boundary spec scans. `Spec.lua` is the spec API's head and the files of `Spec/` add to it (load order matters: all
-    of `Spec/` is Spec.lua's slot in `Hekili.toc`, and `Spec/All.lua` builds spec 0 at load and copies the mixin then, so
+    of `Spec/` is Spec.lua's slot in `Rekili.toc`, and `Spec/All.lua` builds spec 0 at load and copies the mixin then, so
     every file that adds mixin methods loads before it):
     - `Trees.lua`: talent-tree arithmetic, spec ids, migration and share keys (pure);
     - `Selectors.lua`: the active-spec and pack pick: selectors, precedence, `PickSpec` (pure);
@@ -52,15 +52,15 @@ How the layers and the engine port fit together: `docs/dev/architecture.md`.
     style registry (`Styles`), the shared "what to show" (`Resolve`), the styles themselves (`Styles/Classic`,
     `Styles/Timeline`) and the Modern layer (`Truth`, the only reader of `Facade.Display`); architecture §7;
   - `Integrations/`: bridges to other addons that subscribe to the engine like the UI does (`WeakAuras`);
-  - `Locales/`: the core's string table, AceLocale-3.0 app `Hekili`: `enUS.lua` (generated), one file per language
+  - `Locales/`: the core's string table, AceLocale-3.0 app `Rekili`: `enUS.lua` (generated), one file per language
     (`zhCN`), then `Locales.lua` (`ns.L`); kept in step with the code by `tools/locales.py`; architecture §9;
   - `Options/` (the options panel, chat commands and the styles' shared option builders, `StyleOptions`), `Game/` (the game as the addon knows it: `API/` the facade,
     `Events/`, `State/` the belief, VirtualState), `Libs/` (embedded, untouched; `CREDITS.md` pins each, AceLocale-3.0
     among them) and `Textures/`.
 
   An upstream merge lands new root files at the root; re-home them by hand.
-  The profile port (restructure Task 6) edited ~70 upstream lines in `Engine/` (each `Hekili.DB.profile` read became
-  `Hekili.Engine.settings`): merge-friction cost on every upstream merge. Contract: `Engine.Configure(profile)` (called by
+  The profile port (restructure Task 6) edited ~70 upstream lines in `Engine/` (each `Rekili.DB.profile` read became
+  `Rekili.Engine.settings`): merge-friction cost on every upstream merge. Contract: `Engine.Configure(profile)` (called by
   `Options/Profile.lua` at load and on each AceDB profile change) hands the engine the profile's subtables by reference
   and copies its scalars (`enabled`, `screenshot`), so a setter that writes one of those calls it again.
   The audit's first wave (plan `docs/superpowers/plans/2026-10-17-audit-first-wave.md`) edited these upstream files,
@@ -79,8 +79,8 @@ How the layers and the engine port fit together: `docs/dev/architecture.md`.
   - `Options/Profile.lua`: the checkImports call removed.
   - `Engine/Schema/Spec.lua`: the threat block moved out to `Engine/Schema/Threat.lua`.
 - `tests/` holds the busted specs and their helpers, mirroring the source tree: the specs for
-  `src/Hekili/Game/State/` are in `tests/Game/State/`, their helpers in `tests/Game/State/helpers/`, and so
-  on. `tests/Game/State/helpers/load.lua` names the addon root once (`ROOT = "src/Hekili/"`).
+  `src/Rekili/Game/State/` are in `tests/Game/State/`, their helpers in `tests/Game/State/helpers/`, and so
+  on. `tests/Game/State/helpers/load.lua` names the addon root once (`ROOT = "src/Rekili/"`).
 - `tests/Game/harness/` is the combat harness (combat harness design §3): a seeded model of the Forever client
   (entities, behaviours, the world, the observer, scenarios) that drives VirtualState through the fakes, with the
   attribution gates (`solo_spec`, `group_spec`, `onus_spec`, `sweep_spec`). The world has one position, our yards to
@@ -102,10 +102,10 @@ How the layers and the engine port fit together: `docs/dev/architecture.md`.
 - The wowsims tools (`tools/wowsims/apl.lua`, `export.lua`, `tools/check_pack_levels.lua`) and the wowsims gates
   (`tests/Forever/helpers/wowsims.lua`) read one ability set: `tests/Forever/helpers/engine.lua`'s
   `abilitySet(token, race)`, the abilities and auras the engine holds after SpecializationChanged (the class kit's,
-  then Hekili_Shared's and the engine's own for missing keys, a race pack's over both), every race's racials when
+  then Rekili_Shared's and the engine's own for missing keys, a race pack's over both), every race's racials when
   `race` is nil. So the translator's keys, off-GCD flags and talent links, the learn table, the leveling check's
   ability keys and the gates' racials all agree with the engine. The replay (`tests/Game/harness/replay.lua`) maps
-  the log through the booted instance's own `Hekili.Class`, booted as the request's race (`wowsims.race(spec)`).
+  the log through the booted instance's own `Rekili.Class`, booted as the request's race (`wowsims.race(spec)`).
 - `tools/` and `docs/` stay at the repository root, with the lint, test and type-check configs
   (`.busted`, `.luacheckrc`, `.luarc.json`). Run every tool and `busted` from the root.
 
@@ -115,7 +115,7 @@ How the layers and the engine port fit together: `docs/dev/architecture.md`.
 the fast checks on a lane and `make gate` on the integration branch (DEVELOPMENT.md, Review and merge). A new
 worktree has no `.lua/`: copy or symlink `.lua/` from another worktree, or run `make bootstrap`. One spec:
 `.lua/bin/busted tests/Game/State/resources_spec.lua`.
-StyLua formats only our files (`.styluaignore` lists upstream Hekili, which keeps
+StyLua formats only our files (`.styluaignore` lists upstream Rekili, which keeps
 its own style). If `fmt-check` still fails after `make fmt`, run `make fmt` again: StyLua 2.5.2 takes two passes on a
 call whose argument is a long single-line table.
 `tests/boundary_spec.lua` scans `Game/` and `Engine/Schema/` strictly, and holds each `Engine/Sim/` file to its
@@ -123,19 +123,19 @@ per-token counts in `tests/boundary_baseline.lua` (a ceiling per file, not a lin
 `.lua/bin/lua tools/boundary_baseline.lua` only when removing an inherited leak, or when new content registers a key a
 Sim identifier already uses (`git blame` the Sim line and say so in the commit); never to admit a leak.
 `make check` also runs `packs-check` (`make packs`, then `git diff --exit-code src`: the RegisterPack blocks match
-`src/Hekili_<Class>/APLs/`). CI (`.github/workflows/check.yml`) runs the same checks except the type check.
+`src/Rekili_<Class>/APLs/`). CI (`.github/workflows/check.yml`) runs the same checks except the type check.
 
 The shape (central fix 17): `make check` runs lint, fmt-check, typecheck and test at once (`make -j4 -Otarget`, each
 check's output kept whole), then syntax, api-check, packs-check and tools-test in order; one exit code. `make test`,
 `make test-<tag>` (loop, party, druid, rogue, paladin, shaman, hunter) and `make gate` all go through
 `scripts/busted_parallel.sh`: one busted process per spec file, started longest first by the previous run's busted
-times for the same arguments (`~/.cache/hekili-busted/`; a file with no time first, so a first run with no cache
+times for the same arguments (`~/.cache/rekili-busted/`; a file with no time first, so a first run with no cache
 gets no ordering gain, and a cache it cannot use, unwritable or no `$HOME`, means path order, never a failed run), each file's output in path order
 (files that ran no test skipped), then the summed counts. Path order started `tests/Game/harness/detect_more_spec.lua`
 (220 s) about 155 s in: `make test` 361 s before the longest-first start and the slow specs' split
 (`alts_spec.lua` one seed a file, the Warlock 3-fight gates one pack a file), 229 s after (2026-10-30, under the lock, the alts spec's two-fight tally included). `make test` and `make test-<tag>` run `$(nproc)` files at a time; `make gate`
 runs all seven tags in one call capped at `nproc - 2` for the whole gate (`BUSTED_JOBS`), under the machine-wide
-`flock /tmp/hekili-gate.lock`. So each 20-fight pack is its own file (`tests/Forever/loop_<class>_<pack>_spec.lua`;
+`flock /tmp/rekili-gate.lock`. So each 20-fight pack is its own file (`tests/Forever/loop_<class>_<pack>_spec.lua`;
 the class's `loop_<class>_spec.lua` keeps the boot checks and the 3-fight `#slow` gates), and the gate is bounded by
 its slowest file: `druid_harness_spec.lua`'s seven `#druid` scenarios (345 s under the gate's load), then
 `loop_warrior_spec.lua` (#loop and #party, 292 s) and Feral (303 s); `make gate` 694 s, `make check` 246 s here. One
@@ -220,14 +220,14 @@ cast, spend, avoid or aura change of ours between) and `retracted confirmed by w
 ability wowsims cast within a tick). `pack_gate.FLICKER` floors each gated 20-fight loop's flicker and slot-1 retracted readies (the
 measured value rounded up to the next 0.1, 0 where it measured 0; only ever down) and bars flicker <= oracle +
 `FLICKER_K` (0.5): redundant with the floors today, it tightens the bar when a change lowers the oracle's own flicker.
-`HEKILI_LOOP_HOLD=1 make test-<tag>` runs the display-side hold experiment (`; hold on`, floors not applied); as
+`REKILI_LOOP_HOLD=1 make test-<tag>` runs the display-side hold experiment (`; hold on`, floors not applied); as
 expected it turns the Arms 20-fight gate red (agreement, unmatched cost refusals) and the Fury gates and two leveling
 gates red (react p90, idle). The shipped steady icons (always on for players, hold 1; no setting) are on in every
 loop and replay on our instance (`; steady icons on`; the oracle shadow stays plain; the harness sets the instance's
 `Output.steady`/`Output.hold`): the loop reads the held output itself, not a harness copy, and the floors are measured
-on it. `HEKILI_LOOP_STEADY=N` (or
+on it. `REKILI_LOOP_STEADY=N` (or
 `o.steady = N`) sets the updates to hold (1 to 3; `; steady icons on (hold N)` for N above 1, floors not applied);
-`HEKILI_LOOP_STEADY=0` turns them off (floors not applied).
+`REKILI_LOOP_STEADY=0` turns them off (floors not applied).
 
 Before the pull it shows Bloodrage and Battle Shout only (no positions headless, so no Charge). Seeds 1-3 used to show
 casting refusals (7.0 per 100, the oracle's 0.5): presses during Slam's 1.5 s cast while the world's client sent only
@@ -353,7 +353,7 @@ Elemental solo: fights=20 agreement 0.997 (18020 ticks); react median 0 p90 1 ne
 Shaman checkpoint (in game, a level 60 Shaman; provisional until answered):
 - S1: the client's pseudo-spec id (assumed 1489; only the legacy profile migration reads it) and the talent tree the
   dominant-tree pick chooses for your build (Snapshot `spec:` line).
-- S2: totem slot order: GetTotemInfo(1..4) out of combat is fire, earth, water, air (as Hekili's `totem.<element>`
+- S2: totem slot order: GetTotemInfo(1..4) out of combat is fire, earth, water, air (as Rekili's `totem.<element>`
   and `summonTotem` assume)? Searing Totem's duration (55 s at rank 6) and the 300 s totems' read back as such?
 - S3: PLAYER_TOTEM_UPDATE in combat: does it fire for our own summon (and for the replaced totem), and does it arrive
   within 0.5 s of UNIT_SPELLCAST_SUCCEEDED (I.CAST_GRACE; later, the belief drops the summon as a destruction)? Does it
@@ -448,7 +448,7 @@ research's §7 questions (`docs/research/2026-10-15-forever-hunter/research.md`)
 - H6 (Q3, Q6): C_Spell.IsSpellInRange(75, "target") at 4, 10 and 40 yards, in and out of combat (the target's range
   bracket reads it; the packs have no deadzone guard of their own); plain or secret in combat? Raptor Strike (on the
   next swing) in range at any distance, like Heroic Strike?
-- H14 (gap 13): `/run local r=Hekili.State.target VSCopy(r.distance,r.minR,r.maxR,r.within5,r.outside8)` at 3, 11 and
+- H14 (gap 13): `/run local r=Rekili.State.target VSCopy(r.distance,r.minR,r.maxR,r.within5,r.outside8)` at 3, 11 and
   30 yards: about 2.5 / 0 / 5 / true / false in melee, 21.5 / 8 / 35 / false / true at 11 yd. Measured
   2026-11-07 (Warrior ForeverProbe dump): the live client reads `C_Spell.GetSpellInfo(<melee strike>).maxRange` 0 (Mortal
   Strike, Rend, Hamstring, Overpower, Slam, Revenge, Sunder Armor, Shield Bash) while `C_Spell.IsSpellInRange` answers
@@ -565,7 +565,7 @@ Shadow Brand solo: fights=20 agreement 0.987 (18040 ticks); react median 0 p90 0
 Destruction solo: fights=20 agreement 0.987 (18040 ticks); react median 0 p90 0 never 0.002; ready while short 0; held while ready 1; refused per 100 [casting 9.2 (oracle 9.0, unmatched 0.2)], episodes 3.49/min; dps A/B 1.008; ...
 ```
 
-Priest checkpoints (a level 60 Priest; the `Hekili_Priest` mklink first):
+Priest checkpoints (a level 60 Priest; the `Rekili_Priest` mklink first):
 - Pr1: Devouring Plague's cooldown 24 s and Shadow Word: Death's 18 s (wowsims's newer data; the DB2 at 70338 says 60 s
   and 15 s): the action bar's cooldown after a cast.
 - Pr2: the wand's Shoot: what the client shows for auto-repeat Shoot (a channel, UnitChannelInfo, a success per shot);
@@ -599,7 +599,7 @@ the author's guide, the user's binding rules and the translator's rules: `docs/d
 
 - **Pipeline.** A recipe `tools/wowsims/specs/<class>_<spec>.lua` -> `make wowsims-export SPEC=<class>_<spec>` (the
   request `tests/Forever/wowsims/<spec>.json` and wowsims's debug log `<spec>.log`, both checked in) ->
-  `make wowsims-packs` (every recipe's `src/Hekili_<Class>/APLs/<Pack>.simc` from its checked-in request and log; no
+  `make wowsims-packs` (every recipe's `src/Rekili_<Class>/APLs/<Pack>.simc` from its checked-in request and log; no
   checkout needed, so `packs-check` runs it) -> `make packs` (the RegisterPack blocks). `make wowsims-learn
   CLASS=<TOKEN>` writes the class's learn levels (`tests/Forever/wowsims/learn_<class>.lua`, from wowdb).
 - **The pin.** Per spec: `M.SPEC_PIN` in `tools/wowsims/export.lua` (`M.pin(spec)`) names the wowsims/forever
@@ -770,18 +770,18 @@ Each addon gets its own AddOns link, at its folder in `src/`, not at the reposit
 prompt, in the client's `Interface\AddOns` folder, remove the old link and create the eleven:
 
 ```
-rmdir Hekili
-mklink /D Hekili \\wsl.localhost\personal\home\zack\src\hekili\src\Hekili
-mklink /D Hekili_Shared \\wsl.localhost\personal\home\zack\src\hekili\src\Hekili_Shared
-mklink /D Hekili_Warrior \\wsl.localhost\personal\home\zack\src\hekili\src\Hekili_Warrior
-mklink /D Hekili_Druid \\wsl.localhost\personal\home\zack\src\hekili\src\Hekili_Druid
-mklink /D Hekili_Rogue \\wsl.localhost\personal\home\zack\src\hekili\src\Hekili_Rogue
-mklink /D Hekili_Paladin \\wsl.localhost\personal\home\zack\src\hekili\src\Hekili_Paladin
-mklink /D Hekili_Shaman \\wsl.localhost\personal\home\zack\src\hekili\src\Hekili_Shaman
-mklink /D Hekili_Hunter \\wsl.localhost\personal\home\zack\src\hekili\src\Hekili_Hunter
-mklink /D Hekili_Mage \\wsl.localhost\personal\home\zack\src\hekili\src\Hekili_Mage
-mklink /D Hekili_Priest \\wsl.localhost\personal\home\zack\src\hekili\src\Hekili_Priest
-mklink /D Hekili_Warlock \\wsl.localhost\personal\home\zack\src\hekili\src\Hekili_Warlock
+rmdir Rekili
+mklink /D Rekili \\wsl.localhost\personal\home\zack\src\rekili\src\Rekili
+mklink /D Rekili_Shared \\wsl.localhost\personal\home\zack\src\rekili\src\Rekili_Shared
+mklink /D Rekili_Warrior \\wsl.localhost\personal\home\zack\src\rekili\src\Rekili_Warrior
+mklink /D Rekili_Druid \\wsl.localhost\personal\home\zack\src\rekili\src\Rekili_Druid
+mklink /D Rekili_Rogue \\wsl.localhost\personal\home\zack\src\rekili\src\Rekili_Rogue
+mklink /D Rekili_Paladin \\wsl.localhost\personal\home\zack\src\rekili\src\Rekili_Paladin
+mklink /D Rekili_Shaman \\wsl.localhost\personal\home\zack\src\rekili\src\Rekili_Shaman
+mklink /D Rekili_Hunter \\wsl.localhost\personal\home\zack\src\rekili\src\Rekili_Hunter
+mklink /D Rekili_Mage \\wsl.localhost\personal\home\zack\src\rekili\src\Rekili_Mage
+mklink /D Rekili_Priest \\wsl.localhost\personal\home\zack\src\rekili\src\Rekili_Priest
+mklink /D Rekili_Warlock \\wsl.localhost\personal\home\zack\src\rekili\src\Rekili_Warlock
 ```
 
 Then restart the client fully (a moved addon is not picked up by `/reload`).
@@ -790,17 +790,17 @@ Then restart the client fully (a moved addon is not picked up by `/reload`).
 
 The client reports one pseudo-spec per class, so each class pack registers a spec per talent tree and the active spec
 follows the tree with the most points: the spec activated for that tree, else its first spec.
-1. **Rogue:** `/hekili` shows Assassination, Combat and Subtlety nodes with their icons; Subtlety's page has "Backstab
+1. **Rogue:** `/rekili` shows Assassination, Combat and Subtlety nodes with their icons; Subtlety's page has "Backstab
    Builder", Combat's does not; the shared preferences ("Bleeds on Trash", "Vanish to Re-open") are on all three.
 2. **First login after the update (any class):** the active spec is the tree with the most points (Snapshot:
    `spec: <key> (dominant)` on the first pass, `(stored)` after a `/reload`); the old thresholds (e.g. "Bleeds on Trash"
    if you changed it) appear in every supported spec of the class; your previous priority choice is kept.
-3. **Override:** press "Activate Subtlety" on Subtlety's page (or `/hekili spec subtlety`); the displays switch to its
+3. **Override:** press "Activate Subtlety" on Subtlety's page (or `/rekili spec subtlety`); the displays switch to its
    priority, the page shows the gold "Active" marker, the tree lists Subtlety first with a gold highlight; `/reload`
    keeps it; a respec into another tree switches to that tree's spec, and back restores Subtlety.
 4. **Priorities:** each priority sits under its spec's node in the tree (the Warrior's Arms, Fury, Protection);
    exporting Fury and importing it on the same character binds it to Fury.
-5. **Druid:** Feral is selected for a Feral build; `/hekili spec guardian` switches to the bear priority; choosing
+5. **Druid:** Feral is selected for a Feral build; `/rekili spec guardian` switches to the bear priority; choosing
    Restoration hides the displays, its page says "No priorities on Forever for Restoration", and no "modules loaded"
    warning appears when casting. Is the client's Druid pseudo-spec 1483 (assumed; it now only keys the legacy
    migration, as Hunter 1484, Paladin 1486, Rogue 1488 and Shaman 1489 do)?
@@ -809,7 +809,7 @@ follows the tree with the most points: the spec activated for that tree, else it
    puts Improved Slam (12862) on Fury and Improved Thunder Clap (12287) on Arms: does the client's talent frame agree?
    (They count toward those trees' points.)
 7. **Paladin and Shaman:** a Paladin with mostly Holy points, or a Shaman with mostly Restoration points,
-   lands on an idle unsupported spec (no displays) until you pick another with `/hekili spec` or the dropdown.
+   lands on an idle unsupported spec (no displays) until you pick another with `/rekili spec` or the dropdown.
 8. Report the Snapshot's first lines (`VSCopy`) for each character if anything differs.
 
 ### Checkpoints (in game; consolidated from the wowsims packs plan's lanes and fixes)

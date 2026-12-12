@@ -9,7 +9,7 @@ local fake = require("Game.State.helpers.fake_api")
 -- timeToInterrupt after a target cast (or channel) start and an optional interruptible event.
 local function tti(event, channel)
     local H = headless.new({ character = ww.character(), pack = ww.PACK })
-    local st, VI = H.Hekili.State, H.ns.VirtualStateInternal
+    local st, VI = H.Rekili.State, H.ns.VirtualStateInternal
     H.ctl.now = 1100 -- the harness clock starts at 1000: an earlier event sits behind the boot rows and never folds
     assert(headless.cycle(H, 1100))
     H.Fire(channel and "UNIT_SPELLCAST_CHANNEL_START" or "UNIT_SPELLCAST_START", "target", fake.SECRET, fake.SECRET, 77)
@@ -43,7 +43,7 @@ describe("timeToInterrupt by the player's standard GCD", function()
     local function boot(character, pack)
         local H = headless.new({ character = character, pack = pack })
         assert.are.same({}, H.loadErrors)
-        local st, VI = H.Hekili.State, H.ns.VirtualStateInternal
+        local st, VI = H.Rekili.State, H.ns.VirtualStateInternal
         H.ctl.now = 1100
         assert(headless.cycle(H, 1100))
         H.Fire("UNIT_SPELLCAST_START", "target", fake.SECRET, fake.SECRET, 77)
@@ -52,7 +52,7 @@ describe("timeToInterrupt by the player's standard GCD", function()
         VI.Sources.Flush()
         VI.Fold(1100.2, false)
         st.reset("Primary", true)
-        return st, H.Hekili.Class.abilities
+        return st, H.Rekili.Class.abilities
     end
     local function at(st, key)
         st.this_action = key
@@ -90,7 +90,7 @@ end)
 describe("target.casting", function()
     local function casting(event, channel)
         local H = headless.new({ character = ww.character(), pack = ww.PACK })
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         H.ctl.now = 1100
         assert(headless.cycle(H, 1100))
         if channel ~= nil then

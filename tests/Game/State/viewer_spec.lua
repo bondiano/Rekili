@@ -1,6 +1,6 @@
 -- tests/Game/State/viewer_spec.lua: the Cooldown Manager leaf. The map and the collect (cdm-default spec §3.1-§3.2,
 -- plan Task 3a) against the any-layout fake; the providers-spec hook block (§2.4, decisions 77-79) kept until Task 3b's
--- sweep replaces it (~/src/hekili-central-needs/cdm-3a.md §2).
+-- sweep replaces it (~/src/rekili-central-needs/cdm-3a.md §2).
 local load = require("Game.State.helpers.load")
 local fake = require("Game.State.helpers.fake_api")
 local fs = require("Game.State.helpers.fake_spec")
@@ -1140,7 +1140,7 @@ end)
 -- OnPendingChanges) drop only the items they moved or removed. A restored proof is no light: no UP, no DOWN, only the
 -- item's dark counts again, so the first missed application of the session can be closed.
 describe("the CooldownViewer leaf: proof across sessions (L1113-L1115)", function()
-    local SAVED = "HekiliCDMProof"
+    local SAVED = "RekiliCDMProof"
     local DATA, PENDING = "CooldownViewerSettings.OnDataChanged", "CooldownViewerSettings.OnPendingChanges"
     local A = fs.SPENDER_A
     local VS, I, ctl, api, d, Q, e, b, c

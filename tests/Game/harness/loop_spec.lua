@@ -230,7 +230,7 @@ describe("the headless loop's CPU metric", function()
         assert.is_truthy(loop.refusedLine(r):find("cost 0.0 (oracle 5.5, unmatched 0.0)", 1, true))
     end)
 
-    it("scales the CPU bar by HEKILI_CPU_SCALE (a positive number), else 1", function()
+    it("scales the CPU bar by REKILI_CPU_SCALE (a positive number), else 1", function()
         local gate = require("Forever.helpers.pack_gate")
         assert.are.equal(1, gate.cpuScale(nil))
         assert.are.equal(1.4, gate.cpuScale("1.4"))
@@ -618,7 +618,7 @@ describe("the headless loop's replay injection (o.replay)", function()
             WORLD = { level = 60, max = 100, mobHealth = 1e9 },
         }
         local L = loop.new(stub)
-        local hk = L.us.Hekili
+        local hk = L.us.Rekili
         local seen = {}
         local R = {
             pull = 3,
@@ -680,7 +680,7 @@ describe("the headless loop's bags, pet and stats (central fix 27)", function()
             duration = 12,
             on = function(run, steps)
                 for i, st in ipairs(steps) do
-                    local F, S = st.H.ns.Facade, st.H.Hekili.State
+                    local F, S = st.H.ns.Facade, st.H.Rekili.State
                     seen[i] = {
                         F.C_Item.GetItemCount(ITEM),
                         F.UnitExists("pet"),
@@ -739,7 +739,7 @@ describe("the headless loop's ledger events (loop.events)", function()
     -- 0: a spell that declares mana but is free in an energy form spends nothing there, and mana out of it
     it("records a slot's spend resource only while its cost at that poll is above 0 (loop.queue)", function()
         local rec = { actionName = "x", time = 0, resource_type = "mana" }
-        local H = { Hekili = { Engine = { Output = { Primary = { count = 1, recs = { rec } } } } } }
+        local H = { Rekili = { Engine = { Output = { Primary = { count = 1, recs = { rec } } } } } }
         local function res(cost)
             local q = { name = {}, time = {}, cost = {}, res = {} }
             rec.cost = cost

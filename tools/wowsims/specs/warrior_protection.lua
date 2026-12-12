@@ -77,7 +77,7 @@ return {
     -- player-facing lines of the in-game description (the user's audit rulings, 2026-10-21)
     notes = {
         "Cooldowns toggle hides: Retaliation, Death Wish, Recklessness (also behind its pack setting, off by default), Sweeping Strikes and the racials (Blood Fury, Berserking, Eureka, Elune's Light).",
-        "Last Stand, Shield Wall, Stoneform, Shatter Curse, Healthstone and Healing Potion wait for low health. They show only while Hekili can read your health in combat; when it cannot, use them by hand.",
+        "Last Stand, Shield Wall, Stoneform, Shatter Curse, Healthstone and Healing Potion wait for low health. They show only while Rekili can read your health in combat; when it cannot, use them by hand.",
         "Demoralizing Shout is off unless you turn on Maintain Demoralizing Shout. To keep it (when on) and Thunder Clap for bosses, tick Boss Encounter Only on those abilities, or put them under the Custom 1 toggle.",
         "Rend is used on every target, boss or not.",
     },
@@ -102,7 +102,7 @@ return {
     -- Sweeping Strikes's effect id (wowdb; the kit's ability is 12292). TRK-3: "CD: Offensive Trinkets" casts the
     -- Adaptive Combat Assistant (272437, the Pre-BiS Balanced gear's, cast at 0.00 in the a4bb3482df log) and
     -- Defender's Grip Stabilizer (272440), wowsims's Survival kind (Defensives), as offensive cooldowns: their Cooldowns
-    -- keys (Hekili_Shared Items.lua OFFENSIVE_TOO)
+    -- keys (Rekili_Shared Items.lua OFFENSIVE_TOO)
     map = {
         [12723] = "sweeping_strikes",
         ["item:272437"] = "adaptive_combat_assistant_offensive",

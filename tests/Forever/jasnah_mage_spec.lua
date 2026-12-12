@@ -3,7 +3,7 @@ local mage = require("Forever.helpers.mage_world")
 local map = require("Forever.helpers.map_world")
 local addons = require("helpers.addons")
 
-local ADDON = "Hekili_JasnahMage"
+local ADDON = "Rekili_JasnahMage"
 local FROST = "Jasnah Frost 18/0/33"
 local ARCANE_FIRE = "Jasnah Arcane/Pyroblast 32/16/3"
 
@@ -25,7 +25,7 @@ local function boot(character, pack)
 end
 
 local function line(H, pack, action, matches)
-    local list = H.Hekili.Engine.settings.packs[pack].lists.default
+    local list = H.Rekili.Engine.settings.packs[pack].lists.default
     for i, entry in ipairs(list) do
         if entry.action == action and (not matches or matches(entry)) then
             return pack .. ":default:" .. i, i
@@ -54,21 +54,21 @@ local function magePull(world, pack)
         map.plate(H, k)
     end
     H.ctl.distance.target = 8
-    assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+    assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
     return H
 end
 
 local function update(H)
     assert(headless.cycle(H, H.ctl.now + 0.2))
     assert.are.same({}, H.errors)
-    return H.Hekili.Engine.Output.Primary.recs[1].actionName
+    return H.Rekili.Engine.Output.Primary.recs[1].actionName
 end
 
 describe("Jasnah Mage", function()
     it("registers and compiles six built-in priority packs through the content loader", function()
         local H = boot(mage.Frost.character())
         local count, ids = 0, {}
-        for name, pack in pairs(H.Hekili.Engine.settings.packs) do
+        for name, pack in pairs(H.Rekili.Engine.settings.packs) do
             if name:match("^Jasnah ") then
                 assert.is_true(pack.builtIn, name)
                 assert.is_truthy(pack.id:match("^jasnah%-mage%-"), name)
@@ -77,7 +77,7 @@ describe("Jasnah Mage", function()
                 for list, entries in pairs(pack.lists) do
                     for i in ipairs(entries) do
                         local id = name .. ":" .. list .. ":" .. i
-                        local script = assert(H.Hekili.Scripts.DB[id], id)
+                        local script = assert(H.Rekili.Scripts.DB[id], id)
                         assert.is_nil(script.Error, id)
                         assert.is_nil(script.RecheckError, id)
                     end
@@ -90,7 +90,7 @@ describe("Jasnah Mage", function()
 
     it("suggests queuing Ice Lance on the final Fingers of Frost stack at Frostbolt completion", function()
         local H = boot(mage.Frost.character(), FROST)
-        local state, scripts = H.Hekili.State, H.Hekili.Scripts
+        local state, scripts = H.Rekili.State, H.Rekili.Scripts
         local queue = line(H, FROST, "ice_lance", function(entry)
             return entry.use_while_casting == 1
         end)
@@ -129,7 +129,7 @@ describe("Jasnah Mage", function()
         H.Fire("PLAYER_TARGET_CHANGED")
 
         assert.are.equal("frostbolt", update(H))
-        assert.are.equal(1, H.Hekili:GetNumTargets())
+        assert.are.equal(1, H.Rekili:GetNumTargets())
         assert.is_false(H.ns.dumpNameplateInfo()[H.ctl.guid.nameplate2])
     end)
 
@@ -139,8 +139,8 @@ describe("Jasnah Mage", function()
         H.Fire("UNIT_COMBAT", "nameplate2", "IMMUNE", "", 0, 16)
         assert.are.equal("blizzard", update(H), "an unrelated frost immunity does not identify a damage immunity")
 
-        local blizzard = H.Hekili.Class.abilities.blizzard
-        assert.are.equal(blizzard, H.Hekili.Class.abilities[blizzard.id])
+        local blizzard = H.Rekili.Class.abilities.blizzard
+        assert.are.equal(blizzard, H.Rekili.Class.abilities[blizzard.id])
         H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-blizzard", blizzard.id)
         H.Fire("UNIT_COMBAT", "nameplate2", "IMMUNE", "", 0, 0)
         H.Fire("UNIT_COMBAT", "nameplate2", "RESIST", "", 0, 16)
@@ -170,12 +170,12 @@ describe("Jasnah Mage", function()
         H.ctl.guid.target = map.SECRET
         H.Fire("PLAYER_TARGET_CHANGED")
         assert.are.equal("frostbolt", update(H))
-        assert.are.equal(2, H.Hekili:GetNumTargets())
+        assert.are.equal(2, H.Rekili:GetNumTargets())
     end)
 
     it("prioritizes the Arcane Fire procs, four Arcane Blast stacks and a rank 1 fallback", function()
         local H = boot(mage.Arcane.character(), ARCANE_FIRE)
-        local state, scripts = H.Hekili.State, H.Hekili.Scripts
+        local state, scripts = H.Rekili.State, H.Rekili.Scripts
         local casts = { "pyroblast", "fire_blast", "arcane_missiles", "arcane_blast", "arcane_wrath", "fireball" }
         local lines, previous = {}, 0
         for _, cast in ipairs(casts) do

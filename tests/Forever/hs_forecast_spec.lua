@@ -13,7 +13,7 @@ describe("a swing-paid strike in the rage forecast (HS-FORECAST)", function()
         H = headless.new({ character = ww.character(), pack = ww.PACK })
         assert.are.same({}, H.loadErrors)
         assert(headless.cycle(H, H.ctl.now + 0.2))
-        st = H.Hekili.State
+        st = H.Rekili.State
         st.reset("Primary", true)
     end)
 
@@ -201,7 +201,7 @@ describe("Maul in the rage forecast (HS-FORECAST)", function()
         local H = headless.new({ character = c, pack = "Guardian (wowsims.com)" })
         assert.are.same({}, H.loadErrors)
         assert(headless.cycle(H, H.ctl.now + 0.2))
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         st.reset("Primary", true)
         assert.is_true(st.buff.bear_form.up, "in Bear Form")
         local speed = 2.5
@@ -266,7 +266,7 @@ describe("Maul in the rage forecast (HS-FORECAST)", function()
         local H = headless.new({ character = c, pack = "Guardian (wowsims.com)" })
         assert.are.same({}, H.loadErrors)
         assert(headless.cycle(H, H.ctl.now + 0.2))
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         st.reset("Primary", true)
         assert.is_true(st.buff.bear_form.up, "in Bear Form")
         local speed = 2.5

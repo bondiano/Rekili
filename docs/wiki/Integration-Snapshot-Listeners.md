@@ -1,25 +1,25 @@
 <!--
-Purpose: How another addon adds its own lines to Hekili Forever's snapshots.
+Purpose: How another addon adds its own lines to Rekili's snapshots.
 Type: How-to and reference
 Audience: addon authors
 Prerequisites: [Integration overview](Integration-Overview).
 -->
-A **snapshot listener** is a function another addon registers so that Hekili Forever calls it each time a snapshot is taken: with `/hekili snapshot`, its keybinding, or by pausing the displays. A snapshot is the report the **Snapshots** tab shows ([Reading a snapshot](Reading-A-Snapshot)). The listener can add its own text to that report.
+A **snapshot listener** is a function another addon registers so that Rekili calls it each time a snapshot is taken: with `/rekili snapshot`, its keybinding, or by pausing the displays. A snapshot is the report the **Snapshots** tab shows ([Reading a snapshot](Reading-A-Snapshot)). The listener can add its own text to that report.
 
 ## When to use it
 
-Use a snapshot listener when your addon changes what Hekili Forever recommends or what the player sees, so that a snapshot sent with a bug report also shows your addon's state. The listener's part is the text it returns.
+Use a snapshot listener when your addon changes what Rekili recommends or what the player sees, so that a snapshot sent with a bug report also shows your addon's state. The listener's part is the text it returns.
 
 ## Example
 
-An addon that adds its own state to every snapshot, in a file of an addon with `## Dependencies: Hekili` in its TOC:
+An addon that adds its own state to every snapshot, in a file of an addon with `## Dependencies: Rekili` in its TOC:
 
 ```lua
 local function AddMyState(index, record, isAuto)
     return "MyAddon: tracking " .. tostring(MyAddonDB and MyAddonDB.tracking)
 end
 
-Hekili:RegisterSnapshotListener(AddMyState)
+Rekili:RegisterSnapshotListener(AddMyState)
 ```
 
 The text appears in each record of the snapshot, under a `## External` heading.
@@ -28,12 +28,12 @@ The text appears in each record of the snapshot, under a `## External` heading.
 
 | Name | Kind | Does |
 |---|---|---|
-| `Hekili:RegisterSnapshotListener(fn)` | Function | Registers a listener |
-| `Hekili:UnregisterSnapshotListener(fn)` | Function | Removes a listener |
+| `Rekili:RegisterSnapshotListener(fn)` | Function | Registers a listener |
+| `Rekili:UnregisterSnapshotListener(fn)` | Function | Removes a listener |
 
 ### RegisterSnapshotListener
 
-`Hekili:RegisterSnapshotListener(fn)` adds `fn` to the functions called each time a snapshot is taken.
+`Rekili:RegisterSnapshotListener(fn)` adds `fn` to the functions called each time a snapshot is taken.
 
 | Part | Value |
 |---|---|
@@ -46,7 +46,7 @@ The listener is called as `fn(index, record, isAuto)`:
 
 | Argument | Meaning |
 |---|---|
-| `index` | The position of the snapshot's first record in `Hekili.Snapshots`. The snapshot has one record per display; the others follow it, up to `#Hekili.Snapshots`. |
+| `index` | The position of the snapshot's first record in `Rekili.Snapshots`. The snapshot has one record per display; the others follow it, up to `#Rekili.Snapshots`. |
 | `record` | That first record. `record.log` is its text, the report the Snapshots tab shows. |
 | `isAuto` | `false` for a snapshot taken by the player |
 
@@ -56,15 +56,15 @@ The listener is called as `fn(index, record, isAuto)`:
 
 ### UnregisterSnapshotListener
 
-`Hekili:UnregisterSnapshotListener(fn)` removes a listener added with `Hekili:RegisterSnapshotListener`. It returns nothing. A function that is not registered is ignored.
+`Rekili:UnregisterSnapshotListener(fn)` removes a listener added with `Rekili:RegisterSnapshotListener`. It returns nothing. A function that is not registered is ignored.
 
 ```lua
-Hekili:UnregisterSnapshotListener(AddMyState)
+Rekili:UnregisterSnapshotListener(AddMyState)
 ```
 
 ### Load order
 
-`Hekili:RegisterSnapshotListener` can be called any time after Hekili Forever's files have loaded.
+`Rekili:RegisterSnapshotListener` can be called any time after Rekili's files have loaded.
 
 ## Gotchas
 

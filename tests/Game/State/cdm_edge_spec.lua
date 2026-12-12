@@ -36,7 +36,7 @@ describe("CDM edges: seed or edge per thing (L348-L351, conservative rule)", fun
 
     -- The steps: L light, D dark, F refresh (the client's clear-then-set in one call), S sweep a frame later, s sweep in
     -- the same frame, T target change (to the other mob), H hide the viewer, V show it, R the viewer's data-loaded event
-    -- (a rebuild out of combat), O the leaf off then on (Hekili.cdmOff, a rebuild), P re-point to another cooldownID of
+    -- (a rebuild out of combat), O the leaf off then on (Rekili.cdmOff, a rebuild), P re-point to another cooldownID of
     -- the same aura.
     local mob = 1
     local STEP = {

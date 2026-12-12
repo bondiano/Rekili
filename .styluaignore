@@ -1,19 +1,19 @@
-# Upstream Hekili keeps its own style (spaces inside parentheses, which StyLua cannot produce); format only our files.
-src/Hekili/Hekili.lua
-src/Hekili/Engine/Sim/
-src/Hekili/Libs/
+# Upstream Rekili keeps its own style (spaces inside parentheses, which StyLua cannot produce); format only our files.
+src/Rekili/Rekili.lua
+src/Rekili/Engine/Sim/
+src/Rekili/Libs/
 src/LibHiddenValues/Libs/
 src/LibTimeToDie/Libs/
-src/Hekili/Options/
-src/Hekili/UI/
-src/Hekili/Engine/Schema/Spec.lua
-src/Hekili/Engine/Schema/Spec/
-src/Hekili/Engine/Snapshot.lua
+src/Rekili/Options/
+src/Rekili/UI/
+src/Rekili/Engine/Schema/Spec.lua
+src/Rekili/Engine/Schema/Spec/
+src/Rekili/Engine/Snapshot.lua
 .claude/
 .lua/
 # The language files are written by tools/locales.py (one L[...] line per key, however long); Locales.lua is ours.
-src/Hekili/Locales/[a-z][a-z][A-Z][A-Z].lua
-src/Hekili_*/Locales/[a-z][a-z][A-Z][A-Z].lua
+src/Rekili/Locales/[a-z][a-z][A-Z][A-Z].lua
+src/Rekili_*/Locales/[a-z][a-z][A-Z][A-Z].lua
 # The grep-check fixtures hold the exact spacing and quotes the checks must catch.
 tests/Game/API/fixtures/border/spaced.lua
 tests/Game/API/fixtures/g_spaced_double.lua

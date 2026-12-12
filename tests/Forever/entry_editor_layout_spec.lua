@@ -32,8 +32,8 @@ describe("the priority editor layout", function()
     setup(function()
         local H = headless.new({ character = ww.character(), pack = ww.PACK })
         assert.are.same({}, H.loadErrors)
-        H.Hekili:EmbedPackOptions()
-        packs = H.Hekili.Options.args.packs.plugins.packages[ww.PACK]
+        H.Rekili:EmbedPackOptions()
+        packs = H.Rekili.Options.args.packs.plugins.packages[ww.PACK]
     end)
 
     it("orders the entry editor Condition, then Display", function()
@@ -60,7 +60,7 @@ describe("the priority editor layout", function()
 
     it("shows the note's copy texture on the Copy Priority button", function()
         local a = assert(findArgs(packs, { "copyPack" }))
-        assert.are.equal("Interface\\Addons\\Hekili\\Textures\\WhiteCopy", a.copyPack.image)
+        assert.are.equal("Interface\\Addons\\Rekili\\Textures\\WhiteCopy", a.copyPack.image)
         assert.is_nil(a.copyPack.imageCoords)
     end)
 end)

@@ -1,5 +1,5 @@
 -- tests/Forever/plain_records_spec.lua (border batch 4, the owner's design 2026-11-01): at every pack, the build's `def`
--- is plain records (no metatable anywhere in it, recursively: never a live Hekili table), and every function field the
+-- is plain records (no metatable anywhere in it, recursively: never a live Rekili table), and every function field the
 -- belief evaluates (Families/Casts.lua I.Eval's callers) runs in the belief's `now` context without raising.
 local loop = require("Game.harness.loop")
 local sameKeys = require("Forever.helpers.gear_keys")
@@ -76,18 +76,18 @@ local function eachField(def, visit)
     end
 end
 
--- The core's tables and functions a belief function must not reach (`state`, `Hekili`, `class` and what `state` holds
+-- The core's tables and functions a belief function must not reach (`state`, `Rekili`, `class` and what `state` holds
 -- directly: `state.swings`, a function of its own), and where the walk stops: the facade, the border's sanctioned read,
 -- and Lua's own libraries, either of which `state` may also list.
-local function fencesOf(Hekili)
-    local bad, stop = { [Hekili] = "Hekili", [Hekili.State] = "state", [Hekili.Class] = "class" }, {}
-    for k, v in pairs(Hekili.State) do
+local function fencesOf(Rekili)
+    local bad, stop = { [Rekili] = "Rekili", [Rekili.State] = "state", [Rekili.Class] = "class" }, {}
+    for k, v in pairs(Rekili.State) do
         if type(v) == "table" or type(v) == "function" then
             bad[v] = bad[v] or ("state." .. tostring(k))
         end
     end
-    local libs = { _G, math, string, table, Hekili.Client }
-    for _, v in pairs(Hekili.Client) do
+    local libs = { _G, math, string, table, Rekili.Client }
+    for _, v in pairs(Rekili.Client) do
         if type(v) == "table" then
             libs[#libs + 1] = v -- a namespace (Facade.C_Item)
         end
@@ -169,10 +169,10 @@ end
 
 -- The globals a belief-run function reads that the belief's context lacks, today: each a deferral candidate of gear
 -- Task 5 (gear-task-5-report.md). A new one fails; a fixed one must leave this list.
--- Hekili_Shared Races/NightElf.lua: Shadowmeld's gate reads the core's boss / solo / moving; nil in the belief, which
+-- Rekili_Shared Races/NightElf.lua: Shadowmeld's gate reads the core's boss / solo / moving; nil in the belief, which
 -- answers "requires boss fight" there (deferral D1).
 local SHADOWMELD = { "shadowmeld.usable reads boss", "shadowmeld.usable reads moving", "shadowmeld.usable reads solo" }
--- Hekili_Shared Shared/Consumables.lua (ITEMS-1, L2145 m5): the mana refills' gate reads the simulation's `has_mana`
+-- Rekili_Shared Shared/Consumables.lua (ITEMS-1, L2145 m5): the mana refills' gate reads the simulation's `has_mana`
 -- state expression (no mana pool: no refill, no unknown-key log); nil in the belief, which keeps reading `mana` as before.
 local HAS_MANA = {
     "demonic_rune.usable reads has_mana",
@@ -190,7 +190,7 @@ local function with(...)
     table.sort(out)
     return out
 end
--- locked_out_<school> (Hekili_Shared Shared/Auras.lua): the core's interrupt lockouts; absent in the belief by the
+-- locked_out_<school> (Rekili_Shared Shared/Auras.lua): the core's interrupt lockouts; absent in the belief by the
 -- packs' design ("never locked", Mage.lua / Priest.lua / Warlock.lua unlocked()); deferral D2.
 local function locked(...)
     local out = {}
@@ -199,7 +199,7 @@ local function locked(...)
     end
     return out
 end
--- Hekili_Shared Shared/Consumables.lua (L2136): a mana refill's no-waste gate reads `mana`, which a pack with no mana pool
+-- Rekili_Shared Shared/Consumables.lua (L2136): a mana refill's no-waste gate reads `mana`, which a pack with no mana pool
 -- lacks in the belief; nil there, the gate is skipped (the bags and IsUsableItem still decide). Not a deferral.
 local NO_MANA = {
     "demonic_rune.usable reads mana",
@@ -366,7 +366,7 @@ describe("the build's plain records at every pack #slow", function()
             local world = require(w[1])
             local L = loop.new(w[2] and world[w[2]] or world)
             ns = L.us.ns
-            I, H = ns.VirtualStateInternal, L.us.Hekili
+            I, H = ns.VirtualStateInternal, L.us.Rekili
             def = I.def
         end)
 
@@ -406,7 +406,7 @@ describe("the build's plain records at every pack #slow", function()
             assert.are.equal(errors0, I.nowErrors)
         end)
 
-        it(name .. ": no function the belief evaluates reaches state, Hekili or class", function()
+        it(name .. ": no function the belief evaluates reaches state, Rekili or class", function()
             local bad, stop = fencesOf(H)
             local hits, seen = {}, {}
             eachField(def, function(rec, field, path)

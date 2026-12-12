@@ -223,7 +223,7 @@ describe("the synthesized combat log", function()
         L.Cast("SPELL_CAST_SUCCESS", 1, nil, "")
         assert.are.equal(0, L.emitted)
         L.Cast("SPELL_CAST_SUCCESS", 2, fs.SPENDER_C, "")
-        coroutine.wrap(L.Deliver)() -- Hekili.Update's coroutine
+        coroutine.wrap(L.Deliver)() -- Rekili.Update's coroutine
         assert.are.equal(0, #got)
         L.Deliver()
         assert.are.equal(1, #got)
@@ -1134,7 +1134,7 @@ describe("the synthesized combat log", function()
     end)
 
     it("leaves no hand-written combat-log row outside CombatLog.lua", function()
-        for _, f in ipairs({ "src/Hekili/Game/Events/Rows.lua", "src/Hekili/Game/Events/Attackers.lua" }) do
+        for _, f in ipairs({ "src/Rekili/Game/Events/Rows.lua", "src/Rekili/Game/Events/Attackers.lua" }) do
             local src = assert(io.open(f)):read("*a")
             assert.is_nil(src:find("L.Emit(", 1, true), f)
         end

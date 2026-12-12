@@ -92,7 +92,7 @@ function M.links(pages, exists)
                         name,
                         target
                     )
-                elseif target:lower():match("github%.com/hekili/") and name ~= "_Footer" then
+                elseif target:lower():match("github%.com/rekili/") and name ~= "_Footer" then
                     errors[#errors + 1] = ("%s: a link to the original project (only the footer credits it)"):format(
                         name
                     )
@@ -169,7 +169,7 @@ local function templated(label, enus)
     return false
 end
 
---- Bold UI labels and bold option paths (**/hekili > A > *placeholder* > B**) that name no option. `labels` is the
+--- Bold UI labels and bold option paths (**/rekili > A > *placeholder* > B**) that name no option. `labels` is the
 --- set of option labels in the walked tree, `enus` the set of English strings in Locales/enUS.lua (both stripped),
 --- `lib` the English strings of the shared option libraries (the Profiles page's AceDBOptions): a label from there is
 --- known outright. A label that is an enUS string with its `%s` filled in, or a choice's name plus " (Default)", is
@@ -199,9 +199,9 @@ function M.labels(pages, labels, enus, lib)
                 local at, span, after = b[1], b[2], b[3]
                 local title = first and at < firstHeading
                 first = false
-                if span:match("^/hekili >") then
+                if span:match("^/rekili >") then
                     for seg in (span .. " >"):gmatch("%s*(.-)%s*>") do
-                        if seg ~= "/hekili" and not seg:match("^%*.*%*$") then
+                        if seg ~= "/rekili" and not seg:match("^%*.*%*$") then
                             check(name, seg, "the path segment")
                         end
                     end
@@ -214,13 +214,13 @@ function M.labels(pages, labels, enus, lib)
     return sorted(out)
 end
 
---- Chat commands in code (`/hekili x`, `/hek x`) whose first word is not a published command or alias.
+--- Chat commands in code (`/rekili x`, `/rek x`) whose first word is not a published command or alias.
 function M.commands(pages, words)
     local out = {}
     for name, s in pairs(pages) do
         local text = s:gsub("<!%-%- GENERATED:.-<!%-%- /GENERATED %-%->", "")
         for code in text:gmatch("`([^`\n]+)`") do
-            local word = code:match("^/hek%a* ([%w_]+)")
+            local word = code:match("^/rek%a* ([%w_]+)")
             if word and not words[word:lower()] then
                 out[#out + 1] = ("%s: `%s` is not a published command"):format(name, code)
             end

@@ -1,4 +1,4 @@
--- tests/Forever/ui_kit_tabs_spec.lua (lane SET-E, set-e-design.md): HekiliKitTabs on its own, headless with
+-- tests/Forever/ui_kit_tabs_spec.lua (lane SET-E, set-e-design.md): RekiliKitTabs on its own, headless with
 -- measuring font strings (H.FontMetrics): a strip of tabs from data (label, selected, marked, tooltip), a line along
 -- its bottom, the tabs wrapping onto more rows where the page is narrow (labels whole, nothing truncates), a click
 -- firing OnTabSelected with the tab's index, release giving every pooled widget back; the code names no class or
@@ -9,7 +9,7 @@ local ww = require("Forever.helpers.warrior_world")
 local CW, LH = 7, 14
 local NARROW, WIDE = 300, 900
 
-describe("HekiliKitTabs", function()
+describe("RekiliKitTabs", function()
     local H, K, AceGUI
     before_each(function()
         H = headless.new({ character = ww.character(), pack = ww.PACK })
@@ -34,8 +34,8 @@ describe("HekiliKitTabs", function()
     }
 
     local function onPage(width)
-        local page = AceGUI:Create("HekiliKitPage")
-        local t = AceGUI:Create("HekiliKitTabs")
+        local page = AceGUI:Create("RekiliKitPage")
+        local t = AceGUI:Create("RekiliKitTabs")
         t:SetTabs(TABS)
         page:AddChild(t)
         page:SetWidth(width)
@@ -43,7 +43,7 @@ describe("HekiliKitTabs", function()
     end
 
     it("is registered", function()
-        assert.are.equal(1, AceGUI:GetWidgetVersion("HekiliKitTabs"))
+        assert.are.equal(1, AceGUI:GetWidgetVersion("RekiliKitTabs"))
     end)
 
     it(
@@ -102,20 +102,20 @@ describe("HekiliKitTabs", function()
         assert.is_true(live() > before + 3)
         AceGUI:Release(page)
         assert.are.equal(before, live())
-        local again = AceGUI:Create("HekiliKitTabs")
+        local again = AceGUI:Create("RekiliKitTabs")
         assert.are.equal(t, again)
         assert.are.equal(0, #again.tabs)
         AceGUI:Release(again)
     end)
 
     it("names no class or spec in its code, and the gallery shows it", function()
-        local src = io.open("src/Hekili/UI/Kit/Controls.lua"):read("*a")
+        local src = io.open("src/Rekili/UI/Kit/Controls.lua"):read("*a")
         local body = src:match("%-%- Tabs:.-\nend%)\n.-\nend%)\n")
         assert.is_string(body)
         for _, w in ipairs({ "Survival", "Retribution", "Warlock", "Hunter", "Paladin", "Druid", "Feral" }) do
             assert.is_nil(body:find(w, 1, true), w)
         end
-        local gallery = io.open("src/Hekili/UI/Kit/Gallery.lua"):read("*a")
-        assert.is_truthy(gallery:find('AceGUI:Create("HekiliKitTabs")', 1, true))
+        local gallery = io.open("src/Rekili/UI/Kit/Gallery.lua"):read("*a")
+        assert.is_truthy(gallery:find('AceGUI:Create("RekiliKitTabs")', 1, true))
     end)
 end)

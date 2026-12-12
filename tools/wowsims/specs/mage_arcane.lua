@@ -18,7 +18,7 @@
 --   reaction time, so one more Blast goes first; we show Missiles at once. The same read makes arcane_blast -> frostbolt
 --   at 67.67 (the charges, read with the reaction time) and frostbolt -> arcane_missiles at 69.17 and 148.67: 7 of 13.
 --   arcane_blast -> frostbolt (9.64, 21.67; arcane_wrath -> frostbolt at 123.47): shared gap: the belief runs about
---   1000 mana under the truth after a mana gem (the Ruby's +1109 at 3.38, the Citrine's +914 at 123.47): Hekili_Shared's
+--   1000 mana under the truth after a mana gem (the Ruby's +1109 at 3.38, the Citrine's +914 at 123.47): Rekili_Shared's
 --   mana_gem has no `now` gain and the replay emits no cast for an item's use (replay.lua: "an item: its cooldown
 --   only"), so the 5000-mana Blast line fails.
 --   frostbolt -> arcane_blast (93.87, 132.37): central: at about 250 mana with two charges 0.4-0.9 s from fading, the

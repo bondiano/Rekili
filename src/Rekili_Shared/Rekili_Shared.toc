@@ -1,0 +1,33 @@
+## Interface: 16001
+## Version: @project-version@
+## Title: Rekili - Shared
+## Author: bondiano, defzach
+## IconTexture: Interface\AddOns\Rekili\Textures\Shared
+## Notes: Shared content for Rekili on WoW Forever. Based on the original work by Hekili.
+## X-Website: https://github.com/bondiano/Rekili
+## Dependencies: Rekili
+## Group: Rekili
+## LoadOnDemand: 1
+## X-Rekili-ContentAPI: 18
+
+Locales\enUS.lua
+Locales\deDE.lua
+Locales\esES.lua
+Locales\frFR.lua
+Locales\itIT.lua
+Locales\ruRU.lua
+Locales\zhCN.lua
+
+Shared\Auras.lua
+Shared\Consumables.lua
+Shared\Items.lua
+Shared\TimeToDie.lua
+Races\Gnome.lua
+Races\NightElf.lua
+Races\Tauren.lua
+Races\Human.lua
+Races\Dwarf.lua
+Races\Orc.lua
+Races\Troll.lua
+Races\Undead.lua
+Races\HighOrderSkyborne.lua

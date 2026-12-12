@@ -6,14 +6,14 @@ Prerequisites: [APL expression reference](APL-Expression-Reference).
 -->
 **APL conditions on Forever** lists how well each family of condition expressions works on the Forever client, for authors who write their own priority. Most expressions work as they do in the original Hekili. Some read an estimate, because the game hides the value from addons; some work only in some places; and a few never change. The tables, written by hand, give each family's support and, where a better test exists, what to write instead.
 
-What each expression means is in [APL expression reference](APL-Expression-Reference). Why the game hides values is in [What Hekili Forever can and cannot know](What-Hekili-Forever-Can-And-Cannot-Know).
+What each expression means is in [APL expression reference](APL-Expression-Reference). Why the game hides values is in [What Rekili can and cannot know](What-Rekili-Can-And-Cannot-Know).
 
 ## Support levels
 
 | Support | Meaning |
 |---|---|
 | Read | The game reports the value, so the condition works as in retail Hekili. |
-| Estimated | The game hides the value in combat or always, and Hekili Forever estimates it from what the game still reports. |
+| Estimated | The game hides the value in combat or always, and Rekili estimates it from what the game still reports. |
 | Limited | The condition works, except in the situations the table names. |
 | Fixed | The value does not change on Forever; the table gives what it reads. |
 
@@ -23,7 +23,7 @@ In the tables, "n/a" in the "Write this instead" column means the expression can
 
 | Written for retail Hekili | Write on Forever | Why |
 |---|---|---|
-| `mana.pct<30` | `mana.pct_lo<30` | The game hides mana; the low end is Hekili's best lower bound. |
+| `mana.pct<30` | `mana.pct_lo<30` | The game hides mana; the low end is Rekili's best lower bound. |
 | `energy.current>=50` | `energy.lo>=50` | The same for energy and rage |
 | `time_to_pct_20>5` | `target.time_to_pct_20>5` | Only the current target's time to a health percent is estimated (time to die is estimated for each counted enemy with a nameplate, up to four besides the target). |
 
@@ -40,15 +40,15 @@ actions+=/life_tap,if=(mana.pct_lo<30&fight_remains>60)
 | `combo_points.current` and its fields | Read | The game reports combo points; `lo`, `current` and `hi` are equal. | n/a |
 | `<resource>.max` | Read | The maximum, read from the game | n/a |
 | `<resource>.current`, `<resource>.pct` | Estimated | The best guess for mana, energy and rage, which the game hides | `<resource>.lo`, `<resource>.pct_lo` |
-| `<resource>.lo`, `<resource>.pct_lo` | Estimated | The low end of the estimate: Hekili's best lower bound, which can sit over the true amount | n/a |
-| `<resource>.hi`, `<resource>.pct_hi` | Estimated | The high end of the estimate: Hekili's best upper bound, which can sit under the true amount | n/a |
+| `<resource>.lo`, `<resource>.pct_lo` | Estimated | The low end of the estimate: Rekili's best lower bound, which can sit over the true amount | n/a |
+| `<resource>.hi`, `<resource>.pct_hi` | Estimated | The high end of the estimate: Rekili's best upper bound, which can sit under the true amount | n/a |
 | `<resource>.deficit`, `<resource>.deficit_pct` | Estimated | Worked out from the best guess | `<resource>.hi>=<resource>.max-<N>` to act before the resource caps |
 | `<resource>.regen` | Estimated | The regeneration rate the class pack models | n/a |
 | `<resource>.time_to_max`, `<resource>.time_to_<N>`, `<resource>.time_to_deficit_<N>` | Estimated | Worked out from the best guess, not the low end | A comparison that waits, such as `energy.lo>=60` |
 | `cast_regen` | Estimated | From the modelled regeneration | n/a |
 
-- A comparison such as `energy.lo>=60` also waits: Hekili Forever shows the ability as far ahead as the resource takes to arrive ([Comparisons that wait](APL-Expression-Reference#comparisons-that-wait)).
-- To ask that a resource is at most an amount, test the high end, such as `rage.hi<=40`: it is true when Hekili's upper bound is at most 40. That bound can sit under the true amount, so the line can be true while the resource is over 40.
+- A comparison such as `energy.lo>=60` also waits: Rekili shows the ability as far ahead as the resource takes to arrive ([Comparisons that wait](APL-Expression-Reference#comparisons-that-wait)).
+- To ask that a resource is at most an amount, test the high end, such as `rage.hi<=40`: it is true when Rekili's upper bound is at most 40. That bound can sit under the true amount, so the line can be true while the resource is over 40.
 - A resource the class does not have, such as `mana` on a class without mana, is an error in the condition.
 
 ## Time to die and fight length
@@ -64,7 +64,7 @@ actions+=/life_tap,if=(mana.pct_lo<30&fight_remains>60)
 | `expected_combat_length` | Limited | The estimate or 3600 s, chosen as for `fight_remains` but without the look-ahead, plus `time` | n/a |
 
 > [!NOTE]
-> **On Forever:** The time to die is an estimate from each enemy's health steps: the target's, and with several enemies those of up to four other enemies with a nameplate, which are coarser (5% steps) and take 10 to 25 seconds to give a first estimate. 3600 means unknown, so `fight_remains>60` passes and `fight_remains<8` does not while any counted enemy has no estimate. When a counted enemy dies its time leaves `fight_remains` at once; when an estimate drops out for a moment while the game reads that enemy's health again, its last time is kept, counting down, for up to a second. `fight_remains_known` and `target.ttd_known` tell an unknown time from a long one: the built-in priorities add them to a test of more than 60 seconds left (`fight_remains_known&fight_remains>380` in Balance's Innervate line) when the line can still pass another way while the time is unknown. One enemy means one counted enemy ([How targets are counted](How-Targets-Are-Counted)), so an enemy that is not counted, such as one without a nameplate or outside the radius, does not make the time unknown. After a pull or a change to a new target there is no estimate until the target has lost health for at least a second and a half, so one big hit is not taken for the target's pace; on a long fight the first estimate can take several seconds more. For a few seconds after that first estimate, it can read longer than the new target's own pace when the last target died more slowly. Switching back to an enemy you were already fighting, such as a boss after an add, picks its last estimate up again instead of waiting, if its nameplate stayed shown and the game lets Hekili match it to your target (otherwise it waits as for a new target). If that enemy lost no health while you were away, its first readings, for a second or so, can be short by up to the time you were away; on a long fight it can read well too long, more so after long or repeated switches. A big hit followed by much slower damage can make the first estimates about a quarter too short, and a sudden rise in damage, such as an execute phase or stacked cooldowns, can make it unknown for about a second. The estimate can be well off early in a fight and near its end; `time` (the seconds since combat started) is read.
+> **On Forever:** The time to die is an estimate from each enemy's health steps: the target's, and with several enemies those of up to four other enemies with a nameplate, which are coarser (5% steps) and take 10 to 25 seconds to give a first estimate. 3600 means unknown, so `fight_remains>60` passes and `fight_remains<8` does not while any counted enemy has no estimate. When a counted enemy dies its time leaves `fight_remains` at once; when an estimate drops out for a moment while the game reads that enemy's health again, its last time is kept, counting down, for up to a second. `fight_remains_known` and `target.ttd_known` tell an unknown time from a long one: the built-in priorities add them to a test of more than 60 seconds left (`fight_remains_known&fight_remains>380` in Balance's Innervate line) when the line can still pass another way while the time is unknown. One enemy means one counted enemy ([How targets are counted](How-Targets-Are-Counted)), so an enemy that is not counted, such as one without a nameplate or outside the radius, does not make the time unknown. After a pull or a change to a new target there is no estimate until the target has lost health for at least a second and a half, so one big hit is not taken for the target's pace; on a long fight the first estimate can take several seconds more. For a few seconds after that first estimate, it can read longer than the new target's own pace when the last target died more slowly. Switching back to an enemy you were already fighting, such as a boss after an add, picks its last estimate up again instead of waiting, if its nameplate stayed shown and the game lets Rekili match it to your target (otherwise it waits as for a new target). If that enemy lost no health while you were away, its first readings, for a second or so, can be short by up to the time you were away; on a long fight it can read well too long, more so after long or repeated switches. A big hit followed by much slower damage can make the first estimates about a quarter too short, and a sudden rise in damage, such as an execute phase or stacked cooldowns, can make it unknown for about a second. The estimate can be well off early in a fight and near its end; `time` (the seconds since combat started) is read.
 
 ## Health
 
@@ -91,7 +91,7 @@ actions+=/life_tap,if=(mana.pct_lo<30&fight_remains>60)
 | `buff.<key>.stack`, `buff.<key>.react` | Estimated | In combat, from the casts and procs the class pack models; the Cooldown Manager shows whether the aura is up, not its stacks | `buff.<key>.up` when any stack is enough |
 | `buff.<key>.duration`, `buff.<key>.max_stack` | Read | From the class pack | n/a |
 | `debuff.<key>.up`, `.remains`, `.stack`, `.ticking`, `.refreshable` | Estimated | From the player's casts, since the game hides the target's auras in combat, and corrected by the Cooldown Manager when the debuff is on one of its bars | n/a |
-| `active_dot.<key>` | Limited | The target and the enemies Hekili Forever remembers, which needs enemy nameplates; while unknown, every enemy counts as carrying the aura | n/a |
+| `active_dot.<key>` | Limited | The target and the enemies Rekili remembers, which needs enemy nameplates; while unknown, every enemy counts as carrying the aura | n/a |
 | `buff.<key>.icd_ready`, `buff.<key>.icd_remains` | Estimated | From the proc's last application | n/a |
 
 ## Cooldowns and abilities
@@ -115,7 +115,7 @@ actions+=/life_tap,if=(mana.pct_lo<30&fight_remains>60)
 | Expression | Support | On Forever | Write this instead |
 |---|---|---|---|
 | `target.exists`, `target.is_player`, `target.is_dead`, `target.level` | Read | Read from the game | n/a |
-| `target.within<N>`, `target.outside<N>`, `target.range<A>to<B>`, `target.distance` | Estimated | From the range checks of the abilities Hekili Forever tracks; while the range is unknown, all are true | n/a |
+| `target.within<N>`, `target.outside<N>`, `target.range<A>to<B>`, `target.distance` | Estimated | From the range checks of the abilities Rekili tracks; while the range is unknown, all are true | n/a |
 | `target.is_boss` | Read | Read from the game, in the open world and in dungeon and raid boss fights | n/a |
 | `target.creature_type`, `target.is_undead`, `target.is_demon` | Limited | Read in the open world; `unknown` and false in dungeons and raids | n/a |
 | `target.is_targeting_player` | Limited | Read in the open world; false while the game hides it, as in dungeon fights | n/a |

@@ -16,9 +16,9 @@ end
 
 -- every text of every button the menu offers (and its sub-menus), and what pressing each button prints
 local function texts(H)
-    local menu = H.env.HekiliMenu
+    local menu = H.env.RekiliMenu
     local out, seen = {}, {}
-    local hk = H.Hekili
+    local hk = H.Rekili
     local print, notify = rawget(hk, "Print"), rawget(hk, "Notify")
     local function rec(_, s)
         out[#out + 1] = tostring(s)
@@ -60,6 +60,36 @@ local function texts(H)
 end
 
 describe("the launcher menu", function()
+    it("uses the Rekili logo on the minimap and matching artwork in the quick menu and options", function()
+        local H = boot("DRUID")
+        local base = "Interface\\AddOns\\Rekili\\Textures\\"
+        local menu, icons = H.env.RekiliMenu, {}
+        menu.AddButton = function(b)
+            icons[b.text] = b.icon
+        end
+        menu:initialize(1)
+        assert.are.equal(base .. "Rekili", H.ns.UI.Minimap.icon)
+        assert.are.equal(base .. "Rekili", icons.Rekili)
+        assert.are.equal(base .. "Displays", icons["Display Mode"])
+        assert.are.equal(base .. "Toggles", icons.Toggles)
+        assert.are.equal(base .. "Potions", icons["Preferred Potion"])
+        H.Rekili:RefreshOptions()
+        local args = H.Rekili.Options.args
+        for key, group in pairs(args) do
+            if group.type == "group" then
+                assert.are.equal(base, (group.icon or ""):sub(1, #base), key)
+            end
+        end
+        assert.are.equal(base .. "Defensives", args.displays.plugins.Defensives.Defensives.icon)
+        assert.are.equal(base .. "Notifications", args.displays.args.nPanel.icon)
+        local feral = args.packs.plugins.specializations.feral
+        local pack = assert(next(feral.plugins.packs))
+        local node = feral.plugins.packs[pack]
+        assert.are.equal(base .. "DRUID", node.icon)
+        assert.is_truthy(node.args.editor.name:find(base .. "Editor", 1, true))
+        assert.are.same({}, H.errors)
+    end)
+
     for _, class in ipairs({ "HUNTER", "PALADIN", "DRUID", "WARLOCK" }) do
         it("shows no token in its text (" .. class .. ")", function()
             local list = texts(boot(class))

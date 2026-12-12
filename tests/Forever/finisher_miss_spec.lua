@@ -1,5 +1,5 @@
 -- tests/Forever/finisher_miss_spec.lua (lane finisher-miss, L1810; L1763, L1764): a missed 5-point Rip, and a missed
--- Rake, through the real Feral priority, the real belief and the fake client, Hekili.Update at the real driver's cadence
+-- Rake, through the real Feral priority, the real belief and the fake client, Rekili.Update at the real driver's cadence
 -- (helpers/finisher_world.lua). Owner report L1810: "when a rip misses, it recommends ferocious bite because it thinks
 -- rip is up with 5cp". A missed finisher keeps its combo points (wowsims rip.go spends them only when it lands) and gives
 -- 80% of its energy back (refundOnMiss), so a Rip believed up at 5 points shows Ferocious Bite.
@@ -10,7 +10,7 @@
 --     tie); also a swing fired in the row's own frame (SAME_FRAME). Window 0 without the Cooldown Manager, the verdict's
 --     W with it;
 --   4 no row, the Cooldown Manager's proven item never lights (the verdict at the cast + W, the deadline wake);
---   5 no row and no Cooldown Manager (Hekili.cdmOff, or the bleed not tracked; no LibHiddenValues either): pinned as
+--   5 no row and no Cooldown Manager (Rekili.cdmOff, or the bleed not tracked; no LibHiddenValues either): pinned as
 --     today's window (the belief keeps the bleed its full duration).
 -- The mirror (lane swing-avoid-fix's Feral defect): Rip LANDS and a white swing's avoid falls in its window; Rip must
 -- not be refunded nor believed down (the shapes of that lane's traced seeds 2 and 8, the core band, the swing's own ms).
@@ -125,7 +125,7 @@ for _, b in ipairs({ "rip", "rake" }) do
         -- 5: no row and no Cooldown Manager fact. Rip: nothing tells the belief, so it keeps the bleed its full duration
         -- (not a defect of a path: there is no information; pinned as today's window so a change shows). Rake: the
         -- combo point that never came tells it (L1832): back at the first read past the fact's lag.
-        for _, arm in ipairs({ { "Hekili.cdmOff", { viewer = "proven", cdmOff = true } }, { "not tracked", {} } }) do
+        for _, arm in ipairs({ { "Rekili.cdmOff", { viewer = "proven", cdmOff = true } }, { "not tracked", {} } }) do
             it(
                 ("5 %s DODGE, no row, viewer %s: today's window (Rake: the missing point's)"):format(name, arm[1]),
                 function()

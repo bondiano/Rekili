@@ -4,7 +4,7 @@ Type: How-to
 Audience: contributors
 Prerequisites: Git, a Linux shell (WSL on Windows).
 -->
-This page shows how to set up a working copy of Hekili Forever, make a change, check it and get it merged. It is a short form of the repository's developer guide, [DEVELOPMENT.md](https://github.com/zmsl/hekili/blob/forever/DEVELOPMENT.md), which has the details. How the code is organised is in [Contributing architecture](Contributing-Architecture).
+This page shows how to set up a working copy of Rekili, make a change, check it and get it merged. It is a short form of the repository's developer guide, [DEVELOPMENT.md](https://github.com/bondiano/Rekili/blob/forever/DEVELOPMENT.md), which has the details. How the code is organised is in [Contributing architecture](Contributing-Architecture).
 
 ## Before you start
 
@@ -19,8 +19,8 @@ Nothing is installed system-wide: the tools go into the working copy.
 1. Clone the repository on the `forever` branch and enter it:
 
    ```sh
-   git clone -b forever https://github.com/zmsl/hekili.git
-   cd hekili
+   git clone -b forever https://github.com/bondiano/Rekili.git
+   cd Rekili
    ```
 
 2. Install the tools mise manages (StyLua, the Lua language server and Python), at the versions pinned in `mise.toml`:

@@ -29,7 +29,7 @@ M.SPEED = { [M.BEAR] = 2.5, [M.CAT] = 1.0 }
 M.DMG = { [M.BEAR] = 1.6, [M.CAT] = 1.0 }
 M.WEAPON = { 55, 75 } -- the paws' white damage in Cat (UNMEASURED)
 M.ENERGY_REGEN = 10 -- energy a second (probe W's out-of-combat read: 10.001)
--- GCD seconds by kind, at haste 1 (Hekili's kinds; the DB2's StartRecoveryTime; checkpoints G1-G3).
+-- GCD seconds by kind, at haste 1 (Rekili's kinds; the DB2's StartRecoveryTime; checkpoints G1-G3).
 M.GCD = { totem = 1.0, spell = 1.5, off = 0 }
 -- UNMEASURED amounts of the instant strikes (a hit on the target: Rows.lua credits it to the cast).
 -- the generic hits' non-physical schools (DB2); the rest physical (1)

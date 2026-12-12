@@ -15,17 +15,17 @@ describe("a player health read in a priority", function()
         local C = dlw.Guardian
         H = headless.new({ character = C.character(), pack = C.PACK })
         pack = C.PACK
-        local lists = H.Hekili.DB.profile.packs[pack].lists
+        local lists = H.Rekili.DB.profile.packs[pack].lists
         list = next(lists)
         table.insert(lists[list], 1, { action = "frenzied_regeneration", criteria = "health.pct<50", enabled = true })
-        H.Hekili:LoadScripts()
+        H.Rekili:LoadScripts()
         scriptID = pack .. ":" .. list .. ":1"
     end)
 
     local function fires(t)
         assert.is_true(headless.cycle(H, t))
-        H.Hekili.State.reset()
-        return H.Hekili.Scripts:CheckScript(scriptID)
+        H.Rekili.State.reset()
+        return H.Rekili.Scripts:CheckScript(scriptID)
     end
 
     -- no load-time warning (FABLE-FOR-OWNER 7): H.errors holds none
@@ -33,7 +33,7 @@ describe("a player health read in a priority", function()
 
     it("loads on a Druid with no warning: the player's health is no longer a dead read", function()
         assert.are.same(warned, H.errors)
-        assert.are.same({}, H.Hekili.ErrorKeys)
+        assert.are.same({}, H.Rekili.ErrorKeys)
     end)
 
     it("the fake client hides the player's health in combat and out (L1710), its maximum in combat only", function()
@@ -54,11 +54,11 @@ describe("a player health read in a priority", function()
     it("reads full in combat and out, never comparing the secret", function()
         H.ctl.health, H.ctl.healthMax = 300, 1000
         assert.is_false(fires(H.ctl.now + 1)) -- secret out of combat too: unknown reads as full
-        assert.are.equal(100, H.Hekili.State.health.pct)
+        assert.are.equal(100, H.Rekili.State.health.pct)
         H.ctl.combat = true
         for i = 2, 4 do
             assert.is_false(fires(H.ctl.now + 1), i)
-            assert.are.equal(100, H.Hekili.State.health.pct, i)
+            assert.are.equal(100, H.Rekili.State.health.pct, i)
         end
         H.ctl.combat = false
         assert.is_false(fires(H.ctl.now + 1))
@@ -99,12 +99,12 @@ describe("a player health read in a priority, with the hidden-value band (lane B
         local major, minor = lhv:GetVersion()
         local stub = rawget(H.env, "LibStub")
         stub.libs[major], stub.minors[major] = lhv, minor
-        H.Hekili.bandOff = false
-        H.Hekili:ProvidersChanged()
-        local lists = H.Hekili.DB.profile.packs[C.PACK].lists
+        H.Rekili.bandOff = false
+        H.Rekili:ProvidersChanged()
+        local lists = H.Rekili.DB.profile.packs[C.PACK].lists
         local list = next(lists)
         table.insert(lists[list], 1, { action = "frenzied_regeneration", criteria = "health.pct<50", enabled = true })
-        H.Hekili:LoadScripts()
+        H.Rekili:LoadScripts()
         scriptID = C.PACK .. ":" .. list .. ":1"
     end)
 
@@ -113,8 +113,8 @@ describe("a player health read in a priority, with the hidden-value band (lane B
         for i = 1, n do
             assert.is_true(headless.cycle(H, H.ctl.now + F), i)
         end
-        H.Hekili.State.reset()
-        return H.Hekili.Scripts:CheckScript(scriptID), H.Hekili.State.health.pct
+        H.Rekili.State.reset()
+        return H.Rekili.Scripts:CheckScript(scriptID), H.Rekili.State.health.pct
     end
 
     local function push(hp)
@@ -149,7 +149,7 @@ describe("the enablement conditions in a priority (L1805)", function()
     before_each(function()
         local C = dlw.Guardian
         H = headless.new({ character = C.character(), pack = C.PACK })
-        S = H.Hekili.State
+        S = H.Rekili.State
         lhv = fake_lhv.new({
             now = function()
                 return H.ctl.now
@@ -158,9 +158,9 @@ describe("the enablement conditions in a priority (L1805)", function()
         local major, minor = lhv:GetVersion()
         local stub = rawget(H.env, "LibStub")
         stub.libs[major], stub.minors[major] = lhv, minor
-        H.Hekili.bandOff = false
-        H.Hekili:ProvidersChanged()
-        local lists = H.Hekili.DB.profile.packs[C.PACK].lists
+        H.Rekili.bandOff = false
+        H.Rekili:ProvidersChanged()
+        local lists = H.Rekili.DB.profile.packs[C.PACK].lists
         local list = next(lists)
         table.insert(lists[list], 1, { action = "barkskin", criteria = "health.known&health.pct>50", enabled = true })
         table.insert(lists[list], 1, {
@@ -168,7 +168,7 @@ describe("the enablement conditions in a priority (L1805)", function()
             criteria = "health.known&health.pct<50",
             enabled = true,
         })
-        H.Hekili:LoadScripts()
+        H.Rekili:LoadScripts()
         low, high = C.PACK .. ":" .. list .. ":1", C.PACK .. ":" .. list .. ":2"
         H.ctl.health, H.ctl.healthMax = 1000, 1000
     end)
@@ -179,7 +179,7 @@ describe("the enablement conditions in a priority (L1805)", function()
             assert.is_true(headless.cycle(H, H.ctl.now + F), i)
         end
         S.reset()
-        local Sc = H.Hekili.Scripts
+        local Sc = H.Rekili.Scripts
         return { Sc:CheckScript(low), Sc:CheckScript(high), S.health.known, S.rage.known, S.aura.known, S.health.pct }
     end
 
@@ -276,8 +276,8 @@ describe("a target health read in a priority, a band under a gate that answers N
             direct(Obs.Usable, t, second, 1, 0) -- at or below 35%
         end
         I.Fold(t)
-        H.Hekili.State.reset()
-        local pct = H.Hekili.State.target.health.pct
+        H.Rekili.State.reset()
+        local pct = H.Rekili.State.target.health.pct
         assert.are.same({ false, true }, { pct <= 20, pct > 20 }, ("pct %.15f"):format(pct))
         assert.is_true(pct < 20.001, pct) -- over the gate, no farther
     end
@@ -297,8 +297,8 @@ describe("a target health read in a priority, a band under a gate that answers N
             H.ctl.dead.target = dead
             I.Sources.Direct(Obs.Band, t, -1, lo, lo + 0.01)
             assert.is_true(headless.cycle(H, t))
-            H.Hekili.State.reset()
-            seen[#seen + 1] = math.floor(H.Hekili.State.target.health.pct * 10 + 0.5) / 10
+            H.Rekili.State.reset()
+            seen[#seen + 1] = math.floor(H.Rekili.State.target.health.pct * 10 + 0.5) / 10
         end
         update(true, 0)
         update(true, 0)

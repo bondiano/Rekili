@@ -1,10 +1,14 @@
-# Hekili Forever changelog
+# Rekili changelog
 
 ## Unreleased
 
+- Rekili has its own add-on folders, settings and commands (`/rekili` and `/rek`). Existing Hekili profiles stay separate.
+- Priorities and display styles use the versioned `Rekili:1:` format. Hekili strings are rejected.
+- New artwork identifies the core, classes, menus, editor and controls.
+
 ### New
 
-- Open the Rotation Editor from Settings → AddOns → relili to build a priority from scratch or edit a copy. Select a rule to change its condition or move it in the list. Expand **Check condition** to test it on your character, and activate the priority when it is ready.
+- Open the Rotation Editor from Settings → AddOns → Rekili to build a priority from scratch or edit a copy. Select a rule to change its condition or move it in the list. Expand **Check condition** to test it on your character, and activate the priority when it is ready.
 
 ### Changed
 

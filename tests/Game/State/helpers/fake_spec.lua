@@ -2,13 +2,13 @@
 -- A tiny fake spec provider for headless specs: a fake `state` (offset, delay, now, the resources' `actual`,
 -- `cooldown`, `buff`, `debuff`, setCooldown, spendCharges, RunHandler, HandleEvent, the queue calls) and a fake
 -- `class` whose abilities' `spend` and `handler` act on that fake state, plus a fake `ns.spendResources`. It drives
--- the tracked-set build and Drain's read-before / read-after diff (spec §5) without Hekili.
+-- the tracked-set build and Drain's read-before / read-after diff (spec §5) without Rekili.
 local M = {}
 
 M.RAGE = 1 -- Enum.PowerType.Rage
 -- Neutral fixtures, no class's facts: spender_a puts a 120 s buff on us, spender_b waits for the next swing (off the
 -- GCD), spender_c puts a 15 s debuff on the target and has a rank 2. The keys sort in that order, as the slots do.
--- With `kinds` (M.new's second argument) two free casts on Hekili's other GCD kinds follow: spender_t on the fixed
+-- With `kinds` (M.new's second argument) two free casts on Rekili's other GCD kinds follow: spender_t on the fixed
 -- 1.0 s one ("totem"), spender_u on a declared `gcdTime` of 0.8 s. With `ranged` (M.new's third) a free off-GCD
 -- spender_r follows: the ranged hand's auto attack (`rangedSwing`, Families/Swing.lua hand 3).
 M.SPENDER_A, M.SPENDER_B, M.SPENDER_C, M.SPENDER_C_R2 = 1001, 1002, 1003, 1004
@@ -20,7 +20,7 @@ M.SPENDER_T, M.SPENDER_U, M.SPENDER_R = 1005, 1006, 1007
 M.SPENDER_F, M.SPENDER_P, M.SPENDER_M, M.SPENDER_S = 1008, 1009, 1010, 1012
 M.SPENDER_N, M.SPENDER_Q, M.SPENDER_H = 1013, 1014, 1015
 
---- A fake Hekili: { State, Class, ForceUpdate, forced }, and `spendResources` for ns. `swingValue` is rage per swing;
+--- A fake Rekili: { State, Class, ForceUpdate, forced }, and `spendResources` for ns. `swingValue` is rage per swing;
 --- `kinds` adds spender_t and spender_u; `ranged` adds spender_r; `expect` adds the declared-outcome fixtures.
 function M.new(swingValue, kinds, ranged, expect)
     local state = {
@@ -84,7 +84,7 @@ function M.new(swingValue, kinds, ranged, expect)
         pets = {},
     }
     local function ability(key, t)
-        t.key, t.funcs = key, { now = t.now } -- Hekili keeps an unknown function field in `funcs`
+        t.key, t.funcs = key, { now = t.now } -- Rekili keeps an unknown function field in `funcs`
         t.now = nil
         t.cast, t.cooldown, t.charges, t.recharge = t.cast or 0, t.cooldown or 0, t.charges or 1, t.recharge or 0
         class.abilities[key] = t
@@ -189,18 +189,18 @@ function M.new(swingValue, kinds, ranged, expect)
             state.rage.actual = math.max(0, state.rage.actual - a.spend)
         end
     end
-    local hekili = { State = state, Class = class, forced = {} }
-    function hekili:ForceUpdate(event)
+    local rekili = { State = state, Class = class, forced = {} }
+    function rekili:ForceUpdate(event)
         self.forced[#self.forced + 1] = event
     end
-    return hekili
+    return rekili
 end
 
 --- The tracked-set definition the core would build from M.new()'s class (Engine/Schema/Tracked.lua, for family
 --- specs without it).
-function M.def(hekili)
+function M.def(rekili)
     local load = require("Game.State.helpers.load")
-    local class = hekili.Class
+    local class = rekili.Class
     local rage = class.resources.rage
     local mh = rage.state.regenModel.mainhand
     local def = {
@@ -237,7 +237,7 @@ function M.def(hekili)
     return def
 end
 
---- One drain without Hekili: the polls, the fold, the settle (VS.Drain minus the apply).
+--- One drain without Rekili: the polls, the fold, the settle (VS.Drain minus the apply).
 function M.fold(ns, t)
     local I = ns.VirtualStateInternal
     I.Sources.RunPolls(t)

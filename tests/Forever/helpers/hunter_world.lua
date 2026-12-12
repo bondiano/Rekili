@@ -2,7 +2,7 @@
 -- class-neutral headless loop, in shaman_world.lua's shape, one content per pack (M.Survival, the Turrets,
 -- M.SurvivalMelee): the character the instance logs in as, each ability's press in the world's generic verbs, the client's
 -- usability answers. IDs, costs, cooldowns and aura durations come from the class file (load_druid's recording load of
--- Hunter.lua for the character, the booted oracle's Hekili.Class and Hekili.State for the rest). The world's own,
+-- Hunter.lua for the character, the booted oracle's Rekili.Class and Rekili.State for the rest). The world's own,
 -- restated from the DB2 and wowsims/forever (so the class file's belief is measured against them): the shared
 -- category cooldowns (Arcane Shot and Summon Hawk, Aimed Shot and Multi-Shot), the ranged casts hasted by Rapid Fire
 -- and Quick Shots, Quick Shots off our Auto Shots under Aspect of the Hawk (Deadly Aspects 5/5: 10%), Mongoose Bite's
@@ -110,7 +110,7 @@ local SHARED = {
 
 local W0
 local function class()
-    W0 = W0 or ld.load(nil, "src/Hekili_Hunter/Hunter.lua", "HUNTER")
+    W0 = W0 or ld.load(nil, "src/Rekili_Hunter/Hunter.lua", "HUNTER")
     return W0
 end
 
@@ -234,7 +234,7 @@ M.MAP = {
             e.beastWithin = W.t + X.aura.bestial_wrath.duration
         end,
     },
-    -- the Orc racial (Hekili_Shared, the wowsims build's race): its buff on us; the attack power it adds is unmodelled
+    -- the Orc racial (Rekili_Shared, the wowsims build's race): its buff on us; the attack power it adds is unmodelled
     blood_fury = {
         effect = function(W, e, _, X)
             aura(W, X, e, "blood_fury")
@@ -410,7 +410,7 @@ local function classData(H)
     end
     local X = { aura = {} }
     cache[H] = X
-    for key, a in pairs(H.Hekili.Class.auras) do
+    for key, a in pairs(H.Rekili.Class.auras) do
         if type(key) == "string" and type(a) == "table" and a.id then
             local d = a.duration
             X.aura[key] = { id = a.id, duration = type(d) == "function" and d() or d or 0, max_stack = a.max_stack }
@@ -610,16 +610,16 @@ local function content(name)
         if not m then
             error("unmapped key " .. tostring(key), 2)
         end
-        local a = H.Hekili.Class.abilities[key]
+        local a = H.Rekili.Class.abilities[key]
         local X = classData(H)
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         local VS, now = H.ns.VirtualState, H.ctl.now
         -- a key the world's kit lacks (a replay's or a bracket's added ability): every rank the class registers
         local function idsOf(k)
             if C.IDS[k] then
                 return C.IDS[k]
             end
-            local b = H.Hekili.Class.abilities[k]
+            local b = H.Rekili.Class.abilities[k]
             local out = { b.id }
             for _, id in ipairs(type(b.copy) == "table" and b.copy or { b.copy }) do
                 out[#out + 1] = id
@@ -658,7 +658,7 @@ local function content(name)
             range = RANGE[key] and RANGE[key][2] > 0 and RANGE[key] or nil,
             -- the ranged haste from the oracle's (true) belief, as shaman_world's Maelstrom Weapon
             cast = CAST[key] and CAST[key] / haste(VS, now, X) or 0,
-            refund = world.refundOf(H.Hekili.Class, key), -- an avoid gives back the kit's share (W.hit)
+            refund = world.refundOf(H.Rekili.Class, key), -- an avoid gives back the kit's share (W.hit)
             outcomes = M.OUTCOMES[key], -- nil: the special melee tables
             crits = m.queued and m.crits or nil, -- a queued strike's crit shows at its swing (behaviours)
         }
@@ -704,7 +704,7 @@ local function content(name)
         local out = {}
         local X = classData(H)
         for key, m in pairs(M.MAP) do
-            if H.Hekili.Class.abilities[key] and C.IDS[key] then
+            if H.Rekili.Class.abilities[key] and C.IDS[key] then
                 local cost = costOf(key, C.IDS[key], H)
                 local function answer(W, e, power)
                     if m.requires and not m.requires(W, e, X) then
@@ -728,7 +728,7 @@ local function content(name)
     function C.uptime(H)
         local out = {}
         for _, key in ipairs(P.uptime) do
-            out[#out + 1] = { key, H.Hekili.Class.auras[key].id }
+            out[#out + 1] = { key, H.Rekili.Class.auras[key].id }
         end
         return out
     end

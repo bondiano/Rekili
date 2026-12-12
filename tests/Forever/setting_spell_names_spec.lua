@@ -72,8 +72,8 @@ local function declared(token)
     local c = CLASSES[token]
     local H = headless.new({ character = { class = token, classID = c[1], specID = c[2], level = 60 } })
     assert.are.same({}, H.loadErrors)
-    local A, ids, specNames, registered = H.Hekili.Class.abilities, {}, {}, {}
-    for _, set in ipairs({ H.Hekili.Class.abilities, H.Hekili.Class.auras or {} }) do
+    local A, ids, specNames, registered = H.Rekili.Class.abilities, {}, {}, {}
+    for _, set in ipairs({ H.Rekili.Class.abilities, H.Rekili.Class.auras or {} }) do
         for key, a in pairs(set) do
             if type(key) == "string" and #key >= 3 and type(a) == "table" and type(a.id) == "number" and a.id > 0 then
                 registered[key] = words(key)
@@ -86,7 +86,7 @@ local function declared(token)
             ids[a.id] = key
         end
     end
-    for _, spec in pairs(H.Hekili.Engine.Registry.Specs()) do
+    for _, spec in pairs(H.Rekili.Engine.Registry.Specs()) do
         if type(spec) == "table" and type(spec.name) == "string" then
             specNames[spec.name] = true
         end
@@ -119,7 +119,7 @@ describe("our own text", function()
             local ids, specNames, registered = declared(token)
             local found, missing, english = {}, {}, {}
             for _, loc in ipairs(LOCALES) do -- enUS first
-                local src = slurp("src/Hekili_" .. class .. "/Locales/" .. loc .. ".lua") or ""
+                local src = slurp("src/Rekili_" .. class .. "/Locales/" .. loc .. ".lua") or ""
                 for key, rest in src:gmatch('\nL%["(.-)"%] = ([^\n]*)') do
                     local text = loc == "enUS" and key or rest:match('^"(.*)"$')
                     -- a translation of an English string that types a name types one too, whatever name it uses

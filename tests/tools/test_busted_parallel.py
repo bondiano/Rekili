@@ -142,7 +142,7 @@ class BustedParallel(unittest.TestCase):
         self.spec("a_spec.lua")
         self.spec("b_spec.lua")
         key = hashlib.md5(b" ").hexdigest()[:12]
-        cache = os.path.join(self.tmp, "cache", "hekili-busted")
+        cache = os.path.join(self.tmp, "cache", "rekili-busted")
         os.makedirs(cache)
         with open(os.path.join(cache, key), "w") as h:
             h.write("240 tests/a_spec.lua\n120 tests/b_spec.lua\n9999 tests/gone_spec.lua\n")

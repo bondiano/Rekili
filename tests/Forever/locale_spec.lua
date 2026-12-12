@@ -12,20 +12,20 @@ describe("the string tables (headless Arms, an enUS client)", function()
     end)
 
     it("make ns.L the core's AceLocale app, each key its own English, silent on any other", function()
-        assert.are.equal(AceLocale:GetLocale("Hekili"), H.ns.L)
+        assert.are.equal(AceLocale:GetLocale("Rekili"), H.ns.L)
         assert.are.equal("Forecast window (s)", rawget(H.ns.L, "Forecast window (s)")) -- written by Locales/enUS.lua
         assert.are.equal("a key nobody wrote", H.ns.L["a key nobody wrote"])
         assert.is_nil(H.ns.Locale)
         assert.are.same({}, headless.unexpected(H, "load")) -- GAME_LOCALE, AceLocale's probe, is a known nil
     end)
 
-    it("give each pack its own app, read through Hekili:GetLocale, holding none of the core's keys", function()
-        local pack = AceLocale:GetLocale("Hekili_Warrior")
-        assert.are.equal(pack, H.Hekili:GetLocale("Hekili_Warrior"))
+    it("give each pack its own app, read through Rekili:GetLocale, holding none of the core's keys", function()
+        local pack = AceLocale:GetLocale("Rekili_Warrior")
+        assert.are.equal(pack, H.Rekili:GetLocale("Rekili_Warrior"))
         assert.are.equal("Arms", rawget(pack, "Arms"))
         assert.is_nil(rawget(H.ns.L, "Arms")) -- the core holds no pack string
         assert.is_nil(rawget(pack, "Forecast window (s)"))
-        assert.is_nil(H.Hekili.L)
+        assert.is_nil(H.Rekili.L)
     end)
 end)
 
@@ -38,21 +38,21 @@ for _, locale in ipairs({ "deDE", "esES", "esMX", "frFR", "itIT", "zhCN" }) do
             assert.are.same({}, H.loadErrors)
             assert.are.same({}, headless.unexpected(H, "load"))
             local AceLocale = H.env.LibStub("AceLocale-3.0")
-            assert.are.equal(AceLocale:GetLocale("Hekili"), H.ns.L)
-            assert.are.equal(AceLocale:GetLocale("Hekili_Warrior"), H.Hekili:GetLocale("Hekili_Warrior"))
+            assert.are.equal(AceLocale:GetLocale("Rekili"), H.ns.L)
+            assert.are.equal(AceLocale:GetLocale("Rekili_Warrior"), H.Rekili:GetLocale("Rekili_Warrior"))
             assert.are.equal("a key nobody wrote", H.ns.L["a key nobody wrote"])
             if locale == "frFR" then -- translated: core and pack tables read French
                 assert.are.equal("Fenêtre de prévision (s)", H.ns.L["Forecast window (s)"])
-                assert.are.equal("Armes", AceLocale:GetLocale("Hekili_Warrior")["Arms"])
+                assert.are.equal("Armes", AceLocale:GetLocale("Rekili_Warrior")["Arms"])
             elseif locale == "esES" or locale == "esMX" then -- one Spanish file serves both clients
                 assert.are.equal("Ventana de previsión (s)", H.ns.L["Forecast window (s)"])
-                assert.are.equal("Armas", AceLocale:GetLocale("Hekili_Warrior")["Arms"])
+                assert.are.equal("Armas", AceLocale:GetLocale("Rekili_Warrior")["Arms"])
             elseif locale ~= "itIT" and locale ~= "zhCN" and locale ~= "deDE" then -- not translated yet
                 assert.are.equal("Forecast window (s)", H.ns.L["Forecast window (s)"])
-                assert.are.equal("Arms", AceLocale:GetLocale("Hekili_Warrior")["Arms"])
+                assert.are.equal("Arms", AceLocale:GetLocale("Rekili_Warrior")["Arms"])
             elseif locale == "deDE" then -- core and packs translated
                 assert.are_not.equal("Forecast window (s)", H.ns.L["Forecast window (s)"])
-                assert.are_not.equal("Arms", AceLocale:GetLocale("Hekili_Warrior")["Arms"])
+                assert.are_not.equal("Arms", AceLocale:GetLocale("Rekili_Warrior")["Arms"])
             end
         end)
     end)

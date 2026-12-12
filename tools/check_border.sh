@@ -13,23 +13,23 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 fail=0
-# Game/: no Hekili (the addon table, its methods, its debug flag), no `class.`/`class:`/`class[`/`state.`/`state:`
+# Game/: no Rekili (the addon table, its methods, its debug flag), no `class.`/`class:`/`class[`/`state.`/`state:`
 # (the registry and the simulation), and no `ns` but `local _, ns = ...` and ns.Facade, ns.VirtualState,
 # ns.VirtualStateInternal (so no ns.Output, ns["x"], rawget(ns, ...)). `class`/`state` not after `.` or a name
 # character, so `I.class` and `r.state.meta` (a resource's own declarations, read through `def`) pass; no `state[`,
 # Tickets.lua's own state array. An optional path argument (a file or a tree) stands in for Game/, for the spec.
-for f in $(find "${1:-src/Hekili/Game}" -name '*.lua' | sort); do
+for f in $(find "${1:-src/Rekili/Game}" -name '*.lua' | sort); do
     hits=$(sed -E 's/--.*$//' "$f" | sed -E -e 's/^[[:space:]]*local _, ns = \.\.\.[[:space:]]*$//; s/(^|[^[:alnum:]_])ns\.(Facade|VirtualStateInternal|VirtualState)([^[:alnum:]_]|$)/\1\3/g' -e 's/(^|[^[:alnum:]_])ns\.(Facade|VirtualStateInternal|VirtualState)([^[:alnum:]_]|$)/\1\3/g' |
-        grep -nE '\bHekili\b|(^|[^.[:alnum:]_])(state[.:]|class[.:[])|\bns\b' | sed "s|^|$f:|")
+        grep -nE '\bRekili\b|(^|[^.[:alnum:]_])(state[.:]|class[.:[])|\bns\b' | sed "s|^|$f:|")
     [ -n "$hits" ] && { echo "$hits"; fail=1; }
 done
-# Engine/, UI/, Options/, Integrations/ and Hekili.lua: no VS, ns.VirtualState or VirtualStateInternal but the four
+# Engine/, UI/, Options/, Integrations/ and Rekili.lua: no VS, ns.VirtualState or VirtualStateInternal but the four
 # calls. An optional second path argument (a file or a tree, for the spec) is scanned with them; one that matches no
 # .lua file fails.
 # BORDER_STATE (for the spec) is a file scanned in State.lua's place.
-real=src/Hekili/Engine/Sim/State.lua
+real=src/Rekili/Engine/Sim/State.lua
 state="${BORDER_STATE:-$real}"
-core="$(find src/Hekili/Engine src/Hekili/UI src/Hekili/Options src/Hekili/Integrations -name '*.lua' | sort | sed "s|^$real\$|$state|") src/Hekili/Hekili.lua"
+core="$(find src/Rekili/Engine src/Rekili/UI src/Rekili/Options src/Rekili/Integrations -name '*.lua' | sort | sed "s|^$real\$|$state|") src/Rekili/Rekili.lua"
 if [ -n "${2:-}" ]; then
     extra=$(find "$2" -name '*.lua' 2>/dev/null | sort)
     [ -z "$extra" ] && { echo "$2: no .lua file to scan"; fail=1; }
@@ -44,9 +44,9 @@ done
 # swapped-cast compare: exactly two lines naming TargetID, both inside `local function landsElsewhere(` up to its
 # closing `    end`, and each exactly one of the two lines below (the in-flight cast's pin, the compare), so the ID never
 # feeds a GUID field. Any other line naming TargetID there, a change to either line, any other core
-# file, a pack (content reads the facade as Hekili.Client; BORDER_PACKS, for the spec, is the root holding the
-# Hekili_* folders) or the stand-in naming it fails.
-packs=$(find "${BORDER_PACKS:-src}" -mindepth 1 -maxdepth 1 -type d -name 'Hekili_*' -exec find {} -name '*.lua' \; | sort)
+# file, a pack (content reads the facade as Rekili.Client; BORDER_PACKS, for the spec, is the root holding the
+# Rekili_* folders) or the stand-in naming it fails.
+packs=$(find "${BORDER_PACKS:-src}" -mindepth 1 -maxdepth 1 -type d -name 'Rekili_*' -exec find {} -name '*.lua' \; | sort)
 for f in $core $packs; do
     hits=$(sed -E 's/--.*$//' "$f" | grep -nE '\bTargetID\b')
     [ -z "$hits" ] && continue

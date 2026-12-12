@@ -1,5 +1,5 @@
 -- tests/Forever/helpers/druid_vs.lua: the Forever Druid in a real VirtualState (tests/Forever/druid_spec.lua's "in
--- VirtualState's now context" and the Druid harness scenarios, tests/Forever/helpers/druid_world.lua): Hekili's class
+-- VirtualState's now context" and the Druid harness scenarios, tests/Forever/helpers/druid_world.lua): Rekili's class
 -- built from the class file's registrations (load_druid.lua's recording load; values evaluated at talent rank 0,
 -- functions kept in `funcs`) and handed to the build (Engine/Schema/Tracked.lua) through the fake spec provider.
 local ld = require("Forever.helpers.load_druid")
@@ -10,7 +10,7 @@ local M = {}
 
 --- Builds the Druid's class into the VirtualState `ns` loaded (Game.State.helpers.load) on fake_api `api` and
 --- starts it at SpecChanged. `edit(class, w)` (optional) changes the class before the build (a scenario's declaration
---- variant). Returns `w` (the recording load, bound to this VirtualState) and `h` (the fake Hekili). The caller sets
+--- variant). Returns `w` (the recording load, bound to this VirtualState) and `h` (the fake Rekili). The caller sets
 --- the globals the build reads (GetTime, UnitGUID, CreateFrame, issecretvalue, debugprofilestop) and clears
 --- `fs.clock` afterwards.
 function M.boot(ns, api, edit)

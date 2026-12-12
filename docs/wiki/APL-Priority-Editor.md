@@ -4,7 +4,7 @@ Type: Reference
 Audience: theorycrafters
 Prerequisites: [APL overview](APL-Overview).
 -->
-Open **Esc → Settings → AddOns → relili → Open Rotation Editor** to edit the active priority. The left side of the window lists your priorities by specialization. You can also reach the editor from `/hekili` under **Priorities → your specialization → the priority**.
+Open **Esc → Settings → AddOns → Rekili → Open Rotation Editor** to edit the active priority. The left side of the window lists your priorities by specialization. You can also reach the editor from `/rekili` under **Priorities → your specialization → the priority**.
 
 A built-in priority receives updates with the addon. Select **Edit a copy** to keep your changes in a separate priority, or **Start from scratch** for an empty priority in the same specialization. Both open in the editor immediately. Select Activate when you want the engine to use the new priority. For a worked example, see [Your first custom priority](APL-Tutorial-Your-First-Custom-Priority).
 
@@ -44,7 +44,7 @@ Each **Action Lists** field stores one line option. [APL line options](APL-Line-
 Under **Rule options**, choose **Advanced entry options** to open the selected rule in **Action Lists**, where you can edit its action parameters, display options and modifiers.
 
 ![The Action Lists tab of a copied Feral priority with entry 6, Ferocious Bite, selected and its condition in the Conditions box](images/APL-Priority-Editor-1.png)
-<!-- Hekili Forever 0.11.0; Druid Feral; options, Priorities, Feral copy, Action Lists tab -->
+<!-- Rekili 0.11.0; Druid Feral; options, Priorities, Feral copy, Action Lists tab -->
 
 - Choose the list in **Action List** and the line in **Entry**. A new list is added with **Add List** and a new line with **Create New Entry**.
 - A change to a field takes effect at once, without an import. The **Conditions** box keeps the text exactly as typed, so the importer's conversions do not apply there ([Line edge cases](APL-Syntax-Reference#line-edge-cases)).
@@ -57,7 +57,7 @@ Under **Rule options**, choose **Advanced entry options** to open the selected r
 
 ## Fields that do nothing on Forever
 
-These fields are shown and saved, but nothing in Hekili Forever reads them:
+These fields are shown and saved, but nothing in Rekili reads them:
 
 | Field | Shown for | Note |
 |---|---|---|

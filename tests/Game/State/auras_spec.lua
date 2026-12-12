@@ -1655,7 +1655,7 @@ describe("auras", function()
                 })
             end)
 
-            -- Item 2 (L1764, cdm-facts): the verdict is judged only in a drain, and a drain runs only in a Hekili
+            -- Item 2 (L1764, cdm-facts): the verdict is judged only in a drain, and a drain runs only in a Rekili
             -- update, so with no update at the deadline the close waited for the next one (live: the next cast's).
             -- The OnUpdate lane forces one cycle at the deadline through onEdge's own path (UNIT_AURA on the token).
             describe("the deadline wake (item 2)", function()
@@ -1930,7 +1930,7 @@ describe("auras", function()
             -- L1113: the item proven last session, its proof restored at this session's layout load (in combat here):
             -- the first missed cast closes as for a proof lit this session; "an item never lit" below is the control.
             it("a proof restored from the last session closes the session's first missed cast", function()
-                api.HekiliCDMProof =
+                api.RekiliCDMProof =
                     { v = 1, items = { [502] = { key = "spender_c", viewer = 3, unit = 2, silent = 0 } } }
                 ctl.Callback("CooldownViewerSettings.OnPendingChanges", {}, false)
                 ctl.Callback("CooldownViewerSettings.OnDataChanged")

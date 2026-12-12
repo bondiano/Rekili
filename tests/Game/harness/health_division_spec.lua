@@ -17,7 +17,7 @@ describe("health percentages with a maximum of 0", function()
 
     setup(function()
         H = headless.new({ raw = { "UnitHealth", "UnitHealthMax", "UnitExists", "UnitIsDeadOrGhost" } })
-        S, ctl = H.Hekili.State, H.ctl
+        S, ctl = H.Rekili.State, H.ctl
         ctl.healthPlain = true
     end)
 

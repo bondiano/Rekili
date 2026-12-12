@@ -1,8 +1,8 @@
--- docs/wiki/data/commands.lua: the reviewed list of /hekili commands (tools/wiki/collect/commands.lua). Every command
+-- docs/wiki/data/commands.lua: the reviewed list of /rekili commands (tools/wiki/collect/commands.lua). Every command
 -- in Options/ChatCommands.lua must be listed here as public (published on Slash-Commands) or internal (not
 -- published); `make wiki-check` fails on a command in neither list, and on a listed command that no longer exists.
 return {
-    -- the public commands, in the order the table lists them: what /hekili help lists, plus spec, snapshot, lock and
+    -- the public commands, in the order the table lists them: what /rekili help lists, plus spec, snapshot, lock and
     -- unlock
     order = { "help", "set", "priority", "spec", "profile", "move", "unlock", "lock", "enable", "disable", "snapshot" },
     public = {
@@ -21,13 +21,13 @@ return {
         },
         profile = { usage = "profile [name]", does = "Lists your profiles, or switches to one by name." },
         move = { does = "Unlocks the displays so they can be moved. Not available in combat." },
-        unlock = { does = "The same as `/hekili move`." },
+        unlock = { does = "The same as `/rekili move`." },
         lock = { does = "Locks the displays in place." },
-        enable = { does = "Turns Hekili Forever on." },
-        disable = { does = "Turns Hekili Forever off." },
+        enable = { does = "Turns Rekili on." },
+        disable = { does = "Turns Rekili off." },
         snapshot = { does = "Takes a snapshot of the current recommendations, shown on the Snapshots tab." },
     },
-    -- handled by Hekili:CmdLine itself, not a handler in the table
+    -- handled by Rekili:CmdLine itself, not a handler in the table
     builtin = { help = true },
     -- commands that are not published: developer tools and repairs
     internal = {
@@ -38,7 +38,7 @@ return {
         skeleton = "a developer tool that gathers specialization data",
         uikit = "the UI kit's developer gallery: every kit control in every state",
     },
-    -- words a command accepts under another name (`/hekili set cds`): the word, and what it names
+    -- words a command accepts under another name (`/rekili set cds`): the word, and what it names
     wordAliases = {
         cooldowns = "The Major Cooldowns toggle",
         potions = "The Potions toggle",
@@ -48,8 +48,8 @@ return {
     },
     -- words only an internal command reads, or that no command reads: their aliases are not published
     hiddenWords = {
-        pack = "read by /hekili fix",
-        lostmyui = "read by /hekili fix",
+        pack = "read by /rekili fix",
+        lostmyui = "read by /rekili fix",
         infusion = "read by no public command",
     },
 }

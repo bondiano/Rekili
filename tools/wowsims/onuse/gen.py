@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Writes the generated ON_USE block of src/Hekili_Shared/Shared/Items.lua from tools/wowsims/onuse/onuse.tsv.
+"""Writes the generated ON_USE block of src/Rekili_Shared/Shared/Items.lua from tools/wowsims/onuse/onuse.tsv.
 
 The TSV is the on-use item export (main.go, `make wowsims-onuse`): every on-use item the wowsims pin registers as a major
 cooldown, with the kind wowsims gave it at run time. Each row becomes { item, key, use spell, cooldown, category, category
 cooldown, buff duration, defensive }:
-- key: the item's name as Hekili's formatKey makes it (lower case, [a-z0-9_] only, spaces to _); a name a lower item ID
+- key: the item's name as Rekili's formatKey makes it (lower case, [a-z0-9_] only, spaces to _); a name a lower item ID
   already took gets _<item ID> (the faction twins).
 - use spell: the export's; an item whose use spell a lower item ID already has gets none (nil), so the cast row
   resolves to one ability only (the twins are one per faction, never worn together).
 - buff duration: only for BUFFED items (a line or the item's own usable reads the buff); every registered aura is
   tracked by the belief, so the rest register none.
 - defensive: true for the export's defensive kind (wowsims's Survival type without DPS or Mana).
-An ELSEWHERE item (registered by another Hekili_Shared file) gets no row.
+An ELSEWHERE item (registered by another Rekili_Shared file) gets no row.
 """
 import re
 import sys
@@ -19,13 +19,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 TSV = ROOT / "tools/wowsims/onuse/onuse.tsv"
-OUT = ROOT / "src/Hekili_Shared/Shared/Items.lua"
+OUT = ROOT / "src/Rekili_Shared/Shared/Items.lua"
 BEGIN = "-- GENERATED BEGIN on-use"
 END = "-- GENERATED END on-use"
 
 # Headmaster's Charge: its buff (900 s) outlasts its cooldown, and its usable reads it (L2159).
 BUFFED = {13937}
-# Items another Hekili_Shared file registers with a fuller model: no row here, so that one stands.
+# Items another Rekili_Shared file registers with a fuller model: no row here, so that one stands.
 ELSEWHERE = {14152}  # Robe of the Archmage: Consumables.lua (its mana gain and no-waste gate)
 
 

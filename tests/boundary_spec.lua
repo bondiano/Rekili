@@ -1,7 +1,7 @@
 -- tests/boundary_spec.lua
 -- The core/content boundary (core leakage audit, docs/research/2026-10-16-core-leakage-audit.md): the core engine
--- (src/Hekili/Game/**, src/Hekili/Engine/Schema/**) and the harness core (tests/Game/harness/**, GCD kinds design D7)
--- name no ability, aura or talent key and no spell ID that the Forever content (src/Hekili_Shared/**, src/Hekili_<Class>/**: the class packs,
+-- (src/Rekili/Game/**, src/Rekili/Engine/Schema/**) and the harness core (tests/Game/harness/**, GCD kinds design D7)
+-- name no ability, aura or talent key and no spell ID that the Forever content (src/Rekili_Shared/**, src/Rekili_<Class>/**: the class packs,
 -- Races, Shared) registers, and no class or form/stance name. Ported from Taco Dog Forever's tests/boundary_spec.lua, which
 -- scans for a fixed word list; here the keys and IDs are extracted from the content at test time, so a new ability is
 -- checked without being listed.
@@ -12,10 +12,10 @@ local B = require("boundary_lib")
 
 -- The harness core too (GCD kinds design D7), but its captured logs (tests/Game/harness/fixtures/): their numbers
 -- are times in ms and amounts, never IDs.
-local CORE = { "src/Hekili/Game", "src/Hekili/Engine/Schema", "tests/Game/harness" }
+local CORE = { "src/Rekili/Game", "src/Rekili/Engine/Schema", "tests/Game/harness" }
 local SKIP = { "^tests/Game/harness/fixtures/" }
-local SIM = { "src/Hekili/Engine/Sim" }
--- The content (restructure plan, Task 8): it reaches the engine through the public Hekili object only.
+local SIM = { "src/Rekili/Engine/Sim" }
+-- The content (restructure plan, Task 8): it reaches the engine through the public Rekili object only.
 local CONTENT = {}
 for _, name in ipairs(require("helpers.addons").CONTENT) do
     CONTENT[#CONTENT + 1] = require("helpers.addons").root(name)
@@ -28,9 +28,9 @@ local PUBLIC = {
     Class = true,
     Client = true,
     SCHOOL = true,
-    GetLocale = true, -- the pack's string table (Hekili.lua): its setting names and descriptions
+    GetLocale = true, -- the pack's string table (Rekili.lua): its setting names and descriptions
 }
-local PRIVATE = { "%f[%w_]ns%.", "ns%s*=%s*%.%.%.", "VirtualState", "Hekili%.Virtual", "Hekili%.Engine" }
+local PRIVATE = { "%f[%w_]ns%.", "ns%s*=%s*%.%.%.", "VirtualState", "Rekili%.Virtual", "Rekili%.Engine" }
 
 describe("core/content boundary", function()
     local c = B.content()
@@ -46,7 +46,7 @@ describe("core/content boundary", function()
         end
         assert.is_true(n > 150, n)
         assert.is_true(m > 400, m)
-        assert.are.equal("Hekili_Shared/Races/Orc.lua", c.keys.blood_fury)
+        assert.are.equal("Rekili_Shared/Races/Orc.lua", c.keys.blood_fury)
         assert.is_not_nil(c.keys.bloodlust) -- Shared/Auras.lua
         assert.is_not_nil(words.cat and words.battle)
     end)
@@ -112,9 +112,9 @@ describe("core/content boundary", function()
         assert.is_true(#files >= 13)
         for _, path in ipairs(files) do
             local src = B.read(path):gsub("%[(=*)%[.-%]%1%]", "") -- a pack's share string is data
-            for name in src:gmatch("Hekili[.:]([%w_]+)") do
+            for name in src:gmatch("Rekili[.:]([%w_]+)") do
                 if not PUBLIC[name] then
-                    found[#found + 1] = path .. ": Hekili." .. name
+                    found[#found + 1] = path .. ": Rekili." .. name
                 end
             end
             for _, pat in ipairs(PRIVATE) do
@@ -126,7 +126,7 @@ describe("core/content boundary", function()
         assert.are.same({}, found)
     end)
 
-    -- Engine/Sim/** is stock Hekili with its inherited class branches and field names a Forever key shares (`charge`,
+    -- Engine/Sim/** is stock Rekili with its inherited class branches and field names a Forever key shares (`charge`,
     -- `execute`, `form`): frozen per file by tests/boundary_baseline.lua (tools/boundary_baseline.lua). Shortcut: a
     -- per-file token ceiling, not a line lock; an edit that adds one `charge` and removes another passes.
     it("lets Engine/Sim/** keep no more of each content name than its baseline", function()
@@ -154,10 +154,10 @@ describe("core/content boundary", function()
     end)
 end)
 
--- The button providers (ext-api-design.md §5.2): Hekili's own bars register through the public button-provider API
+-- The button providers (ext-api-design.md §5.2): Rekili's own bars register through the public button-provider API
 -- exactly as an outside addon would, so every contract feature they need is public. A provider file may reach
--- Hekili only through these members, and Hekili's namespace only for the game (ns.Facade) and the event facade.
-local BUTTONS = { "src/Hekili/Integrations/Buttons" }
+-- Rekili only through these members, and Rekili's namespace only for the game (ns.Facade) and the event facade.
+local BUTTONS = { "src/Rekili/Integrations/Buttons" }
 local BUTTONS_PUBLIC = {
     RegisterButtonProvider = true,
     UnregisterButtonProvider = true,
@@ -166,15 +166,15 @@ local BUTTONS_PUBLIC = {
     IsForever = true,
 }
 local BUTTONS_NS = { Facade = true, RegisterEvent = true }
-local BUTTONS_PRIVATE = { "_G%s*%.%s*Hekili", "_G%s*%[%s*[\"']Hekili", "rawget%s*%(%s*_G%s*,%s*[\"']Hekili" }
+local BUTTONS_PRIVATE = { "_G%s*%.%s*Rekili", "_G%s*%[%s*[\"']Rekili", "rawget%s*%(%s*_G%s*,%s*[\"']Rekili" }
 
 -- What in provider source `src` (comments stripped) reaches past the public surface.
 local function providerLeaks(path, src)
     src = src:gsub("%-%-%[(=*)%[.-%]%1%]", ""):gsub("%-%-[^\n]*", "")
     local found = {}
-    for name in src:gmatch("Hekili%s*[.:]%s*([%w_]+)") do
+    for name in src:gmatch("Rekili%s*[.:]%s*([%w_]+)") do
         if not BUTTONS_PUBLIC[name] then
-            found[#found + 1] = path .. ": Hekili." .. name
+            found[#found + 1] = path .. ": Rekili." .. name
         end
     end
     for name in src:gmatch("%f[%w_]ns%s*%.%s*([%w_]+)") do
@@ -194,24 +194,24 @@ end
 local ADDON_NAMES = { "BT4Button", "ElvUI_", "DominosFrame", "Bartender4", "BarSwap", "ConsolePort" }
 
 describe("the button providers' boundary", function()
-    it("flags private reads in a provider: ns internals, the engine, Hekili through _G", function()
+    it("flags private reads in a provider: ns internals, the engine, Rekili through _G", function()
         local src = table.concat({
             "local k = ns.hotkeys",
             "local r = ns.ResolveAction",
-            "local e = Hekili.Engine",
-            "local h = _G.Hekili",
-            'local g = _G["Hekili"]',
+            "local e = Rekili.Engine",
+            "local h = _G.Rekili",
+            'local g = _G["Rekili"]',
             "-- ns.hotkeys in a comment is fine",
             "local ok = ns.Facade.GetBindingKey",
-            "Hekili:RegisterButtonProvider('x', {}); Hekili:ButtonsChanged(); ns.RegisterEvent('E', f)",
+            "Rekili:RegisterButtonProvider('x', {}); Rekili:ButtonsChanged(); ns.RegisterEvent('E', f)",
         }, "\n")
         local found = providerLeaks("x.lua", src)
         assert.are.same({
-            "x.lua: Hekili.Engine",
+            "x.lua: Rekili.Engine",
             "x.lua: ns.hotkeys",
             "x.lua: ns.ResolveAction",
-            "x.lua: _G%s*%.%s*Hekili",
-            "x.lua: _G%s*%[%s*[\"']Hekili",
+            "x.lua: _G%s*%.%s*Rekili",
+            "x.lua: _G%s*%[%s*[\"']Rekili",
         }, found)
     end)
 
@@ -230,7 +230,7 @@ describe("the button providers' boundary", function()
     it("loads each provider against only the public API and a stub facade, and it registers and scans", function()
         for _, path in ipairs(B.coreFiles(BUTTONS, {})) do
             local registered = {}
-            local hekili = {
+            local rekili = {
                 ButtonProviderAPI = 1,
                 IsForever = function()
                     return true
@@ -251,7 +251,7 @@ describe("the button providers' boundary", function()
                     end,
                 },
             }
-            local env = { Hekili = hekili }
+            local env = { Rekili = rekili }
             for _, k in ipairs({
                 "ipairs",
                 "pairs",
@@ -268,7 +268,7 @@ describe("the button providers' boundary", function()
             env._G = env
             local chunk = assert(loadfile(path))
             setfenv(chunk, env)
-            chunk("Hekili", { Facade = facade, RegisterEvent = function() end })
+            chunk("Rekili", { Facade = facade, RegisterEvent = function() end })
             assert.are.equal(1, #registered, path)
             local p = registered[1].impl
             assert.are.equal(1, p.api, path)
@@ -280,14 +280,14 @@ describe("the button providers' boundary", function()
         end
     end)
 
-    it("keeps bar-addon names out of src/Hekili outside the providers", function()
+    it("keeps bar-addon names out of src/Rekili outside the providers", function()
         assert.is_true(#providerLeaks("y.lua", "local b = rawget(_G, 'BT4Button1')") == 0) -- names are not leaks there
         local found = {}
         for _, path in
             ipairs(
                 B.coreFiles(
-                    { "src/Hekili" },
-                    { "^src/Hekili/Libs/", "^src/Hekili/Locales/", "^src/Hekili/Integrations/Buttons/" }
+                    { "src/Rekili" },
+                    { "^src/Rekili/Libs/", "^src/Rekili/Locales/", "^src/Rekili/Integrations/Buttons/" }
                 )
             )
         do

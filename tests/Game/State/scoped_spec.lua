@@ -359,8 +359,8 @@ describe("scoped state: the reset matrix", function()
     end)
 
     -- The target scope's order (refactor plan Pr-10: "only after a test pins today's handler order"): the client event's
-    -- handlers run in registration order, which is Hekili.toc's file order. Each one relies on the one before it.
-    it("PLAYER_TARGET_CHANGED's handlers run in Hekili.toc order", function()
+    -- handlers run in registration order, which is Rekili.toc's file order. Each one relies on the one before it.
+    it("PLAYER_TARGET_CHANGED's handlers run in Rekili.toc order", function()
         local got = {}
         for _, f in ipairs(S.HANDLERS.PLAYER_TARGET_CHANGED) do
             got[#got + 1] = debug.getinfo(f, "S").source:match("Game/(.*)$")

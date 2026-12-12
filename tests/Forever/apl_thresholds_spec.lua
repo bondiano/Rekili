@@ -1,6 +1,6 @@
 -- tests/Forever/apl_thresholds_spec.lua (LibHiddenValues integration design 3.1-3.4, lane B7 part 1): the compiler's
 -- harvest of APL thresholds. ns.AplThresholds (Engine/Sim/AplThresholds.lua) turns a condition's comparisons of a known
--- token with a number literal into { key, kind, n } records; Hekili:LoadScript keeps them on the script (`Bands`),
+-- token with a number literal into { key, kind, n } records; Rekili:LoadScript keeps them on the script (`Bands`),
 -- scripts:PackBands unions them over a priority, and the active priority's go to the belief's def as
 -- def.bandPoints[powerType] = { points, deficit, pct } at a new def.bandGen. Over the point cap a resource sends no
 -- points and the priority's editor shows a warning line. Nothing in the belief reads them yet (part 2).
@@ -225,7 +225,7 @@ end)
 describe("the active priority's bands", function()
     local VSI, PACK = nil, ww.PACK
     local WARN =
-        "This priority compares %s with %d exact values; Hekili can watch %d. Those conditions use the nearest 1%% instead."
+        "This priority compares %s with %d exact values; Rekili can watch %d. Those conditions use the nearest 1%% instead."
 
     before_each(function()
         boot()
@@ -233,7 +233,7 @@ describe("the active priority's bands", function()
     end)
 
     local function parse(text)
-        local lines = H.Hekili:ParseActionList(text, true) -- its warnings (an unknown test aura) do not matter here
+        local lines = H.Rekili:ParseActionList(text, true) -- its warnings (an unknown test aura) do not matter here
         for _, l in ipairs(lines) do
             l.enabled = true
         end
@@ -242,8 +242,8 @@ describe("the active priority's bands", function()
 
     -- pack `name`'s default list from simc lines, loaded as an options edit does (a full LoadScripts)
     local function install(name, text)
-        H.Hekili.DB.profile.packs[name].lists = { precombat = {}, default = parse(text) }
-        H.Hekili:LoadScripts()
+        H.Rekili.DB.profile.packs[name].lists = { precombat = {}, default = parse(text) }
+        H.Rekili:LoadScripts()
     end
 
     local function lines(literals) -- one line per rage literal
@@ -256,7 +256,7 @@ describe("the active priority's bands", function()
 
     -- the priority editor's warning line for pack `name` (Options.lua, beside the import warning)
     local function warningNode(name)
-        H.Hekili:EmbedPackOptions()
+        H.Rekili:EmbedPackOptions()
         local found
         local function walk(t, depth)
             if found or depth > 8 or type(t) ~= "table" then
@@ -270,7 +270,7 @@ describe("the active priority's bands", function()
                 walk(v, depth + 1)
             end
         end
-        walk(H.Hekili.Options.args, 0)
+        walk(H.Rekili.Options.args, 0)
         return assert(found and found.bandWarning, "no bandWarning node for " .. name), found.importWarning
     end
 
@@ -284,17 +284,17 @@ describe("the active priority's bands", function()
                 .. "actions+=/berserker_stance,if=buff.aura_a.stack>2&health.pct<35\n"
                 .. "actions+=/sequence,name=x:bloodrage,if=rage<=24:berserker_stance"
         )
-        local DB = H.Hekili.Scripts.DB
+        local DB = H.Rekili.Scripts.DB
         assert.are.same(
             { { key = "rage", kind = "points", n = 40 }, { key = "target.health", kind = "pct", n = 20 } },
             DB[PACK .. ":default:1"].Bands
         )
         -- whole pct, health and aura: no point; a sequence member's own if= counts
         local want = { points = { 25, 40, 61 }, deficit = { 29 }, pct = { 33.5 } }
-        assert.are.same({ rage = want }, H.Hekili.Scripts:PackBands(PACK))
+        assert.are.same({ rage = want }, H.Rekili.Scripts:PackBands(PACK))
         assert.are.same({ [RAGE] = want }, VSI.def.bandPoints)
         assert.are_not.equal(gen, VSI.def.bandGen)
-        assert.is_nil(H.Hekili.Scripts:BandWarning(PACK))
+        assert.is_nil(H.Rekili.Scripts:BandWarning(PACK))
     end)
 
     -- (lane aura-stacks, L2023) a player buff's stack literals go to the belief as edges: N and N + 1 each (the pair
@@ -309,7 +309,7 @@ describe("the active priority's bands", function()
                 .. "actions+=/berserker_stance,if=debuff.sunder_armor.stack<5&buff.flurry.remains<2\n"
                 .. "actions+=/berserker_stance,if=buff.no_such_aura.stack>2"
         )
-        local _, stacks = H.Hekili.Scripts:PackBands(PACK)
+        local _, stacks = H.Rekili.Scripts:PackBands(PACK)
         assert.are.same({ flurry = { 2, 3, 4 } }, stacks)
         assert.are.same({ flurry = { 2, 3, 4 } }, VSI.def.bandStacks)
         assert.are_not.equal(gen, VSI.def.bandGen)
@@ -321,7 +321,7 @@ describe("the active priority's bands", function()
     -- (aura-stacks review m1) at the def, an alias key resolves to the tracked aura's own key, and a class aura the
     -- build does not track is dropped
     it("def.bandStacks takes an alias by the tracked aura's key and drops an untracked class aura", function()
-        local auras = H.Hekili.Class.auras
+        local auras = H.Rekili.Class.auras
         auras.flurry_alias = auras.flurry -- an alias: the same record, its own key "flurry"
         auras.untracked_proc = { key = "untracked_proc" } -- known to the class, no ID: not in the build's def
         install(
@@ -336,28 +336,28 @@ describe("the active priority's bands", function()
     it("one entry loaded outside a full load sends the pack's points again", function()
         install(PACK, "actions+=/berserker_stance,if=rage>=40\nactions+=/berserker_stance,if=rage>=50")
         local gen = VSI.def.bandGen
-        local e = H.Hekili.DB.profile.packs[PACK].lists.default[2]
+        local e = H.Rekili.DB.profile.packs[PACK].lists.default[2]
         e.criteria = "rage>=55"
-        H.Hekili:LoadScript(PACK, "default", 2)
+        H.Rekili:LoadScript(PACK, "default", 2)
         assert.are.equal(gen + 1, VSI.def.bandGen)
         assert.are.same({ 40, 55 }, VSI.def.bandPoints[RAGE].points)
         e.action, e.var_name, e.value, e.criteria = "variable", "v", "rage>70", nil -- a stock variable: the same path
-        H.Hekili:LoadScript(PACK, "default", 2)
+        H.Rekili:LoadScript(PACK, "default", 2)
         assert.are.same({ 40, 71 }, VSI.def.bandPoints[RAGE].points)
         -- marked pure=1, the pack's pure map changes: LoadScript reloads every line of the pack and returns early
         e.pure, e.value = 1, "rage>80"
         gen = VSI.def.bandGen
-        H.Hekili:LoadScript(PACK, "default", 2)
-        assert.is_truthy(H.Hekili.Scripts.PackInfo[PACK].pure.v) -- the pure path ran
+        H.Rekili:LoadScript(PACK, "default", 2)
+        assert.is_truthy(H.Rekili.Scripts.PackInfo[PACK].pure.v) -- the pure path ran
         assert.are.same({ 40, 81 }, VSI.def.bandPoints[RAGE].points)
         assert.are.equal(gen + 1, VSI.def.bandGen)
     end)
 
     it("a switched-off entry declares no threshold", function()
         install(PACK, "actions+=/berserker_stance,if=rage>=40\nactions+=/berserker_stance,if=rage>=77")
-        H.Hekili.DB.profile.packs[PACK].lists.default[2].enabled = false
-        H.Hekili:LoadScripts()
-        assert.are.same({ rage = { points = { 40 }, deficit = {}, pct = {} } }, H.Hekili.Scripts:PackBands(PACK))
+        H.Rekili.DB.profile.packs[PACK].lists.default[2].enabled = false
+        H.Rekili:LoadScripts()
+        assert.are.same({ rage = { points = { 40 }, deficit = {}, pct = {} } }, H.Rekili.Scripts:PackBands(PACK))
         assert.are.same({ 40 }, VSI.def.bandPoints[RAGE].points)
     end)
 
@@ -366,30 +366,30 @@ describe("the active priority's bands", function()
         assert.are.equal(8, cap)
         local node, imp = warningNode(PACK)
         install(PACK, lines({ 11, 12, 13, 14, 15, 16, 17, 18, 19 }))
-        assert.are.equal(9, #H.Hekili.Scripts:PackBands(PACK).rage.points)
+        assert.are.equal(9, #H.Rekili.Scripts:PackBands(PACK).rage.points)
         assert.is_nil(VSI.def.bandPoints[RAGE])
         local text = WARN:format("rage", 9, cap)
-        assert.are.equal(text, H.Hekili.Scripts:BandWarning(PACK))
+        assert.are.equal(text, H.Rekili.Scripts:BandWarning(PACK))
         assert.are.equal(text, node.name())
         assert.is_false(node.hidden())
         assert.is_not_nil(node.image) -- the import warning's icon, beside it
         assert.are.same({ imp.image, imp.imageCoords, imp.fontSize }, { node.image, node.imageCoords, node.fontSize })
         install(PACK, lines({ 11, 12, 13, 14, 15, 16, 17, 18 }))
         assert.are.same({ 11, 12, 13, 14, 15, 16, 17, 18 }, VSI.def.bandPoints[RAGE].points)
-        assert.is_nil(H.Hekili.Scripts:BandWarning(PACK))
+        assert.is_nil(H.Rekili.Scripts:BandWarning(PACK))
         assert.is_true(node.hidden())
     end)
 
     it('a priority name with no pack (the options\' "(none)") sends nothing and creates no pack', function()
-        H.Hekili.Scripts:ApplyBands("(none)")
+        H.Rekili.Scripts:ApplyBands("(none)")
         assert.are.same({}, VSI.def.bandPoints)
-        assert.is_nil(H.Hekili.Scripts:BandWarning("(none)"))
-        assert.is_nil(rawget(H.Hekili.DB.profile.packs, "(none)"))
+        assert.is_nil(H.Rekili.Scripts:BandWarning("(none)"))
+        assert.is_nil(rawget(H.Rekili.DB.profile.packs, "(none)"))
     end)
 
     it("follows the active priority: a change of priority sends the new one's, another's edit sends nothing", function()
         install(PACK, "actions+=/berserker_stance,if=rage>=40")
-        local hk = H.Hekili
+        local hk = H.Rekili
         local mine = {}
         for k, v in pairs(hk.DB.profile.packs[PACK]) do
             mine[k] = v
@@ -411,7 +411,7 @@ describe("the active priority's bands", function()
 
     it("a spec change builds the belief with the new active priority's points, before any update", function()
         install(PACK, "actions+=/berserker_stance,if=rage>=40")
-        local hk = H.Hekili
+        local hk = H.Rekili
         local mine = {}
         for k, v in pairs(hk.DB.profile.packs[PACK]) do
             mine[k] = v
@@ -466,17 +466,17 @@ describe("the shipped priorities", function()
             local C = w[2] and M[w[2]] or M
             local HH = headless.new({ character = C.character(), pack = C.PACK })
             assert.are.same({}, HH.loadErrors)
-            for name, data in pairs(HH.Hekili.DB.profile.packs) do
+            for name, data in pairs(HH.Rekili.DB.profile.packs) do
                 if data.builtIn then
                     packs = packs + 1
-                    for key, e in pairs(HH.Hekili.Scripts:PackBands(name)) do
+                    for key, e in pairs(HH.Rekili.Scripts:PackBands(name)) do
                         local n = HH.ns.AplPointCount(e)
                         found[key] = true
                         if n > HH.ns.APL_POINT_CAP then
                             over[#over + 1] = name .. " " .. key .. " " .. n
                         end
                     end
-                    assert.is_nil(HH.Hekili.Scripts:BandWarning(name), name)
+                    assert.is_nil(HH.Rekili.Scripts:BandWarning(name), name)
                 end
             end
         end

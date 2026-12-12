@@ -10,7 +10,7 @@
 -- reads the log's 2597 maximum); back to 0.750 once wowsims's character is booted with that maximum too, so the class
 -- file prices Righteous Fury's 30% on it (on 6000, its short answers capped the belief at 779 under a true 1568).
 -- holy_strike -> false 4 and seal_of_fury -> holy_strike 3: GAP R (central fix 12;
--- src/Hekili/Engine/Sim/State.lua): in combat the engine forecasts mana at GetManaRegen's in-five-second-rule rate
+-- src/Rekili/Engine/Sim/State.lua): in combat the engine forecasts mana at GetManaRegen's in-five-second-rule rate
 -- (this build's mp5 is 0) and never the spirit part after the window, so a spell short by a few mana is never shown
 -- with a wait (measured with the window-aware rate: 0.964). The floor stays 0.75. [The OLD pin's state, see the re-pin
 -- below:] Holy Shock is unconditional: the APL's Consecrated Ground (1310905) is never on the target (wowsims logs Consecration's 1280353), as in wowsims; the
@@ -117,7 +117,7 @@ return {
     guard = { stoneform = "!buff.divine_shield.up" },
     -- player-facing lines of the in-game description (L1839 (a): as Protection Warrior's and Guardian's)
     notes = {
-        "Divine Shield, Divine Protection, Lay on Hands, Stoneform, Healthstone and Healing Potion wait for low health. They show only while Hekili can read your health in combat; when it cannot, use them by hand.",
+        "Divine Shield, Divine Protection, Lay on Hands, Stoneform, Healthstone and Healing Potion wait for low health. They show only while Rekili can read your health in combat; when it cannot, use them by hand.",
     },
     settings = {
         divine_shield_health = { default = 20, desc = "player health threshold, percent" },

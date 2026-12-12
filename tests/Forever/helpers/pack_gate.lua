@@ -174,7 +174,7 @@ M.FLICKER = {
     -- on seeds 41-60: 0.30 at a9a6fff9f, 0.40 at 79feadc67): translator-2's merge above (the Bloodrage line), whose
     -- re-measure covered seeds 1-20 only
     -- 0.41 -> 0.49 (L871): wowsims's per-swing Reckless Swings (world and addon) puts the opener's rage between Death Wish's
-    -- 10 and Sunder's 15. 4 of the 6 opener flips (seeds 1-20) are a cooldown near-tie at the EARLY_EXIT edge (src/Hekili/Engine/Sim/Core.lua: the EARLY_EXIT list exit and the 0.05 s clash pad);
+    -- 10 and Sunder's 15. 4 of the 6 opener flips (seeds 1-20) are a cooldown near-tie at the EARLY_EXIT edge (src/Rekili/Engine/Sim/Core.lua: the EARLY_EXIT list exit and the 0.05 s clash pad);
     -- 2 involve a landed, unpaid swing. Measured .48 / .39 / .44 (seeds 1-20 / 21-40 / 41-60) after the world charge fix 8a5dfbf2a.
     -- 0.49 -> 0.56 (L880): the world's Reckless Swings aura now ends at the 4th charge as in wowsims; the truer world is more
     -- volatile (oracle flicker 0.48 -> 0.68) and ours measures 0.54 against it.
@@ -2068,14 +2068,14 @@ end
 -- Per VM, the same headroom over the slowest loop spec (seeds 1-20, 32 solo lines): PUC 5.1.5 reads 0.27-0.59, bar 1.0
 -- (1.7x); LuaJIT (compiler on, loop.calibrate interpreted) reads 0.11-0.36, bar 0.6 (1.65x).
 local LUAJIT = rawget(_G, "jit") ~= nil
--- HEKILI_CPU_SCALE (a positive finite number up to 2, else 1) scales the LuaJIT bar for a runner whose interpreted calibration runs faster than
+-- REKILI_CPU_SCALE (a positive finite number up to 2, else 1) scales the LuaJIT bar for a runner whose interpreted calibration runs faster than
 -- the PC's (the Mac, ~1.4: fury-cpu-trace, L2098); the local bar is unscaled.
 function M.cpuScale(raw)
     local n = tonumber(raw)
     return (n and n > 0 and n < math.huge) and math.min(n, 2) or 1 -- capped at 2 (L2121 m2)
 end
 -- Only the LuaJIT bar scales (L2121 m2): PUC's bar stays 1.0 on every runner.
-M.CPU_SCALE = LUAJIT and M.cpuScale(os.getenv("HEKILI_CPU_SCALE")) or 1
+M.CPU_SCALE = LUAJIT and M.cpuScale(os.getenv("REKILI_CPU_SCALE")) or 1
 M.CPU_RATIO = (LUAJIT and 0.6 or 1.0) * M.CPU_SCALE
 --- The effective bar on its own log line (L2121 m1), so a runner's scale is visible.
 function M.cpuBarLine()

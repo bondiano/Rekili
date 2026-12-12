@@ -1,6 +1,6 @@
 -- tests/Forever/druid_spec.lua: the Forever Druid class file's registrations against the Forever DB2 (build
--- 1.60.1.70338, wowdb), loaded headless through a recording stand-in for Hekili (helpers/load_druid.lua), and its `now`
--- handlers run by VirtualState itself, in Families/Now.lua's strict context. What Hekili does with the rest is verified
+-- 1.60.1.70338, wowdb), loaded headless through a recording stand-in for Rekili (helpers/load_druid.lua), and its `now`
+-- handlers run by VirtualState itself, in Families/Now.lua's strict context. What Rekili does with the rest is verified
 -- in game (the plan's checkpoint).
 local ld = require("Forever.helpers.load_druid")
 local alloc = require("Game.State.helpers.alloc")
@@ -475,8 +475,8 @@ describe("Forever Druid", function()
     )
 
     it("reads only registered talent keys, in the class file and every race file", function()
-        local files = { "src/Hekili_Druid/Druid.lua" }
-        local ls = assert(io.popen("ls src/Hekili_Shared/Races/*.lua"))
+        local files = { "src/Rekili_Druid/Druid.lua" }
+        local ls = assert(io.popen("ls src/Rekili_Shared/Races/*.lua"))
         for f in ls:lines() do
             files[#files + 1] = f
         end
@@ -516,7 +516,7 @@ describe("Forever Druid", function()
         for _, list in ipairs({ e.applied, e.removed, e.added }) do
             for _, k in ipairs(list) do
                 k = type(k) == "table" and k[1] or k
-                -- Mark and Gift of the Wild: Hekili_Shared's (every class carries them, L971), merged in at login
+                -- Mark and Gift of the Wild: Rekili_Shared's (every class carries them, L971), merged in at login
                 local shared = k == "mark_of_the_wild" or k == "gift_of_the_wild"
                 assert.is_true(w.auras[k] ~= nil or shared, "unregistered aura " .. tostring(k))
             end
@@ -989,7 +989,7 @@ describe("Forever Druid", function()
         end
     )
 
-    -- Innervate's regen is the shared entry every mana user has (Hekili_Shared/Shared/Auras.lua; tests/Forever/
+    -- Innervate's regen is the shared entry every mana user has (Rekili_Shared/Shared/Auras.lua; tests/Forever/
     -- shared_spec.lua): the Druid's own would count it twice (x 25)
     it("leaves Innervate's regen to the shared entry (spirit x 5, inside the five-second rule too)", function()
         assert.is_nil(w.resources[0].models.innervate)
@@ -1071,7 +1071,7 @@ describe("Forever Druid", function()
         for _, id in ipairs(m.spells) do
             assert.is_true(first[id], tostring(id)) -- each is the rank-1 ID of a registered ability
         end
-        local src = assert(io.open("src/Hekili_Druid/Druid.lua")):read("*a")
+        local src = assert(io.open("src/Rekili_Druid/Druid.lua")):read("*a")
         assert.is_nil(src:find("buff%.clearcasting")) -- the modifier, not each `spend`, prices it
     end)
 
@@ -1116,7 +1116,7 @@ describe("Forever Druid", function()
             printed[#printed + 1] = { line:match("^(%d+) (.+)$") }
         end
         pipe:close()
-        local manifest = dofile("src/Hekili_Druid/APLs/packs.lua")
+        local manifest = dofile("src/Rekili_Druid/APLs/packs.lua")
         local names = manifest.packs
         assert.are.equal(#names, #w.packs)
         for i, name in ipairs(names) do
@@ -1127,14 +1127,14 @@ describe("Forever Druid", function()
 
     it("writes priorities that name only registered abilities, auras, talents, settings and lists", function()
         local packs = assert(loadfile("tools/make_pack.lua"))("lists", "druid")
-        -- Hekili's `all`: Hekili_Shared/Shared/Items.lua's use_items; Hekili_Shared/Races' Night Elf racial and the
+        -- Rekili's `all`: Rekili_Shared/Shared/Items.lua's use_items; Rekili_Shared/Races' Night Elf racial and the
         -- Skyborne racial's aura (energized); the core's cancel_buff (tests/Forever/apl_entry_spec.lua), its buff_name a
         -- registered aura
-        -- (re-pin a4bb3482df) and the High Order Skyborne's Read Leyline (Hekili_Shared/Races/HighOrderSkyborne.lua),
+        -- (re-pin a4bb3482df) and the High Order Skyborne's Read Leyline (Rekili_Shared/Races/HighOrderSkyborne.lua),
         -- Balance's pre-pull
         local sharedActions =
             { use_items = true, elunes_light = true, read_ley_line = true, cancel_buff = true, variable = true }
-        -- (re-pin a4bb3482df) Balance reads the druid group's Revelation (Hekili_Shared/Shared/Auras.lua: the weapon
+        -- (re-pin a4bb3482df) Balance reads the druid group's Revelation (Rekili_Shared/Shared/Auras.lua: the weapon
         -- enchant 8217's proc buff)
         local sharedAuras = { energized = true, revelation_1323400 = true }
         local shared = { buff = sharedAuras, debuff = sharedAuras, action = sharedActions, cooldown = sharedActions }
@@ -1289,7 +1289,7 @@ describe("Forever Druid's wowsims.com defaults", function()
     end)
 end)
 
--- The Druid's `now` handlers as VirtualState runs them: bound to Families/Now.lua's context (Hekili's verbs onto the
+-- The Druid's `now` handlers as VirtualState runs them: bound to Families/Now.lua's context (Rekili's verbs onto the
 -- belief, nothing else reachable), on our own casts' success.
 describe("Forever Druid in VirtualState's now context", function()
     local load = require("Game.State.helpers.load")
@@ -1840,7 +1840,7 @@ describe("Forever Druid in VirtualState's now context", function()
     end)
 
     it("allocates nothing over 1000 casts with `now` handlers", function()
-        function h:ForceUpdate() end -- the fake records each call; Hekili's own only sets fields
+        function h:ForceUpdate() end -- the fake records each call; Rekili's own only sets fields
         local t = 2
         local bytes = alloc.bytes(function()
             t = t + 1
@@ -1860,7 +1860,7 @@ describe("Forever Druid Movement (R8)", function()
 
     -- The pack's `key` lines of list `group` (nil: the default list).
     local function lines(key, pack, group)
-        local f = assert(io.open("src/Hekili_Druid/APLs/" .. (pack or PACK) .. ".simc"))
+        local f = assert(io.open("src/Rekili_Druid/APLs/" .. (pack or PACK) .. ".simc"))
         local s = f:read("*a")
         f:close()
         local out = {}
@@ -1872,7 +1872,7 @@ describe("Forever Druid Movement (R8)", function()
     end
 
     local function parse(H, l)
-        local parsed = H.Hekili:ParseActionList(l)
+        local parsed = H.Rekili:ParseActionList(l)
         parsed[1].enabled = true
         return parsed[1]
     end
@@ -1905,19 +1905,19 @@ describe("Forever Druid Movement (R8)", function()
                 vars[#vars + 1] = e
             end
         end
-        H.Hekili.DB.profile.packs[pack].lists = lists
-        H.Hekili:LoadScripts()
+        H.Rekili.DB.profile.packs[pack].lists = lists
+        H.Rekili:LoadScripts()
         H.Fire("PLAYER_REGEN_DISABLED")
         local VS = H.ns.VirtualState
         local power, full = VS.Power, { est = 100, lo = 100, hi = 100, conf = 1 }
         VS.Power = function(pt, now)
             return pt == ptype and full or power(pt, now)
         end
-        local out = H.Hekili.Engine.Output.Primary
-        assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
-        assert.is_true(H.Hekili.Engine.Registry.MovementSpec(C.SPEC)) -- the options row shows (R3)
+        local out = H.Rekili.Engine.Output.Primary
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
+        assert.is_true(H.Rekili.Engine.Registry.MovementSpec(C.SPEC)) -- the options row shows (R3)
         return function(movement)
-            H.Hekili:FireToggle("movement", movement and "on" or "off")
+            H.Rekili:FireToggle("movement", movement and "on" or "off")
             t = t + 0.2
             assert(headless.cycle(H, t))
             assert.are.same({}, H.errors)
@@ -2000,11 +2000,11 @@ describe("Forever Druid Ravage opener (R69)", function()
         else
             t = t + 0.2
         end
-        assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
         assert(headless.cycle(H, t))
         assert.are.same({}, H.errors)
         local names = {}
-        for i, r in ipairs(H.Hekili.Engine.Output.Primary.recs) do
+        for i, r in ipairs(H.Rekili.Engine.Output.Primary.recs) do
             names[i] = r.actionName
         end
         return names, H
@@ -2037,13 +2037,13 @@ describe("Forever Druid Ravage opener (R69)", function()
     it("drops the believed Prowl when IsStealthed reads false in combat; a secret answer leaves it", function()
         local list, H = recs(5, true, 0.2, false)
         none(list, "ravage")
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         S.reset("Primary", true)
         assert.are.same({ false, false, false }, { S.buff.prowl.up, (S:IsUsable("ravage")), (S:IsUsable("pounce")) })
         list, H = recs(5, true, 0.2, SECRET)
         assert.are.equal("ravage", list[1], table.concat(list, " "))
-        H.Hekili.State.reset("Primary", true)
-        assert.is_true(H.Hekili.State.buff.prowl.up)
+        H.Rekili.State.reset("Primary", true)
+        assert.is_true(H.Rekili.State.buff.prowl.up)
     end)
 end)
 
@@ -2073,11 +2073,11 @@ describe("Forever Druid 2-3 enemies (wowsims #1087)", function()
         local t = H.ctl.now + 0.2
         assert(headless.cycle(H, t))
         H.Fire("PLAYER_REGEN_DISABLED")
-        assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
         assert(headless.cycle(H, t + 1))
         assert.are.same({}, H.errors)
         local names = {}
-        for i, r in ipairs(H.Hekili.Engine.Output.Primary.recs) do
+        for i, r in ipairs(H.Rekili.Engine.Output.Primary.recs) do
             names[i] = r.actionName
         end
         return table.concat(names, " ")
@@ -2085,7 +2085,7 @@ describe("Forever Druid 2-3 enemies (wowsims #1087)", function()
 
     it("calls no action list in Feral or Guardian and reads no enemy count", function()
         for _, p in ipairs({ PACK, "Guardian (wowsims.com)" }) do
-            local f = assert(io.open("src/Hekili_Druid/APLs/" .. p .. ".simc"))
+            local f = assert(io.open("src/Rekili_Druid/APLs/" .. p .. ".simc"))
             local s = f:read("*a")
             f:close()
             -- (TRK-3) Guardian's one call is wowsims's reactive defensive trinkets group, no enemy count
@@ -2115,7 +2115,7 @@ describe("Forever Druid Claw vs Shred (L602)", function()
 
     -- re-pin ab0f00e4fc (wowsims #1087): the Shred and Claw lines sit in the one default list
     local function lines(key)
-        local f = assert(io.open("src/Hekili_Druid/APLs/" .. PACK .. ".simc"))
+        local f = assert(io.open("src/Rekili_Druid/APLs/" .. PACK .. ".simc"))
         local s = f:read("*a")
         f:close()
         local out = {}
@@ -2143,14 +2143,14 @@ describe("Forever Druid Claw vs Shred (L602)", function()
         local list = {}
         for _, k in ipairs({ "variable", "shred", "claw" }) do -- CN25: the pure variables the lines read first
             for _, l in ipairs(lines(k)) do
-                local parsed = H.Hekili:ParseActionList(l)
+                local parsed = H.Rekili:ParseActionList(l)
                 parsed[1].enabled = true
                 list[#list + 1] = parsed[1]
             end
         end
-        H.Hekili.DB.profile.packs[PACK].lists = { precombat = {}, default = list }
+        H.Rekili.DB.profile.packs[PACK].lists = { precombat = {}, default = list }
         assert.is_true(H.ns.SetSpecSetting(dlw.Feral.SPEC, "behind", o.behind or false))
-        H.Hekili:LoadScripts()
+        H.Rekili:LoadScripts()
         H.Fire("PLAYER_REGEN_DISABLED")
         local VS = H.ns.VirtualState
         local e = o.energy or 100
@@ -2158,10 +2158,10 @@ describe("Forever Druid Claw vs Shred (L602)", function()
         VS.Power = function(pt, now)
             return pt == 3 and fixed or power(pt, now)
         end
-        assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
         assert(headless.cycle(H, H.ctl.now + 0.2))
         assert.are.same({}, H.errors)
-        local r = H.Hekili.Engine.Output.Primary.recs[1]
+        local r = H.Rekili.Engine.Output.Primary.recs[1]
         return r and r.actionName, r and r.wait
     end
 
@@ -2209,7 +2209,7 @@ describe("Forever Druid Claw vs Shred (L602)", function()
 end)
 
 -- Lane cdm-facts item 2 (L1763, L1764): a Rake whose avoid row never reaches its ticket (the swing tie took it, or it
--- was lost) falls back to the Cooldown Manager verdict. The verdict is judged only in a Hekili update; the belief's
+-- was lost) falls back to the Cooldown Manager verdict. The verdict is judged only in a Rekili update; the belief's
 -- deadline wake forces one at cast + W, so the record closes then, not at the next cast's own update (Claw's).
 describe("Forever Druid missed Rake closed by the Cooldown Manager at its deadline (cdm-facts item 2)", function()
     local headless = require("Game.harness.headless")
@@ -2220,7 +2220,7 @@ describe("Forever Druid missed Rake closed by the Cooldown Manager at its deadli
         local C = dlw.Feral
         H = headless.new({ character = C.character(), pack = C.PACK })
         assert.are.same({}, H.loadErrors)
-        S, VS, I = H.Hekili.State, H.ns.VirtualState, H.ns.VirtualStateInternal
+        S, VS, I = H.Rekili.State, H.ns.VirtualState, H.ns.VirtualStateInternal
         local ctl = H.ctl
         ctl.viewer.sets[2] = { 950 }
         ctl.viewer.infos[950] = { spellID = 1822 }
@@ -2311,7 +2311,7 @@ describe("Forever Druid Rake after an avoided recast (hotfix 0.8.6)", function()
         local C = dlw.Feral
         H = headless.new({ character = C.character(), pack = C.PACK })
         assert.are.same({}, H.loadErrors)
-        S, VS, spec = H.Hekili.State, H.ns.VirtualState, H.Hekili.Class.specs[C.SPEC]
+        S, VS, spec = H.Rekili.State, H.ns.VirtualState, H.Rekili.Class.specs[C.SPEC]
         H.ctl.inRange.target, H.ctl.level.target, H.ctl.power[3] = true, 60, 100
         H.Fire("PLAYER_TARGET_CHANGED")
         H.ctl.combat = true

@@ -28,8 +28,8 @@ end
 
 local function reset(H, dt)
     assert(headless.cycle(H, H.ctl.now + dt))
-    H.Hekili.State.reset("Primary", true)
-    return H.Hekili.State
+    H.Rekili.State.reset("Primary", true)
+    return H.Rekili.State
 end
 
 -- The targets and debuff keys the core is handed.
@@ -51,7 +51,7 @@ for _, on in ipairs({ { "plain", "player" }, { "secret", mw.SECRET } }) do
         for _, case in ipairs({ { "DODGE" }, { "PARRY" }, { "BLOCK" }, { "WOUND", "BLOCK_REDUCED" } }) do
             it("opens Revenge on a " .. case[1] .. " and counts no enemy for it", function()
                 local H = dungeon(protection.content(60), on[2])
-                H.Hekili.State.role.tank = true -- the tank branch: a tank tree's role picks it (L1715)
+                H.Rekili.State.role.tank = true -- the tank branch: a tank tree's role picks it (L1715)
                 for _, id in ipairs(REVENGE) do
                     H.ctl.usable[id] = { true, false } -- the client's answer; the row dates the window's end
                 end

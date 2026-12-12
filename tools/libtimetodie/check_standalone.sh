@@ -5,8 +5,8 @@
 # exempt; docs/libtimetodie is cleaned by hand at extraction.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
-host="heki""li"
-Host="Heki""li"
+host="reki""li"
+Host="Reki""li"
 # The host files that may name it (full paths): the embed and the TOC's OptionalDeps (the host embeds it after
 # LibHiddenValues), and the core's time to die (lane B8: Targets.lua calls it directly, owner L1676). A later lane whose
 # file names it adds that file here. LibHiddenValues has no allow-list.
@@ -14,7 +14,7 @@ allow="^src/$Host/(embeds\.xml|$Host\.toc|Engine/Sim/Targets\.lua):"
 fail=0
 hits=$(grep -rniI --exclude=LICENSE "$host" src/LibTimeToDie tests/LibTimeToDie tools/libtimetodie)
 [ -n "$hits" ] && { echo "$hits"; fail=1; }
-hits=$(grep -rnI -e "LibTimeToDie" -e "TimeToDie-1" src/[Hh]ek* src/LibHiddenValues tests/LibHiddenValues 2>/dev/null |
+hits=$(grep -rnI -e "LibTimeToDie" -e "TimeToDie-1" src/"$Host"* src/LibHiddenValues tests/LibHiddenValues 2>/dev/null |
     grep -vE "$allow")
 [ -n "$hits" ] && { echo "$hits"; fail=1; }
 [ $fail -eq 0 ] && echo "ok: LibTimeToDie names no host, LibHiddenValues names it nowhere, the host only in the allow-list"

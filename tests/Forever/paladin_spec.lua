@@ -2,13 +2,13 @@
 -- 1.60.1.70338, wowdb), loaded headless through the recording stand-in (helpers/load_druid.lua with Paladin.lua), its
 -- handlers and `now` lines (the seal twist, Judgement and Swift Judgement, Holy Shield's charges), the focus lines, and
 -- the class through the real engine (headless.lua): every `now` in VirtualState's context, Holy Shield's charges spent
--- by blocks on us. What Hekili does with the rest is verified in game (the checkpoint list, docs/dev/layout.md).
+-- by blocks on us. What Rekili does with the rest is verified in game (the checkpoint list, docs/dev/layout.md).
 local ld = require("Forever.helpers.load_druid")
 local headless = require("Game.harness.headless")
 local replay = require("Game.harness.replay")
 local ws = require("Forever.helpers.wowsims")
 
-local FILE = "src/Hekili_Paladin/Paladin.lua"
+local FILE = "src/Rekili_Paladin/Paladin.lua"
 
 -- key = { spell IDs in rank order, the top rank's mana cost (a fraction: of the maximum) with every talent at rank 0,
 -- cooldown, gcd }, from the DB2 (`wowdb spell <name>`): the cooldown is the larger of RecoveryTime and
@@ -886,9 +886,9 @@ describe("Forever Paladin priorities", function()
                 for i, e in ipairs(pe.flat(entries)) do
                     local where = name .. " " .. list .. " " .. i
                     local isList = e.action == "run_action_list" or e.action == "call_action_list" or pe.LINE[e.action]
-                    -- stoneform: the Dwarf racial (Hekili_Shared/Races), rule 13's low-health line for a tank
-                    -- use_items is Hekili's `all` (Hekili_Shared/Shared/Items.lua), as in druid_spec; demonic_rune and
-                    -- major_mana_potion Hekili_Shared's consumables (the a4bb builds' lines, as in shaman_spec); a hoisted
+                    -- stoneform: the Dwarf racial (Rekili_Shared/Races), rule 13's low-health line for a tank
+                    -- use_items is Rekili's `all` (Rekili_Shared/Shared/Items.lua), as in druid_spec; demonic_rune and
+                    -- major_mana_potion Rekili_Shared's consumables (the a4bb builds' lines, as in shaman_spec); a hoisted
                     -- `variable` (Holy Shock's seal check) is the engine's, as in druid_spec
                     local shared = e.action == "use_items"
                         or e.action == "variable"
@@ -1060,14 +1060,14 @@ describe("Forever Paladin through the engine", function()
             c.talents = { [1310735] = 1, [1311074] = r }
             local E = headless.new({ character = c, pack = "Retribution (wowsims.com)" })
             assert.are.same({}, E.loadErrors)
-            local S, t = E.Hekili.State, E.ctl.now + 1
+            local S, t = E.Rekili.State, E.ctl.now + 1
             E.ctl.now = t
             E.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", 20375) -- Seal of Command
             assert.is_true(headless.cycle(E, t + 0.1))
             S.reset("Primary", true)
             assert.is_true(S.buff.seal_of_command.up, "rank " .. r)
             local m0 = S.mana.current
-            E.Hekili.Class.abilities.judgement.handler()
+            E.Rekili.Class.abilities.judgement.handler()
             local want = r == 3 and 210 * (2 - (1 - 0.02 * S.talent.benediction.rank)) * 0.6 or 0
             want = math.min(want, S.mana.max - m0) -- the seal's spend left this much room
             assert.is_true(r < 3 or want > 0, "no room for the 3/3 refund")
@@ -1085,12 +1085,12 @@ describe("Forever Paladin through the engine", function()
     it("reads mana.pct full on a fresh boot and keeps the bound full over a rest out of combat", function()
         local t0 = H.ctl.now
         assert.is_true(headless.cycle(H, t0 + 1))
-        assert.is_true(H.Hekili.State.mana.pct > 90)
+        assert.is_true(H.Rekili.State.mana.pct > 90)
         for t = t0 + 2, t0 + 60 do
             assert.is_true(headless.cycle(H, t))
         end
-        assert.are.equal(5000, H.Hekili.Client.UnitPower("player", 0)) -- the facade's answer: the bound, full
-        assert.is_true(H.Hekili.State.mana.pct > 90) -- the state's, as of Hekili's last state reset
+        assert.are.equal(5000, H.Rekili.Client.UnitPower("player", 0)) -- the facade's answer: the bound, full
+        assert.is_true(H.Rekili.State.mana.pct > 90) -- the state's, as of Rekili's last state reset
         assert.are.same({}, H.errors)
     end)
 end)
@@ -1114,8 +1114,8 @@ describe("Retribution (wowsims.com) below Seal of Command", function()
         })
         assert.are.same({}, H.loadErrors)
         H.ctl.spellHaste = haste
-        local out = H.Hekili.Engine.Output.Primary
-        assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+        local out = H.Rekili.Engine.Output.Primary
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
         H.ctl.inRange.target, H.ctl.level.target = true, 10
         H.Fire("PLAYER_TARGET_CHANGED")
         H.Fire("PLAYER_REGEN_DISABLED")
@@ -1124,7 +1124,7 @@ describe("Retribution (wowsims.com) below Seal of Command", function()
         H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", 20154)
         assert.is_true(headless.cycle(H, t0 + 0.1))
         assert.is_true(headless.cycle(H, t0 + 30 - after))
-        local gm = H.Hekili.State.gcd.max
+        local gm = H.Rekili.State.gcd.max
         assert.is_true(math.abs(gm - gcdMax) < 1e-6 or error("gcd.max " .. tostring(gm)))
         local r = out.recs[1]
         assert.is_false(r ~= nil and r.actionName == "seal_of_righteousness" and (r.wait or 0) == 0)
@@ -1183,7 +1183,7 @@ describe("Retribution (wowsims.com)'s opener and the Movement toggle", function(
             pack = pack or "Retribution (wowsims.com)",
         })
         assert.are.same({}, H.loadErrors)
-        local hk, PACK = H.Hekili, pack or "Retribution (wowsims.com)"
+        local hk, PACK = H.Rekili, pack or "Retribution (wowsims.com)"
         local spec = hk.DB.profile.packs[PACK].spec
         local entry = assert(H.ns.SettingEntry(spec, "assigned_judgement"))
         assert(hk.Engine.SetSetting(rawget(hk.DB.profile.specs, spec), entry, H.ns.PackID(PACK), judge or "crusader"))
@@ -1202,8 +1202,8 @@ describe("Retribution (wowsims.com)'s opener and the Movement toggle", function(
         t = t + 1
         H.ctl.now, H.ctl.combat = t, true
         H.Fire("PLAYER_REGEN_DISABLED")
-        local out = H.Hekili.Engine.Output.Primary
-        assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+        local out = H.Rekili.Engine.Output.Primary
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
         return H,
             function()
                 t = math.max(t, H.ctl.now) + 0.2
@@ -1222,9 +1222,9 @@ describe("Retribution (wowsims.com)'s opener and the Movement toggle", function(
 
     local function both(H, pick)
         local on = pick()
-        H.Hekili:FireToggle("movement", "off")
+        H.Rekili:FireToggle("movement", "off")
         local off = pick()
-        H.Hekili:FireToggle("movement", "on")
+        H.Rekili:FireToggle("movement", "on")
         return on, off
     end
 
@@ -1349,7 +1349,7 @@ describe("Exorcism's 879 ranks with the creature type hidden", function()
             t = t + 0.2
             H.ctl.now = t
             assert.is_true(headless.cycle(H, t))
-            return { H.Hekili.State:IsUsable("exorcism") }
+            return { H.Rekili.State:IsUsable("exorcism") }
         end
         assert.are.same({ false, "creature type unknown; range nil: wrong target type" }, usable())
         H.ctl.creature.target = "undead"
@@ -1387,7 +1387,7 @@ describe("Exorcism's 879 ranks with the creature type hidden", function()
                 t = t + 0.2
                 H.ctl.now = t
                 assert.is_true(headless.cycle(H, t))
-                return { H.Hekili.State:IsUsable("holy_wrath") }
+                return { H.Rekili.State:IsUsable("holy_wrath") }
             end
     end
     local UNDEAD_RANKS = { 879, 5614, 5615, 10312, 10313, 10314, 10318 }
@@ -1402,7 +1402,7 @@ describe("Exorcism's 879 ranks with the creature type hidden", function()
         H.Fire("PLAYER_REGEN_DISABLED")
         H.ctl.exists.target = false
         assert.are.same({ false, "usable_on: no attackable target" }, usable("unknown"))
-        assert.is_true(H.Hekili.State.combat > 0)
+        assert.is_true(H.Rekili.State.combat > 0)
         assert.are.same({}, H.errors)
     end)
 
@@ -1411,7 +1411,7 @@ describe("Exorcism's 879 ranks with the creature type hidden", function()
             local H, usable = paladin(c[1])
             H.ctl.guid.target, H.ctl.ranges[10314] = SECRET, c[2]
             usable(SECRET)
-            local st = H.Hekili.State
+            local st = H.Rekili.State
             st:IsUsable("holy_wrath")
             collectgarbage("collect")
             collectgarbage("stop")
@@ -1463,7 +1463,7 @@ describe("Exorcism's 879 ranks with the creature type hidden", function()
         local H, usable = paladin({ 879, 10314, 415068, 415073 })
         local function exorcism(creature)
             usable(creature)
-            return { H.Hekili.State:IsUsable("exorcism") }
+            return { H.Rekili.State:IsUsable("exorcism") }
         end
         local NO_TARGET = { false, "usable_on: no attackable target" }
         H.ctl.ranges[415073] = { 0, 30 }
@@ -1486,7 +1486,7 @@ describe("Exorcism's 879 ranks with the creature type hidden", function()
 
     it("Holy Wrath's range is its 20 yd radius", function()
         local H = paladin(UNDEAD_RANKS)
-        assert.are.equal(20, H.Hekili.Class.abilities.holy_wrath.range)
+        assert.are.equal(20, H.Rekili.Class.abilities.holy_wrath.range)
     end)
 end)
 
@@ -1499,7 +1499,7 @@ describe("Forever Retribution Hammer of Wrath's span (L138, L158)", function()
         local C = require("Forever.helpers.paladin_world").Retribution
         local H = headless.new({ character = C.character(), pack = C.PACK })
         assert.are.same({}, H.loadErrors)
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         H.ctl.inRange.target, H.ctl.level.target, H.ctl.distance.target = true, 60, 5
         H.Fire("PLAYER_TARGET_CHANGED")
         H.ctl.combat = true
@@ -1527,7 +1527,7 @@ describe("Forever Retribution Hammer of Wrath's span (L138, L158)", function()
         assert.is_true((S:IsUsable("hammer_of_wrath")))
         assert.is_true(S.cooldown.hammer_of_wrath.remains > 5)
         assert.is_false(S.cooldown.hammer_of_wrath.ready)
-        H.Hekili:SpecializationChanged() -- a rebuild: nothing of the span lives in the pack
+        H.Rekili:SpecializationChanged() -- a rebuild: nothing of the span lives in the pack
         at(0.2)
         assert.is_true((S:IsUsable("hammer_of_wrath")))
         H.ctl.usable[HOW] = nil -- a new target over 20%: the flip back ends it

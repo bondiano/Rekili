@@ -1,0 +1,32 @@
+-- Locales/enUS.lua
+-- The English string table of Rekili_Hunter (AceLocale-3.0, silent): every L[...] key its code uses, each its own text.
+-- Written by tools/locales.py: do not edit. It loads first, so its NewLocale is the app's first (the one whose
+-- `silent` counts): a key no table holds answers itself.
+
+local L = LibStub("AceLocale-3.0"):NewLocale("Rekili_Hunter", "enUS", true, true)
+
+-- Rekili_Hunter/Hunter.lua
+L["Beast Mastery"] = true
+L["Marksmanship"] = true
+L["Survival"] = true
+L["Opener"] = true
+L["How the priority starts the fight."] = true
+L["Rotation"] = true
+L["Which shots the priority recommends."] = true
+L["Use {spell:2643}"] = true
+L["Recommends {spell:2643} in the rotation."] = true
+L["Use {spell:19434}"] = true
+L["Recommends {spell:19434} in the rotation."] = true
+L["Use {spell:1310687}"] = true
+L["Recommends {spell:1310687} before the pull and in the rotation."] = true
+L["Use {spell:1293241}"] = true
+L["Recommends {spell:1293241} in the rotation."] = true
+L["Use {spell:3044}"] = true
+L["Recommends {spell:3044} in the rotation."] = true
+L["{spell:3045} at the Pull"] = true
+L["Opens the fight with {spell:3045}; off, {spell:3045} waits 5 seconds into the fight."] = true
+L["Survival (wowsims.com)"] = true
+L["Beast Mastery Turret (wowsims.com)"] = true
+L["Marksmanship Turret (wowsims.com)"] = true
+L["Survival Turret (wowsims.com)"] = true
+L["Survival Melee (wowsims.com)"] = true

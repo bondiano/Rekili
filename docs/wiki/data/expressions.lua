@@ -1,5 +1,5 @@
 -- docs/wiki/data/expressions.lua: what each expression means, written by hand (tools/wiki/collect/expressions.lua).
--- The scan of src/Hekili/Engine/Sim/State.lua lists the keys of each root a wiki table covers; `make wiki-check`
+-- The scan of src/Rekili/Engine/Sim/State.lua lists the keys of each root a wiki table covers; `make wiki-check`
 -- fails on a scanned key with no entry here, and on an entry that no longer evaluates in a booted state or whose
 -- example no longer compiles. `omit` leaves a key out of the tables, with the reason.
 -- Fields: type, meaning, forever (what the value is on the Forever client), example (a condition that uses it).

@@ -3,7 +3,7 @@
 -- pack and gate come with the wowsims packs plan's Elemental task): the character the
 -- instance logs in as, each ability's press in the world's generic verbs, the client's usability answers. IDs, costs,
 -- cooldowns and aura durations come from the class file (load_druid's recording load of Shaman.lua for the character,
--- the booted oracle's Hekili.Class and Hekili.State for the rest). The world's own, restated from the DB2 and
+-- the booted oracle's Rekili.Class and Rekili.State for the rest). The world's own, restated from the DB2 and
 -- wowsims/forever (so the class file's belief is measured against them): the totem slots and durations (W.summonTotem;
 -- slot order fire, earth, water, air: checkpoint), the shocks' shared cooldown, Fire Nova needing a fire totem,
 -- Maelstrom Weapon stacked by our landed melee (6..10 a minute by talent rank, wowsims's rate) and spent by Lightning
@@ -105,7 +105,7 @@ local ELEMENTAL = {
 
 local W0
 local function class()
-    W0 = W0 or ld.load(nil, "src/Hekili_Shaman/Shaman.lua", "SHAMAN")
+    W0 = W0 or ld.load(nil, "src/Rekili_Shaman/Shaman.lua", "SHAMAN")
     return W0
 end
 
@@ -405,7 +405,7 @@ local function classData(H, C)
     end
     local X = { aura = {}, ids = C.IDS }
     cache[H] = X
-    for key, a in pairs(H.Hekili.Class.auras) do
+    for key, a in pairs(H.Rekili.Class.auras) do
         if type(key) == "string" and type(a) == "table" and a.id then
             local d = a.duration
             X.aura[key] = { id = a.id, duration = type(d) == "number" and d or 0, max_stack = a.max_stack }
@@ -414,7 +414,7 @@ local function classData(H, C)
     -- The world's own talent rules (the booted state's talents), restated from wowdb and wowsims/forever's spell data:
     -- Reverberation -0.2 s a rank on the shocks' 6 s, Call of Flame +3 s a rank on Flame Shock's 12 s, Trial by Fire +10 s a
     -- rank on Magma Totem's 20 s.
-    local T = H.Hekili.State.talent
+    local T = H.Rekili.State.talent
     X.shockCd = 6 - 0.2 * T.reverberation.rank
     X.flameShock = 12 + 3 * T.call_of_flame.rank
     X.magma = TOTEM.magma_totem[2] + 10 * T.improved_fire_nova.rank -- Trial by Fire: +10 s a rank (wowsims spell data)
@@ -535,9 +535,9 @@ local function content(name)
         if not m then
             error("unmapped key " .. tostring(key), 2)
         end
-        local a = H.Hekili.Class.abilities[key]
+        local a = H.Rekili.Class.abilities[key]
         local X = classData(H, C)
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         local VS = H.ns.VirtualState
         local own = C.IDS[key] or { a.id } -- a racial (the content's race) is no kit key
         local ids = own
@@ -575,7 +575,7 @@ local function content(name)
             gcd = GCD[a.gcd or "spell"],
             offGcd = a.gcd == "off",
             cast = cast,
-            refund = world.refundOf(H.Hekili.Class, key), -- an avoid gives back the kit's share (W.hit)
+            refund = world.refundOf(H.Rekili.Class, key), -- an avoid gives back the kit's share (W.hit)
             outcomes = M.OUTCOMES[key], -- nil: the special melee tables
         }
         if cast > 0 then -- a cast bar pays at its landing with the world's auras then (owner, L1383); checked at `cost`
@@ -605,9 +605,9 @@ local function content(name)
     function C.usable(H)
         local out = {}
         local X = classData(H, C)
-        local sf = H.Hekili.State.talent.shamanistic_focus.rank > 0 -- the build's (the booted oracle's talents)
+        local sf = H.Rekili.State.talent.shamanistic_focus.rank > 0 -- the build's (the booted oracle's talents)
         for key, m in pairs(M.MAP) do
-            if H.Hekili.Class.abilities[key] and C.IDS[key] then
+            if H.Rekili.Class.abilities[key] and C.IDS[key] then
                 for rank, id in ipairs(C.IDS[key]) do
                     out[#out + 1] = {
                         id,
@@ -634,7 +634,7 @@ local function content(name)
     function C.uptime(H)
         local out = {}
         for _, key in ipairs(P.uptime) do
-            out[#out + 1] = { key, H.Hekili.Class.auras[key].id }
+            out[#out + 1] = { key, H.Rekili.Class.auras[key].id }
         end
         return out
     end

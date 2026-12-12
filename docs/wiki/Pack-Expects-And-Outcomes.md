@@ -11,7 +11,7 @@ An ability's **`expects`** field tells the core what the cast's hit looks like: 
 | Field | `expects` on an ability, with `school`, `velocity` and the applied aura's `tick_time` |
 | Kinds | `"none"`, `"instant"`, `"debuff"`, `"travel"`, `"strike"`, `"ticks"`, `"channel"` |
 | Default | `"strike"` with `onNextSwing`, `"instant"` with `startsCombat`, else `"none"` |
-| Read by | The belief (`src/Hekili/Game/State/Families/Expect.lua`) |
+| Read by | The belief (`src/Rekili/Game/State/Families/Expect.lua`) |
 | Checked by | `tests/Forever/expects_spec.lua`, each class spec, `make spell-data-check` |
 
 ## Kinds
@@ -33,7 +33,7 @@ An ability's **`expects`** field tells the core what the cast's hit looks like: 
 | Field | Meaning |
 |---|---|
 | `expects` | The kind, from the table above |
-| `school` | The spell's school by name: `"physical"`, `"holy"`, `"fire"`, `"nature"`, `"frost"`, `"shadow"` or `"arcane"` (`Hekili.SCHOOL`). Leave it out when the spell's school mask has no single name. |
+| `school` | The spell's school by name: `"physical"`, `"holy"`, `"fire"`, `"nature"`, `"frost"`, `"shadow"` or `"arcane"` (`Rekili.SCHOOL`). Leave it out when the spell's school mask has no single name. |
 | `velocity` | A projectile's speed in yards a second, from the spell data's speed |
 
 A ticking kind reads the aura the ability applies: the ability's `cycle` if set, else its `aura`, else the aura with the ability's own key. That aura's `tick_time` is the period, and `floor(duration / tick_time)` is the number of ticks, both read at each cast; a function is evaluated in the simulated state. The ability itself has no tick fields.
@@ -42,7 +42,7 @@ An `"instant"` or `"travel"` ability whose aura has a `tick_time` and `dot = "de
 
 ## Examples
 
-A frost projectile, from `src/Hekili_Mage/Mage.lua`, shortened:
+A frost projectile, from `src/Rekili_Mage/Mage.lua`, shortened:
 
 ```lua
 frostbolt = {
@@ -54,7 +54,7 @@ frostbolt = {
 },
 ```
 
-A damage-over-time effect, from `src/Hekili_Druid/Druid.lua`, shortened. The ability declares the kind and school; its aura declares the ticks:
+A damage-over-time effect, from `src/Rekili_Druid/Druid.lua`, shortened. The ability declares the kind and school; its aura declares the ticks:
 
 ```lua
 -- in RegisterAbilities
@@ -77,7 +77,7 @@ insect_swarm = {
 },
 ```
 
-An effect that deals no damage, from `src/Hekili_Druid/Druid.lua`:
+An effect that deals no damage, from `src/Rekili_Druid/Druid.lua`:
 
 ```lua
 challenging_roar = {

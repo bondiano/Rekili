@@ -1,5 +1,5 @@
--- tests/Forever/aura_delta_spec.lua (border batch 1, item 2; audit E2): an own-cast aura reaches Hekili's aura scrape
--- in the same Update, through Hekili's own UNIT_AURA handler (Engine/Sim/Events.lua) fed the believed delta by the
+-- tests/Forever/aura_delta_spec.lua (border batch 1, item 2; audit E2): an own-cast aura reaches Rekili's aura scrape
+-- in the same Update, through Rekili's own UNIT_AURA handler (Engine/Sim/Events.lua) fed the believed delta by the
 -- event facade inside Drain, not by Adapter.lua writing `state.player.updated`. Arms casts Battle Shout with no client
 -- UNIT_AURA following (the belief moved alone); the next cycle's reset must already see the buff up.
 local headless = require("Game.harness.headless")
@@ -9,7 +9,7 @@ local ww = require("Forever.helpers.warrior_world")
 local BATTLE_SHOUT = 6673
 local REND = 11574 -- the highest rank the kit knows
 
-describe("an own-cast aura and Hekili's scrape", function()
+describe("an own-cast aura and Rekili's scrape", function()
     it("is up at the very next cycle's reset, with no client UNIT_AURA", function()
         local H = headless.new({ character = ww.character(), pack = ww.PACK })
         assert.are.same({}, H.loadErrors)
@@ -17,11 +17,11 @@ describe("an own-cast aura and Hekili's scrape", function()
         H.Fire("UNIT_AURA", "player")
         H.Fire("SPELL_UPDATE_COOLDOWN")
         H.Fire("UPDATE_SHAPESHIFT_FORM")
-        local hooks = H.Hekili.Class.hooks
+        local hooks = H.Rekili.Class.hooks
         hooks.reset_precast = hooks.reset_precast or {}
         local seen = {} -- the buff as each reset of the cycle saw it
         table.insert(hooks.reset_precast, function()
-            seen[#seen + 1] = H.Hekili.State.buff.battle_shout.up
+            seen[#seen + 1] = H.Rekili.State.buff.battle_shout.up
         end)
         H.ctl.now = H.ctl.now + 1
         assert(headless.cycle(H, H.ctl.now))
@@ -46,11 +46,11 @@ describe("an own-cast aura and Hekili's scrape", function()
         H.Fire("UNIT_AURA", "target")
         H.Fire("SPELL_UPDATE_COOLDOWN")
         H.Fire("UPDATE_SHAPESHIFT_FORM")
-        local hooks = H.Hekili.Class.hooks
+        local hooks = H.Rekili.Class.hooks
         hooks.reset_precast = hooks.reset_precast or {}
         local seen = {}
         table.insert(hooks.reset_precast, function()
-            seen[#seen + 1] = H.Hekili.State.debuff.rend.up
+            seen[#seen + 1] = H.Rekili.State.debuff.rend.up
         end)
         H.ctl.combat, H.ctl.auraError.target = true, true -- the target's walk raises in combat, as on Forever
         H.Fire("PLAYER_REGEN_DISABLED")

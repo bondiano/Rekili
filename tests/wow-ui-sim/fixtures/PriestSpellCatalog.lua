@@ -15,7 +15,7 @@ function C_Spell.GetSpellTexture(spell)
 end
 
 -- The simulator reports combat only for the player and pet. The second dummy
--- joins the pull with the primary target so Hekili can observe it through focus.
+-- joins the pull with the primary target so Rekili can observe it through focus.
 -- luacheck: globals UnitAffectingCombat
 -- luacheck: read globals UnitName
 local unitAffectingCombat = UnitAffectingCombat

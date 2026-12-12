@@ -24,7 +24,7 @@ end
 -- events: { dt, kind, a, b } after t0, then two cycles and a reset. Returns a table of what each case asserts.
 local function run(events)
     local H, t0 = boot()
-    local S, VS, ctl, I = H.Hekili.State, H.ns.VirtualState, H.ctl, H.ns.VirtualStateInternal
+    local S, VS, ctl, I = H.Rekili.State, H.ns.VirtualState, H.ctl, H.ns.VirtualStateInternal
     local d0, e0 = I.Tickets.divergent, I.Tickets.ties or 0
     local misses, avoided = {}, {}
     local miss = I.Log.Miss

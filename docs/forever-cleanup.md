@@ -1,7 +1,7 @@
 # Forever cleanup report
 
 Branch `forever-cleanup` (base `forever` at 36daec38, head a49f9f9e before this report), 2026-10-14. Phase 2 of the
-Hekili-on-Forever port: the `VirtualGameAPI-1.0` facade, every game read routed through it, every embedded library
+Rekili-on-Forever port: the `VirtualGameAPI-1.0` facade, every game read routed through it, every embedded library
 vendored, the retail content archived or removed, a load-only Warrior stub (spec 1491), TOC interface 16001.
 
 Readers: the project owner, and the implementers of Phase 1 (virtual game state) and Phase 3b (the shim and the real
@@ -15,7 +15,7 @@ Warrior class file). Detail lives in `docs/forever-facade-notes.md` (the invento
 | 7baef3fc | plan amendment: vendor every embedded library |
 | 72432284, 10960465 | 2: API inventory (`tools/api_inventory.txt`, notes table), `tools/list_api_reads.sh` |
 | e03b3110, 3bdc8404 | 3: `VirtualGameAPI-1.0` skeleton, headless busted tests (stub test records calls) |
-| f7985b3d, 4204b99c, 5022d894, fe59c015, 4fe10bd3, e07d1c5b | 4-9: route every read through the facade (Hekili/Utils/Constants/Formatting/editor, State, Events, Classes/Targets, UI/Scripts/Core, Options) |
+| f7985b3d, 4204b99c, 5022d894, fe59c015, 4fe10bd3, e07d1c5b | 4-9: route every read through the facade (Rekili/Utils/Constants/Formatting/editor, State, Events, Classes/Targets, UI/Scripts/Core, Options) |
 | 307815af | 10: `tools/check_api_reads.sh`; facade notes for Phase 3b |
 | 632dbb1a | 19: TOC 16001, libraries vendored and pinned (`Libs/CREDITS.md`) |
 | 1906de33 | 11: expansion and retail class folders moved to `archive/`, unloaded, history kept |
@@ -44,18 +44,18 @@ Of the 125 passthroughs, 15 are undocumented C globals whose presence rests on F
 
 Every stub, with the shape it returns (from the notes' "Stub returns" column):
 
-| Name | Stub returns | Hekili call sites |
+| Name | Stub returns | Rekili call sites |
 |---|---|---|
 | `AuraUtil.FindAura` | `nil` | Utils.lua |
-| `AuraUtil.ForEachAura` | no-op, returns nothing | Hekili.lua, Events.lua |
+| `AuraUtil.ForEachAura` | no-op, returns nothing | Rekili.lua, Events.lua |
 | `C_Spell.GetSpellCastCount` | `0` | State.lua, Options/DevTools.lua |
 | `C_Spell.GetSpellCharges` | shared table `{ currentCharges = 1, maxCharges = 1, cooldownStartTime = 0, cooldownDuration = 0, chargeModRate = 1 }` | State.lua, Options/DevTools.lua |
 | `C_Spell.GetSpellCooldown` | shared table `{ startTime = 0, duration = 0, isEnabled = true, modRate = 1, isActive = false, isOnGCD = false }` | State.lua, Events.lua, Options/DevTools.lua, UI.lua |
 | `C_Spell.GetSpellLossOfControlCooldown` | `nil` | State.lua |
 | `C_UnitAuras.GetAuraDataByAuraInstanceID` | `nil` | Events.lua |
 | `C_UnitAuras.GetAuraSlots` | `nil` (no continuation token, no slots) | State.lua |
-| `C_UnitAuras.GetBuffDataByIndex` | `nil` | Hekili.lua, Utils.lua, State.lua |
-| `C_UnitAuras.GetDebuffDataByIndex` | `nil` | Hekili.lua, Utils.lua, State.lua |
+| `C_UnitAuras.GetBuffDataByIndex` | `nil` | Rekili.lua, Utils.lua, State.lua |
+| `C_UnitAuras.GetDebuffDataByIndex` | `nil` | Rekili.lua, Utils.lua, State.lua |
 | `C_UnitAuras.GetPlayerAuraBySpellID` | `nil` | Utils.lua, State.lua, Events.lua, Options/DevTools.lua |
 | `CombatLogGetCurrentEventInfo` | `nil` | Events.lua, Options/DevTools.lua |
 | `GetCombatRating` | `0` (every return) | State.lua |
@@ -115,9 +115,9 @@ facade redirection (Tasks 4-9) and the sweep (Task 20), not only the removals.
 | `Options/Options.lua` | 10,128 | 9,814 | e18579dd | one-time fixes, retail panels, the hero-tree/PvP/legendary snapshot lines, heart_essence and gladiator entries |
 | `Options/DevTools.lua` | 1,220 | 1,168 | e18579dd | PvP-talent and retail skeleton paths |
 | `Options/Archive.lua` | 677 | deleted | e18579dd | the whole file (archived-profile UI) |
-| Libraries | `.gitignore`d, fetched at package time (SpellFlashCore in-repo) | 26 entries in `Libs/` plus VirtualGameAPI-1.0, all tracked | 632dbb1a | nothing dropped (user decision: drop only on in-game evidence). Upstream gates: **SpellFlashCore** returns for builds below 110000, so it never loads on 16001; **LibChatAnims** has an early return on `WOW_PROJECT_ID` 1/18 and a lowercase `<script>` tag that may stop the client loading it (zero Hekili call sites, so a failure is silent) |
+| Libraries | `.gitignore`d, fetched at package time (SpellFlashCore in-repo) | 26 entries in `Libs/` plus VirtualGameAPI-1.0, all tracked | 632dbb1a | nothing dropped (user decision: drop only on in-game evidence). Upstream gates: **SpellFlashCore** returns for builds below 110000, so it never loads on 16001; **LibChatAnims** has an early return on `WOW_PROJECT_ID` 1/18 and a lowercase `<script>` tag that may stop the client loading it (zero Rekili call sites, so a failure is silent) |
 
-Untouched apart from facade edits: `Hekili.lua` 666 -> 669, `Formatting.lua` 800 -> 800, `MultilineEditor.lua`
+Untouched apart from facade edits: `Rekili.lua` 666 -> 669, `Formatting.lua` 800 -> 800, `MultilineEditor.lua`
 670 -> 672, `Targets.lua` 1,604 -> 1,609, `Scripts.lua` 2,197 -> 2,176, `Core.lua` 2,317 -> 2,257,
 `Options/ChatCommands.lua` 654 -> 655. New: `Forever/Warrior.lua` 22.
 
@@ -144,7 +144,7 @@ Line ranges are as of the post-cleanup sweep (Task 20).
 | target counting | `Targets.lua` 395-667 (`ns.getNumberTargets`) | `UnitHealth`, `UnitGUID`, `GetUnitSpeed`, `GetHaste` |
 | time to die | `Targets.lua` 1164-1605 (`EliminateEnemy`, `UpdateEnemy`, `GetTTD`, `GetTimeToPct`, `UpdateTTDs`) | `UnitHealth`, `UnitHealthMax`, `UnitGetTotalAbsorbs` |
 | UI cooldown arithmetic | `UI.lua` 1107-1663 (`d:OnUpdate`) and 1693-1740 (`d:RefreshCooldowns`) | `C_Spell.GetSpellCooldown`, `UnitCastingInfo`, `UnitChannelInfo` |
-| spec detection | `Classes.lua` 3077-3362 (`Hekili:SpecializationChanged`) | `C_SpecializationInfo.*` |
+| spec detection | `Classes.lua` 3077-3362 (`Rekili:SpecializationChanged`) | `C_SpecializationInfo.*` |
 
 ### Stub call sites that would throw or misbehave (for Phase 3b; not patched here)
 
@@ -191,8 +191,8 @@ Every stub site in the retained files that throws or yields a wrong value. Sites
     `state.role.healer` and `state.spec.primaryStat = "intellect"` are set for a Warrior. Wrong data, no error.
 - Talents: replace `ns.updateTalents` (`Events.lua` 423) with a `C_Traits` walk (`Options/DevTools.lua` already walks the tree).
 - CLEU: remove or divert the registration at `Events.lua` 1767 (and `Options/DevTools.lua` 1156).
-- Version gates: `Hekili.lua` 18-56 (`IsDragonflight`, `IsTWW`, `IsMidnight` and `ns.PTR` are false on build 16001;
-  `BuiltFor = 110200`) and `Core.lua` 205 (`BuiltFor > CurrentBuild` reports Hekili as built for a newer client).
+- Version gates: `Rekili.lua` 18-56 (`IsDragonflight`, `IsTWW`, `IsMidnight` and `ns.PTR` are false on build 16001;
+  `BuiltFor = 110200`) and `Core.lua` 205 (`BuiltFor > CurrentBuild` reports Rekili as built for a newer client).
 - Division-by-zero audit: the NaN and `inf` sites in the table above.
 - Load-time nils: the stubs above cover reads; globals the facade does not list stay a Phase 3b audit.
 
@@ -219,7 +219,7 @@ Copied from `Libs/CREDITS.md` (the source of truth; it also carries the licence 
 | AceGUI-3.0_SFX-Widgets | https://github.com/SFX-WoW/AceGUI-3.0_SFX-Widgets | commit 450c923 (2026-10-05) | Custom permissive-with-conditions, `LICENSE.txt` (Copyright StormFX) | StormFX | Yes: TOC `## Interface: 11509, 16001, ...`; CHANGELOG "Forever: 16001" | None |
 | LibSpellRange-1.0 | https://github.com/ascott18/LibSpellRange-1.0 | commit 49da263 (2024-08-19), TOC version 1.0.17 | None upstream (no licence file or header) | Cybeloras of Aerie Peak (ascott18) | No (TOC 100001) | Feature branch, not build-keyed: uses `C_Spell.IsSpellInRange` when present, else spellbook fallbacks |
 | LibRangeCheck-3.0 | https://github.com/WeakAuras/LibRangeCheck-3.0 | v39 (upstream 3f9e454) + Hekili Forever patch: min-range spells get a within-minRange checker (createCheckerList; each patched line marked `Hekili Forever patch`); upstream PR WeakAuras/LibRangeCheck-3.0#60; our MINOR is 40 so this copy wins over a stock 39 loaded by another addon (re-vendor when #60 ships). Upstream commit 3f9e454 (2026-11-07, "Check for secret values in Forever as well"; MINOR 39; fetched 2026-11-11) | MIT, `LICENSE` | The WoWUIDev Community | Yes: `isForever = interfaceVersion >= 16000 and < 20000` (main file line 59); a secret GUID keys its cache by the unit token, Forever shares the Era range tables | Branches on `GetBuildInfo` and `WOW_PROJECT_ID` (Era/Forever, TBC, Wrath, Cata, Mists, Midnight); no early return. Main file moved up from the repo's nested `LibRangeCheck-3.0/` folder (upstream `.pkgmeta` `move-folders`) |
-| LibCompress | https://repos.wowace.com/wow/libcompress/trunk (returns 401); taken from Hekili release v11.2.5-1.0.0 | Hekili release v11.2.5-1.0.0 (TOC `r86-release`, header `$Revision: 83 $`) | GPL v2 (file header; quoted in `LICENSE-NOTE.md`) | jjsheets, Galmok | No (TOC 90002) | None |
+| LibCompress | https://repos.wowace.com/wow/libcompress/trunk (returns 401); taken from Rekili release v11.2.5-1.0.0 | Rekili release v11.2.5-1.0.0 (TOC `r86-release`, header `$Revision: 83 $`) | GPL v2 (file header; quoted in `LICENSE-NOTE.md`) | jjsheets, Galmok | No (TOC 90002) | None |
 | LibDeflate | https://github.com/SafeteeWoW/LibDeflate | commit afc3b78 (2021-05-05) | zlib, `LICENSE.txt` | Haoqian He (Safetyy) | No (TOC 80300) | None |
 | LibDataBroker-1.1 | https://github.com/tekkub/libdatabroker-1-1 | commit 1a63ede (2008-07-31), MINOR 4 | None upstream (no licence file or header) | tekkub | No | None |
 | LibDBIcon-1.0 | https://repos.wowace.com/wow/libdbicon-1-0/trunk/LibDBIcon-1.0 | MINOR 57 (wowace trunk mirrored 2026-10-14) | None stated upstream (no file, no header) | wowace project libdbicon-1-0 (no author named in source) | No | None found |
@@ -227,8 +227,8 @@ Copied from `Libs/CREDITS.md` (the source of truth; it also carries the licence 
 | LibCustomGlow-1.0 | https://github.com/Stanzilla/LibCustomGlow | commit 4f8f5c2 (2026-07-17) | MIT, `LICENSE` | deezo, Benjamin Staneck (Stanzilla) | No (TOC 120001, 120000) | `isRetail = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE` picks retail vs classic code paths (lines 16, 24, 151); no early return. Repo folder `LibCustomGlow` vendored as `LibCustomGlow-1.0` to match `embeds.xml` |
 | LibChatAnims | https://repos.wowace.com/wow/libchatanims/trunk/LibChatAnims | MINOR 7 (wowace trunk mirrored 2026-10-14) | None stated upstream (no file, no header) | wowace project libchatanims (no author named in source) | No | Early `return` when `WOW_PROJECT_ID == 1 or == 18` (line 17), retail-only block at line 256. Forever's `WOW_PROJECT_ID` is not yet confirmed, so whether it runs is unknown. Its XML uses a lowercase `<script>` tag (wow_xml_validate: error, case-sensitive element), so the client may skip the Lua file entirely |
 | LibTranslit-1.0 | https://github.com/Vardex/LibTranslit | commit 66a5aa7 (2022-11-11) | LGPL v3, `COPYING` + `COPYING.LESSER` | Vardex | No (TOC 100000) | None |
-| SpellFlashCore | Contributed copy kept in this repo (the 2024-09-15 copy; git history: added 617e3e6a 2023-11-29, last changed 1bd9f1c2 2024-07-08) | in-repo, TOC version 2.4.1 | No licence file in its folder | BigRedBrent, LightSpell | No | **Returns for builds below 110000** (`SpellFlashCore.lua` lines 1-4; 30400 for 3.4.x). Forever (16001) therefore does not load it: expected, not a Hekili failure |
-| VirtualGameAPI-1.0 | This repository | in-repo | MIT, `LICENSE` | Hekili Forever port | Yes (written for Forever) | None |
+| SpellFlashCore | Contributed copy kept in this repo (the 2024-09-15 copy; git history: added 617e3e6a 2023-11-29, last changed 1bd9f1c2 2024-07-08) | in-repo, TOC version 2.4.1 | No licence file in its folder | BigRedBrent, LightSpell | No | **Returns for builds below 110000** (`SpellFlashCore.lua` lines 1-4; 30400 for 3.4.x). Forever (16001) therefore does not load it: expected, not a Rekili failure |
+| VirtualGameAPI-1.0 | This repository | in-repo | MIT, `LICENSE` | Rekili port | Yes (written for Forever) | None |
 
 Upstream Forever support: **yes** for AceGUI-3.0_SFX-Widgets, LibRangeCheck-3.0 (`isForever` branch), LibDualSpec-1.0
 (Forever branches) and VirtualGameAPI-1.0; **no** for every other library, including all twelve Ace3 entries. All
@@ -239,21 +239,21 @@ not load, expected) and LibChatAnims (load unknown, see above).
 
 | # | Question | Where | Owner |
 |---|---|---|---|
-| 1 | AddOns folder name. Every file reads `local Hekili = _G[ addon ]`, so the folder must be named `Hekili`. At Checkpoint A the user's symlink was `hekili` and load failed. Rename the symlink, or change 12 lines to `_G.Hekili` | user setup / all files | owner |
+| 1 | AddOns folder name. Every file reads `local Rekili = _G[ addon ]`, so the folder must be named `Rekili`. At Checkpoint A the user's symlink was `rekili` and load failed. Rename the symlink, or change 12 lines to `_G.Rekili` | user setup / all files | owner |
 | 2 | Per-file environment vs file-top locals. `State.lua`'s main chunk is at the 200-locals cap (0 spare), so 34 single-use reads use `VGA.Name(` inline (listed in 4204b99c). A shim that swaps reads per file wants `setfenv` on the chunk; the feasibility Appendix asks whether chunk-level `setfenv(1, env)` works on Forever (one `/run` check) | `State.lua`, every redirected file | 1, 3b |
 | 3 | Event facade. `ns.RegisterEvent` reaches a real frame; virtual events need a diverting `RegisterEvent` or one edit at the call. `UNIT_AURA` (`isFullUpdate` on a secret), `UNIT_POWER_FREQUENT` and target `UNIT_SPELLCAST_*` (secret `spellID`) need payload facades (feasibility C.2.1-2) | `Events.lua` | 1 |
-| 4 | Virtual combat log timing (feasibility C.2.3). Hekili stamps CLEU with `GetTime()` at handler entry, so inferred rows delivered late shift swing and DoT clocks. Conditions: observed rows delivered synchronously; inferred rows carry a back-dated clock (or the facade's `GetTime` returns the event time during delivery); delivery never nests in a Hekili call (the update coroutine runs `state.reset`); the B.4 payload contract holds. Derived events from inside a pack hook are dropped | `Events.lua` `CLEU_HANDLER` 1460-1767 | 1 |
+| 4 | Virtual combat log timing (feasibility C.2.3). Rekili stamps CLEU with `GetTime()` at handler entry, so inferred rows delivered late shift swing and DoT clocks. Conditions: observed rows delivered synchronously; inferred rows carry a back-dated clock (or the facade's `GetTime` returns the event time during delivery); delivery never nests in a Rekili call (the update coroutine runs `state.reset`); the B.4 payload contract holds. Derived events from inside a pack hook are dropped | `Events.lua` `CLEU_HANDLER` 1460-1767 | 1 |
 | 5 | CLEU registration popup. Registering `COMBAT_LOG_EVENT_UNFILTERED` is forbidden on Forever; `ns.RegisterEvent` now skips the frame registration for it (Checkpoint B), but `Options/DevTools.lua` 1156 is still live, and the stubbed `CombatLogGetCurrentEventInfo` makes the handler throw if it ever fires. Unprobed: whether a diverted insecure-frame registration avoids the popup (moot if the diversion is total) | `Events.lua` 1767, `Options/DevTools.lua` 1156 | 3b |
 | 6 | GCD constant 61304 (retail) vs 29515 (Forever). A constant, not a call | `Classes.lua` 2469, `UI.lua` 1493 and 1694, `Events.lua` 1675 | 3b |
 | 7 | Spec identity 1491. `NewSpecialization` takes identity from `ns.Specializations[ 1491 ].forever`. Forever returns id `0` (truthy) for spec slots 2/3, so the `GetSpecializationInfo` loop in `SpecializationChanged` does not break, `all` merges 2-3 times and `reset_precast` runs repeatedly (no error). Fix: `if not id or id == 0 then break end` | `Classes.lua` 3133-3138 | 3b |
 | 8 | `role` and `primaryStat` from `GetSpecializationInfo( 1 )` are unprobed. If nil, a Warrior gets `state.role.healer` and `primaryStat = "intellect"` | `Classes.lua` 3148-3164 | 3b (probe) |
 | 9 | Talent reader. `GetTalentInfoByID` is stubbed nil, so `ns.updateTalents` falls through to `IsPlayerSpell( table )` (probably throws) and talents read as none. Replace with a `C_Traits` walk (`Options/DevTools.lua` already walks the tree). The retail override `ns.updateTalents` now lives only in `archive/Dragonflight/Classes.lua` | `Events.lua` 423-435 | 3b |
-| 10 | `SavedVariables: HekiliDB`: keep retail Hekili's name (a copied retail SavedVariables file would load retail profiles and specs) or rename it for a clean break | `Hekili.toc` line 7 | owner |
+| 10 | `SavedVariables: RekiliDB`: keep retail Hekili's name (a copied retail SavedVariables file would load retail profiles and specs) or rename it for a clean break | `Rekili.toc` line 7 | owner |
 | 11 | Combo points and forms unprobed: `UnitPower(…, ComboPoints)` (stubbed 0 with every `UnitPower`), `GetShapeshiftForm`/`GetShapeshiftFormInfo` (passthrough, secrecy unknown). Also unprobed: player-health secrecy, channels, stats getters | feasibility Appendix | 1 (probe) |
 | 12 | Deprecated shims (7 names above) exist only with the CVar `loadDeprecationFallbacks` on. Port to `C_SpellBook.IsSpellKnown` and `C_ActionBar.*`; until then they read nil (`missing`) | inventory | 3b |
 | 13 | LibChatAnims lowercase `<script>` tag (`LibChatAnims.xml` line 4, `wow_xml_validate` error). Upstream as is; confirm in game whether it loads | `Libs/LibChatAnims/` | in game |
 | 14 | `.luacheckrc` boundary. The facade covers game-state reads only. Writes (`SetCVar`, `SetOverrideBindingClick`, `ClearOverrideBindings`, `ClearCursor`, `Screenshot`), timers (`C_Timer`), hooks (`hooksecurefunc`), `debugprofilestop` and the secrecy predicates (`C_Secrets`, `issecretvalue`, `issecrettable`) stay declared globals outside the facade. A later facade that virtualises any of them adds them by hand | `.luacheckrc` | 1 |
-| 15 | Version gates: `IsDragonflight`/`IsTWW`/`IsMidnight`/`ns.PTR` are false on 16001, `BuiltFor = 110200`, and `Core.lua` 205 reports Hekili as built for a newer client | `Hekili.lua` 18-56, `Core.lua` 205 | 3b |
+| 15 | Version gates: `IsDragonflight`/`IsTWW`/`IsMidnight`/`ns.PTR` are false on 16001, `BuiltFor = 110200`, and `Core.lua` 205 reports Rekili as built for a newer client | `Rekili.lua` 18-56, `Core.lua` 205 | 3b |
 | 16 | Behavioural gaps from stubs (section 3): `UnitPower` 0 (nothing with a cost is recommended), `UnitHealth` 0 (enemy scan sees one target, TTD default, NaN percentages), regen 0, all spells off cooldown. These are Phase 1's virtual-state fields | section 3 | 1 |
 
 ### Deferred minors (from the ledger, still open at a49f9f9e)
@@ -303,9 +303,9 @@ LUACHECK=$LUACHECK tools/list_api_reads.sh | grep -xFf tools/api_inventory.txt |
 lua-language-server --check . --checklevel=Error --logpath=/tmp/luals   # [no problems found, 17 files]
 ```
 
-`wow_toc_validate Hekili.toc` (wow MCP, flavor `forever`): 0 errors, 4 warnings (backslash paths), at Task 20.
-In game: `/reload` with the AddOns folder named `Hekili` (question 1).
+`wow_toc_validate Rekili.toc` (wow MCP, flavor `forever`): 0 errors, 4 warnings (backslash paths), at Task 20.
+In game: `/reload` with the AddOns folder named `Rekili` (question 1).
 
 ## In-game result
 
-Checkpoint B, 2026-10-14, Forever 1.60.1.70338, commit 667d4748, AddOns folder named `Hekili`: the addon loads at login and on `/reload` with no Lua errors and no forbidden-action popup; `/hekili` opens the options window. Recommendations are not expected (the Warrior stub registers no abilities).
+Checkpoint B, 2026-10-14, Forever 1.60.1.70338, commit 667d4748, AddOns folder named `Rekili`: the addon loads at login and on `/reload` with no Lua errors and no forbidden-action popup; `/rekili` opens the options window. Recommendations are not expected (the Warrior stub registers no abilities).

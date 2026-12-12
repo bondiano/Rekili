@@ -1,30 +1,30 @@
-package-as: Hekili
+package-as: Rekili
 
 enable-nolib-creation: no
 
-# Addon folders live in src/; move them to the zip root (src/Hekili replaces the package folder itself, so
-# root files such as the licence do not survive: the copy in src/Hekili/ is the shipped one, beside the wowsims/forever
+# Addon folders live in src/; move them to the zip root (src/Rekili replaces the package folder itself, so
+# root files such as the licence do not survive: the copy in src/Rekili/ is the shipped one, beside the wowsims/forever
 # MIT notice that covers the class packs' translated (wowsims.com) priorities). LibHiddenValues and LibTimeToDie ship
 # inside the core as Libs/ (each with its licence, Testing/ ignored below), after the core's move; embeds.xml includes
-# them through a guard only the packager opens, as the linked development tree has no src/Hekili/Libs/Lib* folder.
+# them through a guard only the packager opens, as the linked development tree has no src/Rekili/Libs/Lib* folder.
 move-folders:
-    Hekili/src/Hekili: Hekili
-    Hekili/src/LibHiddenValues: Hekili/Libs/LibHiddenValues
-    Hekili/src/LibTimeToDie: Hekili/Libs/LibTimeToDie
-    Hekili/src/Hekili_Shared: Hekili_Shared
-    Hekili/src/Hekili_Druid: Hekili_Druid
-    Hekili/src/Hekili_Warrior: Hekili_Warrior
-    Hekili/src/Hekili_Rogue: Hekili_Rogue
-    Hekili/src/Hekili_Paladin: Hekili_Paladin
-    Hekili/src/Hekili_Shaman: Hekili_Shaman
-    Hekili/src/Hekili_Hunter: Hekili_Hunter
-    Hekili/src/Hekili_Mage: Hekili_Mage
-    Hekili/src/Hekili_JasnahMage: Hekili_JasnahMage
-    Hekili/src/Hekili_Priest: Hekili_Priest
-    Hekili/src/Hekili_Warlock: Hekili_Warlock
+    Rekili/src/Rekili: Rekili
+    Rekili/src/LibHiddenValues: Rekili/Libs/LibHiddenValues
+    Rekili/src/LibTimeToDie: Rekili/Libs/LibTimeToDie
+    Rekili/src/Rekili_Shared: Rekili_Shared
+    Rekili/src/Rekili_Druid: Rekili_Druid
+    Rekili/src/Rekili_Warrior: Rekili_Warrior
+    Rekili/src/Rekili_Rogue: Rekili_Rogue
+    Rekili/src/Rekili_Paladin: Rekili_Paladin
+    Rekili/src/Rekili_Shaman: Rekili_Shaman
+    Rekili/src/Rekili_Hunter: Rekili_Hunter
+    Rekili/src/Rekili_Mage: Rekili_Mage
+    Rekili/src/Rekili_JasnahMage: Rekili_JasnahMage
+    Rekili/src/Rekili_Priest: Rekili_Priest
+    Rekili/src/Rekili_Warlock: Rekili_Warlock
 
-# The packager uploads nothing (release.yml passes -d; publish.yml uploads with the release body as the changelog).
-# manual-changelog stays so the packager does not generate a CHANGELOG.md into the shipped Hekili/ folder.
+# The package job passes -d to build the ZIP locally for the GitHub artifact.
+# manual-changelog stays so the packager does not generate a CHANGELOG.md into the shipped Rekili/ folder.
 manual-changelog:
     filename: CHANGELOG.md
     markup-type: markdown
@@ -33,7 +33,7 @@ ignore:
     - README.md
     - DEVELOPMENT.md
     - CHANGELOG.md
-    - src/Hekili_Shared/README.md
+    - src/Rekili_Shared/README.md
     - src/LibHiddenValues/Testing
     - src/LibTimeToDie/Testing
     - tests
@@ -50,12 +50,12 @@ ignore:
     - Makefile
     - vendor.lock
     - mise.toml
-    - src/Hekili_Warrior/APLs
-    - src/Hekili_Druid/APLs
-    - src/Hekili_Rogue/APLs
-    - src/Hekili_Paladin/APLs
-    - src/Hekili_Shaman/APLs
-    - src/Hekili_Hunter/APLs
-    - src/Hekili_Mage/APLs
-    - src/Hekili_Priest/APLs
-    - src/Hekili_Warlock/APLs
+    - src/Rekili_Warrior/APLs
+    - src/Rekili_Druid/APLs
+    - src/Rekili_Rogue/APLs
+    - src/Rekili_Paladin/APLs
+    - src/Rekili_Shaman/APLs
+    - src/Rekili_Hunter/APLs
+    - src/Rekili_Mage/APLs
+    - src/Rekili_Priest/APLs
+    - src/Rekili_Warlock/APLs

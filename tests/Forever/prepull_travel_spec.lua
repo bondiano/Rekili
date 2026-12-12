@@ -18,7 +18,7 @@ describe("a pre-pull hardcast with travel (L504)", function()
     end
 
     local function lists(bolt)
-        local P = H.Hekili.DB.profile.packs["Shadow Brand (wowsims.com)"]
+        local P = H.Rekili.DB.profile.packs["Shadow Brand (wowsims.com)"]
         P.lists = {
             precombat = {
                 { enabled = true, action = "shadow_bolt", criteria = bolt },
@@ -26,8 +26,8 @@ describe("a pre-pull hardcast with travel (L504)", function()
             },
             default = {},
         }
-        H.Hekili:LoadScripts()
-        H.Hekili:ReviewPacks()
+        H.Rekili:LoadScripts()
+        H.Rekili:ReviewPacks()
     end
 
     -- the bolt's 2.45 s hardcast (the GCD it starts at the cast's start is over at its success), then a cycle `dt` after
@@ -50,7 +50,7 @@ describe("a pre-pull hardcast with travel (L504)", function()
         H.ctl.inRange.target, H.ctl.level.target, H.ctl.distance.target = true, 60, 28 -- a caster pull
         H.Fire("PLAYER_TARGET_CHANGED")
         t = H.ctl.now
-        out = H.Hekili.Engine.Output.Primary
+        out = H.Rekili.Engine.Output.Primary
         cycle()
     end)
 
@@ -64,7 +64,7 @@ describe("a pre-pull hardcast with travel (L504)", function()
     it("guarded, shows the next pre-pull line while the bolt flies, then releases with no combat event", function()
         lists("action.shadow_bolt.time_since>action.shadow_bolt.travel_time")
         assert.are.equal("shadow_bolt", cycle()) -- never cast: the guard holds nothing
-        local travel = H.Hekili.State.action.shadow_bolt.travel_time
+        local travel = H.Rekili.State.action.shadow_bolt.travel_time
         assert.is_true(travel > 0.4, tostring(travel))
         assert.are.equal("corruption", bolt(0.2))
         assert.are.equal("shadow_bolt", cycle(travel)) -- landed (or missed) and still out of combat

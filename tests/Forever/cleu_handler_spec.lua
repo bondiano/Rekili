@@ -30,7 +30,7 @@ local function boot(content)
     content = content or ww
     local H = headless.new({ character = content.character(), pack = content.PACK })
     assert.are.same({}, H.loadErrors)
-    H.Hekili.UpdateDamageDetectionForCLEU(H.Hekili)
+    H.Rekili.UpdateDamageDetectionForCLEU(H.Rekili)
     H.I, H.L = H.ns.VirtualStateInternal, H.ns.VirtualStateInternal.Log
     H.log = {}
     for _, name in ipairs(HITS) do
@@ -62,7 +62,7 @@ end
 describe("the combat-log handler", function()
     it("does the same with each kind of row (identity table)", function()
         local H = boot()
-        local me, st = H.ctl.guid.player, H.Hekili.State
+        local me, st = H.ctl.guid.player, H.Rekili.State
         H.ctl.guid.pet, H.ctl.exists.pet = PET, true
 
         fight(H, true)
@@ -92,7 +92,7 @@ describe("the combat-log handler", function()
         -- a debuff of ours on a foe
         fight(H, true)
         local id
-        for k, a in pairs(H.Hekili.Class.auras) do
+        for k, a in pairs(H.Rekili.Class.auras) do
             if type(k) == "number" and not a.friendly then
                 id = k
                 break
@@ -105,8 +105,8 @@ describe("the combat-log handler", function()
         H.ns.updateMinion(STRANGER, H.ctl.now)
         H.log = {}
         assert.are.equal("", row(H, "SPELL_DAMAGE", STRANGER, FOE))
-        H.Hekili.Engine.settings.specs[st.spec.id].damagePets = true
-        H.Hekili:UpdateDamageDetectionForCLEU()
+        H.Rekili.Engine.settings.specs[st.spec.id].damagePets = true
+        H.Rekili:UpdateDamageDetectionForCLEU()
         assert.are.equal("updateTarget:" .. FOE, row(H, "SPELL_DAMAGE", STRANGER, FOE))
         assert.are.same({}, H.errors)
     end)
@@ -151,7 +151,7 @@ describe("the combat-log handler", function()
 
         before_each(function()
             H = boot()
-            me, st = H.ctl.guid.player, H.Hekili.State
+            me, st = H.ctl.guid.player, H.Rekili.State
             fight(H, true)
         end)
 
@@ -232,8 +232,8 @@ describe("the combat-log handler", function()
         end)
 
         it("is never a pet's or a counted minion's, whether the pet's GUID is plain, secret or absent", function()
-            H.Hekili.Engine.settings.specs[st.spec.id].damagePets = true
-            H.Hekili:UpdateDamageDetectionForCLEU()
+            H.Rekili.Engine.settings.specs[st.spec.id].damagePets = true
+            H.Rekili:UpdateDamageDetectionForCLEU()
             H.ns.updateMinion(STRANGER, H.ctl.now)
             H.log = {}
             local sw = st.swings
@@ -261,7 +261,7 @@ describe("the combat-log handler", function()
 
         it("tracks no debuff, though the spell be one of the spec's", function()
             local id
-            for k, a in pairs(H.Hekili.Class.auras) do
+            for k, a in pairs(H.Rekili.Class.auras) do
                 if type(k) == "number" and not a.friendly then
                     id = k
                     break
@@ -284,10 +284,10 @@ describe("the combat-log handler", function()
 
         it("is no missed cast of ours (the missable hook)", function()
             H = boot(rw.Combat) -- a class with a missable ability
-            me, st = H.ctl.guid.player, H.Hekili.State
+            me, st = H.ctl.guid.player, H.Rekili.State
             fight(H, true)
             local spec
-            for _, s in pairs(H.Hekili.Engine.Registry.Specs()) do
+            for _, s in pairs(H.Rekili.Engine.Registry.Specs()) do
                 if s.missAura and next(s.missAura) then
                     spec = s
                 end
@@ -299,7 +299,7 @@ describe("the combat-log handler", function()
         end)
 
         it("reaches a hook whole: the empty source and no hole in the tuple", function()
-            local hooks, ev, seen = H.Hekili.Class.hooks, "COMBAT_LOG_EVENT_UNFILTERED", {}
+            local hooks, ev, seen = H.Rekili.Class.hooks, "COMBAT_LOG_EVENT_UNFILTERED", {}
             hooks[ev] = hooks[ev] or {}
             hooks[ev][#hooks[ev] + 1] = function(...)
                 local _, sub, _, src = ...
@@ -369,7 +369,7 @@ describe("melee swings on us, by the active spec's role", function()
         assert.is_true(H.ns.isTarget(STRANGER))
         assert.are.equal(2, H.ns.numTargets())
         -- another's swing on another: still filtered for a tank (our swing clock and the count stay)
-        local sw, L = H.Hekili.State.swings, H.L
+        local sw, L = H.Rekili.State.swings, H.L
         local mh = sw.mh_actual
         fight(H, true)
         L.Swing(H.ctl.now, "swing", "Creature-5", L.HOSTILE_FLAGS, "Creature-6", L.HOSTILE_FLAGS, 100, "HIT", false)

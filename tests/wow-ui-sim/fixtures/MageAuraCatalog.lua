@@ -1,5 +1,5 @@
 -- The Forever simulator's spell catalog omits these aura IDs. Fill only missing
--- static metadata before Hekili registers the auras. A_Admin drives the live aura state.
+-- static metadata before Rekili registers the auras. A_Admin drives the live aura state.
 local auras = {
     [400573] = { name = "Arcane Blast", iconID = 135735 },
     [400589] = { name = "Missile Barrage", iconID = 136096 },

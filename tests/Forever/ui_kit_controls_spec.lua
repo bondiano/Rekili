@@ -32,20 +32,20 @@ local function boot()
 end
 
 local TYPES = {
-    "HekiliKitPage",
-    "HekiliKitCard",
-    "HekiliKitRow",
-    "HekiliKitText",
-    "HekiliKitDivider",
-    "HekiliKitButton",
-    "HekiliKitToggle",
-    "HekiliKitSlider",
-    "HekiliKitChoice",
-    "HekiliStatus",
-    "HekiliSegmented",
-    "HekiliCheckGrid",
-    "HekiliKitIcon",
-    "HekiliSpecHeader",
+    "RekiliKitPage",
+    "RekiliKitCard",
+    "RekiliKitRow",
+    "RekiliKitText",
+    "RekiliKitDivider",
+    "RekiliKitButton",
+    "RekiliKitToggle",
+    "RekiliKitSlider",
+    "RekiliKitChoice",
+    "RekiliStatus",
+    "RekiliSegmented",
+    "RekiliCheckGrid",
+    "RekiliKitIcon",
+    "RekiliSpecHeader",
 }
 
 describe("the UI kit controls, headless", function()
@@ -66,24 +66,24 @@ describe("the UI kit controls, headless", function()
 
     -- one of each control in every state, on a page
     local function fill(page)
-        local row = AceGUI:Create("HekiliKitRow")
+        local row = AceGUI:Create("RekiliKitRow")
         page:AddChild(row)
-        local card = AceGUI:Create("HekiliKitCard")
+        local card = AceGUI:Create("RekiliKitCard")
         card:SetTitle("Card {spell:6603}")
         card:SetBlurb("A blurb")
-        local reset = AceGUI:Create("HekiliKitButton")
+        local reset = AceGUI:Create("RekiliKitButton")
         reset:SetText("Reset")
         card:SetAction(reset)
         page:AddChild(card)
-        for _, t in ipairs({ "HekiliKitToggle", "HekiliKitSlider", "HekiliKitChoice" }) do
+        for _, t in ipairs({ "RekiliKitToggle", "RekiliKitSlider", "RekiliKitChoice" }) do
             for _, st in ipairs({ "plain", "changed", "advanced", "disabled" }) do
                 local f = AceGUI:Create(t)
                 f:SetLabel(t .. " " .. st .. " {spell:6603}")
                 f:SetTooltip("tip", "Default: x")
-                if t == "HekiliKitSlider" then
+                if t == "RekiliKitSlider" then
                     f:SetSliderValues(0, 100, 1)
                     f:SetValue(40)
-                elseif t == "HekiliKitChoice" then
+                elseif t == "RekiliKitChoice" then
                     f:SetList({ a = "{spell:6603} A", b = "B" }, { "a", "b" })
                     f:SetValue("a")
                 else
@@ -95,14 +95,14 @@ describe("the UI kit controls, headless", function()
                 card:AddChild(f)
             end
         end
-        local text = AceGUI:Create("HekiliKitText")
+        local text = AceGUI:Create("RekiliKitText")
         text:SetText("Text {spell:6603}")
         text:SetColor("dim")
         card:AddChild(text)
-        local d = AceGUI:Create("HekiliKitDivider")
+        local d = AceGUI:Create("RekiliKitDivider")
         d:SetStyle({ span = "full" })
         card:AddChild(d)
-        local b = AceGUI:Create("HekiliKitButton")
+        local b = AceGUI:Create("RekiliKitButton")
         b:SetText("Button")
         row:AddChild(b)
         return card
@@ -116,7 +116,7 @@ describe("the UI kit controls, headless", function()
 
     it("builds every control in every state, lays it out at a width, and releases all of it", function()
         local before = live()
-        local page = AceGUI:Create("HekiliKitPage")
+        local page = AceGUI:Create("RekiliKitPage")
         page:PauseLayout()
         fill(page)
         page:ResumeLayout()
@@ -157,10 +157,10 @@ describe("the UI kit controls, headless", function()
                 end
                 return st
             end
-            for _, kind in ipairs({ "HekiliKitToggle", "HekiliKitChoice" }) do
+            for _, kind in ipairs({ "RekiliKitToggle", "RekiliKitChoice" }) do
                 local f = AceGUI:Create(kind)
                 local sts = {}
-                for _, b in ipairs(kind == "HekiliKitToggle" and { f.cb.frame } or { f.dd.button, f.dd.button_cover }) do
+                for _, b in ipairs(kind == "RekiliKitToggle" and { f.cb.frame } or { f.dd.button, f.dd.button_cover }) do
                     sts[#sts + 1] = track(b)
                 end
                 f:SetLabel("x")
@@ -182,7 +182,7 @@ describe("the UI kit controls, headless", function()
     )
 
     it("resets every field when a control comes back from the pool", function()
-        local f = AceGUI:Create("HekiliKitToggle")
+        local f = AceGUI:Create("RekiliKitToggle")
         f:SetLabel("x")
         f:SetTooltip("t", "d")
         f:SetAdvanced(true)
@@ -192,7 +192,7 @@ describe("the UI kit controls, headless", function()
         f:SetStyle({ span = "full" })
         local cb = f.cb
         AceGUI:Release(f)
-        local g = AceGUI:Create("HekiliKitToggle")
+        local g = AceGUI:Create("RekiliKitToggle")
         assert.are.equal(f, g) -- the pool's object
         assert.is_false(g.advanced or g.disabled)
         assert.is_nil(g.changedText or g.tipText or g.tipFooter or g.rawLabel)
@@ -201,41 +201,41 @@ describe("the UI kit controls, headless", function()
         assert.is_truthy(g.cb) -- a stock checkbox acquired again for this use
         assert.is_true(g.cb ~= cb or not cb.isQueuedForRelease)
 
-        local s = AceGUI:Create("HekiliKitSlider")
+        local s = AceGUI:Create("RekiliKitSlider")
         s:SetSliderValues(5, 20, 5)
         s:SetValue(15)
         AceGUI:Release(s)
-        s = AceGUI:Create("HekiliKitSlider")
+        s = AceGUI:Create("RekiliKitSlider")
         assert.are.same({ 0, 100, 1 }, { s.lo, s.hi, s.step })
         assert.are.equal(0, s:GetValue())
 
-        local c = AceGUI:Create("HekiliKitCard")
+        local c = AceGUI:Create("RekiliKitCard")
         c:SetTitle("t")
-        c:SetAction(AceGUI:Create("HekiliKitButton"))
+        c:SetAction(AceGUI:Create("RekiliKitButton"))
         AceGUI:Release(c)
-        c = AceGUI:Create("HekiliKitCard")
+        c = AceGUI:Create("RekiliKitCard")
         assert.is_nil(c.action or c.rawTitle)
 
-        local page = AceGUI:Create("HekiliKitPage")
-        local g2 = AceGUI:Create("HekiliKitToggle")
+        local page = AceGUI:Create("RekiliKitPage")
+        local g2 = AceGUI:Create("RekiliKitToggle")
         page:AddChild(g2)
         assert.are.equal(page, g2.parent)
         AceGUI:Release(page)
-        local g3 = AceGUI:Create("HekiliKitToggle")
+        local g3 = AceGUI:Create("RekiliKitToggle")
         assert.are.equal(g2, g3)
         assert.is_nil(g3.parent) -- a pooled control never reads its old tree
     end)
 
     it("marks the kit ancestors dirty when a paused inner container changes", function()
-        local page = AceGUI:Create("HekiliKitPage")
-        local card = AceGUI:Create("HekiliKitCard")
+        local page = AceGUI:Create("RekiliKitPage")
+        local card = AceGUI:Create("RekiliKitCard")
         page:AddChild(card)
         page:SetWidth(600)
         local h0 = page.frame.height
         local n0 = K.passes
         card:PauseLayout()
-        card:AddChild(AceGUI:Create("HekiliKitToggle"))
-        card:AddChild(AceGUI:Create("HekiliKitToggle"))
+        card:AddChild(AceGUI:Create("RekiliKitToggle"))
+        card:AddChild(AceGUI:Create("RekiliKitToggle"))
         card:ResumeLayout()
         page:DoLayout()
         assert.are.equal(1, K.passes - n0)
@@ -245,7 +245,7 @@ describe("the UI kit controls, headless", function()
 
     -- (owner 11-30, in-game "60secon"): the box holds the number alone; a typed number, with or without a unit, commits
     it("shows a slider's value as the bare number and parses a typed one", function()
-        local s = AceGUI:Create("HekiliKitSlider")
+        local s = AceGUI:Create("RekiliKitSlider")
         assert.is_nil(s.SetUnit) -- the unit is the tooltip's line (SettingsPage), not the box's
         local boxText
         local set = s.box.SetText
@@ -270,7 +270,7 @@ describe("the UI kit controls, headless", function()
     end)
 
     it("commits a slider on release and Enter only, clamped and snapped, firing once per change", function()
-        local s = AceGUI:Create("HekiliKitSlider")
+        local s = AceGUI:Create("RekiliKitSlider")
         s:SetSliderValues(0, 10, 0.5)
         local fired = {}
         s:SetCallback("OnValueChanged", function(_, _, v)
@@ -290,7 +290,7 @@ describe("the UI kit controls, headless", function()
     end)
 
     it("fires a toggle's and a choice's values through their own callbacks", function()
-        local t = AceGUI:Create("HekiliKitToggle")
+        local t = AceGUI:Create("RekiliKitToggle")
         local got
         t:SetCallback("OnValueChanged", function(_, _, v)
             got = v
@@ -298,7 +298,7 @@ describe("the UI kit controls, headless", function()
         t.cb:Fire("OnValueChanged", true)
         assert.is_true(got)
         assert.is_true(t:GetValue())
-        local c = AceGUI:Create("HekiliKitChoice")
+        local c = AceGUI:Create("RekiliKitChoice")
         c:SetList({ a = "{spell:6603} A" }, { "a" })
         c:SetCallback("OnValueChanged", function(_, _, v)
             got = v
@@ -311,8 +311,8 @@ describe("the UI kit controls, headless", function()
     end)
 
     it("re-resolves a late item and stops asking for a spell the client does not know", function()
-        local page = AceGUI:Create("HekiliKitPage")
-        local t = AceGUI:Create("HekiliKitText")
+        local page = AceGUI:Create("RekiliKitPage")
+        local t = AceGUI:Create("RekiliKitText")
         t:SetText("Item {item:" .. LATE_ITEM .. "}, spell {spell:" .. UNKNOWN .. "}")
         page:AddChild(t)
         page:SetWidth(300)
@@ -333,29 +333,29 @@ describe("the UI kit controls, headless", function()
         function()
             local reg = H.env.LibStub("AceConfigRegistry-3.0")
             local ACD = H.env.LibStub("AceConfigDialog-3.0")
-            reg:RegisterOptionsTable("HekiliKitHostTest", {
+            reg:RegisterOptionsTable("RekiliKitHostTest", {
                 type = "group",
                 args = {
                     page = {
                         type = "description",
                         name = "",
-                        dialogControl = "HekiliKitPage",
+                        dialogControl = "RekiliKitPage",
                         arg = "spec-x",
                         order = 1,
                     },
                 },
             })
-            ACD:Open("HekiliKitHostTest")
+            ACD:Open("RekiliKitHostTest")
             local page
             local function find(w)
-                if w.type == "HekiliKitPage" then
+                if w.type == "RekiliKitPage" then
                     page = w
                 end
                 for _, c in ipairs(w.children or {}) do
                     find(c)
                 end
             end
-            find(ACD.OpenFrames.HekiliKitHostTest)
+            find(ACD.OpenFrames.RekiliKitHostTest)
             assert.is_truthy(page)
             assert.are.equal("spec-x", page:GetCustomData())
             assert.are.equal("fill", page.width)
@@ -373,7 +373,7 @@ describe("the UI kit controls, headless", function()
             page:DoLayout()
             assert.is_true(page.frame.height > h0)
             assert.is_true(relaid >= 1)
-            ACD:Close("HekiliKitHostTest")
+            ACD:Close("RekiliKitHostTest")
             assert.are.same({}, H.errors)
         end
     )
@@ -381,8 +381,8 @@ describe("the UI kit controls, headless", function()
     it(
         "lays out once when the host calls DoLayout right after SetWidth, and again only when something changed",
         function()
-            local page = AceGUI:Create("HekiliKitPage")
-            local card = AceGUI:Create("HekiliKitCard")
+            local page = AceGUI:Create("RekiliKitPage")
+            local card = AceGUI:Create("RekiliKitCard")
             page:AddChild(card)
             local n0 = K.passes
             page:SetWidth(600)
@@ -391,7 +391,7 @@ describe("the UI kit controls, headless", function()
             n0 = K.passes
             page:DoLayout() -- nothing changed
             assert.are.equal(0, K.passes - n0)
-            page:AddChild(AceGUI:Create("HekiliKitDivider"))
+            page:AddChild(AceGUI:Create("RekiliKitDivider"))
             assert.are.equal(1, K.passes - n0) -- a new child is a change
             n0 = K.passes
             page:ReleaseChildren()
@@ -410,7 +410,7 @@ describe("the UI kit controls, headless", function()
             local v = db[info[#info]]
             return v
         end
-        reg:RegisterOptionsTable("HekiliKitFieldTest", {
+        reg:RegisterOptionsTable("RekiliKitFieldTest", {
             type = "group",
             get = get,
             set = function(info, v)
@@ -424,7 +424,7 @@ describe("the UI kit controls, headless", function()
                     descStyle = "inline",
                     tristate = true,
                     image = "Interface\\Icons\\INV_Misc_QuestionMark",
-                    dialogControl = "HekiliKitToggle",
+                    dialogControl = "RekiliKitToggle",
                     order = 1,
                 },
                 r = {
@@ -434,14 +434,14 @@ describe("the UI kit controls, headless", function()
                     max = 1,
                     step = 0.05,
                     isPercent = true,
-                    dialogControl = "HekiliKitSlider",
+                    dialogControl = "RekiliKitSlider",
                     order = 2,
                 },
                 s = {
                     type = "select",
                     name = "S",
                     values = { a = "A", b = "B" },
-                    dialogControl = "HekiliKitChoice",
+                    dialogControl = "RekiliKitChoice",
                     order = 3,
                 },
                 m = {
@@ -454,23 +454,23 @@ describe("the UI kit controls, headless", function()
                     set = function(_, key, v)
                         db.m[key] = v
                     end,
-                    dialogControl = "HekiliKitChoice",
+                    dialogControl = "RekiliKitChoice",
                     order = 4,
                 },
             },
         })
-        ACD:Open("HekiliKitFieldTest")
+        ACD:Open("RekiliKitFieldTest")
         local found = {}
         local function find(w)
-            if w.type and w.type:find("^HekiliKit") then
+            if w.type and w.type:find("^RekiliKit") then
                 found[w.type] = w
             end
             for _, c in ipairs(w.children or {}) do
                 find(c)
             end
         end
-        find(ACD.OpenFrames.HekiliKitFieldTest)
-        local tog, sl, ch = found.HekiliKitToggle, found.HekiliKitSlider, found.HekiliKitChoice
+        find(ACD.OpenFrames.RekiliKitFieldTest)
+        local tog, sl, ch = found.RekiliKitToggle, found.RekiliKitSlider, found.RekiliKitChoice
         assert.is_truthy(tog and sl and ch)
         assert.is_true(tog.tri)
         assert.are.equal("inline words", tog.desc)
@@ -504,16 +504,16 @@ describe("the UI kit controls, headless", function()
         tog.LayoutFinished = hook
         tog:KitPlace(300, 24)
         assert.are.same({ 300, 24 }, fin)
-        local t2 = AceGUI:Create("HekiliKitToggle")
+        local t2 = AceGUI:Create("RekiliKitToggle")
         t2.LayoutFinished = hook
         AceGUI:Release(t2)
-        assert.is_nil(AceGUI:Create("HekiliKitToggle").LayoutFinished) -- pool hygiene
-        ACD:Close("HekiliKitFieldTest")
+        assert.is_nil(AceGUI:Create("RekiliKitToggle").LayoutFinished) -- pool hygiene
+        ACD:Close("RekiliKitFieldTest")
         assert.are.same({}, H.errors)
     end)
 
     it("keeps multiselect checkmarks when the list is rebuilt for late token data", function()
-        local c = AceGUI:Create("HekiliKitChoice")
+        local c = AceGUI:Create("RekiliKitChoice")
         c:SetMultiselect(true)
         c:SetList({ a = "A", b = "{spell:1}" })
         c:SetItemValue("a", true)
@@ -531,20 +531,20 @@ describe("the UI kit controls, headless", function()
     end)
 
     it("draws a status pill in a colour token, and resets it from the pool", function()
-        local p = AceGUI:Create("HekiliStatus")
+        local p = AceGUI:Create("RekiliStatus")
         p:SetText("Managed")
         p:SetColor("good")
         assert.are.equal("good", p.color)
         p:SetColor("no such token") -- an unknown token falls back to dim
         assert.are.equal("dim", p.color)
         assert.is_true(p:MinWidth() > 10)
-        local page = AceGUI:Create("HekiliKitPage")
+        local page = AceGUI:Create("RekiliKitPage")
         page:AddChild(p)
         page:SetWidth(300)
         page:SetWidth(0)
         assert.is_true(p:Measure(300) > 0)
         AceGUI:Release(page)
-        local q = AceGUI:Create("HekiliStatus")
+        local q = AceGUI:Create("RekiliStatus")
         assert.are.equal(p, q)
         assert.are.equal("dim", q.color)
         assert.are.equal("", q.text)
@@ -553,7 +553,7 @@ describe("the UI kit controls, headless", function()
     end)
 
     it("picks one segment of a segmented control; a click fires once, the picked one and a disabled one not", function()
-        local s = AceGUI:Create("HekiliSegmented")
+        local s = AceGUI:Create("RekiliSegmented")
         s:SetList({ { key = "all", text = "All" }, { key = "bar", text = "On a bar" }, { key = "off", text = "Off" } })
         s:SetValue("all")
         local fired = {}
@@ -573,7 +573,7 @@ describe("the UI kit controls, headless", function()
         click(3)
         assert.are.same({ "bar", "off" }, fired)
         assert.is_true(s:MinWidth() > 0)
-        local page = AceGUI:Create("HekiliKitPage")
+        local page = AceGUI:Create("RekiliKitPage")
         page:AddChild(s)
         page:SetWidth(500)
         page:SetWidth(5) -- narrower than the segments: they shrink, nothing raises
@@ -597,7 +597,7 @@ describe("the UI kit controls, headless", function()
             rawset(s.buttons[i], "SetPoint", nil)
             rawset(s.buttons[i], "SetSize", nil)
         end
-        local t = AceGUI:Create("HekiliSegmented") -- the pool's object: no list, no value, its buttons hidden
+        local t = AceGUI:Create("RekiliSegmented") -- the pool's object: no list, no value, its buttons hidden
         assert.are.equal(s, t)
         assert.is_nil(t:GetValue())
         assert.are.equal(0, t:MinWidth())
@@ -632,8 +632,8 @@ describe("the UI kit controls, headless", function()
             },
         }
         local function grid()
-            local page = AceGUI:Create("HekiliKitPage")
-            local g = AceGUI:Create("HekiliCheckGrid")
+            local page = AceGUI:Create("RekiliKitPage")
+            local g = AceGUI:Create("RekiliCheckGrid")
             g:SetSearch("Search")
             g:SetSegments(SEGMENTS, "all")
             g:SetCountFormat("%d of %d on")
@@ -721,7 +721,7 @@ describe("the UI kit controls, headless", function()
             g:SetItems(ITEMS)
             assert.are.equal(live0, live())
             AceGUI:Release(page)
-            local g2 = AceGUI:Create("HekiliCheckGrid")
+            local g2 = AceGUI:Create("RekiliCheckGrid")
             assert.are.equal(g, g2)
             assert.are.same({}, g2:Shown())
             assert.are.same({ "" }, { g2:GetFilter() })
@@ -754,23 +754,23 @@ describe("the UI kit controls, headless", function()
         assert.are.same({}, H.errors)
     end)
 
-    it("is reachable as /hekili uikit, an unlisted command", function()
+    it("is reachable as /rekili uikit, an unlisted command", function()
         assert.is_function(H.ns.ChatCommands.handlers.uikit)
-        H.Hekili.IsDev = true
-        H.Hekili:CmdLine("uikit")
+        H.Rekili.IsDev = true
+        H.Rekili:CmdLine("uikit")
         assert.are.same({}, H.errors)
         assert.is_true(H.ns.UIKit.GalleryOpen())
         H.ns.UIKit.GalleryClose()
     end)
 
     it("builds no gallery in a release build (IsDev false), while the controls stay available", function()
-        H.Hekili.IsDev = false
+        H.Rekili.IsDev = false
         local before = live()
-        H.Hekili:CmdLine("uikit")
+        H.Rekili:CmdLine("uikit")
         H.ns.UIKit.OpenGallery()
         assert.is_false(H.ns.UIKit.GalleryOpen())
         assert.are.equal(before, live())
-        assert.is_truthy(AceGUI:Create("HekiliKitPage"))
+        assert.is_truthy(AceGUI:Create("RekiliKitPage"))
         assert.are.same({}, H.errors)
     end)
 end)

@@ -22,7 +22,7 @@
 -- Immolate out of it).
 -- Deviations: Berserking (Troll) and Eureka! are other races' racials, never known to the Orc. The on-use trinkets
 -- (Weakness Analyzer 272438, Eye of the Beast 13968) are `use_items` (rule 13).
--- Filler (owner 2026-11-12, a player's report: "after putting my dots, Hekili wants me to spam Life Tap, even with full
+-- Filler (owner 2026-11-12, a player's report: "after putting my dots, Rekili wants me to spam Life Tap, even with full
 -- mana"; owner: "Life tap is not a good filler"): wowsims's list ends `incinerate` then an unconditional Life Tap. An
 -- `extra` Shadow Bolt (known at 1) goes before that last Life Tap, and `guard` "default #18" shows the Life Tap only
 -- under Shadow Bolt's cost. In wowsims's build Incinerate (325 mana less Cataclysm) is cheaper than Shadow Bolt and

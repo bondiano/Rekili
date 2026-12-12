@@ -3,7 +3,7 @@
 -- the character the instance logs in as, each ability's press in the world's generic verbs, the client's usability
 -- answers and the true power per landed swing. Forms, the rage rules and Shifting Power's energy come from
 -- druid_world.lua's reads of the class file; IDs, costs, cooldowns, cast times and durations from the class file
--- (load_druid's recording load for the character, the booted oracle's Hekili.Class and Hekili.State for the rest),
+-- (load_druid's recording load for the character, the booted oracle's Rekili.Class and Rekili.State for the rest),
 -- never copied here. Damage amounts, the weapons, Omen of Clarity's rate and Innervate's mana are UNMEASURED: the gate
 -- scores the belief and the picks, not the damage. Credit: wowsims/forever (MIT) as the reference for the priorities
 -- the packs follow; no code copied.
@@ -235,7 +235,7 @@ M.MAP = {
     },
     faerie_fire = { effect = debuff("faerie_fire") },
     mark_of_the_wild = { effect = selfAura("mark_of_the_wild") },
-    elunes_light = { effect = selfAura("elunes_light") }, -- the Night Elf racial (Hekili_Shared): its buff only
+    elunes_light = { effect = selfAura("elunes_light") }, -- the Night Elf racial (Rekili_Shared): its buff only
     thorns = { effect = selfAura("thorns") },
     -- leaves the form (the client unshifts to cast it) but Moonkin (wowsims/forever: castable in Moonkin Form; UNMEASURED
     -- on Forever, the class file's rule); its mana is the world's regen (manaFsr)
@@ -440,15 +440,15 @@ local function classData(H)
     end
     local X = { aura = {}, covered = {} }
     cache[H] = X
-    for key, a in pairs(H.Hekili.Class.auras) do
+    for key, a in pairs(H.Rekili.Class.auras) do
         if type(key) == "string" and type(a) == "table" and a.id then
             local d = a.duration -- a function of the talents (Insect Swarm's): the booted state's answer
             X.aura[key] = { id = a.id, duration = type(d) == "function" and d() or d or 0, max_stack = a.max_stack }
         end
     end
-    X.eclipse = (H.Hekili.State.talent.eclipse.rank or 0) > 0
+    X.eclipse = (H.Rekili.State.talent.eclipse.rank or 0) > 0
     -- "Blood Frenzy" on Forever: catHit's combo point and the bear's Primal Fury rage (primalFury), one chance
-    X.bloodFrenzy = (H.Hekili.State.talent.primal_fury.rank or 0) / 2
+    X.bloodFrenzy = (H.Rekili.State.talent.primal_fury.rank or 0) / 2
     pfChance = X.bloodFrenzy
     X.cc = class().costMods[1]
     for _, id in ipairs(X.cc.spells) do
@@ -458,7 +458,7 @@ local function classData(H)
 end
 
 -- Whether `e`'s true form meets ability `a`'s form / nobuff fields (a function field: the class file's choice,
--- Berserk's "Cat or Bear"; read from `funcs`, as Hekili's ability table answers it evaluated in its own state).
+-- Berserk's "Cat or Bear"; read from `funcs`, as Rekili's ability table answers it evaluated in its own state).
 local function formOk(a, e)
     local need, avoid = a.funcs and a.funcs.form or a.form, a.nobuff
     if type(need) == "function" then
@@ -592,12 +592,12 @@ local function content(name)
     -- The press's cost: the state's for the main power and any other the world keeps (Clearcasting's, from the
     -- run's truth instance: loop.run's), none for one it does not (mana in the Guardian world).
     local function cost(key, a, H, X)
-        local c = H.Hekili.State.action[key].cost or 0
+        local c = H.Rekili.State.action[key].cost or 0
         local spendPt = ({ mana = MANA, rage = RAGE, energy = ENERGY })[a.spendType]
         if spendPt ~= pt and not P.res[spendPt] then
             return 0, nil
         elseif spendPt ~= pt then -- a kept pool's: the declared cost, priced as the engine prices it (ns.SpendPoints)
-            return H.ns.SpendPoints(declared(a), H.Hekili.State[a.spendType], a), spendPt
+            return H.ns.SpendPoints(declared(a), H.Rekili.State[a.spendType], a), spendPt
         end
         if X.covered[a.id] and H.ns.VirtualState.Aura("player", X.aura.clearcasting.id, H.ctl.now) then
             return 0, spendPt, true
@@ -613,9 +613,9 @@ local function content(name)
         if not m then
             error("unmapped key " .. tostring(key), 2)
         end
-        local a = H.Hekili.Class.abilities[key]
+        local a = H.Rekili.Class.abilities[key]
         local X = classData(H)
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         local c, cpt, free = cost(key, a, H, X)
         -- Clearcasting (owner L1110, in game): it procs on a cast, at its success, and the next covered cast that costs
         -- something takes it. So a covered press is priced from the world's aura when it succeeds (`price`: a hard
@@ -657,7 +657,7 @@ local function content(name)
             price = price,
             amount = m.amount,
             drain = m.drain,
-            refund = world.refundOf(H.Hekili.Class, key), -- an avoid gives back the kit's share (W.hit)
+            refund = world.refundOf(H.Rekili.Class, key), -- an avoid gives back the kit's share (W.hit)
             outcomes = M.OUTCOMES[key], -- nil: the special melee tables
             crits = m.crits, -- a queued strike's crit at its swing (behaviours.lua)
         }
@@ -701,9 +701,9 @@ local function content(name)
         local out = {}
         local X = classData(H)
         for key, m in pairs(M.MAP) do
-            local a = H.Hekili.Class.abilities[key]
+            local a = H.Rekili.Class.abilities[key]
             if a and C.IDS[key] then
-                local c = H.Hekili.State.action[key].cost or 0
+                local c = H.Rekili.State.action[key].cost or 0
                 local cpt = ({ rage = RAGE, energy = ENERGY, mana = MANA })[a.spendType]
                 local covered = X.covered[a.id]
                 local function answer(W, e, power, view)
@@ -739,7 +739,7 @@ local function content(name)
     function C.uptime(H)
         local out = {}
         for _, key in ipairs(P.uptime) do
-            out[#out + 1] = { key, H.Hekili.Class.auras[key].id }
+            out[#out + 1] = { key, H.Rekili.Class.auras[key].id }
         end
         return out
     end

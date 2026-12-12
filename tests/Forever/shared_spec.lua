@@ -1,12 +1,12 @@
--- tests/Forever/shared_spec.lua (shared-content spec §3, §4, §8): Engine/Schema/Shared.lua's `Hekili:NewShared` and the shared
--- content files Hekili_Shared.toc lists (Shared/*.lua), loaded headless against a stand-in for Hekili's `all`; and no
+-- tests/Forever/shared_spec.lua (shared-content spec §3, §4, §8): Engine/Schema/Shared.lua's `Rekili:NewShared` and the shared
+-- content files Rekili_Shared.toc lists (Shared/*.lua), loaded headless against a stand-in for Rekili's `all`; and no
 -- priority, class, race, engine or shared file names a key the pass dropped, nor one it stubbed outside its stub.
 
 local addons = require("helpers.addons")
 
--- Every shared content file Hekili_Shared.toc lists, in its order.
+-- Every shared content file Rekili_Shared.toc lists, in its order.
 local SHARED = {}
-for _, path in ipairs(addons.files("Hekili_Shared")) do
+for _, path in ipairs(addons.files("Rekili_Shared")) do
     local file = path:match("/Shared/(%w+)%.lua$")
     if file then
         SHARED[#SHARED + 1] = file
@@ -41,17 +41,17 @@ local DROPPED = {
     "224464",
     "pact_of_gluttony",
 }
--- Keys core reads by name (State.lua): id-less stubs in Hekili_Shared/Shared/Auras.lua, never up.
+-- Keys core reads by name (State.lua): id-less stubs in Rekili_Shared/Shared/Auras.lua, never up.
 local STUBS = { "voidbinding", "voidform", "shadowform", "adrenaline_rush" }
 -- Keys `all` gave up to the class or race file that registers them.
 local OWNERS = {
-    mark_of_the_wild = "Hekili_Shared/Shared/Auras.lua", -- back from the Druid pack: every class carries it (L971)
-    battle_shout = "Hekili_Warrior/Warrior.lua",
-    berserking = "Hekili_Shared/Races/Troll.lua",
-    blood_fury = "Hekili_Shared/Races/Orc.lua",
-    shadowmeld = "Hekili_Shared/Races/NightElf.lua",
-    will_to_survive = "Hekili_Shared/Races/Human.lua",
-    stoneform = "Hekili_Shared/Races/Dwarf.lua",
+    mark_of_the_wild = "Rekili_Shared/Shared/Auras.lua", -- back from the Druid pack: every class carries it (L971)
+    battle_shout = "Rekili_Warrior/Warrior.lua",
+    berserking = "Rekili_Shared/Races/Troll.lua",
+    blood_fury = "Rekili_Shared/Races/Orc.lua",
+    shadowmeld = "Rekili_Shared/Races/NightElf.lua",
+    will_to_survive = "Rekili_Shared/Races/Human.lua",
+    stoneform = "Rekili_Shared/Races/Dwarf.lua",
 }
 
 local function read(path)
@@ -76,7 +76,7 @@ local SECRET = require("Game.State.helpers.fake_api").SECRET -- arithmetic and c
 describe("shared content", function()
     local all, ns, saved, debuffs, bags, controls, usableAnswer
 
-    -- Runs Engine/Schema/Races.lua, Engine/Schema/Shared.lua and the named shared files (default: every one Hekili_Shared.toc lists) against
+    -- Runs Engine/Schema/Races.lua, Engine/Schema/Shared.lua and the named shared files (default: every one Rekili_Shared.toc lists) against
     -- a stand-in `all` that registers as Engine/Schema/Spec/ RegisterAbility/RegisterAura (Abilities.lua, Auras.lua): under the key, its id and
     -- every `copy` alias.
     local function load(files)
@@ -100,8 +100,8 @@ describe("shared content", function()
         function all:RegisterStateExpr(key, fn)
             self.exprs[key] = fn
         end
-        _G.Hekili = { State = { race_token = "BloodElf" }, Class = { specs = { [0] = all }, file = "WARRIOR" } }
-        function _G.Hekili.GetLocale() -- the English table: a key answers itself (AceLocale's silent enUS)
+        _G.Rekili = { State = { race_token = "BloodElf" }, Class = { specs = { [0] = all }, file = "WARRIOR" } }
+        function _G.Rekili.GetLocale() -- the English table: a key answers itself (AceLocale's silent enUS)
             return setmetatable({}, {
                 __index = function(_, k)
                     return k
@@ -147,12 +147,12 @@ describe("shared content", function()
         ns.Facade.issecretvalue = function(v)
             return rawequal(v, SECRET)
         end
-        _G.Hekili.Client = ns.Facade
-        _G.Hekili.SCHOOL = require("Game.State.helpers.load").school() -- Auras.lua reads it at load
-        assert(loadfile("src/Hekili/Engine/Schema/Races.lua"))("Hekili", ns)
-        assert(loadfile("src/Hekili/Engine/Schema/Shared.lua"))("Hekili", ns)
+        _G.Rekili.Client = ns.Facade
+        _G.Rekili.SCHOOL = require("Game.State.helpers.load").school() -- Auras.lua reads it at load
+        assert(loadfile("src/Rekili/Engine/Schema/Races.lua"))("Rekili", ns)
+        assert(loadfile("src/Rekili/Engine/Schema/Shared.lua"))("Rekili", ns)
         for _, f in ipairs(files or SHARED) do
-            assert(loadfile(addons.root("Hekili_Shared") .. "Shared/" .. f .. ".lua"))()
+            assert(loadfile(addons.root("Rekili_Shared") .. "Shared/" .. f .. ".lua"))()
         end
     end
 
@@ -164,17 +164,17 @@ describe("shared content", function()
     end
 
     before_each(function()
-        saved = { rawget(_G, "Hekili") or false, rawget(_G, "INVTYPE_WEAPONMAINHAND") or false }
+        saved = { rawget(_G, "Rekili") or false, rawget(_G, "INVTYPE_WEAPONMAINHAND") or false }
         _G.INVTYPE_WEAPONMAINHAND = "Main Hand" -- the client's global string, read at load
     end)
 
     after_each(function()
-        _G.Hekili, _G.INVTYPE_WEAPONMAINHAND = saved[1] or nil, saved[2] or nil
+        _G.Rekili, _G.INVTYPE_WEAPONMAINHAND = saved[1] or nil, saved[2] or nil
     end)
 
     it("writes every registration into `all`, for any race, and the modifiers into the race packs' lists", function()
         load({})
-        local shared = _G.Hekili:NewShared()
+        local shared = _G.Rekili:NewShared()
         local a, b = { id = 1 }, { id = 2 }
         shared:RegisterAbility("x", a)
         shared:RegisterAura("x", b)
@@ -363,7 +363,7 @@ describe("shared content", function()
             { all.abilities.healthstone.cooldown, all.abilities.healthstone.gcd, all.abilities.healthstone.toggle }
         )
         assert.is_nil(all.abilities.healthstone.now or all.abilities.potion.now) -- item actions: no cast the belief sees
-        for _, path in ipairs({ "src/Hekili/Engine/Sim/Core.lua", "src/Hekili/Options/DevTools.lua" }) do
+        for _, path in ipairs({ "src/Rekili/Engine/Sim/Core.lua", "src/Rekili/Options/DevTools.lua" }) do
             assert.is_false(names(read(path), "tempered_potion"), path) -- the `potion` verb's old fallback
         end
     end)
@@ -563,9 +563,9 @@ describe("shared content", function()
         assert.are.same({ false, "not usable" }, { all.abilities.healing_potion.usable() })
     end)
 
-    it("potion's item and consumable run under Hekili's setfenv without touching a global state", function()
+    it("potion's item and consumable run under Rekili's setfenv without touching a global state", function()
         load({ "Consumables" })
-        local state = _G.Hekili.State -- the env is the state table itself, as in game: no `state` or `class` key
+        local state = _G.Rekili.State -- the env is the state table itself, as in game: no `state` or `class` key
         state.args, state.settings, state.spec = {}, {}, {}
         for _, field in ipairs({ "item", "consumable" }) do
             local fn = all.abilities.potion[field]
@@ -590,7 +590,7 @@ describe("shared content", function()
             "use_defensive_items",
             "use_items",
         }
-        local f = assert(io.open("src/Hekili_Shared/Shared/Items.lua"))
+        local f = assert(io.open("src/Rekili_Shared/Shared/Items.lua"))
         for key in f:read("*a"):gmatch('\n    { %d+, "([%w_]+)"') do
             want[#want + 1] = key
         end
@@ -604,11 +604,11 @@ describe("shared content", function()
             { a.actual_trinket1, a.actual_trinket2, a.actual_main_hand }
         )
         assert.are.same({ "|cff00ccff[Main Hand]|r", false }, { a.main_hand.name, a.main_hand.usable })
-        assert.are.same({}, _G.Hekili.Class.trinkets[12345])
-        assert.are.same({ ability = "weakness_analyzer" }, _G.Hekili.Class.trinkets[272438])
+        assert.are.same({}, _G.Rekili.Class.trinkets[12345])
+        assert.are.same({ ability = "weakness_analyzer" }, _G.Rekili.Class.trinkets[272438])
     end)
 
-    it("registers each shared key in one file only, every file Hekili_Shared.toc lists", function()
+    it("registers each shared key in one file only, every file Rekili_Shared.toc lists", function()
         load()
         assert.are.same({ "Auras", "Consumables", "Items", "TimeToDie" }, SHARED)
         for _, kind in ipairs({ "abilities", "auras" }) do
@@ -623,7 +623,7 @@ describe("shared content", function()
     it(
         "leaves no dropped key in a priority, a class, race, engine or shared file, and no stub outside its own",
         function()
-            local roots = { "src/Hekili/Engine/Schema" } -- the class pack roots below hold the APLs/packs.lua manifests
+            local roots = { "src/Rekili/Engine/Schema" } -- the class pack roots below hold the APLs/packs.lua manifests
             for _, name in ipairs(addons.CONTENT) do
                 roots[#roots + 1] = addons.root(name)
             end
@@ -635,8 +635,8 @@ describe("shared content", function()
                     assert.is_false(names(src, k), path .. ": " .. k)
                 end
                 -- A class file (a future Priest or Rogue) may register a stubbed key for real; its registration wins.
-                if path ~= addons.root("Hekili_Shared") .. "Shared/Auras.lua" then
-                    local class = path:find("^src/Hekili_%w+/")
+                if path ~= addons.root("Rekili_Shared") .. "Shared/Auras.lua" then
+                    local class = path:find("^src/Rekili_%w+/")
                     for _, k in ipairs(STUBS) do
                         assert.is_true(class and registers(src, k) or not names(src, k), path .. ": " .. k)
                     end
@@ -653,7 +653,7 @@ describe("shared content", function()
             assert.is_true(names(read("src/" .. owner), k), owner .. ": " .. k)
             for _, file in ipairs({ "Spec.lua", "Spec/All.lua" }) do -- `all` is Spec/All.lua since the split
                 assert.is_false(
-                    names(read("src/Hekili/Engine/Schema/" .. file), k),
+                    names(read("src/Rekili/Engine/Schema/" .. file), k),
                     "Engine/Schema/" .. file .. ": " .. k
                 )
             end

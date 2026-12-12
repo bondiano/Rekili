@@ -28,7 +28,7 @@ Every page is exactly one type, named in the comment at the top of its file.
 | Link the first mention | Link another page at its first mention only, plus See also. |
 | Define jargon on first use | For example: "An action priority list (APL), the text form of a priority". Developer pages define belief, band and facade, or link the [Glossary](Glossary). |
 | See also | Lists only pages not already linked in the body, each with a few words when the name is not clear. |
-| No first person | No "we", "our" or "I". The project is "Hekili Forever". |
+| No first person | No "we", "our" or "I". The project is "Rekili". |
 | Verifiable | Every claim can be checked against the released code or a dated in-game measurement. A fact that cannot be checked gets an HTML comment starting `UNVERIFIED:`, not a guess. |
 | Plain English | Short sentences, short paragraphs, active voice, one idea per paragraph. |
 
@@ -36,21 +36,21 @@ Every page is exactly one type, named in the comment at the top of its file.
 
 | Term | Rule | Example |
 |---|---|---|
-| Hekili Forever | The product, in prose. "Hekili" alone only in code identifiers and in "the original Hekili" or "retail Hekili". | "Unlike retail Hekili, ..." |
+| Rekili | Name of this add-on. Reserve Hekili for references to the original project. | "Rekili supports custom priorities." |
 | Priority and APL | "Priority" on player pages, matching the **Priorities** panel. "APL" only on the Write priorities pages, defined at first use. Page names keep the APL- prefix. | "An action priority list (APL) is the text form of a priority." |
-| UI labels | Bold, spelled exactly as in `src/Hekili/Locales/enUS.lua`. A path starts at /hekili and uses " > " between parts; a placeholder part is in italics. | See the example below |
+| UI labels | Bold, spelled exactly as in `src/Rekili/Locales/enUS.lua`. A path starts at /rekili and uses " > " between parts; a placeholder part is in italics. | See the example below |
 | Expressions | Code style, written as a priority line writes them, with no spaces around operators. A placeholder is in angle brackets. | `mana.pct_lo<30`, `buff.<aura>.up` |
 | Settings | Players see the label. Priority authors see the key in code with the label beside it. Internal option keys appear only on developer pages. | `settings.behind` |
 | Spells and abilities | Plain text with the game's capitals. The ability key in code only where a line uses it. | Shred; the `shred` line |
 | Hidden values | Player pages say "hidden" and "estimated". "Secret value" and "belief" appear only on developer pages. | "The game hides target health." |
-| Commands | Code style, the full form first and the alias after | `/hekili snapshot` (alias `/hekili snap`) |
+| Commands | Code style, the full form first and the alias after | `/rekili snapshot` (alias `/rekili snap`) |
 | Numbers | With their unit. Yards spelled out in prose, "s" for seconds in tables. Accuracy as a whole percent. | 10 yards, 3600 s, 97% |
 | Dates | ISO format | 2026-11-07 |
 
 A UI label and an options path, as written in a page's source:
 
 ```text
-Check **Count Nameplates Near You** in **/hekili > Priorities > *your specialization* > Targeting**.
+Check **Count Nameplates Near You** in **/rekili > Priorities > *your specialization* > Targeting**.
 ```
 
 ## Formatting

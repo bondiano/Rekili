@@ -2,7 +2,7 @@
 -- class-neutral headless loop, in mage_world.lua's shape, the content of the Shadow wowsims.com pack (M.Shadow; the Smite
 -- world went with the dropped pack): the character the instance logs in as (wowsims/forever's Shadow build's talents), each ability's
 -- press in the world's generic verbs, the client's usability answers. IDs, costs, cooldowns and aura durations come from
--- the class file (load_druid's recording load of Priest.lua for the character, the booted oracle's Hekili.Class for the
+-- the class file (load_druid's recording load of Priest.lua for the character, the booted oracle's Rekili.Class for the
 -- rest). The world's own, restated from the DB2 and wowsims/forever (so the class file's belief is measured against
 -- them): each rank's cost, Mental Agility's -3 / -7 / -10% on its mask's spells, Devouring Contagion's -25 / -50% on
 -- Devouring Plague, Shadowform's -50% on the Shadow spells, Inner Focus's free next spell and Holy Purpose's free Holy
@@ -129,7 +129,7 @@ local T = {
 
 local W0
 local function class()
-    W0 = W0 or ld.load(nil, "src/Hekili_Priest/Priest.lua", "PRIEST")
+    W0 = W0 or ld.load(nil, "src/Rekili_Priest/Priest.lua", "PRIEST")
     return W0
 end
 
@@ -215,7 +215,7 @@ local function classData(H)
     end
     local X = { aura = {} }
     cache[H] = X
-    for key, a in pairs(H.Hekili.Class.auras) do
+    for key, a in pairs(H.Rekili.Class.auras) do
         if type(key) == "string" and type(a) == "table" and a.id then
             local d = a.duration
             X.aura[key] = { id = a.id, duration = type(d) == "number" and d or nil, max_stack = a.max_stack }
@@ -374,7 +374,7 @@ M.MAP = {
     holy_fire = spell("holy_fire", "holy", "holy_fire"),
     holy_nova = spell("holy_nova", "holy"),
     mind_flay = channel("mind_flay", "shadow", 3, 1),
-    elunes_light = {}, -- the Night Elf racial (Hekili_Shared): cast, no effect the Shadow pack reads (prefer_starshards test)
+    elunes_light = {}, -- the Night Elf racial (Rekili_Shared): cast, no effect the Shadow pack reads (prefer_starshards test)
     starshards = channel("starshards", "arcane", 6, 1),
     penance = channel("penance", "holy", 2, 1, true),
     shoot = {
@@ -421,7 +421,7 @@ M.MAP = {
     power_infusion = {
         effect = function(W, e, _, X)
             drop(W, e, X, "inner_focus")
-            W.applyAura(e, 10060, 15, 1, 1) -- Hekili_Shared's power_infusion (DB2 15 s)
+            W.applyAura(e, 10060, 15, 1, 1) -- Rekili_Shared's power_infusion (DB2 15 s)
         end,
     },
     -- its mana every 3 s for 15 s: 320 and Spirit once over the five ticks (the Undead build's, about 272)
@@ -503,9 +503,9 @@ local function content(name)
         if not m then
             error("unmapped key " .. tostring(key), 2)
         end
-        local a = H.Hekili.Class.abilities[key]
+        local a = H.Rekili.Class.abilities[key]
         local X = classData(H)
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         local VS = H.ns.VirtualState
         local ids = C.IDS[key]
         if not ids then -- a key the world's kit lacks: every rank the class registers
@@ -523,7 +523,7 @@ local function content(name)
             gcd = GCD[a.gcd or "spell"],
             offGcd = a.gcd == "off",
             cast = castOf(key, ids, H),
-            refund = world.refundOf(H.Hekili.Class, key),
+            refund = world.refundOf(H.Rekili.Class, key),
             outcomes = m.outcomes,
             shift = m.shift,
         }
@@ -548,7 +548,7 @@ local function content(name)
         local out = {}
         local X = classData(H)
         for key, m in pairs(M.MAP) do
-            if H.Hekili.Class.abilities[key] and C.IDS[key] then
+            if H.Rekili.Class.abilities[key] and C.IDS[key] then
                 local ids = C.IDS[key]
                 local function answer(W, e, power)
                     if m.requires and not m.requires(W, e, X) then
@@ -572,7 +572,7 @@ local function content(name)
     function C.uptime(H)
         local out = {}
         for _, key in ipairs(P.uptime) do
-            out[#out + 1] = { key, H.Hekili.Class.auras[key].id }
+            out[#out + 1] = { key, H.Rekili.Class.auras[key].id }
         end
         return out
     end

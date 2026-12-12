@@ -1,6 +1,6 @@
 -- tests/Forever/bench_spec.lua (`make bench`, #bench; not in `make check`; in tests/Forever as it names the class):
 -- per-Update cost of headless Arms, ours driving alone at 5 Hz, Primary only. Adapted from the codebase audit's scratch
--- specs (perf, coup, alloc; docs/research/2026-10-17-codebase-audit.md Appendix A). Pass 1 times Hekili.Update; pass 2
+-- specs (perf, coup, alloc; docs/research/2026-10-17-codebase-audit.md Appendix A). Pass 1 times Rekili.Update; pass 2
 -- counts bytes with the GC stopped: Update run directly and, on alternate Updates, in one reused coroutine that yields
 -- a sentinel after each Update as Engine/Driver.lua runs it, and each UNIT_COMBAT dispatch. Prints the table; asserts only that the fights ran.
 local loop = require("Game.harness.loop")
@@ -50,7 +50,7 @@ describe("headless Arms per-Update cost #bench", function()
             function()
                 local L = loop.new(ww)
                 local H = L.us
-                local hk = H.Hekili
+                local hk = H.Rekili
                 if mode.widen then
                     alts.widen(H.ns.VirtualState)
                 end

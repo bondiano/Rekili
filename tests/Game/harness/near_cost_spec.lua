@@ -9,8 +9,8 @@ describe("the sim's near-cost mark (TimeToReady)", function()
     local H, S, r
     setup(function()
         H = headless.new()
-        S = H.Hekili.State
-        local class = H.Hekili.Class
+        S = H.Rekili.State
+        local class = H.Rekili.Class
         local spec = class.specs[0]
         spec:RegisterResource(H.env.Enum.PowerType.Mana)
         r = spec.resources.mana.state
@@ -165,7 +165,7 @@ describe("the sim's near-cost mark (TimeToReady)", function()
     )
 
     it("compiles a `.lo` or `.pct_lo` line's recheck to timeToLo", function()
-        local Sc = H.Hekili.Scripts
+        local Sc = H.Rekili.Scripts
         assert.is_truthy((Sc:BuildRecheck("mana.lo>=370") or ""):find("timeToLo", 1, true))
         assert.is_truthy((Sc:BuildRecheck("mana.pct_lo>=50") or ""):find("timeToLo", 1, true))
     end)
@@ -195,7 +195,7 @@ describe("the sim's near-cost mark (TimeToReady)", function()
     it(
         "compiles a `.hi` or `.pct_hi` line's recheck as the floor's: timeToHi turning true, at-most on the fallback",
         function()
-            local Sc = H.Hekili.Scripts
+            local Sc = H.Rekili.Scripts
             assert.is_truthy((Sc:BuildRecheck("mana.hi>=370") or ""):find("timeToHi", 1, true))
             assert.is_truthy((Sc:BuildRecheck("mana.pct_hi>=50") or ""):find("timeToHi", 1, true))
             assert.is_truthy((Sc:BuildRecheck("370<=mana.hi") or ""):find("timeToHi", 1, true))

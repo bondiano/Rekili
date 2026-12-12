@@ -42,7 +42,7 @@ describe("setting labels that name an ability", function()
     for _, C in ipairs({ "Druid", "Hunter", "Paladin", "Priest", "Rogue", "Warlock", "Warrior" }) do
         it("carry the client's name of it in every locale (" .. C .. ")", function()
             local abilities = require("Forever.helpers.engine").abilitySet(C:upper()).abilities
-            local list = pairsOf(slurp("src/Hekili_" .. C .. "/" .. C .. ".lua"))
+            local list = pairsOf(slurp("src/Rekili_" .. C .. "/" .. C .. ".lua"))
             assert.is_true(#list > 0, "no label names an ability")
             local hits = {}
             for _, p in ipairs(list) do
@@ -54,7 +54,7 @@ describe("setting labels that name an ability", function()
                     hits[#hits + 1] = ("enUS: %q lacks %s"):format(label, token)
                 end
                 for _, loc in ipairs(LOCALES) do
-                    local got = translation(slurp("src/Hekili_" .. C .. "/Locales/" .. loc .. ".lua"), label) or label
+                    local got = translation(slurp("src/Rekili_" .. C .. "/Locales/" .. loc .. ".lua"), label) or label
                     if not got:find(token, 1, true) or got:find(names[loc], 1, true) then
                         hits[#hits + 1] = ("%s: %q -> %q types the name or lacks %s"):format(loc, label, got, token)
                     end

@@ -1,4 +1,4 @@
--- tests/Forever/spell_data_spec.lua: Hekili:ContinueOnSpellLoad (Engine/Sim/Events.lua) hears SPELL_DATA_LOAD_RESULT:
+-- tests/Forever/spell_data_spec.lua: Rekili:ContinueOnSpellLoad (Engine/Sim/Events.lua) hears SPELL_DATA_LOAD_RESULT:
 -- a waiting callback gets the load's own answer once, and the login pass answers only for spells already loaded.
 local headless = require("Game.harness.headless")
 local ww = require("Forever.helpers.warrior_world")
@@ -28,7 +28,7 @@ describe("waiting for spell data", function()
     local function wait(id)
         local got = {}
         uncached[id] = true
-        H.Hekili:ContinueOnSpellLoad(id, function(success)
+        H.Rekili:ContinueOnSpellLoad(id, function(success)
             got[#got + 1] = success
         end)
         assert.are.same({}, got)

@@ -27,7 +27,7 @@ local CLASSES = {
 
 -- One line per text: backslash, line breaks and tabs escaped, and trailing spaces (an editor would trim them).
 local function esc(s)
-    s = s:gsub("Dev%-[%w%.]+ %(%d+%)", "Dev-<BUILD> (<DATE>)") -- Hekili.lua's dated dev version
+    s = s:gsub("Dev%-[%w%.]+ %(%d+%)", "Dev-<BUILD> (<DATE>)") -- Rekili.lua's dated dev version
     s = s:gsub("\\", "\\\\"):gsub("\n", "\\n"):gsub("\t", "\\t")
     return (s:gsub(" +$", function(sp)
         return ("\\032"):rep(#sp)
@@ -122,9 +122,9 @@ local function walk(node, path, info, out, seen)
     seen[node] = nil
 end
 
--- Calls fn(record) with Hekili:Print and Hekili:Notify recorded as `tag<TAB>text` lines.
+-- Calls fn(record) with Rekili:Print and Rekili:Notify recorded as `tag<TAB>text` lines.
 local function capture(H, tag, out, fn)
-    local hk = H.Hekili
+    local hk = H.Rekili
     local print, notify = rawget(hk, "Print"), rawget(hk, "Notify")
     local function rec(_, s)
         out["~message\t" .. tag .. "\t" .. esc(tostring(s))] = true
@@ -183,7 +183,7 @@ local function contentNotices(out)
             "8",
         },
     }
-    local saved = rawget(_G, "Hekili")
+    local saved = rawget(_G, "Rekili")
     for _, c in ipairs(cases) do
         local ns = {
             L = identity,
@@ -200,23 +200,23 @@ local function contentNotices(out)
             },
             Fields = { Finish = function() end }, -- Engine/Schema/Fields.lua's end-of-load checks: no English
         }
-        _G.Hekili = {
+        _G.Rekili = {
             Notify = function(_, s)
                 -- the core's content API is a number, not text: its bump (spec §3) is no English change
-                s = s:gsub("this Hekili Forever for %d+;", "this Hekili Forever for <CONTENT_API>;")
+                s = s:gsub("this Rekili for %d+;", "this Rekili for <CONTENT_API>;")
                 out["~message\tcontent " .. c[1] .. "\t" .. esc(s)] = true
             end,
         }
-        assert(loadfile("src/Hekili/Engine/Content.lua"))("Hekili", ns)
+        assert(loadfile("src/Rekili/Engine/Content.lua"))("Rekili", ns)
         ns.LoadContent()
         ns.ContentNotice()
     end
-    _G.Hekili = saved
+    _G.Rekili = saved
 end
 
 -- Spec/Packs.lua's RestoreDefaults notices for `kind` (updated, reverted, retired) at 1, 2 and 3 names.
 local function restoreNotices(H, out)
-    local hk, class = H.Hekili, H.Hekili.Class
+    local hk, class = H.Rekili, H.Rekili.Class
     local p = hk.DB.profile
     local any
     for _, v in pairs(class.packs) do
@@ -263,7 +263,7 @@ end
 
 -- The launcher text (UI.lua's GetDataText) for each mode, with and without the minor-cooldowns override.
 local function launcher(H, out)
-    local p = H.Hekili.DB.profile
+    local p = H.Rekili.DB.profile
     local mm = H.ns.UI.Minimap
     if not mm then
         return
@@ -311,34 +311,34 @@ M.COMMANDS = {
 -- Every message the refactor restructured (spec §8), into `out`.
 local function messages(H, out)
     for _, cmd in ipairs(M.COMMANDS) do
-        capture(H, "/hekili " .. cmd, out, function()
-            H.Hekili:CmdLine(cmd)
+        capture(H, "/rekili " .. cmd, out, function()
+            H.Rekili:CmdLine(cmd)
         end)
     end
-    -- every spec setting through /hekili set spec <key>
-    for id, spec in pairs(H.Hekili.Engine.Registry.Specs()) do
-        if id == H.Hekili.State.spec.id then
+    -- every spec setting through /rekili set spec <key>
+    for id, spec in pairs(H.Rekili.Engine.Registry.Specs()) do
+        if id == H.Rekili.State.spec.id then
             for _, s in ipairs(spec.settings or {}) do
-                capture(H, "/hekili set spec " .. s.name, out, function()
-                    H.Hekili:CmdLine("set spec " .. s.name)
+                capture(H, "/rekili set spec " .. s.name, out, function()
+                    H.Rekili:CmdLine("set spec " .. s.name)
                 end)
             end
         end
     end
     capture(H, "hold", out, function()
-        H.Hekili:PlaceHold("potion", true, true)
-        H.Hekili:RemoveHold("potion", true)
-        H.Hekili:PlaceHold("potion", false, true)
-        H.Hekili:RemoveHold("potion", true)
+        H.Rekili:PlaceHold("potion", true, true)
+        H.Rekili:RemoveHold("potion", true)
+        H.Rekili:PlaceHold("potion", false, true)
+        H.Rekili:RemoveHold("potion", true)
     end)
     capture(H, "build warning", out, function()
-        local cur = H.Hekili.CurrentBuild
-        H.Hekili.CurrentBuild = 1
-        H.Hekili:OnEnable()
-        H.Hekili.CurrentBuild = cur
+        local cur = H.Rekili.CurrentBuild
+        H.Rekili.CurrentBuild = 1
+        H.Rekili:OnEnable()
+        H.Rekili.CurrentBuild = cur
     end)
     capture(H, "cast warnings", out, function()
-        local class = H.Hekili.Class
+        local class = H.Rekili.Class
         class.initialized = false
         H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-1", 1)
         class.initialized = true
@@ -348,17 +348,17 @@ local function messages(H, out)
         H.ctl.level.player = level
     end)
     capture(H, "styles", out, function()
-        H.Hekili:RegisterDisplayStyle("enus_test", { api = -1 })
-        H.Hekili:RegisterDisplayStyle("queue", { api = H.Hekili.DisplayStyleAPI })
+        H.Rekili:RegisterDisplayStyle("enus_test", { api = -1 })
+        H.Rekili:RegisterDisplayStyle("queue", { api = H.Rekili.DisplayStyleAPI })
     end)
     capture(H, "unknown style", out, function()
-        H.Hekili.DB.profile.displays.Primary.style = "enus_nope"
-        H.Hekili:BuildUI()
-        H.Hekili.DB.profile.displays.Primary.style = "classic"
+        H.Rekili.DB.profile.displays.Primary.style = "enus_nope"
+        H.Rekili:BuildUI()
+        H.Rekili.DB.profile.displays.Primary.style = "classic"
     end)
     capture(H, "snapshot", out, function()
-        H.Hekili.Engine.settings.screenshot = false -- the harness has no Screenshot()
-        H.Hekili:MakeSnapshot()
+        H.Rekili.Engine.settings.screenshot = false -- the harness has no Screenshot()
+        H.Rekili:MakeSnapshot()
     end)
     restoreNotices(H, out)
     launcher(H, out)
@@ -368,11 +368,11 @@ end
 function M.dump()
     local out = {}
     for _, name in ipairs(addons.CONTENT) do
-        local token = name:match("^Hekili_(%a+)$"):upper()
+        local token = name:match("^Rekili_(%a+)$"):upper()
         if CLASSES[token] then
             local H = boot(token)
-            H.Hekili:RefreshOptions()
-            walk(H.Hekili.Options, "options", {}, out, {})
+            H.Rekili:RefreshOptions()
+            walk(H.Rekili.Options, "options", {}, out, {})
             messages(H, out)
         end
     end

@@ -11,7 +11,7 @@ local function boot()
     local C = require("Forever.helpers.mage_world").Arcane
     local H = headless.new({ character = C.character(), pack = C.PACK })
     assert.are.same({}, H.loadErrors)
-    return H, H.Hekili.State, H.Hekili.Class.abilities
+    return H, H.Rekili.State, H.Rekili.Class.abilities
 end
 
 -- the pool at now (offset 0, no delay), whatever the loop's offset is

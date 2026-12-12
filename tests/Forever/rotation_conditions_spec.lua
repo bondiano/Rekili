@@ -68,7 +68,7 @@ describe("rotation editor conditions", function()
 
     it("checks a saved comparison with the real compiler and reports the observed value", function()
         local function set(option, value)
-            H.Hekili:SetActionOption({ "packs", ww.PACK, "lists", "entry", option }, value)
+            H.Rekili:SetActionOption({ "packs", ww.PACK, "lists", "entry", option }, value)
         end
         set("enabled", true)
         set("criteria", "active_enemies>=1")

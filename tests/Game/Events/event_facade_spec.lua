@@ -9,7 +9,7 @@ local alloc = require("Game.State.helpers.alloc")
 describe("the event facade", function()
     local api, ctl, ns, VS, I, E, S, saved
 
-    -- A Hekili-like frame: its handler records (event, a1, a2) and an order stamp.
+    -- A Rekili-like frame: its handler records (event, a1, a2) and an order stamp.
     local order
     local function subscriber(log)
         local f = E.CreateFrame("Frame")

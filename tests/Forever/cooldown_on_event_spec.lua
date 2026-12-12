@@ -46,7 +46,7 @@ describe("a cooldown that starts when its aura ends (cooldownAfter)", function()
     -- the read: Divine Favor pressed in combat is held while its charge is up, then runs 120 s from Holy Shock's spend
     it("holds Divine Favor while its charge is up and runs it from the spend (the read)", function()
         local H, t = boot(require("Forever.helpers.paladin_world").HolyShock)
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         cast(H, t + 1, 1, DIVINE_FAVOR)
         st.reset("Primary", true)
         assert.is_true(st.buff.divine_favor.up)
@@ -76,7 +76,7 @@ describe("a cooldown that starts when its aura ends (cooldownAfter)", function()
     -- the client's cooldown edge comes a poll after our spend (the flag still reads ready then): the run is from the spend
     it("runs Divine Favor from the spend when the client's edge comes after it", function()
         local H, t = boot(require("Forever.helpers.paladin_world").HolyShock)
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         cast(H, t + 1, 1, DIVINE_FAVOR)
         t = t + 11
         cast(H, t, 2, HOLY_SHOCK) -- the fake's flag still ready (isActive false)
@@ -100,7 +100,7 @@ describe("a cooldown that starts when its aura ends (cooldownAfter)", function()
     -- the forecast: a press holds it, a spend starts it from the spend
     it("holds Divine Favor after a forecast press and starts it at the forecast spend", function()
         local H, t = boot(require("Forever.helpers.paladin_world").HolyShock)
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         assert(headless.cycle(H, t + 1))
         st.reset("Primary", true)
         assert.is_true(st.cooldown.divine_favor.ready)
@@ -119,7 +119,7 @@ describe("a cooldown that starts when its aura ends (cooldownAfter)", function()
     it("starts Amplify Curse's cooldown when its 30 s aura runs out (forecast and read)", function()
         local C = require("Forever.helpers.warlock_world").Affliction
         local H, t = boot(C)
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         assert(headless.cycle(H, t + 1))
         st.reset("Primary", true)
         st.setCooldown("amplify_curse", 180)
@@ -161,7 +161,7 @@ describe("each declared holder's spend", function()
             local C = require("Forever.helpers." .. c[1])[c[2]]
             local ch = C.character()
             local H0 = headless.new({ character = ch, pack = C.PACK })
-            local ab = H0.Hekili.Class.abilities
+            local ab = H0.Rekili.Class.abilities
             for _, key in ipairs({ holder, spender }) do -- known, whatever the content's kit
                 ch.known[#ch.known + 1] = ab[key].id
             end
@@ -171,8 +171,8 @@ describe("each declared holder's spend", function()
             H.Fire("PLAYER_TARGET_CHANGED")
             local t = H.ctl.now + 0.2
             assert(headless.cycle(H, t))
-            local st = H.Hekili.State
-            ab = H.Hekili.Class.abilities
+            local st = H.Rekili.State
+            ab = H.Rekili.Class.abilities
 
             -- the forecast
             st.reset("Primary", true)
@@ -208,17 +208,17 @@ end)
 -- Every modelled spell of the class (wowsims pin ab0f00e4fc spells_auto_gen.go, Attr[0] & 0x02000000) declares its aura.
 describe("the packs' cooldown-on-event spells", function()
     local DECLARED = {
-        { "src/Hekili_Paladin/Paladin.lua", "PALADIN", { divine_favor = "divine_favor" } },
+        { "src/Rekili_Paladin/Paladin.lua", "PALADIN", { divine_favor = "divine_favor" } },
         {
-            "src/Hekili_Mage/Mage.lua",
+            "src/Rekili_Mage/Mage.lua",
             "MAGE",
             { presence_of_mind = "presence_of_mind", combustion = "combustion" },
         },
-        { "src/Hekili_Druid/Druid.lua", "DRUID", { natures_swiftness = "natures_swiftness", prowl = "prowl" } },
-        { "src/Hekili_Shaman/Shaman.lua", "SHAMAN", { natures_swiftness = "natures_swiftness" } },
-        { "src/Hekili_Rogue/Rogue.lua", "ROGUE", { cold_blood = "cold_blood", stealth = "stealth" } },
-        { "src/Hekili_Priest/Priest.lua", "PRIEST", { inner_focus = "inner_focus", shadowform = "shadowform" } },
-        { "src/Hekili_Warlock/Warlock.lua", "WARLOCK", { amplify_curse = "amplify_curse" } },
+        { "src/Rekili_Druid/Druid.lua", "DRUID", { natures_swiftness = "natures_swiftness", prowl = "prowl" } },
+        { "src/Rekili_Shaman/Shaman.lua", "SHAMAN", { natures_swiftness = "natures_swiftness" } },
+        { "src/Rekili_Rogue/Rogue.lua", "ROGUE", { cold_blood = "cold_blood", stealth = "stealth" } },
+        { "src/Rekili_Priest/Priest.lua", "PRIEST", { inner_focus = "inner_focus", shadowform = "shadowform" } },
+        { "src/Rekili_Warlock/Warlock.lua", "WARLOCK", { amplify_curse = "amplify_curse" } },
     }
     for _, d in ipairs(DECLARED) do
         it(d[2] .. " declares cooldownAfter on each", function()
@@ -254,7 +254,7 @@ describe("the client's held flag (isEnabled false)", function()
 
     it("reads an undeclared spell held in combat as not ready, then runs it from the release", function()
         local H, t = hunter()
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         H.Fire("PLAYER_REGEN_DISABLED")
         cast(H, t + 1, 1, FEIGN_DEATH)
         H.ctl.cooldown[FEIGN_DEATH] = HELD
@@ -302,7 +302,7 @@ describe("the client's held flag (isEnabled false)", function()
     -- out of combat the times are plain and filled while held (Prowl's duration 10): never a running cooldown
     it("ignores a held read's filled startTime and duration out of combat", function()
         local H, t = hunter()
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         H.ctl.now = t
         H.ctl.cooldown[FEIGN_DEATH] =
             { isEnabled = false, isActive = false, isOnGCD = false, startTime = t - 25, duration = 30 }
@@ -321,7 +321,7 @@ describe("the client's held flag (isEnabled false)", function()
     -- release starts it
     it("holds Divine Favor on the flag alone and runs it from the release", function()
         local H, t = boot(require("Forever.helpers.paladin_world").HolyShock)
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         H.ctl.now = t + 1
         H.ctl.cooldown[DIVINE_FAVOR] = HELD
         H.Fire("SPELL_UPDATE_COOLDOWN")
@@ -344,7 +344,7 @@ describe("the client's held flag (isEnabled false)", function()
     -- the belief's aura fell (our spend) but the client still holds it: the release, a fact, starts it, not our fall
     it("runs Divine Favor from the client's release, not a believed fall it did not follow", function()
         local H, t = boot(require("Forever.helpers.paladin_world").HolyShock)
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         cast(H, t + 1, 1, DIVINE_FAVOR)
         H.ctl.cooldown[DIVINE_FAVOR] = HELD
         H.Fire("SPELL_UPDATE_COOLDOWN")
@@ -367,7 +367,7 @@ describe("the client's held flag (isEnabled false)", function()
     -- fact that it was spent, so the believed aura goes down at the edge and nothing holds it on (review I1)
     it("runs Divine Favor from the client's release when the belief missed its aura's fall", function()
         local H, t = boot(require("Forever.helpers.paladin_world").HolyShock)
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         cast(H, t + 1, 1, DIVINE_FAVOR)
         H.ctl.cooldown[DIVINE_FAVOR] = HELD
         H.Fire("SPELL_UPDATE_COOLDOWN")
@@ -393,7 +393,7 @@ describe("the client's held flag (isEnabled false)", function()
     -- the same without the held flag (a client that reads it ready while held): the ready -> running edge is the release
     it("takes a missed aura down at a flagless client's ready -> running edge", function()
         local H, t = boot(require("Forever.helpers.paladin_world").HolyShock)
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         H.ctl.cooldown[DIVINE_FAVOR] = { isActive = false, isOnGCD = false, startTime = SECRET, duration = SECRET }
         H.Fire("SPELL_UPDATE_COOLDOWN") -- read ready, before the press and all through the hold
         cast(H, t + 1, 1, DIVINE_FAVOR)
@@ -412,7 +412,7 @@ describe("the client's held flag (isEnabled false)", function()
     -- hold's release, a cast it missed) is the cooldown's start, not a probe "ready in 0.5 s" pushed each poll
     it("starts an unmodelled cooldown at the client's ready -> running edge", function()
         local H, t = hunter()
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         H.Fire("PLAYER_REGEN_DISABLED")
         H.Fire("SPELL_UPDATE_COOLDOWN") -- read ready
         t = t + 1
@@ -458,9 +458,9 @@ describe("the client's held flag (isEnabled false)", function()
     it("never suggests a spell whose cooldown ran at the build before its ready edge, and does at the edge", function()
         local H, t = hunter()
         local VS, I = H.ns.VirtualState, H.ns.VirtualStateInternal
-        local st, out = H.Hekili.State, H.Hekili.Engine.Output.Primary
-        assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
-        local RS = VS.KnownID(H.Hekili.Class.abilities.raptor_strike.id)
+        local st, out = H.Rekili.State, H.Rekili.Engine.Output.Primary
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
+        local RS = VS.KnownID(H.Rekili.Class.abilities.raptor_strike.id)
         assert.are.equal(-1, I.ab.flag[I.ab.bySpell[RS]], "no flag read since the build")
         H.Fire("PLAYER_REGEN_DISABLED")
         H.ctl.cooldown[RS] = RUNNING
@@ -497,9 +497,9 @@ describe("the client's held flag (isEnabled false)", function()
     it("keeps the exact ready time a plain read before the pull gave a cooldown running at the build", function()
         local H, t = hunter()
         local VS, I = H.ns.VirtualState, H.ns.VirtualStateInternal
-        local st, out = H.Hekili.State, H.Hekili.Engine.Output.Primary
-        assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
-        local RS = VS.KnownID(H.Hekili.Class.abilities.raptor_strike.id)
+        local st, out = H.Rekili.State, H.Rekili.Engine.Output.Primary
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
+        local RS = VS.KnownID(H.Rekili.Class.abilities.raptor_strike.id)
         assert.are.equal(-1, I.ab.flag[I.ab.bySpell[RS]], "no flag read since the build")
         local t0 = t + 0.5
         H.ctl.now = t0
@@ -537,8 +537,8 @@ describe("the client's held flag (isEnabled false)", function()
     -- probe for the last polls), and the edge brings back one charge, not a phantom second one at the probe's end
     it("counts a charged spell's last recharge down to its edge and credits one charge there (L8)", function()
         local H, t = hunter()
-        local VS, st = H.ns.VirtualState, H.Hekili.State
-        local SK = H.Hekili.Class.abilities.strider_kick
+        local VS, st = H.ns.VirtualState, H.Rekili.State
+        local SK = H.Rekili.Class.abilities.strider_kick
         SK.charges, SK.recharge = 2, 8
         H.ns.BuildTracked()
         local ID = VS.KnownID(SK.id)
@@ -592,7 +592,7 @@ describe("the client's held flag (isEnabled false)", function()
                 end,
                 PACK = C.PACK,
             })
-            local st, ab = H.Hekili.State, H.Hekili.Class.abilities
+            local st, ab = H.Rekili.State, H.Rekili.Class.abilities
             local IF = H.ns.VirtualState.KnownID(ab.inner_focus.id)
             local function poll(to, step)
                 while H.ctl.now + step <= to do
@@ -627,13 +627,13 @@ describe("the client's held flag (isEnabled false)", function()
     -- the first item ability by name (a stable pick): its key, ability and the item ID its cooldown reads
     local function itemAbility(H)
         local key
-        for k, a in pairs(H.Hekili.Class.abilities) do
+        for k, a in pairs(H.Rekili.Class.abilities) do
             if type(k) == "string" and k:match("^[a-z_]+$") and type(a.item) == "number" and (a.cooldown or 0) > 0 then
                 key = (key == nil or k < key) and k or key
             end
         end
         assert.is_string(key, "an item ability")
-        local a = H.Hekili.Class.abilities[key]
+        local a = H.Rekili.Class.abilities[key]
         H.ctl.inventory[13] = a.item -- worn: the belief reads no unworn item's cooldown (TRK-0)
         H.Fire("PLAYER_EQUIPMENT_CHANGED")
         return key, a, a.itemCd or a.item
@@ -643,7 +643,7 @@ describe("the client's held flag (isEnabled false)", function()
     -- itemReady): held in the read, from now
     it("reads an item's held cooldown (enable 0, a length) as not ready", function()
         local H, t = hunter()
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         local key, a, item = itemAbility(H)
         H.ctl.itemCooldown[item] = { t - 5, 60, 0 }
         H.ctl.now = t
@@ -658,7 +658,7 @@ describe("the client's held flag (isEnabled false)", function()
     for _, e in ipairs({ 0, false }) do
         it("reads an idle item (0, 0, " .. tostring(e) .. ") as ready", function()
             local H, t = hunter()
-            local st = H.Hekili.State
+            local st = H.Rekili.State
             local key, _, item = itemAbility(H)
             H.ctl.itemCooldown[item] = { t - 5, 60, 1 } -- running first: the belief learns a ready time
             H.ctl.now = t
@@ -681,7 +681,7 @@ describe("the client's held flag (isEnabled false)", function()
     -- the same for a spell: the flag off with no duration is not a hold (a held read carries its length, as Prowl's 10)
     it("reads an undeclared spell's (0, 0, false) as ready", function()
         local H, t = hunter()
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         H.ctl.now = t
         H.ctl.cooldown[FEIGN_DEATH] =
             { isEnabled = false, isActive = false, isOnGCD = false, startTime = 0, duration = 0 }
@@ -697,7 +697,7 @@ describe("the client's held flag (isEnabled false)", function()
     -- the same with a secret startTime (the policy's path, Facade.lua flags()): a known-zero duration is no hold
     it("reads an undeclared spell's (secret, 0, false) as ready", function()
         local H, t = hunter()
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         H.ctl.now = t
         H.ctl.cooldown[FEIGN_DEATH] =
             { isEnabled = false, isActive = false, isOnGCD = false, startTime = SECRET, duration = 0 }
@@ -714,7 +714,7 @@ describe("the client's held flag (isEnabled false)", function()
     it("reads Divine Favor's (0, 0, false) as ready, and held while its aura is up", function()
         local IDLE = { isEnabled = false, isActive = false, isOnGCD = false, startTime = 0, duration = 0 }
         local H, t = boot(require("Forever.helpers.paladin_world").HolyShock)
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         H.Fire("PLAYER_REGEN_ENABLED") -- plain times: out of combat
         H.ctl.now = t + 0.5
         H.ctl.cooldown[DIVINE_FAVOR] = IDLE
@@ -734,7 +734,7 @@ describe("the client's held flag (isEnabled false)", function()
     -- review M1: plain times with a secret flag: unknown, not held, and no reader gets the secret
     it("answers a secret isEnabled with plain times as unknown, not held", function()
         local H, t = hunter()
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         H.ctl.now = t
         H.ctl.cooldown[FEIGN_DEATH] =
             { isEnabled = SECRET, isActive = false, isOnGCD = false, startTime = 0, duration = 0 }

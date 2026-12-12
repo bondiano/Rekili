@@ -22,7 +22,7 @@ import urllib.request
 API_URL = "https://api.anthropic.com/v1/messages"
 MODEL = "claude-opus-5-5"
 PLANS = "docs/superpowers/plans"
-# our own libraries (src/<name>): their changes are not Hekili's, and the notes never name them (owner rule)
+# our own libraries (src/<name>): their changes are not Rekili's, and the notes never name them (owner rule)
 LIBRARIES = ("LibHiddenValues", "LibTimeToDie")
 # the full names (with a version) and the short forms of a subject or a path
 LIBRARY_NAME = re.compile(r"\b(?:%s)(?:-\d+(?:\.\d+)*)?|\w*lhv\w*" % "|".join(LIBRARIES), re.I)
@@ -32,7 +32,7 @@ def scrub(text):
     return re.sub(r"\b(the) (?:the )+library", r"\1 library", LIBRARY_NAME.sub("the library", text), flags=re.I)
 
 SYSTEM = """\
-You write the release notes players read for Hekili Forever, a World of Warcraft addon for the WoW Forever client \
+You write the release notes players read for Rekili, a World of Warcraft addon for the WoW Forever client \
 that shows the next abilities to press. Players read the notes on CurseForge, GitHub and Discord.
 
 The material is written by and for developers: changelog lines, commit messages and open-issue lists that name files, \

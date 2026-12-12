@@ -8,7 +8,7 @@
 - [Abilities and items](Abilities-And-Items) · [Cooldown Manager](Cooldown-Manager) · [Action Bar Glow](Action-Bar-Glow)
 - Targets: [How they are counted](How-Targets-Are-Counted) · [Setting up](Setting-Up-Target-Counting)
 - [Profiles and sharing](Profiles-And-Sharing)
-- [What Hekili Forever can and cannot know](What-Hekili-Forever-Can-And-Cannot-Know)
+- [What Rekili can and cannot know](What-Rekili-Can-And-Cannot-Know)
 
 **Get help**
 - [Troubleshooting and FAQ](Troubleshooting-And-FAQ) · [Reporting a problem](Reporting-A-Problem) · [Reading a snapshot](Reading-A-Snapshot)
@@ -25,7 +25,7 @@
 - Reference: [API](Pack-API-Reference) · [Abilities](Pack-Abilities-Reference) · [Auras](Pack-Auras-Reference) · [Resources](Pack-Resources-And-Regen) · [Talents and selectors](Pack-Talents-Specs-And-Selectors) · [Settings](Pack-Settings) · [Expects](Pack-Expects-And-Outcomes) · [Windows and reactions](Pack-Windows-And-Reactions) · [Environment names](Pack-Environment-Names) · [Translator rules](Pack-Translator-Rules)
 - [Testing and gates](Pack-Testing-And-Gates) · [wowsims recipes](Pack-wowsims-Recipes) · [Adding a spec or class](Pack-Adding-A-Spec-Or-Class)
 
-**Integrate with Hekili Forever**
+**Integrate with Rekili**
 - [Overview](Integration-Overview) · [Reference](Integration-Reference)
 - [Recommendation listeners](Integration-Recommendation-Listeners) · [Button providers](Integration-Button-Providers) · [Display styles](Integration-Display-Styles) · [WeakAuras](Integration-WeakAuras) · [Toggles and commands](Integration-Toggles-And-Commands) · [Snapshot listeners](Integration-Snapshot-Listeners)
 

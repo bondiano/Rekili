@@ -1,6 +1,6 @@
 -- tests/Forever/gcd_rule_spec.lua: the simulation's one GCD-length rule (dry-gcd): gcd.execute and gcd.max share it,
 -- its 1.0 s floor is wowsims's (sim/core/constants.go GCDMin, applied after the GCD multiplier and the haste), the
--- class's own GCD kind is pack data (Hekili:NewClass `gcd`), and it gives what the belief's I.GcdLen gives.
+-- class's own GCD kind is pack data (Rekili:NewClass `gcd`), and it gives what the belief's I.GcdLen gives.
 local headless = require("Game.harness.headless")
 local dw = require("Forever.helpers.druid_loop_world")
 local rw = require("Forever.helpers.rogue_world")
@@ -16,8 +16,8 @@ local function load(C, haste)
     H.ctl.spellHaste = haste or 0
     H.Fire("UNIT_SPELL_HASTE", "player")
     assert.is_true(headless.cycle(H, H.ctl.now + 0.1))
-    H.Hekili.State.reset("Primary", true)
-    return H, H.Hekili.State
+    H.Rekili.State.reset("Primary", true)
+    return H, H.Rekili.State
 end
 
 describe("the simulation's GCD rule (dry-gcd)", function()
@@ -105,8 +105,8 @@ describe("the simulation's GCD rule (dry-gcd)", function()
 
     it("reads a bare `gcd` as gcd.max in the compiler, as the SimC importer does", function()
         local H = load(dw.Balance, 0)
-        assert.are.equal("gcd.max<2", H.Hekili.Scripts.SimToLua("gcd<2"))
-        local out = H.Hekili:ParseActionList("actions+=/wrath,if=gcd<2\n")
+        assert.are.equal("gcd.max<2", H.Rekili.Scripts.SimToLua("gcd<2"))
+        local out = H.Rekili:ParseActionList("actions+=/wrath,if=gcd<2\n")
         assert.are.equal("gcd.max<2", (out[1].criteria:gsub(" ", "")))
     end)
 
@@ -117,8 +117,8 @@ describe("the simulation's GCD rule (dry-gcd)", function()
         assert.are.same({}, H.loadErrors)
         H.ctl.spellHaste = 60
         H.Fire("UNIT_SPELL_HASTE", "player")
-        local out = H.Hekili.Engine.Output.Primary
-        assert.is_true(H.Hekili.Engine.Subscribe("Primary", function() end))
+        local out = H.Rekili.Engine.Output.Primary
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
         H.ctl.inRange.target, H.ctl.level.target = true, 60
         H.Fire("PLAYER_TARGET_CHANGED")
         H.ctl.now = H.ctl.now + 1

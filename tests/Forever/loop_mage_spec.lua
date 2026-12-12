@@ -1,6 +1,6 @@
 -- tests/Forever/loop_mage_spec.lua (class-completion plan, "The per-pack gate"): the Mage loop worlds
 -- (tests/Forever/helpers/mage_world.lua) boot as a level 60 Mage on their spec and map every ability the character
--- knows, its casts and channels resolved; stock Hekili headless in each wowsims.com pack against the harness's world.
+-- knows, its casts and channels resolved; stock Rekili headless in each wowsims.com pack against the harness's world.
 -- `make check` runs 3 fights a pack (#slow); `make test-mage` the 20 (#mage), one pack a file
 -- (loop_mage_<pack>_spec.lua). Each gate also asserts its flagged (focus) lines ran.
 local headless = require("Game.harness.headless")
@@ -15,7 +15,7 @@ describe("the Mage loop worlds", function()
             local H = headless.new({ character = C.character() })
             assert.are.same({}, H.loadErrors)
             local unmapped = {}
-            for key, a in pairs(H.Hekili.Class.abilities) do
+            for key, a in pairs(H.Rekili.Class.abilities) do
                 if type(key) == "string" and a.key == key and a.id and H.ctl.known[a.id] and not mw.MAP[key] then
                     unmapped[#unmapped + 1] = key
                 end
@@ -32,7 +32,7 @@ describe("the Mage loop worlds", function()
                     end
                 end
             end
-            assert.are.equal(C.SPEC, H.Hekili.State.spec.id)
+            assert.are.equal(C.SPEC, H.Rekili.State.spec.id)
             assert.is_false(pcall(C.resolve, "not_an_ability", H))
             -- the channels: Evocation 8 s a tick a second (no tick effect: its mana is the regen's), Arcane Missiles at
             -- its rank
@@ -182,7 +182,7 @@ describe("the Mage loop worlds", function()
         local C, H, W, us, upTo = driven()
         W.t = 1
         assert.is_true(W.press(us, "arcane_power", C.resolve("arcane_power", H)))
-        local ends = us.auras[H.Hekili.Class.auras.arcane_power.id].expires
+        local ends = us.auras[H.Rekili.Class.auras.arcane_power.id].expires
         local press = ends - 1 -- the 3.5 s cast lands 2.5 s after Arcane Power ends
         W.run(press)
         upTo(press)
@@ -212,7 +212,7 @@ describe("the Mage loop worlds", function()
     -- which may lag the world's Clearcasting (T3: Fire ready-while-short 1404 -> 8).
     it("Fire: prices a press from the world's own Clearcasting, not the belief's", function()
         local C, H, W, us = fire()
-        local free = H.Hekili.Class.auras.clearcasting
+        local free = H.Rekili.Class.auras.clearcasting
         assert.is_true(C.resolve("fire_blast", H, us).cost > 0)
         W.applyAura(us, free.id, 15, 1, free.max_stack) -- the world holds it; the belief has not heard it
         assert.are.equal(0, C.resolve("fire_blast", H, us).cost)

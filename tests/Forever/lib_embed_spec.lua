@@ -1,6 +1,6 @@
 -- tests/Forever/lib_embed_spec.lua (LibHiddenValues integration design 5.5, lane B0): the core embeds LibHiddenValues
 -- and LibTimeToDie in its package and lists both as OptionalDeps. In the linked development tree each library is its
--- own addon folder and src/Hekili/Libs has neither, so the embed lines sit in a packager guard: commented out in the
+-- own addon folder and src/Rekili/Libs has neither, so the embed lines sit in a packager guard: commented out in the
 -- source (nothing to load, and the headless loader strips comments), opened by the packager's debug filter in the zip
 -- (tools/check_package.sh checks the zip). Each library's check_standalone allows exactly its host files: the two
 -- above, and for LibHiddenValues the belief's band source (lane B1).
@@ -20,7 +20,7 @@ end
 
 describe("the embedded libraries", function()
     it("embeds.xml includes both libraries after LibStub, inside the packager's non-debug guard", function()
-        local xml = read("src/Hekili/embeds.xml")
+        local xml = read("src/Rekili/embeds.xml")
         local guard = assert(xml:match("<!%-%-@non%-debug@(.-)@end%-non%-debug@%-%->"), "no non-debug guard")
         local a = guard:find('<Include file="Libs\\LibHiddenValues\\LibHiddenValues.xml"/>', 1, true)
         local b = guard:find('<Include file="Libs\\LibTimeToDie\\LibTimeToDie.xml"/>', 1, true)
@@ -33,8 +33,8 @@ describe("the embedded libraries", function()
         assert.is_nil(outside:find("LibTimeToDie", 1, true))
     end)
 
-    it("Hekili.toc lists both as OptionalDeps, so a standalone copy loads first", function()
-        local deps = assert(read("src/Hekili/Hekili.toc"):match("\n## OptionalDeps: ([^\r\n]+)"))
+    it("Rekili.toc lists both as OptionalDeps, so a standalone copy loads first", function()
+        local deps = assert(read("src/Rekili/Rekili.toc"):match("\n## OptionalDeps: ([^\r\n]+)"))
         local seen = {}
         for name in deps:gmatch("[^,%s]+") do
             seen[name] = true
@@ -43,11 +43,11 @@ describe("the embedded libraries", function()
         assert.is_true(seen.LibTimeToDie)
     end)
 
-    it(".pkgmeta moves both into Hekili/Libs after the core and leaves their Testing/ out", function()
+    it(".pkgmeta moves both into Rekili/Libs after the core and leaves their Testing/ out", function()
         local meta = read(".pkgmeta")
-        local core = assert(meta:find("\n    Hekili/src/Hekili: Hekili\n", 1, true))
-        local lhv = assert(meta:find("\n    Hekili/src/LibHiddenValues: Hekili/Libs/LibHiddenValues\n", 1, true))
-        local ttd = assert(meta:find("\n    Hekili/src/LibTimeToDie: Hekili/Libs/LibTimeToDie\n", 1, true))
+        local core = assert(meta:find("\n    Rekili/src/Rekili: Rekili\n", 1, true))
+        local lhv = assert(meta:find("\n    Rekili/src/LibHiddenValues: Rekili/Libs/LibHiddenValues\n", 1, true))
+        local ttd = assert(meta:find("\n    Rekili/src/LibTimeToDie: Rekili/Libs/LibTimeToDie\n", 1, true))
         assert.is_true(core < lhv and lhv < ttd)
         assert.is_truthy(meta:find("\n    - src/LibHiddenValues/Testing\n", 1, true))
         assert.is_truthy(meta:find("\n    - src/LibTimeToDie/Testing\n", 1, true))
@@ -56,7 +56,7 @@ describe("the embedded libraries", function()
     end)
 
     -- Each check runs on a copy of what it scans, with the host's allowed files and more files of the core's.
-    local SOURCES = "/src/Hekili/Game/State/Sources"
+    local SOURCES = "/src/Rekili/Game/State/Sources"
     for _, lib in ipairs({ { "LibHiddenValues", "libhiddenvalues" }, { "LibTimeToDie", "libtimetodie" } }) do
         local name, tool = lib[1], lib[2]
         it("tools/" .. tool .. "/check_standalone.sh allows exactly its host files, by full path", function()
@@ -65,12 +65,12 @@ describe("the embedded libraries", function()
                 sh("rm -rf " .. tmp)
             end)
             local copy = table.concat({
-                "mkdir -p " .. tmp .. "/src/Hekili/Libs " .. tmp .. "/tools " .. tmp .. "/tests " .. tmp .. SOURCES,
-                "mkdir -p " .. tmp .. "/src/Hekili/Game/Events",
+                "mkdir -p " .. tmp .. "/src/Rekili/Libs " .. tmp .. "/tools " .. tmp .. "/tests " .. tmp .. SOURCES,
+                "mkdir -p " .. tmp .. "/src/Rekili/Game/Events",
                 "cp -r src/LibHiddenValues src/LibTimeToDie " .. tmp .. "/src",
                 "cp -r tests/LibHiddenValues tests/LibTimeToDie " .. tmp .. "/tests",
                 "cp -r tools/libhiddenvalues tools/libtimetodie " .. tmp .. "/tools",
-                "cp src/Hekili/embeds.xml src/Hekili/Hekili.toc " .. tmp .. "/src/Hekili",
+                "cp src/Rekili/embeds.xml src/Rekili/Rekili.toc " .. tmp .. "/src/Rekili",
                 "cp src" .. SOURCES:sub(5) .. "/Bands.lua " .. tmp .. SOURCES, -- the band source names LibHiddenValues
                 'ln -s "$(pwd)/.lua" ' .. tmp .. "/.lua",
             }, " && ")
@@ -81,9 +81,9 @@ describe("the embedded libraries", function()
             assert.are.equal(0, rc, out)
             -- the same name in another file of the core, also one whose basename is allowed, fails
             for _, rogue in ipairs({
-                "src/Hekili/Rogue.lua",
-                "src/Hekili/Libs/embeds.xml",
-                "src/Hekili/Game/Events/Bands.lua",
+                "src/Rekili/Rogue.lua",
+                "src/Rekili/Libs/embeds.xml",
+                "src/Rekili/Game/Events/Bands.lua",
             }) do
                 local f = assert(io.open(tmp .. "/" .. rogue, "w"))
                 f:write("-- " .. name .. "\n")

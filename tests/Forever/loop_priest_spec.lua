@@ -1,6 +1,6 @@
 -- tests/Forever/loop_priest_spec.lua (class-completion plan, "The per-pack gate"): the Priest loop worlds
 -- (tests/Forever/helpers/priest_world.lua) boot as a level 60 Priest on their spec and map every ability the character
--- knows, its casts and channels resolved; stock Hekili headless in each wowsims.com pack against the harness's world.
+-- knows, its casts and channels resolved; stock Rekili headless in each wowsims.com pack against the harness's world.
 -- `make check` runs 3 fights a pack (#slow); `make test-priest` the 20 (#priest), one pack a file
 -- (loop_priest_<pack>_spec.lua). Each gate also asserts its flagged (focus) lines ran.
 local headless = require("Game.harness.headless")
@@ -13,7 +13,7 @@ local function settled(H)
     local t = H.ctl.now + 0.1
     assert(headless.cycle(H, t))
     H.ns.VirtualState.Drain(t)
-    H.Hekili.State.reset("Primary", true)
+    H.Rekili.State.reset("Primary", true)
     return H
 end
 
@@ -24,7 +24,7 @@ describe("the Priest loop worlds", function()
             local H = headless.new({ character = C.character() })
             assert.are.same({}, H.loadErrors)
             local unmapped = {}
-            for key, a in pairs(H.Hekili.Class.abilities) do
+            for key, a in pairs(H.Rekili.Class.abilities) do
                 if type(key) == "string" and a.key == key and a.id and H.ctl.known[a.id] and not pw.MAP[key] then
                     unmapped[#unmapped + 1] = key
                 end
@@ -41,7 +41,7 @@ describe("the Priest loop worlds", function()
                     end
                 end
             end
-            assert.are.equal(C.SPEC, H.Hekili.State.spec.id)
+            assert.are.equal(C.SPEC, H.Rekili.State.spec.id)
             assert.is_false(pcall(C.resolve, "not_an_ability", H))
             assert.is_true(#C.usable(H) > 0)
             assert.are.same({}, H.errors)

@@ -1,6 +1,6 @@
 -- tests/Forever/gear_parity_spec.lua (gear-aware spec §10.4, R32d): the core's `state` and the belief's `now` context
 -- answer the same gear reads with the same values at the same times. One probe function is evaluated in both
--- environments (setfenv to Hekili.State, and I.Eval) at each scenario, together with the Insect Swarm aura's own
+-- environments (setfenv to Rekili.State, and I.Eval) at each scenario, together with the Insect Swarm aura's own
 -- duration function, and both must equal each other and the scenario's literal row. Real headless Balance instances.
 -- R38a: relics and armour never change in combat, so an in-combat equipment change is not a supported scenario (a
 -- weapon-keyed effect gets Amendment A's scenarios the day one exists); the in-combat scenario pins that the worn row
@@ -15,8 +15,8 @@ local IDOL, SET, FAKE, BONUS = 272430, { 273884, 273885, 273886, 273887 }, { 990
 -- The Druid pack declares the idol, the four shipped pieces (db.json setId 2114) and the 5-piece aura; the test adds
 -- two fake ids for the head and chest (not in the game files; test only), appended to the pack's set.
 local function declare(H)
-    H.Hekili.Class.kit:RegisterGear("grovekeeper_eclipse", FAKE[1], FAKE[2])
-    H.Hekili:SpecializationChanged() -- class.gear, def.gear, the belief rebuilt
+    H.Rekili.Class.kit:RegisterGear("grovekeeper_eclipse", FAKE[1], FAKE[2])
+    H.Rekili:SpecializationChanged() -- class.gear, def.gear, the belief rebuilt
 end
 
 -- luacheck: push ignore 113 (the probe reads its environment's names)
@@ -39,7 +39,7 @@ end
 -- The probe and the aura's duration, under the core's `state` and in the belief's context.
 local function both(H)
     local I = H.ns.VirtualStateInternal
-    local engine = setfenv(PROBE, H.Hekili.State)()
+    local engine = setfenv(PROBE, H.Rekili.State)()
     local belief, ok = I.Eval(PROBE, H.ctl.now, true)
     assert.is_true(ok, tostring(I.nowError))
     local dur -- the record's function: the object both environments run (spec §8)
@@ -48,7 +48,7 @@ local function both(H)
     end
     assert.are.equal("function", type(dur))
     local env = getfenv(dur)
-    engine[#engine + 1] = setfenv(dur, H.Hekili.State)()
+    engine[#engine + 1] = setfenv(dur, H.Rekili.State)()
     setfenv(dur, env)
     local d, dok = I.Eval(dur, H.ctl.now, true)
     assert.is_true(dok, tostring(I.nowError))
@@ -134,7 +134,7 @@ describe("gear parity between the core and the belief #slow", function()
             keys[d.key] = d.aura or #d.items
         end
         assert.are.same({ 1, 6, BONUS }, { keys.swarming_idol, keys.grovekeeper_eclipse, keys.grovekeeper_eclipse_5pc })
-        sameKeys(H.Hekili.Class, I.def, I)
+        sameKeys(H.Rekili.Class, I.def, I)
     end)
 
     it("1. nothing worn", function()
@@ -179,7 +179,7 @@ describe("gear parity between the core and the belief #slow", function()
     it("7. a spec rebuild with the four pieces worn", function()
         local H = boot(nil)
         wear(H, FOUR_ITEMS)
-        H.Hekili:SpecializationChanged()
+        H.Rekili:SpecializationChanged()
         settle(H)
         expect(H, FOUR)
     end)
@@ -190,7 +190,7 @@ describe("gear parity between the core and the belief #slow", function()
         H.Fire("PLAYER_EQUIPMENT_CHANGED", 1, false)
         settle(H)
         expect(H, BONUS_ROW)
-        H.Hekili:SpecializationChanged() -- no UNIT_AURA after it
+        H.Rekili:SpecializationChanged() -- no UNIT_AURA after it
         settle(H)
         expect(H, BONUS_ROW)
     end)

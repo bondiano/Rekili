@@ -99,7 +99,7 @@ local CASES = {
 describe("a percent-of-base cost is rounded before its talent cut", function()
     for _, case in ipairs(CASES) do
         local name, class, sites = case[1], case[2], case[3]
-        local w = ld.load(nil, "src/Hekili_" .. name .. "/" .. name .. ".lua", class)
+        local w = ld.load(nil, "src/Rekili_" .. name .. "/" .. name .. ".lua", class)
 
         it(name .. ": no percent-of-base spend moves with a talent rank or an aura", function()
             local checked = 0
@@ -184,7 +184,7 @@ describe("a percent-of-base cost is rounded before its talent cut, through the e
     for _, case in ipairs(CASES) do
         local name, token, sites = case[1], case[2], case[3]
         it(name .. ": the belief and the simulation price whole base x (1 - cut) at every rank", function()
-            local w = ld.load(nil, "src/Hekili_" .. name .. "/" .. name .. ".lua", token)
+            local w = ld.load(nil, "src/Rekili_" .. name .. "/" .. name .. ".lua", token)
             local known = {}
             for _, a in pairs(w.abilities) do
                 for _, id in ipairs(idsOf(a)) do
@@ -214,7 +214,7 @@ describe("a percent-of-base cost is rounded before its talent cut, through the e
                             speed = { 3 },
                         },
                     })
-                    local I, VS, S = H.ns.VirtualStateInternal, H.ns.VirtualState, H.Hekili.State
+                    local I, VS, S = H.ns.VirtualStateInternal, H.ns.VirtualState, H.Rekili.State
                     local t = H.ctl.now + 1
                     assert.is_true(headless.cycle(H, t))
                     VS.Drain(t)
@@ -243,7 +243,7 @@ describe("a percent-of-base cost is rounded before its talent cut, through the e
 end)
 
 local function engine(token, name, talents)
-    local w = ld.load(nil, "src/Hekili_" .. name .. "/" .. name .. ".lua", token)
+    local w = ld.load(nil, "src/Rekili_" .. name .. "/" .. name .. ".lua", token)
     local known = {}
     for _, a in pairs(w.abilities) do
         for _, id in ipairs(idsOf(a)) do
@@ -271,7 +271,7 @@ end
 describe("percent-of-base costs under two cuts at once, through the engine", function()
     it("Cleanse under Benediction 5 and Purifying Power 2 is the whole base x 0.9 x 0.8, both layers", function()
         local H, w = engine("PALADIN", "Paladin", { [20101] = 5, [429144] = 2 })
-        local I, S = H.ns.VirtualStateInternal, H.Hekili.State
+        local I, S = H.ns.VirtualStateInternal, H.Rekili.State
         S.reset("Primary", true)
         local want = math.floor(0.08 * I.basePow[I.ab.slot[I.ab.bySpell[4987]]] + 0.5 + 1e-6) * 0.9 * 0.8
         assert.is_true(math.abs(I.CostOf(I.ab.bySpell[4987]) - want) < 1e-6, I.CostOf(I.ab.bySpell[4987]))
@@ -283,7 +283,7 @@ describe("percent-of-base costs under two cuts at once, through the engine", fun
         for rank = 0, 2 do
             for _, fd in ipairs({ false, true }) do
                 local H, w, t = engine("WARLOCK", "Warlock", rank > 0 and { [18709] = rank } or {})
-                local I, VS, S = H.ns.VirtualStateInternal, H.ns.VirtualState, H.Hekili.State
+                local I, VS, S = H.ns.VirtualStateInternal, H.ns.VirtualState, H.Rekili.State
                 if fd then
                     I.AuraModel(1, I.auras.bySpell[18708], t, t + 15, 1, t, nil, false)
                 end

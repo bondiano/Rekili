@@ -3,7 +3,7 @@
 -- M.Destruction, M.SMRuin, M.ShadowBrand) on wowsims/forever's builds (aff_wrack, demo_fire_brand, destro, sm_ruin,
 -- demo_shadow_brand): the character the instance logs in as (the build's talents), each ability's press in the world's
 -- generic verbs, the client's usability answers. IDs, costs, cooldowns and aura durations come from the class file
--- (load_druid's recording load of Warlock.lua for the character, the booted oracle's Hekili.Class for the rest). The
+-- (load_druid's recording load of Warlock.lua for the character, the booted oracle's Rekili.Class for the rest). The
 -- world's own, restated from the DB2 and wowsims/forever (so the class file's belief is measured against them): the
 -- casts (Bane's -0.1 s a rank on Shadow Bolt, Immolate and Incinerate, -0.4 s on Soul Fire; Improved Corruption's -0.4
 -- s; Decimation's faster Soul Fire; Master Summoner's summons; Shadow Trance's instant Shadow Bolt), Cataclysm's and
@@ -161,7 +161,7 @@ local T = {
 
 local W0
 local function class()
-    W0 = W0 or ld.load(nil, "src/Hekili_Warlock/Warlock.lua", "WARLOCK")
+    W0 = W0 or ld.load(nil, "src/Rekili_Warlock/Warlock.lua", "WARLOCK")
     return W0
 end
 
@@ -371,7 +371,7 @@ local function classData(H)
     end
     local X = { aura = {} }
     cache[H] = X
-    for key, a in pairs(H.Hekili.Class.auras) do
+    for key, a in pairs(H.Rekili.Class.auras) do
         if type(key) == "string" and type(a) == "table" and a.id then
             local d = a.duration
             X.aura[key] = { id = a.id, duration = type(d) == "function" and d() or d or 0, max_stack = a.max_stack }
@@ -694,7 +694,7 @@ M.MAP = {
             aura(W, X, e, "amplify_curse")
         end,
     },
-    -- the Orc racial the builds' Boosts group casts (Hekili_Shared/Races/Orc.lua): its buff on us
+    -- the Orc racial the builds' Boosts group casts (Rekili_Shared/Races/Orc.lua): its buff on us
     blood_fury = {
         effect = function(W, e, _, X)
             aura(W, X, e, "blood_fury")
@@ -849,9 +849,9 @@ local function content(name)
         if not m then
             error("unmapped key " .. tostring(key), 2)
         end
-        local a = H.Hekili.Class.abilities[key]
+        local a = H.Rekili.Class.abilities[key]
         local X = classData(H)
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         local VS = H.ns.VirtualState
         local ids = C.IDS[key]
         if not ids then -- a key the world's kit lacks: every rank the class registers
@@ -873,7 +873,7 @@ local function content(name)
             gcd = GCD[a.gcd or "spell"],
             offGcd = a.gcd == "off",
             cast = castOf(key, H, up),
-            refund = world.refundOf(H.Hekili.Class, key),
+            refund = world.refundOf(H.Rekili.Class, key),
             outcomes = m.outcomes,
             reagent = needsShard(key, up) and REAGENT or nil,
             pet = PET[key],
@@ -905,7 +905,7 @@ local function content(name)
         local out = {}
         local X = classData(H)
         for key, m in pairs(M.MAP) do
-            if H.Hekili.Class.abilities[key] and C.IDS[key] then
+            if H.Rekili.Class.abilities[key] and C.IDS[key] then
                 local ids = C.IDS[key]
                 local function answer(W, e, power)
                     if m.requires and not m.requires(W, e, X, H) then
@@ -933,7 +933,7 @@ local function content(name)
     function C.uptime(H)
         local out = {}
         for _, key in ipairs(P.uptime) do
-            out[#out + 1] = { key, H.Hekili.Class.auras[key].id }
+            out[#out + 1] = { key, H.Rekili.Class.auras[key].id }
         end
         return out
     end

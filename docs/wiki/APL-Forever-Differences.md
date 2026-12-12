@@ -1,16 +1,16 @@
 <!--
-Purpose: SimulationCraft, retail Hekili and Hekili Forever side by side, for every expression or option that differs.
+Purpose: SimulationCraft, retail Hekili and Rekili side by side, for every expression or option that differs.
 Type: Reference
 Audience: theorycrafters
 Prerequisites: [APL overview](APL-Overview).
 -->
-The **APL Forever differences** are the expressions and line options that behave differently in Hekili Forever than in SimulationCraft or in retail Hekili, the original addon this fork comes from. Most differences follow from one fact: the Forever client hides many combat values from addons ([What Hekili Forever can and cannot know](What-Hekili-Forever-Can-And-Cannot-Know)). The others are additions this fork made. A priority copied from SimulationCraft or retail Hekili should be checked against the tables below.
+The **APL Forever differences** are the expressions and line options that behave differently in Rekili than in SimulationCraft or in retail Hekili, the original addon this fork comes from. Most differences follow from one fact: the Forever client hides many combat values from addons ([What Rekili can and cannot know](What-Rekili-Can-And-Cannot-Know)). The others are additions this fork made. A priority copied from SimulationCraft or retail Hekili should be checked against the tables below.
 
 The tables list the differences a priority author meets. The importer also rewrites a few retail-only forms that are not listed. The pages they link give the details.
 
 ## Expressions
 
-| Expression | SimulationCraft | Retail Hekili | Hekili Forever |
+| Expression | SimulationCraft | Retail Hekili | Rekili |
 |---|---|---|---|
 | `<resource>.current`, `.pct`, `.deficit` | The simulated amount | The amount the game reports | An estimate while the game hides the resource |
 | `<resource>.lo`, `.hi`, `.pct_lo`, `.pct_hi` | Not available | Not available | The low and high ends of the estimate ([Resources](APL-Expression-Reference#resources)) |
@@ -22,8 +22,8 @@ The tables list the differences a priority author meets. The importer also rewri
 | `health.pct` | The simulated health | The health the game reports | Read in whole-percent steps, because the game hides it. If the game offers no reading, 100 |
 | `cooldown.<key>.remains` | Simulated | The time the game reports | Estimated from the last cast; `cooldown.<key>.ready` is read from the game |
 | `buff.<key>.remains`, `debuff.<key>.remains` | Simulated | The time the game reports | Estimated from the cast and the aura's length |
-| `target.within<N>`, `target.outside<N>`, `target.range<A>to<B>` | The simulated distance | From the game's range checks | From the range checks of the abilities Hekili Forever tracks; while the range is unknown, all are true |
-| `active_dot.<key>` | Simulated | Counted from the combat log | The target and the enemies Hekili Forever remembers; while unknown, every enemy counts as carrying the aura |
+| `target.within<N>`, `target.outside<N>`, `target.range<A>to<B>` | The simulated distance | From the game's range checks | From the range checks of the abilities Rekili tracks; while the range is unknown, all are true |
+| `active_dot.<key>` | Simulated | Counted from the combat log | The target and the enemies Rekili remembers; while unknown, every enemy counts as carrying the aura |
 | `target.is_targeting_player` | Simulated | Read from the game | Read; false while the game hides it |
 | `target.creature_type`, `target.is_undead`, `target.is_demon` | Not available | Not available | The target's creature type; `unknown` while hidden |
 | `main_hand.<kind>`, `off_hand.<kind>` | Not available | The size only: `two_handed`, `one_handed` | The size and the kind of the worn weapon, such as `two_handed` or `dagger` |
@@ -37,7 +37,7 @@ The tables list the differences a priority author meets. The importer also rewri
 
 ## Line options
 
-| Option | SimulationCraft | Retail Hekili | Hekili Forever |
+| Option | SimulationCraft | Retail Hekili | Rekili |
 |---|---|---|---|
 | `pool_resource,for_next=1` | Pools for the next line | Delays the walk until the next line is affordable | The same, testing the low end of the resource |
 | `pool_resource,wait=<seconds>` and `pool_resource` without `for_next` | Pools for the time given | Accepted and ignored | Accepted and ignored ([Pooling](APL-Line-Options#pooling)) |

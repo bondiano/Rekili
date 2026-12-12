@@ -9,8 +9,8 @@ A **rotation window** is a named span of time that a class pack registers when t
 | Windows and reactions | |
 |---|---|
 | Calls | `spec:RegisterWindow(name, data)`, `spec:RegisterReaction(name, data)` |
-| Defined in | `src/Hekili/Engine/Schema/Spec.lua` |
-| Belief side | `src/Hekili/Game/State/Families/Windows.lua`, `Now.lua` |
+| Defined in | `src/Rekili/Engine/Schema/Spec.lua` |
+| Belief side | `src/Rekili/Game/State/Families/Windows.lua`, `Now.lua` |
 | Read in a priority as | `window.<name>.up`, `.remains`, `.elapsed`, `.step`, `.next.<ability>` |
 | Shipped examples | Windows in the Rogue, Hunter and Paladin class packs; reactions in the Warrior and Paladin class packs |
 
@@ -46,7 +46,7 @@ A `now` function can open and close windows with the verbs `openWindow(name)` an
 
 ### Examples
 
-Riposte's window, from `src/Hekili_Rogue/Rogue.lua`. The evaluator reads the client's usability answer for Riposte; the window opens when the answer turns true, lasts at most 5 seconds and closes when the answer turns false again. If a second parry keeps the answer true past the 5 seconds, it opens again:
+Riposte's window, from `src/Rekili_Rogue/Rogue.lua`. The evaluator reads the client's usability answer for Riposte; the window opens when the answer turns true, lasts at most 5 seconds and closes when the answer turns false again. If a second parry keeps the answer true past the 5 seconds, it opens again:
 
 ```lua
 local function riposteUsable()
@@ -65,7 +65,7 @@ spec:RegisterWindow("riposte", {
 })
 ```
 
-A window a reaction times, from `src/Hekili_Warrior/Warrior.lua`: Revenge's 5 seconds after a dodge, parry or block on you. The usability answer opens and closes it; each avoid restarts it from that avoid's report:
+A window a reaction times, from `src/Rekili_Warrior/Warrior.lua`: Revenge's 5 seconds after a dodge, parry or block on you. The usability answer opens and closes it; each avoid restarts it from that avoid's report:
 
 ```lua
 spec:RegisterWindow("revenge", { evaluator = revengeSeen, duration = 5, close_on_false = true, reopen = true })
@@ -80,7 +80,7 @@ for _, outcome in ipairs({ "dodge", "parry", "block" }) do
 end
 ```
 
-A window that follows an observed swing, from `src/Hekili_Paladin/Paladin.lua`: in combat, before the fight's first main-hand swing. Retribution's opener sequences read it.
+A window that follows an observed swing, from `src/Rekili_Paladin/Paladin.lua`: in combat, before the fight's first main-hand swing. Retribution's opener sequences read it.
 
 ```lua
 spec:RegisterWindow("before_first_swing", {
@@ -109,7 +109,7 @@ spec:RegisterReaction(name, data)
 
 The belief runs the `now` in its `now` context at the outcome's time, after the outcome is settled, so an aura read inside it answers as of that time. A reaction is not an ability: it has no cast history, no GCD, no ticket and no options row, and the simulation never sees it. A window it opens reaches the simulation at the next reset.
 
-From `src/Hekili_Warrior/Warrior.lua`: each landed white swing spends a charge of Reckless Swings and gains 5 rage.
+From `src/Rekili_Warrior/Warrior.lua`: each landed white swing spends a charge of Reckless Swings and gains 5 rage.
 
 ```lua
 spec:RegisterReaction("reckless_swings", {

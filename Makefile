@@ -1,4 +1,4 @@
-# Headless checks for Hekili (Forever). Run `make bootstrap` once, then `make check` before every commit.
+# Headless checks for Rekili (Forever). Run `make bootstrap` once, then `make check` before every commit.
 # StyLua and lua-language-server come from mise (mise.toml); the rest from .lua/ (scripts/bootstrap.sh).
 LUA_ENV := .lua
 # The busted runs (test, test-<tag>, gate bodies, accuracy, bench) use LuaJIT with the compiler on (scripts/busted_lj.sh, the
@@ -66,18 +66,18 @@ test-fast:
 comma := ,
 GATE_TAGS := loop,party,druid,rogue,paladin,shaman,hunter,mage,priest,warlock
 LOOPS = $(addprefix test-,$(subst $(comma), ,$(GATE_TAGS)))
-GATE_LOCK ?= /tmp/hekili-gate.lock
+GATE_LOCK ?= /tmp/rekili-gate.lock
 # One gate at a time per machine (flock): the loops assert a CPU budget per update (process CPU time, os.clock) that
 # another gate's load would still inflate through shared cores.
-# HEKILI_AB is never passed through from the shell (tests/Game/harness/ab.lua reads it per call, so a leaked one would
+# REKILI_AB is never passed through from the shell (tests/Game/harness/ab.lua reads it per call, so a leaked one would
 # turn a plain gate or check into a record-only provider arm): only the gate sets it, through AB_ARM (gate-ab, per
 # arm) and for its shipped body.
-unexport HEKILI_AB
+unexport REKILI_AB
 # Two arms gate (L1814): the default (no bands, time to die or Cooldown Manager: every floor's reference) and `shipped`
 # (the addon as it ships, all three on; its own floors in pack_gate.ARM_FLOORS.shipped), one body each in one lock hold,
 # the shipped arm's rows in .ab/shipped.tsv (emptied first). AB_ARM=<arm> runs that arm's body alone (gate-ab). Each
 # body prints its arm and start time first.
-GATE_BODY = echo "gate: arm $(or $(1),default) from $$(date +%T)" && env $(if $(1),HEKILI_AB=$(1)) BUSTED=$(BUSTED) BUSTED_JOBS=$$(($$(nproc) > 3 ? $$(nproc) - 2 : 1)) scripts/busted_parallel.sh --tags=$(GATE_TAGS)
+GATE_BODY = echo "gate: arm $(or $(1),default) from $$(date +%T)" && env $(if $(1),REKILI_AB=$(1)) BUSTED=$(BUSTED) BUSTED_JOBS=$$(($$(nproc) > 3 ? $$(nproc) - 2 : 1)) scripts/busted_parallel.sh --tags=$(GATE_TAGS)
 gate: check-full
 	flock $(GATE_LOCK) sh -c '$(call GATE_BODY,$(AB_ARM))$(if $(AB_ARM),, && mkdir -p .ab && : > .ab/shipped.tsv && $(call GATE_BODY,shipped)) && echo "gate: done $$(date +%T)"'
 
@@ -167,7 +167,7 @@ shared-auras:
 
 # wowsims-onuse WOWSIMS=<checkout at the pin>: the on-use item export (Go, tools/wowsims/onuse/main.go: every on-use item
 # the pin registers as a major cooldown, with its run-time kind) into tools/wowsims/onuse/onuse.tsv and left_out.tsv,
-# then Hekili_Shared Items.lua's generated ON_USE block from it (tests/tools/test_gen_on_use.py checks both).
+# then Rekili_Shared Items.lua's generated ON_USE block from it (tests/tools/test_gen_on_use.py checks both).
 wowsims-onuse:
 	sh tools/wowsims/onuse/run.sh $(WOWSIMS)
 	python3 -I tools/wowsims/onuse/gen.py
@@ -190,7 +190,7 @@ test-wowsims:
 # Load the packaged addon in the Forever profile of wow-ui-sim.
 WOW_SIM_BIN ?= wow-sim
 test-wow-ui-sim: package
-	sh scripts/test_wow_ui_sim.sh "$$(ls -t .release/Hekili-*.zip | head -1)" "$(WOW_SIM_BIN)"
+	sh scripts/test_wow_ui_sim.sh "$$(ls -t .release/Rekili-*.zip | head -1)" "$(WOW_SIM_BIN)"
 
 # PUC `luac -p` on purpose, never LuaJIT: the client is Lua 5.1 (goto is a syntax error there, and LuaJIT accepts it).
 syntax:
@@ -204,7 +204,7 @@ api-check:
 	bash tools/libtimetodie/check_standalone.sh
 	python3 -I tools/vendor_libs.py --check
 
-# The generated RegisterPack blocks match src/Hekili_*/APLs/ (make_pack writes only a changed file, so `make -j` is safe).
+# The generated RegisterPack blocks match src/Rekili_*/APLs/ (make_pack writes only a changed file, so `make -j` is safe).
 packs-check: wowsims-packs packs
 	git diff --exit-code src
 
@@ -235,7 +235,7 @@ tools-test:
 # FULL=1 also runs the Warlock 20-fight gate (make test-warlock, L633): a lane that edits it sees its red before integration
 # does; `make gate` runs every tag itself, so a plain check-full leaves it out (`make gate FULL=1` runs the Warlock gate twice, plain gate once).
 # shortcut: a failed or killed run leaves its start manifest in /tmp; harmless, write is the only reader.
-STAMP_START := $(shell mktemp -u /tmp/hekili-check-start.XXXXXX)
+STAMP_START := $(shell mktemp -u /tmp/rekili-check-start.XXXXXX)
 STAMP_OFF := $(strip $(filter-out FULL=%,$(MAKEOVERRIDES)) $(findstring i,$(firstword $(filter-out --%,$(MAKEFLAGS)))) $(findstring e,$(firstword $(filter-out --%,$(MAKEFLAGS)))))
 check:
 	@if [ -z "$(FULL)$(STAMP_OFF)" ] && scripts/check_stamp.sh test; then :; else $(MAKE) check-full; fi
@@ -251,7 +251,7 @@ check-full:
 # Rewrites each class file's RegisterPack blocks from its APLs/ (tools/make_pack.lua write), re-dating a class (today,
 # or PACK_DATE=YYYYMMDD) only when its blocks change; not part of `check`.
 packs:
-	for d in src/Hekili_*/APLs; do c=$${d#src/Hekili_}; $(LUA) tools/make_pack.lua write $$(echo $${c%/APLs} | tr A-Z a-z) || exit 1; done
+	for d in src/Rekili_*/APLs; do c=$${d#src/Rekili_}; $(LUA) tools/make_pack.lua write $$(echo $${c%/APLs} | tr A-Z a-z) || exit 1; done
 
 # The BigWigs packager run locally, no upload (-d): zip in .release/ (docs/publishing/README.md). Needs network once.
 PACKAGER_REF ?= e50a250f8705041e40f2fa1ddcb280a686d65aa0
@@ -261,4 +261,4 @@ package:
 	bash $(LUA_ENV)/release-$(PACKAGER_REF).sh -d -l -r $(CURDIR)/.release
 
 package-check: package
-	bash tools/check_package.sh "$$(ls -t .release/Hekili-*.zip | head -1)"
+	bash tools/check_package.sh "$$(ls -t .release/Rekili-*.zip | head -1)"

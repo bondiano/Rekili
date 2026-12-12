@@ -469,7 +469,7 @@ describe("the player's health from the band (lane B3)", function()
         assert.is_true(known())
         ctl.Fire("PLAYER_REGEN_ENABLED")
         ctl.combat = false
-        I.def.providers.bands = false -- the kill switch (Hekili.bandOff), applied out of combat
+        I.def.providers.bands = false -- the kill switch (Rekili.bandOff), applied out of combat
         frames(1)
         assert.is_false(known())
         assert.are.equal(1, VS.Health("player", ctl.now).est)

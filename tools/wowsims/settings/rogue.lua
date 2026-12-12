@@ -1,6 +1,6 @@
 -- tools/wowsims/settings/rogue.lua: the Rogue's wowsims settings (lane SET-D), read by the translator (rule 26: each
 -- `var` is read as `settings.<key>`) and by tools/wowsims/settings.lua, which writes their registrations into
--- src/Hekili_Rogue/Rogue.lua. Defaults are not here: each comes from the packs' `# Setting` header (the pin's value).
+-- src/Rekili_Rogue/Rogue.lua. Defaults are not here: each comes from the packs' `# Setting` header (the pin's value).
 -- Text is player text (wowsims-settings-plan.md): what the setting does; the page adds the default.
 -- rogue/dps/apls/default.apl.json at the pin (one APL for the three specs; matrix: wowsims-settings-matrix.md).
 -- `advanced`: an APL constant wowsims's Rotation tab does not show (Ambush Opener, Vanish for Damage, Prio SnD).

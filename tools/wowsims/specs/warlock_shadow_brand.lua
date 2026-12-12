@@ -28,7 +28,7 @@
 -- "Lash of Pain cost" 160, the Succubus's, kept verbatim: ruling W7).
 -- Deviations: Berserking (Troll) and Eureka! are other races' racials, never known to the Orc. The on-use trinkets
 -- (Weakness Analyzer 272438, Eye of the Beast 13968) are `use_items` (rule 13).
--- Filler (owner 2026-11-12, a player's report: "after putting my dots, Hekili wants me to spam Life Tap, even with full
+-- Filler (owner 2026-11-12, a player's report: "after putting my dots, Rekili wants me to spam Life Tap, even with full
 -- mana"; owner: "Life tap is not a good filler"): wowsims's list ends `shadow_bolt` then an unconditional Life Tap;
 -- `guard` "default #15" shows that Life Tap only under Shadow Bolt's cost, so never at full mana. In wowsims's build it
 -- fires only when Shadow Bolt cannot be paid, so the guard moves neither the replay nor the loops

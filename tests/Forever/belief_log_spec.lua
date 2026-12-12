@@ -1,5 +1,5 @@
 -- tests/Forever/belief_log_spec.lua (border batch 3, item 1): the core injects its logger into the belief through
--- VS.SetLog and opens each display's snapshot log with the belief's own Snapshot() itself; Hekili.Virtual (the
+-- VS.SetLog and opens each display's snapshot log with the belief's own Snapshot() itself; Rekili.Virtual (the
 -- debug bridge ForeverProbe reads) is set by the core.
 local headless = require("Game.harness.headless")
 local ww = require("Forever.helpers.warrior_world")
@@ -13,9 +13,9 @@ describe("the belief's logger", function()
     end)
 
     it(
-        "Hekili:SetupDebug opens a display's log with the belief's Snapshot() while debugging, never otherwise",
+        "Rekili:SetupDebug opens a display's log with the belief's Snapshot() while debugging, never otherwise",
         function()
-            local hk, lines = H.Hekili, {}
+            local hk, lines = H.Rekili, {}
             local debug = hk.Debug
             hk.Debug = function(_, fmt, ...)
                 lines[#lines + 1] = string.format(fmt, ...)
@@ -38,7 +38,7 @@ describe("the belief's logger", function()
     )
 
     it("the facade's trace writes through the injected logger only while debugging", function()
-        local hk, lines = H.Hekili, {}
+        local hk, lines = H.Rekili, {}
         hk.Debug = function(_, fmt, ...)
             lines[#lines + 1] = string.format(fmt, ...)
         end
@@ -51,8 +51,8 @@ describe("the belief's logger", function()
         assert.is_truthy(lines[1]:find("[vs] ", 1, true))
     end)
 
-    it("Hekili.Virtual is the core's debug bridge to the belief", function()
-        local hk, ns = H.Hekili, H.ns
+    it("Rekili.Virtual is the core's debug bridge to the belief", function()
+        local hk, ns = H.Rekili, H.ns
         assert.are.equal(ns.VirtualState, hk.Virtual.State)
         assert.are.equal(ns.VirtualStateInternal.Events, hk.Virtual.Events)
         assert.are.equal(ns.VirtualStateInternal.Prof, hk.Virtual.Prof)

@@ -87,15 +87,15 @@ for _, P in ipairs(PACKS) do
             local major, minor = lhv:GetVersion()
             local stub = rawget(H.env, "LibStub")
             stub.libs[major], stub.minors[major] = lhv, minor
-            H.Hekili.bandOff = false
-            H.Hekili:ProvidersChanged()
+            H.Rekili.bandOff = false
+            H.Rekili:ProvidersChanged()
             H.ctl.guid.target = "Creature-1"
             H.ctl.health, H.ctl.healthMax = 1000, 1000
             ids, keys = {}, {}
-            for list, entries in pairs(H.Hekili.DB.profile.packs[P.name].lists) do
+            for list, entries in pairs(H.Rekili.DB.profile.packs[P.name].lists) do
                 for i, e in ipairs(entries) do
                     -- (TRK-3) a line naming one worn on-use item (a numeric `item`) needs it worn: not here
-                    local a = H.Hekili.Class.abilities[e.action]
+                    local a = H.Rekili.Class.abilities[e.action]
                     local worn = a and type(rawget(a, "item")) == "number"
                     if (e.criteria or ""):find("health%.known") and not worn then
                         ids[#ids + 1] = P.name .. ":" .. list .. ":" .. i
@@ -114,10 +114,10 @@ for _, P in ipairs(PACKS) do
             for i = 1, n do
                 assert.is_true(headless.cycle(H, H.ctl.now + F), i)
             end
-            H.Hekili.State.reset()
+            H.Rekili.State.reset()
             local out = {}
             for i, id in ipairs(ids) do
-                out[i] = H.Hekili.Scripts:CheckScript(id) == true
+                out[i] = H.Rekili.Scripts:CheckScript(id) == true
             end
             return out
         end
@@ -135,7 +135,7 @@ for _, P in ipairs(PACKS) do
             table.sort(got) -- the lists' order is the profile table's
             assert.are.same(P.want, got)
             for _, k in ipairs(keys) do
-                assert.are.equal("defensives", H.Hekili.Class.abilities[k].toggle, k)
+                assert.are.equal("defensives", H.Rekili.Class.abilities[k].toggle, k)
             end
         end)
 
@@ -403,15 +403,15 @@ for _, P in ipairs(LINES) do
             local major, minor = lhv:GetVersion()
             local stub = rawget(H.env, "LibStub")
             stub.libs[major], stub.minors[major] = lhv, minor
-            H.Hekili.bandOff = false
-            H.Hekili:ProvidersChanged()
+            H.Rekili.bandOff = false
+            H.Rekili:ProvidersChanged()
             H.ctl.guid.target = "Creature-1"
             H.ctl.health, H.ctl.healthMax = 1000, 1000
             if P.item then
                 H.ctl.itemCount[P.item], H.ctl.itemUsable[P.item] = 1, true
             end
-            S = H.Hekili.State
-            for _, e in ipairs(H.Hekili.Class.specs[S.spec.id].settings) do -- every other line quiet
+            S = H.Rekili.State
+            for _, e in ipairs(H.Rekili.Class.specs[S.spec.id].settings) do -- every other line quiet
                 if e.name:match("_health$") and e.name ~= key then
                     setting(e.name, 1)
                 end
@@ -427,7 +427,7 @@ for _, P in ipairs(LINES) do
             for i = 1, n do
                 assert.is_true(headless.cycle(H, H.ctl.now + F), i)
             end
-            local out = H.Hekili.Engine.Output
+            local out = H.Rekili.Engine.Output
             local primary = false
             for i = 1, out.Primary.count do
                 primary = primary or out.Primary.recs[i].actionName == action
@@ -466,11 +466,11 @@ for _, P in ipairs(LINES) do
             H.ctl.Fire("PLAYER_REGEN_DISABLED")
             push(d - 1)
             assert.is_true(frames(3))
-            H.Hekili.DB.profile.toggles.defensives.value = false
-            H.Hekili:ResetSpellCaches()
+            H.Rekili.DB.profile.toggles.defensives.value = false
+            H.Rekili:ResetSpellCaches()
             assert.is_false(frames(2))
-            H.Hekili.DB.profile.toggles.defensives.value = true
-            H.Hekili:ResetSpellCaches()
+            H.Rekili.DB.profile.toggles.defensives.value = true
+            H.Rekili:ResetSpellCaches()
             assert.is_true(frames(2))
             lhv:SetAvailable("unavailable", "error", "health") -- the health kind lost
             assert.is_false(frames(2))
@@ -480,7 +480,7 @@ for _, P in ipairs(LINES) do
         -- the line's wait in Defensives after n frames (nil: not its first icon); under the shield the engine
         -- forecasts the shield's fall, so the line is queued for then, not offered now (Lay on Hands the same)
         local function wait(n)
-            return frames(n) and H.Hekili.Engine.Output.Defensives.recs[1].wait or nil
+            return frames(n) and H.Rekili.Engine.Output.Defensives.recs[1].wait or nil
         end
 
         if P.mana then
@@ -509,7 +509,7 @@ for _, P in ipairs(LINES) do
                 assert.is_true(frames(3), "before")
                 H.ctl.known[P.silent_with] = true
                 H.ctl.Fire("SPELLS_CHANGED")
-                H.Hekili:ResetSpellCaches()
+                H.Rekili:ResetSpellCaches()
                 assert.is_true(S.action.divine_shield.known, "divine_shield known")
                 assert.is_false(frames(3), "after")
                 assert.are.same({}, H.errors)
@@ -550,7 +550,7 @@ describe("the Barkskin lines", function()
         it("of " .. P[2] .. " read no form but the import's own guard", function()
             local H = headless.new({ character = P[1].character(), pack = P[2] })
             local got = {}
-            for list, entries in pairs(H.Hekili.DB.profile.packs[P[2]].lists) do
+            for list, entries in pairs(H.Rekili.DB.profile.packs[P[2]].lists) do
                 for _, e in ipairs(entries) do
                     if e.action == "barkskin" then
                         assert.is_nil(got[list], list .. ": one Barkskin line a list")
@@ -583,11 +583,11 @@ describe("Desperate Prayer for a priest of another race", function()
         local major, minor = lhv:GetVersion()
         local stub = rawget(H.env, "LibStub")
         stub.libs[major], stub.minors[major] = lhv, minor
-        H.Hekili.bandOff = false
-        H.Hekili:ProvidersChanged()
+        H.Rekili.bandOff = false
+        H.Rekili:ProvidersChanged()
         H.ctl.guid.target = "Creature-1"
         H.ctl.health, H.ctl.healthMax = 1000, 1000
-        local S = H.Hekili.State
+        local S = H.Rekili.State
         assert.is_false(S.action.desperate_prayer.known)
         lhv:Push("health", "player", nil, 1000, 1000, H.ctl.now)
         for _ = 1, 14 do
@@ -598,7 +598,7 @@ describe("Desperate Prayer for a priest of another race", function()
         lhv:Push("health", "player", nil, 50, 1000, H.ctl.now) -- 5%: under every threshold
         for _ = 1, 30 do
             assert(headless.cycle(H, H.ctl.now + F))
-            local out = H.Hekili.Engine.Output.Defensives
+            local out = H.Rekili.Engine.Output.Defensives
             for i = 1, out.count do
                 assert.are_not.equal("desperate_prayer", out.recs[i].actionName)
             end

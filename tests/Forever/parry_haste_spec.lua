@@ -1,17 +1,17 @@
--- tests/Forever/parry_haste_spec.lua (parry-haste spec decision 59, plan amendment 1): Hekili's reset applies the
+-- tests/Forever/parry_haste_spec.lua (parry-haste spec decision 59, plan amendment 1): Rekili's reset applies the
 -- belief's parry-haste pull to the main hand's phase (swings.mainhand, the rage forecast's `last`) and to nextMH,
 -- only while mh_actual is the swing the pull was taken from.
 local headless = require("Game.harness.headless")
 local ww = require("Forever.helpers.warrior_world")
 
-describe("parry haste in Hekili's swing state", function()
+describe("parry haste in Rekili's swing state", function()
     local H, st, VS, pull0, pending0
 
     before_each(function()
         H = headless.new({ character = ww.character(), pack = ww.PACK })
         assert.are.same({}, H.loadErrors)
         assert(headless.cycle(H, H.ctl.now + 0.2))
-        st, VS = H.Hekili.State, H.ns.VirtualState
+        st, VS = H.Rekili.State, H.ns.VirtualState
         pull0, pending0 = VS.SwingPull, VS.SwingPending
         VS.SwingPending = function()
             return 0

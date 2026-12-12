@@ -70,7 +70,7 @@ replays).
 - No cast-end pick (`no-cast-end-pick.patch`): upstream 1435e39a74 (#640) picks a
   hardcast's next cast at the cast's end, before it lands (its "Queueing up" lines), so an APL without upstream's later
   `not(Spell Is Casting)` guards recasts on a proc or stack the landing cast just spent (a second Pyroblast on spent
-  Heating Up). Hekili's next icon is computed with the cast landed, which is the right play. The patch makes the pick,
+  Heating Up). Rekili's next icon is computed with the cast landed, which is the right play. The patch makes the pick,
   its landed aura reads and its mana-after-cast off (a constant, not a switch). It changes only logs with a hardcast
   (the casters, Arms' Slam). Upstream still picks at the cast end at a4bb3482df (sim/core/gcd.go pickAtCastEnd), so the
   set keeps it. Re-verified at a4bb3482df (RP-0): the patch applies (offsets only); the cast-end paths
@@ -99,18 +99,18 @@ replays).
   is an acceptance metric beside agreement. Every gate line prints `flicker X/min (oracle Y)`; a change that raises a
   pack's flicker needs a reason, and a display-side hold beats a belief that flashes. Anti-flicker mechanisms (a
   display hold, an addon reaction time) are experimental and off until play-tested.
-- Players gate optional lines (Sunder Armor, ...) with Hekili's own per-ability toggles (Custom 1/2, Boss Encounter
+- Players gate optional lines (Sunder Armor, ...) with Rekili's own per-ability toggles (Custom 1/2, Boss Encounter
   Only, Disable). A pack carries wowsims's defaults, with one exception: the maintenance debuffs. The user's ruling
   (2026-10-21): "We should have maintenance debuffs as toggles on the pack for warrior and druid. That way we can
   default them to false in game, but override to true in the harness for accuracy measurements. That way Berserk can
   say 'if up or disabled'." Open-world mobs die before a raid debuff pays off, so in game it is off; the harness runs
   wowsims's raid boss, so there it is on and the gates still measure wowsims's own list. The recipe's `maintenance`
   (rule 15) names them; each is a setting with two defaults (`default` in game, `sim` under the harness: below).
-  The kits put the abilities a player may not want under Hekili's native Cooldowns or Defensives toggle
+  The kits put the abilities a player may not want under Rekili's native Cooldowns or Defensives toggle
   (`toggle = ...` on the ability: Sweeping Strikes and Vanish under Cooldowns, Healthstone under Defensives); a
   toggle off skips the line and the list falls through. Buff and resource consumables (Major Mana Potion, Demonic
   Rune, Thistle Tea, Mana Gem; Rogue's poisons) go under the Potions toggle, health ones under Defensives (user, 2026-10-21). The
-  harness runs a fresh profile: Cooldowns and Defensives on, Potions off (Hekili's default); no harness world puts a
+  harness runs a fresh profile: Cooldowns and Defensives on, Potions off (Rekili's default); no harness world puts a
   consumable in the bags, so no gated line moves.
 
 ## The recipe
@@ -354,7 +354,7 @@ only), `procs` (`{ [id or "id:tag"] = true }`: neither a decision nor a cast), `
     select's `activeAll`), after a cast of X in the same list, becomes that cast's `cycle_targets=1` (each select
     candidate's line). Header: `# Cycle:`, plus one `# Deviation:` naming the swap's other terms, which the list's
     order gives. Any other changeTarget is omitted with its reason: the Warlock Bane spread and Havoc's swap away
-    (no on-all-targets read of a cast), the swap back to the main target (Hekili has none).
+    (no on-all-targets read of a cast), the swap back to the main target (Rekili has none).
 21. A cast aimed at another target (`target` Target with an index above 0: wowsims's second target, Bane of Havoc)
     carries `other_target=1`: shown only with Recommend Target Swaps on, on another target, never on the current one.
 22. Our mana under an absolute amount N (`currentMana` `<` or `<=` a number) is `(mana.lo<N&mana.pct_lo<P)`, P the
@@ -384,7 +384,7 @@ that is ready sooner: those are the move arms of weave #4/#5 (with the Movement 
 the weave call, where its held-gate carry (lines whose entry comes after the call) does not reach; a hold would need
 that carry extended. The display difference
 the re-pin triage found (Immolation Trap shown where wowsims kicks, repin-triage-report.md case 1) is not reproduced
-by a hold: the trap's own line ranks above the weave, so its cause is untraced (the walk-in Hekili does not forecast is
+by a hold: the trap's own line ranks above the weave, so its cause is untraced (the walk-in Rekili does not forecast is
 the candidate); a deferral, revisited with a traced tick.
 
 Upstream's newer values (CN4): `auraIsActiveOnAnyTarget` is `active_dot.<key>>0`, the belief's count of enemies
@@ -397,7 +397,7 @@ fight's remaining time (sim/core/apl_values_spell.go `GetFloat`, upstream 4b0030
 - the expected initial and tick damage, which needs coefficients, spell power, the target's modifiers and crit;
 - the hasted cast and travel time;
 - the ticks that land before the fight ends: 0 once the cast would land after the end.
-None of these is available to Hekili. The kits model no damage (the drift report's "the kit does not model damage",
+None of these is available to Rekili. The kits model no damage (the drift report's "the kit does not model damage",
 per spec). Damage and attack speed are secret in combat on Forever (probe 2026-10-13). The fight's
 remaining time is an estimate at best in game (`fight_remains`, 3600 while unknown: gap AN). So a translated DPET would be a constant guess
 dressed as wowsims's value. The entries stay omitted, and a spec that needs their effect keeps a recipe stand-in by
@@ -467,7 +467,7 @@ Each is the user's ruling, recorded with its reason; the recipe header names the
   `starshards,if=settings.prefer_starshards&(!action.mind_blast.known|cooldown.mind_blast.remains>=4)`, with the class setting `prefer_starshards` (off by
   default, no `sim` default, so the default pack and every number are as before). Only matters when Starshards is known (the
   Night Elf racial). The Human replay and loops never cast it. Not checked in game.
-- Warlock, the Life Tap fallback (owner 2026-11-12, on a player's report "after putting my dots, Hekili wants me to
+- Warlock, the Life Tap fallback (owner 2026-11-12, on a player's report "after putting my dots, Rekili wants me to
   spam Life Tap, even with full mana": "Life tap is not a good filler"). Every wowsims Warlock list ends in its filler
   (Affliction Wrack, Destruction Incinerate, Demonology Searing Pain, SM Ruin and Shadow Brand Shadow Bolt) then an
   unconditional Life Tap, which wowsims reaches only when the filler cannot be paid; a Warlock without that filler (a
@@ -500,7 +500,7 @@ What players read in a pack's description (the recipe's `notes`), and why. Warri
   Warrior. Bloodrage, Intimidating Shout and Mocking Blow are under no toggle.
 - Protection's defensive lines (Last Stand, Shield Wall, Stoneform, Shatter Curse, Healthstone) and Guardian's
   (Barkskin, Frenzied Regeneration) wait on a health threshold the client hides; they read the hidden-value band under
-  `health.known` (rule 23, owner L1805), and each pack's notes say they show only while Hekili can read the health.
+  `health.known` (rule 23, owner L1805), and each pack's notes say they show only while Rekili can read the health.
 - Beyond wowsims (owner L1808, "All in the next release"): every pack carries the Healthstone (30%) and the healing
   potion (25%) lines (rule 25, from the shared settings), and each class's own save as a recipe `extra` `first` line:
   Evasion 50, Ice Block 15, Divine Shield 20, Lay on Hands 15 (not while Divine Shield is up), Power Word: Shield 50,
@@ -522,7 +522,7 @@ What players read in a pack's description (the recipe's `notes`), and why. Warri
 
 Casters and Hunter (unit-registry spec §5.4, 2026-10-22): each projectile, DoT and shot declares `expects` with its
 DB2 `velocity` and `school` (checked by `make spell-data-check`). Their outcomes now pay their own casts (a projectile's
-landing up to `rMax / velocity + 0.15` s after its success), so `SPELL_DAMAGE` rows reach Hekili's enemy tracker for
+landing up to `rMax / velocity + 0.15` s after its success), so `SPELL_DAMAGE` rows reach Rekili's enemy tracker for
 the first time (`ns.updateTarget`, `Engine/Sim/Events.lua:1735-1743`). Expected: the replay floors of Balance,
 Affliction, Destruction, Demonology, Arcane, Fire, Frostfire, Elemental, Shadow, Smite and the three Hunter specs rise
 or hold (crits now run `onCrit`, misses refund); an AoE line's target count may read higher, each such move named in

@@ -2,20 +2,20 @@
 -- gives each entry and, right after a sequence line, its members (make_pack's `steps`, as Options.lua ParseActionList
 -- builds them), so a member is checked like any line. `LINE`: the engine's window-line actions, never an ability.
 -- `SHARED`: the shared content's lines every pack carries (translator rule 25, L1808) and the settings they read, which
--- a class-file-only registry lacks; and every on-use item's key (Hekili_Shared/Shared/Items.lua's generated ON_USE,
+-- a class-file-only registry lacks; and every on-use item's key (Rekili_Shared/Shared/Items.lua's generated ON_USE,
 -- TRK-1), the translator's direct lines for a named item cast.
 local SHARED = {
     healthstone = true,
     healing_potion = true,
     healthstone_health = true,
     healing_potion_health = true,
-    demonic_rune = true, -- Hekili_Shared/Shared/Consumables.lua (Balance's autocast cooldowns at a4bb3482df)
+    demonic_rune = true, -- Rekili_Shared/Shared/Consumables.lua (Balance's autocast cooldowns at a4bb3482df)
     use_defensive_items = true, -- TRK-3: the defensive on-use items' line (rule 25) and its threshold
     use_defensive_items_health = true,
     adaptive_combat_assistant_offensive = true, -- TRK-3: Items.lua's OFFENSIVE_TOO keys (Protection Warrior)
     defenders_grip_stabilizer_offensive = true,
 }
-local f = assert(io.open("src/Hekili_Shared/Shared/Items.lua"))
+local f = assert(io.open("src/Rekili_Shared/Shared/Items.lua"))
 for key in f:read("*a"):gmatch('\n    { %d+, "([%w_]+)"') do
     SHARED[key] = true
 end

@@ -1,31 +1,40 @@
 #!/usr/bin/env bash
-# Checks the addon folders at the zip root, LICENSE in Hekili/, the embedded libraries, no dev paths and TOC versions.
+# Checks the addon folders at the zip root, LICENSE in Rekili/, the embedded libraries, no dev paths and TOC versions.
 set -euo pipefail
 zip=${1:?usage: check_package.sh <zip>}
 list=$(unzip -Z1 "$zip")
 fail=0
 need() { grep -qx "$1" <<<"$list" || { echo "missing: $1"; fail=1; }; }
-for a in Hekili Hekili_Shared Hekili_Druid Hekili_Warrior Hekili_Rogue Hekili_Paladin Hekili_Shaman Hekili_Hunter Hekili_Mage Hekili_Priest Hekili_Warlock; do need "$a/$a.toc"; done
-for f in Hekili_JasnahMage.toc Priorities.lua Register.lua; do need "Hekili_JasnahMage/$f"; done
-need Hekili/LICENSE
-need Hekili/embeds.xml
+for a in Rekili Rekili_Shared Rekili_Druid Rekili_Warrior Rekili_Rogue Rekili_Paladin Rekili_Shaman Rekili_Hunter Rekili_Mage Rekili_Priest Rekili_Warlock; do need "$a/$a.toc"; done
+for f in Rekili_JasnahMage.toc Priorities.lua Register.lua; do need "Rekili_JasnahMage/$f"; done
+need Rekili/LICENSE
+need Rekili/embeds.xml
+for icon in Rekili General Displays Abilities Toggles Editor Cooldowns Profiles Search Snapshots Info Notifications \
+    Potions Power Defensives Priorities DRUID HUNTER MAGE PALADIN PRIEST ROGUE SHAMAN WARLOCK WARRIOR JasnahMage \
+    Shared YellowStar BlueReset WhiteCopy RedX GreenPlus WhiteUp WhiteDown WhiteRight WhiteEye Cycle Cancel Pause WARNING CheckMark; do
+    need "Rekili/Textures/$icon.tga"
+done
+if grep -qvE '^Rekili(_[[:alpha:]]+)?/' <<<"$list"; then
+    echo "unexpected file outside Rekili addon folders"
+    fail=1
+fi
 # The embedded libraries (integration design 5.5): each one's main file and licence, and embeds.xml's guard opened by
 # the packager: both Include lines outside every comment, LibHiddenValues first.
-for l in LibHiddenValues LibTimeToDie; do need "Hekili/Libs/$l/$l.lua"; need "Hekili/Libs/$l/LICENSE"; done
-incs=$(unzip -p "$zip" Hekili/embeds.xml | perl -0pe 's/<!--.*?-->//gs' | grep -o 'Libs.Lib[A-Za-z]*.Lib[A-Za-z]*\.xml' | tr '\\' '/' | tr '\n' ' ' || true)
+for l in LibHiddenValues LibTimeToDie; do need "Rekili/Libs/$l/$l.lua"; need "Rekili/Libs/$l/LICENSE"; done
+incs=$(unzip -p "$zip" Rekili/embeds.xml | perl -0pe 's/<!--.*?-->//gs' | grep -o 'Libs.Lib[A-Za-z]*.Lib[A-Za-z]*\.xml' | tr '\\' '/' | tr '\n' ' ' || true)
 [ "$incs" = "Libs/LibHiddenValues/LibHiddenValues.xml Libs/LibTimeToDie/LibTimeToDie.xml " ] ||
     { echo "embeds.xml: the library includes are not open in order: '$incs'"; fail=1; }
-for bad in '^Hekili/src/' '/tests/' '/tools/' '/Testing/' '^Hekili/docs/' '/APLs/' '\.simc$' '^Hekili/Makefile$' 'vendor\.lock' '^Hekili/\.' 'ForeverProbe'; do
+for bad in '^Rekili/src/' '/tests/' '/tools/' '/Testing/' '^Rekili/docs/' '/APLs/' '\.simc$' '^Rekili/Makefile$' 'vendor\.lock' '^Rekili/\.' 'ForeverProbe'; do
     if grep -qE "$bad" <<<"$list"; then echo "unexpected: $(grep -E "$bad" <<<"$list" | head -3)"; fail=1; fi
 done
-ver=$(basename "$zip" .zip); ver=${ver#Hekili-}
+ver=$(basename "$zip" .zip); ver=${ver#Rekili-}
 ver=${ver%-forever}
-for a in Hekili Hekili_Shared Hekili_Druid Hekili_Warrior Hekili_Rogue Hekili_Paladin Hekili_Shaman Hekili_Hunter Hekili_Mage Hekili_Priest Hekili_Warlock; do
+for a in Rekili Rekili_Shared Rekili_Druid Rekili_Warrior Rekili_Rogue Rekili_Paladin Rekili_Shaman Rekili_Hunter Rekili_Mage Rekili_Priest Rekili_Warlock; do
     v=$(unzip -p "$zip" "$a/$a.toc" | tr -d '\r' | sed -n 's/^## Version: //p')
     [ "$v" = "$ver" ] || { echo "$a.toc Version '$v' != zip version '$ver'"; fail=1; }
 done
 # The companion addon retains its own version across upstream releases.
-jasnah_version=$(unzip -p "$zip" Hekili_JasnahMage/Hekili_JasnahMage.toc 2>/dev/null | tr -d '\r' | sed -n 's/^## Version: //p' || true)
-[[ "$jasnah_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Hekili_JasnahMage.toc has an invalid Version: '$jasnah_version'"; fail=1; }
+jasnah_version=$(unzip -p "$zip" Rekili_JasnahMage/Rekili_JasnahMage.toc 2>/dev/null | tr -d '\r' | sed -n 's/^## Version: //p' || true)
+[[ "$jasnah_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Rekili_JasnahMage.toc has an invalid Version: '$jasnah_version'"; fail=1; }
 [ $fail -eq 0 ] && echo "package ok: $zip"
 exit $fail

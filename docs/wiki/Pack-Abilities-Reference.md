@@ -9,10 +9,10 @@ An **ability** is one entry of `RegisterAbilities` (or one `RegisterAbility` cal
 | Ability | |
 |---|---|
 | Registered by | `kit:RegisterAbilities({ [key] = data })`, `kit:RegisterAbility(key, data)`; the shared and race objects' `RegisterAbility` |
-| Defined in | `src/Hekili/Engine/Schema/Spec/Abilities.lua` |
-| Read by | The simulation (`src/Hekili/Engine/Sim/State.lua`) and the belief (`src/Hekili/Game/State/Families/Casts.lua`, `Now.lua`, `Expect.lua`) |
+| Defined in | `src/Rekili/Engine/Schema/Spec/Abilities.lua` |
+| Read by | The simulation (`src/Rekili/Engine/Sim/State.lua`) and the belief (`src/Rekili/Game/State/Families/Casts.lua`, `Now.lua`, `Expect.lua`) |
 | Defaults | `cast` 0, `cooldown` 0, `recharge` equal to `cooldown`, `charges` 1 |
-| Example | Barkskin in `src/Hekili_Druid/Druid.lua` ([Pack tutorial: add an ability](Pack-Tutorial-Add-An-Ability)) |
+| Example | Barkskin in `src/Rekili_Druid/Druid.lua` ([Pack tutorial: add an ability](Pack-Tutorial-Add-An-Ability)) |
 
 ## How fields are evaluated
 
@@ -63,7 +63,7 @@ A proc that makes abilities cheaper is a cost modifier (`RegisterCostMod`), not 
 | `channeled` | boolean | The cast is a channel; `cast` is its length |
 | `cooldown` | number or function | The cooldown in seconds |
 | `hasteCD` | boolean | A numeric `cooldown` and `recharge` are multiplied by haste |
-| `cooldownAfter` | string | A player aura the cooldown waits for (the game's "cooldown starts when the effect ends"): while it is up the ability is held, and its cooldown runs from when the aura is spent or runs out, in the forecast and in what Hekili reads |
+| `cooldownAfter` | string | A player aura the cooldown waits for (the game's "cooldown starts when the effect ends"): while it is up the ability is held, and its cooldown runs from when the aura is spent or runs out, in the forecast and in what Rekili reads |
 | `charges` | number or function | The number of charges; 1 for none |
 | `recharge` | number or function | The time to regain one charge |
 | `gcd` | string or function | `"spell"` (the 1.5 second GCD, shortened by haste), `"totem"` (a fixed 1 second GCD) or `"off"` (no GCD) |

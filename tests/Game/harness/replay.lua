@@ -17,7 +17,7 @@
 -- swing's landing (the cast, and no press for R.next's agreement), its queue aura's fade with no landing as its fall-off
 -- (no longer queued).
 -- Class-neutral: the content passes its forms, hidden auras, procs and totems; the casts map through the booted
--- instance's own ability set (Hekili.Class, booted as the log's race). Credit: the log format is wowsims/forever's
+-- instance's own ability set (Rekili.Class, booted as the log's race). Credit: the log format is wowsims/forever's
 -- (MIT, https://github.com/wowsims/forever); no code copied.
 local world = require("Game.harness.world")
 local entities = require("Game.harness.entities")
@@ -307,7 +307,7 @@ function M.pools(ev)
 end
 
 --- A replay of log `text` bound to booted instance `H`'s class data (abilities by `key`, `id`, `copy`, `cooldown`: a
---- number, else the engine's answer `H.Hekili.State.action[key].cooldown` (talent-modified), else the log's least
+--- number, else the engine's answer `H.Rekili.State.action[key].cooldown` (talent-modified), else the log's least
 --- spacing between two of the key's casts; auras by `id`, `copy`, `duration`). `o.shared` ({ [key] = partner key or
 --- keys }: a category cooldown, the content's) puts the partners on the cast's cooldown too, on every member's ranks. `o`: forms ({ spellID, ... }: the client's form index of each form's spell and
 --- aura), hidden ({ [auraID] = true }: in the truth, never shown to the client), procs ({ [spellID] = true }: neither a
@@ -349,7 +349,7 @@ function M.new(text, H, o)
         creatureType = o.creatureType,
         notTargeted = o.notTargeted,
     }
-    local class = H.Hekili.Class
+    local class = H.Rekili.Class
     -- an item's buff (the log's "Aura gained: {ItemID: n}", the line before its "Gained {"Spirit": ...}"): a class regen
     -- entry's `item` says which aura, so the belief's entry runs over the log's window
     local itemAura = {}
@@ -373,7 +373,7 @@ function M.new(text, H, o)
     -- a cooldown the kit computes (a function: talent-modified) as the booted engine answers it, or nil (an error
     -- too: the log's spacing stands in); R.world's run instance answers it again at each cast (its state there)
     local function engineCooldown(key)
-        local ok, v = pcall(readCooldown, H.Hekili.State, key)
+        local ok, v = pcall(readCooldown, H.Rekili.State, key)
         return ok and tonumber(v) or nil
     end
     -- spell ID -> ability key (every rank), the key's IDs and cooldown; aura ID -> duration
@@ -493,7 +493,7 @@ function M.new(text, H, o)
         return e.id and keyOf[e.id] or (e.item and itemOf[e.item])
     end
     -- a spell outcome's school (unit-registry spec §6.1 row 6): the content's declared one; a miss is school 1 (fact 2)
-    local SCHOOL = H.Hekili.SCHOOL or {}
+    local SCHOOL = H.Rekili.SCHOOL or {}
     local function schoolOf(e)
         local key = e.id and keyFor(e)
         local a = key and class.abilities[key]
@@ -654,7 +654,7 @@ function M.new(text, H, o)
         if e.kind == "casting" and keyFor(e) then
             local d = { t = e.wt - M.EPS / 2, key = keyFor(e), gcd = e.cast > 0 or e.gcd > 0 }
             R.casts[#R.casts + 1] = d
-            -- a move-only cast (the kit's `movesOnly`: a move step Hekili never recommends) is the world's cast only
+            -- a move-only cast (the kit's `movesOnly`: a move step Rekili never recommends) is the world's cast only
             local a = class.abilities[d.key]
             if not a.movesOnly then
                 R.decisions[#R.decisions + 1] = d
@@ -699,7 +699,7 @@ function M.new(text, H, o)
     end
     R.speed = o.speed or R.speed
     -- R18: the ranged hand, when the content has a ranged auto attack and the log shoots it
-    for _, a in pairs(H.Hekili.Class.abilities) do
+    for _, a in pairs(H.Rekili.Class.abilities) do
         if a.rangedSwing then
             R.shootSpell = a.id
         end
@@ -730,11 +730,11 @@ function M.new(text, H, o)
     start0, R.maxOf = M.pools(p.ev)
 
     -- the class's declared casting-share auras (a regen entry with a `share`): their ticks are not the unboosted rate
-    local shares, Class = {}, H.Hekili.Class
+    local shares, Class = {}, H.Rekili.Class
     local function answer(sh) -- a rank's value: the booted character's answer (its talents set at boot)
         if type(sh) == "function" then
             local env = getfenv(sh)
-            setfenv(sh, H.Hekili.State)
+            setfenv(sh, H.Rekili.State)
             local ok, v = pcall(sh)
             setfenv(sh, env)
             sh = assert(ok and tonumber(v), "replay: a casting share's function raised or answered no number")
@@ -773,7 +773,7 @@ function M.new(text, H, o)
     --- truth instance: it answers a computed cooldown at each cast; nil: the boot value).
     function R.world(wo, seed, TH)
         ci = 1
-        local TS = TH and TH.Hekili.State
+        local TS = TH and TH.Rekili.State
         -- the key's cooldown at its cast: a computed one as TH answers it, reset to its now, capped at the log's spacing
         -- where the boot value was (a raw function's; the boot value stands in when TH cannot say). shortcut: TH's
         -- belief as of its last cycle (the decision's, just before the cast), not the world's entity; read the world

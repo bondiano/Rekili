@@ -9,8 +9,8 @@ local headless = require("Game.harness.headless")
 local function channel(C, key, id, length)
     local H = headless.new({ character = C.character(), pack = C.PACK })
     assert.are.same({}, H.loadErrors)
-    local st = H.Hekili.State
-    local cut = H.Hekili.Scripts.Channels[C.PACK][key].interrupt_if -- compiled from the pack
+    local st = H.Rekili.State
+    local cut = H.Rekili.Scripts.Channels[C.PACK][key].interrupt_if -- compiled from the pack
     assert.are.equal("function", type(cut))
     local t0 = H.ctl.now
     H.ctl.channel = { t0 * 1000, (t0 + length) * 1000, spell = id } -- UnitChannelInfo
@@ -19,7 +19,7 @@ local function channel(C, key, id, length)
         H.ctl.now = t0 + t
         st.reset("Primary", true)
         st.system.packName = C.PACK -- the display update's own (Core.lua)
-        local a, b = H.Hekili:CheckChannel(nil, 0), cut()
+        local a, b = H.Rekili:CheckChannel(nil, 0), cut()
         assert.are.same({}, H.errors)
         return a, b
     end
@@ -52,7 +52,7 @@ describe("a channel already running when the engine first looks (a /reload mid-c
         local C = require("Forever.helpers.warlock_world").Affliction
         local H = headless.new({ character = C.character(), pack = C.PACK })
         assert.are.same({}, H.loadErrors)
-        local st = H.Hekili.State
+        local st = H.Rekili.State
         local t0 = H.ctl.now
         H.ctl.channel = { (t0 - 0.5) * 1000, (t0 + 5.5) * 1000, spell = 1316697 } -- Wrack, 0.5 s in, no success
         st.reset("Primary", true)
@@ -86,14 +86,14 @@ end
 -- The key of our channel in progress in `run`, read through `H`'s abilities (nil: none).
 local function channelKey(run, H)
     local ch = run.us.channel
-    local a = ch and H.Hekili.Class.abilities[ch.spell]
+    local a = ch and H.Rekili.Class.abilities[ch.spell]
     return a and a.key
 end
 
 -- Our channels of ability `key` in the run's truth: { start, ends, stop, next (the key of our next cast after it) }.
 local function channels(run, H, key)
     local out, cur = {}, nil
-    local abilities = H.Hekili.Class.abilities
+    local abilities = H.Rekili.Class.abilities
     for _, ev in ipairs(run.W.truth) do
         local a = ev.src == run.us and type(ev.spell) == "number" and abilities[ev.spell]
         if a and (ev.kind == "cast" or ev.kind == "castStart") and cur and cur.stop and not cur.next then
@@ -123,7 +123,7 @@ describe("the loop's driver cuts our channel when the engine moves off it", func
         local C = require("Forever.helpers.warlock_world").Affliction
         local dropped
         local run, H = fight(C, 40, function(r, oracle)
-            local v, id = r.us.target, oracle.Hekili.Class.auras.corruption.id
+            local v, id = r.us.target, oracle.Rekili.Class.auras.corruption.id
             if not dropped and channelKey(r, oracle) == "wrack" and v.auras[id] then -- Corruption off mid-Wrack, once
                 dropped = true
                 v.dots.corruption, v.auras[id] = nil, nil
@@ -173,8 +173,8 @@ describe("the loop's driver cuts our channel when the engine moves off it", func
         local checked, late = 0, {}
         for seed = 1, 3 do
             local L = loop.new(C)
-            local abilities = L.us.Hekili.Class.abilities
-            local id = L.us.Hekili.Class.auras.corruption.id
+            local abilities = L.us.Rekili.Class.abilities
+            local id = L.us.Rekili.Class.auras.corruption.id
             local VS = L.us.ns.VirtualState
             local seen, stopAt, press = 0, -1, nil
             local run = loop.run(L, seed, {
@@ -227,7 +227,7 @@ describe("the loop's driver cuts our channel when the engine moves off it", func
             reaction = 0.5,
             on = function(r, steps, t)
                 local H = L.oracle
-                local v, id = r.us.target, H.Hekili.Class.auras.corruption.id
+                local v, id = r.us.target, H.Rekili.Class.auras.corruption.id
                 local key = channelKey(r, H)
                 if not dropped and key == "wrack" and v.auras[id] then
                     dropped = t
@@ -260,8 +260,8 @@ describe("the loop's driver cuts our channel when the engine moves off it", func
             -- from the tick after its press (the instance reads the press's events at the next poll)
             if channelKey(r, oracle) == "mind_flay" and r.us.channel == prev then
                 seen = seen + 1
-                oracle.Hekili.State.reset("Primary", true) -- the Update's walk leaves its prediction ahead of now
-                named = named + (oracle.Hekili.State.buff.casting.v1 == prev.spell and 1 or 0)
+                oracle.Rekili.State.reset("Primary", true) -- the Update's walk leaves its prediction ahead of now
+                named = named + (oracle.Rekili.State.buff.casting.v1 == prev.spell and 1 or 0)
             end
             prev = r.us.channel
         end)

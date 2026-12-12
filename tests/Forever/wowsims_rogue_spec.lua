@@ -216,7 +216,7 @@ describe("the Assassination and Combat wowsims.com packs without Improved Slice 
 
     it("drops only the Slice and Dice line's talent term (one Deviation a pack; Subtlety keeps it)", function()
         local function text(pack)
-            local f = assert(io.open("src/Hekili_Rogue/APLs/" .. pack .. " (wowsims.com).simc"))
+            local f = assert(io.open("src/Rekili_Rogue/APLs/" .. pack .. " (wowsims.com).simc"))
             local s = f:read("*a")
             f:close()
             local _, devs = s:gsub("\n# Deviation: [^\n]*Improved Slice and Dice is read as held", "")

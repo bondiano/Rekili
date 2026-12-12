@@ -1,6 +1,6 @@
 -- tests/Forever/settings_page_every_spec_spec.lua (lane SET-G): every supported specialization's Specialization
 -- Settings tab is the settings page on the UI kit, and no setting is lost on the way. For each class pack and each
--- spec it declares `settingsPage` on: the keys of the old AceConfig page (Hekili.settingsPageOff, every entry a player
+-- spec it declares `settingsPage` on: the keys of the old AceConfig page (Rekili.settingsPageOff, every entry a player
 -- sees: the registered settings, Priority and its spyglass, Potion, Activate / the Active marker, Disable) are the
 -- page's keys; each field shows the old entry's value and the registration's default; while the page shows, every old
 -- entry is hidden (the kill switch shows them again). A setting the old page hides (its own `hidden`: Desperate
@@ -36,13 +36,13 @@ local function boot(token, race)
     local c = CLASSES[token]
     local H = headless.new({ character = { class = token, classID = c[1], specID = c[2], level = 60, race = race } })
     assert.are.same({}, H.loadErrors)
-    H.Hekili:EmbedSpecOptions()
-    H.Hekili:EmbedPackOptions()
+    H.Rekili:EmbedSpecOptions()
+    H.Rekili:EmbedPackOptions()
     return H
 end
 
 local function core(H, key)
-    return H.Hekili.Options.args.packs.plugins.specializations[key].args.core
+    return H.Rekili.Options.args.packs.plugins.specializations[key].args.core
 end
 
 -- every entry of the spec's tab: { key, option }
@@ -66,7 +66,7 @@ end
 
 -- the old page's keys (the kill switch on): the shown inputs, and the Active marker
 local function oldKeys(H, tree)
-    H.Hekili.settingsPageOff = true
+    H.Rekili.settingsPageOff = true
     local set = {}
     for _, kv in ipairs(entries(core(H, tree.key))) do
         local k, o = kv[1], kv[2]
@@ -75,7 +75,7 @@ local function oldKeys(H, tree)
             set[OLD[k] or k] = true
         end
     end
-    H.Hekili.settingsPageOff = nil
+    H.Rekili.settingsPageOff = nil
     return set
 end
 
@@ -132,7 +132,7 @@ end
 
 local function supported(H)
     local out = {}
-    for _, t in ipairs(H.Hekili.Engine.Registry.Kit().trees) do
+    for _, t in ipairs(H.Rekili.Engine.Registry.Kit().trees) do
         if not t.unsupported then
             out[#out + 1] = t
         end
@@ -142,29 +142,29 @@ end
 
 describe("every specialization's settings page", function()
     for _, name in ipairs(addons.CONTENT) do
-        local token = name:match("^Hekili_(%a+)$"):upper()
+        local token = name:match("^Rekili_(%a+)$"):upper()
         if CLASSES[token] then
             it("shows every setting of the old page, with its value and default (" .. token .. ")", function()
                 local H = boot(token)
-                local P, R = H.ns.SettingsPage, H.Hekili.Engine.Registry
+                local P, R = H.ns.SettingsPage, H.Rekili.Engine.Registry
                 local trees = supported(H)
                 assert.is_true(#trees > 0)
                 for _, tree in ipairs(trees) do
                     assert.is_true(tree.settingsPage, tree.key) -- the class pack declares it
                     local c = core(H, tree.key)
-                    assert.are.equal("HekiliSettingsPage", c.args.settingsPage.dialogControl, tree.key)
+                    assert.are.equal("RekiliSettingsPage", c.args.settingsPage.dialogControl, tree.key)
                     assert.are.equal(tree.id, c.args.settingsPage.arg)
                     local before = oldKeys(H, tree)
                     local after, fields = pageKeys(P, tree.id)
                     assert.are.same(sorted(before), sorted(after), tree.key)
                     -- the same value as the old entry shows, the registration's default
-                    local sp = H.Hekili.DB.profile.specs[tree.id]
+                    local sp = H.Rekili.DB.profile.specs[tree.id]
                     for _, e in ipairs(R.Specs()[tree.id].settings) do
                         local f = fields[e.name]
                         if f then
                             assert.are.equal(e.info.get({ e.name }), f.value, tree.key .. " " .. e.name)
                             assert.are.equal(
-                                H.Hekili.Engine.SettingDefault(e, H.ns.PackID(sp.package)),
+                                H.Rekili.Engine.SettingDefault(e, H.ns.PackID(sp.package)),
                                 f.default,
                                 tree.key .. " " .. e.name
                             )
@@ -185,9 +185,9 @@ describe("every specialization's settings page", function()
                         end
                     end
                     assert.is_false(c.args.settingsPage.hidden())
-                    H.Hekili.settingsPageOff = true
+                    H.Rekili.settingsPageOff = true
                     assert.is_true(c.args.settingsPage.hidden())
-                    H.Hekili.settingsPageOff = nil
+                    H.Rekili.settingsPageOff = nil
                 end
                 assert.are.same({}, H.errors)
             end)
@@ -196,7 +196,7 @@ describe("every specialization's settings page", function()
 
     it("keeps a name's {spell:id} token as written: the kit resolves it, no %s is filled", function()
         local H = boot("WARRIOR")
-        local A = H.Hekili.Class.abilities
+        local A = H.Rekili.Class.abilities
         local token = "Maintain {spell:" .. A.thunder_clap.id .. "}"
         local e = H.ns.SettingEntry(100011, "maintain_thunder_clap")
         assert.are.equal(token, e.info.name) -- a plain string: nothing fills it
@@ -211,8 +211,8 @@ describe("every specialization's settings page", function()
         end
         assert.are.equal(token, label) -- the page's icon + name, drawn by the kit from the token
         -- chat and the old page show the client's plain name (the headless client names a spell "Spell <id>")
-        assert.are.equal("Maintain Spell " .. A.thunder_clap.id, H.Hekili:ResolveTokens(token, "plain"))
-        assert.are.equal("{spell:0} and 42", H.Hekili:ResolveTokens("{spell:0} and 42", "plain"))
+        assert.are.equal("Maintain Spell " .. A.thunder_clap.id, H.Rekili:ResolveTokens(token, "plain"))
+        assert.are.equal("{spell:0} and 42", H.Rekili:ResolveTokens("{spell:0} and 42", "plain"))
     end)
 
     it("hides a setting the old page hides: Desperate Prayer's threshold for a priest who is not a Dwarf", function()

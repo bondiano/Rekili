@@ -4,7 +4,7 @@ Type: How-to
 Audience: contributors
 Prerequisites: [Contributing](Contributing).
 -->
-This page shows how to change a page of this wiki, add a page or a generated table, and check the result before committing. The wiki's source is the `docs/wiki/` folder of the repository, published to the wiki when a release is published. The writing rules are in the [Style guide](Style-Guide), and the folder's own [README](https://github.com/zmsl/hekili/blob/forever/docs/wiki/README.md) has the full details.
+This page shows how to change a page of this wiki, add a page or a generated table, and check the result before committing. The wiki's source is the `docs/wiki/` folder of the repository, published to the wiki when a release is published. The writing rules are in the [Style guide](Style-Guide), and the folder's own [README](https://github.com/bondiano/Rekili/blob/forever/docs/wiki/README.md) has the full details.
 
 ## Where the pages live
 
@@ -46,7 +46,7 @@ A generated table is written from the running addon at publish time, so it canno
 2. Put the empty marker pair in the page where the table belongs, and refer to it as "the table below".
 3. Run `make wiki-build` and read the table in `build/wiki/`.
 
-Never write a table between the markers in `docs/wiki/`. The collectors boot each class addon headless, as the game client would load it, and read the options, the class content and the chat commands from the running code. The expression tables are the exception: their keys come from a scan of `src/Hekili/Engine/Sim/State.lua`, and their meanings from the hand-written `docs/wiki/data/expressions.lua`.
+Never write a table between the markers in `docs/wiki/`. The collectors boot each class addon headless, as the game client would load it, and read the options, the class content and the chat commands from the running code. The expression tables are the exception: their keys come from a scan of `src/Rekili/Engine/Sim/State.lua`, and their meanings from the hand-written `docs/wiki/data/expressions.lua`.
 
 The [Accuracy](Accuracy) image is drawn by `make wiki-build` from `docs/wiki/data/accuracy.json`, a copy of the report of the last batch `make accuracy` run, because that run cannot happen in CI. After such a run, copy the report there and set its `version` and `wowsimsAsOf`, which the image footer shows.
 
@@ -55,7 +55,7 @@ The [Accuracy](Accuracy) image is drawn by `make wiki-build` from `docs/wiki/dat
 `make wiki-check` runs as part of `make check` and in the release workflow. It fails on:
 
 - a malformed marker, or one the manifest does not name;
-- a bold options path, such as **/hekili > Priorities**, whose parts are not option labels, or a bold Title Case label that is not an option label in English;
+- a bold options path, such as **/rekili > Priorities**, whose parts are not option labels, or a bold Title Case label that is not an option label in English;
 - a chat command in code that is not a published command or alias;
 - a command in the addon that `docs/wiki/data/commands.lua` lists neither as public nor as internal;
 - an expression key in the scan with no meaning in `docs/wiki/data/expressions.lua`, a meaning that does not evaluate, or an example that does not compile;

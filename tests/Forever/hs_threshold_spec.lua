@@ -31,7 +31,7 @@ for _, P in ipairs(PACKS) do
             H = headless.new({ character = world.character(), pack = pack })
             assert.are.same({}, H.loadErrors)
             assert(headless.cycle(H, H.ctl.now + 0.2))
-            st = H.Hekili.State
+            st = H.Rekili.State
             enemies = 1
             H.ns.getNumberTargets = function()
                 return enemies, enemies
@@ -41,7 +41,7 @@ for _, P in ipairs(PACKS) do
         -- the script ids of the pack's lines that read setting `key`
         local function lines(key)
             local ids = {}
-            for list, entries in pairs(H.Hekili.DB.profile.packs[pack].lists) do
+            for list, entries in pairs(H.Rekili.DB.profile.packs[pack].lists) do
                 for i, e in ipairs(entries) do
                     if (e.criteria or ""):find("settings%." .. key .. "%f[^%w_]") then
                         ids[#ids + 1] = pack .. ":" .. list .. ":" .. i
@@ -60,11 +60,11 @@ for _, P in ipairs(PACKS) do
             if wwRemains then
                 st.setCooldown("whirlwind", wwRemains)
             end
-            return H.Hekili.Scripts:CheckScript(id) == true
+            return H.Rekili.Scripts:CheckScript(id) == true
         end
 
         it("registers each threshold its lines read, advanced, its default the APL's number", function()
-            local spec = H.Hekili.Class.specs[st.spec.id]
+            local spec = H.Rekili.Class.specs[st.spec.id]
             local entries = {}
             for _, e in ipairs(spec.settings) do
                 entries[e.name] = e

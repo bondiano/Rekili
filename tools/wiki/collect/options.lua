@@ -1,4 +1,4 @@
--- tools/wiki/collect/options.lua: the options a player sees under one node of the options tree (Hekili.Options, as
+-- tools/wiki/collect/options.lua: the options a player sees under one node of the options tree (Rekili.Options, as
 -- built in a headless boot), one row per option: its section, label, type, default (the option's own `get` on a
 -- fresh profile), values and description. Spacers, headers and text-only rows are left out; so is an option that is
 -- hidden for good (`hidden = true`; an always-hidden function is named in the manifest's `exclude`). An option whose
@@ -231,7 +231,7 @@ end
 --- default priority), at most `def.depth` groups deep (default 3), leaving out the keys in `def.exclude`.
 function M.rows(def)
     local H = boot.get(def.class)
-    local kit = H.Hekili.Class.kit
+    local kit = H.Rekili.Class.kit
     local spec
     for _, s in ipairs(kit and kit.trees or {}) do
         if not s.unsupported then
@@ -250,7 +250,7 @@ function M.rows(def)
     for i, k in ipairs(def.path) do
         path[i] = resolve(k)
     end
-    local root = H.Hekili.Options
+    local root = H.Rekili.Options
     local node, inherited, info = find(root, path)
     local exclude = {}
     for _, k in ipairs(def.exclude or {}) do
@@ -309,7 +309,7 @@ function M.labels()
         end
     end
     for _, token in ipairs(boot.tokens()) do
-        visit(boot.get(token).Hekili.Options, {})
+        visit(boot.get(token).Rekili.Options, {})
     end
     return out
 end

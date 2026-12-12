@@ -1,4 +1,4 @@
--- tests/Forever/loop_shaman_spec.lua (class-completion plan, "The per-pack gate"): stock Hekili headless as a level 60
+-- tests/Forever/loop_shaman_spec.lua (class-completion plan, "The per-pack gate"): stock Rekili headless as a level 60
 -- Shaman in each pack (tests/Forever/helpers/shaman_world.lua) against the harness's world; the mob swings at us
 -- (Lightning Shield's charges spent by its hits), the world keeps the totem slots (W.summonTotem). `make check` runs 3
 -- fights a pack (#slow); `make test-shaman` the 20 (#shaman: loop_shaman_enhancement_spec.lua and
@@ -76,7 +76,7 @@ describe("the Shaman loop worlds", function()
     it("Enhancement: the world's Flame Shock lasts the talented kit's 21 s (Call of Flame 3/3)", function()
         local C = sw.Enhancement
         local H = headless.new({ character = C.character(), pack = C.PACK })
-        assert.are.equal(3, H.Hekili.State.talent.call_of_flame.rank)
+        assert.are.equal(3, H.Rekili.State.talent.call_of_flame.rank)
         local got, dots = nil, {}
         local W = {
             t = 0,
@@ -134,7 +134,7 @@ describe("the Shaman loop worlds", function()
         local W = scenarios.world(setmetatable({ fsr = C.WORLD.fsr }, { __index = C.WORLD }), 1)
         local us = W.ents[1]
         W.t = 1
-        W.applyAura(us, H.Hekili.Class.auras.clearcasting.id, 1, 1, 1) -- off at 2, the 2 s cast lands at 3
+        W.applyAura(us, H.Rekili.Class.auras.clearcasting.id, 1, 1, 1) -- off at 2, the 2 s cast lands at 3
         local p = C.resolve("lightning_bolt", H, us)
         assert.are.same({ 0, 2 }, { p.cost, p.cast })
         assert.is_true(W.press(us, "lightning_bolt", p))
@@ -155,7 +155,7 @@ describe("the Shaman loop worlds", function()
         local H = headless.new({ character = C.character() })
         assert.are.same({}, H.loadErrors)
         local unmapped = {}
-        for key, a in pairs(H.Hekili.Class.abilities) do
+        for key, a in pairs(H.Rekili.Class.abilities) do
             if type(key) == "string" and a.key == key and a.id and H.ctl.known[a.id] and not sw.MAP[key] then
                 unmapped[#unmapped + 1] = key
             end
@@ -171,7 +171,7 @@ describe("the Shaman loop worlds", function()
                 end
             end
         end
-        assert.are.equal(C.SPEC, H.Hekili.State.spec.id)
+        assert.are.equal(C.SPEC, H.Rekili.State.spec.id)
         assert.is_false(pcall(C.resolve, "not_an_ability", H))
         -- the top ranks with Convection 5/5 and Elemental Alacrity 3/3
         local got = {}
@@ -193,9 +193,9 @@ describe("the Shaman loop worlds", function()
             local H = headless.new({ character = C.character(), pack = C.PACK })
             assert.are.same({}, H.loadErrors)
             local unmapped = {}
-            for _, list in pairs(H.Hekili.DB.profile.packs[C.PACK].lists) do
+            for _, list in pairs(H.Rekili.DB.profile.packs[C.PACK].lists) do
                 for _, entry in ipairs(list) do
-                    local a = entry.action and H.Hekili.Class.abilities[entry.action]
+                    local a = entry.action and H.Rekili.Class.abilities[entry.action]
                     if a and a.id and H.ctl.known[a.id] and not sw.MAP[entry.action] then
                         unmapped[#unmapped + 1] = entry.action
                     end

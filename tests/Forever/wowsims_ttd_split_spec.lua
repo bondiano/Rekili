@@ -9,25 +9,34 @@ local PACKS = {
     -- three DoT refresh lines (Moonfire at <=2.5 s, Moonfire and Insect Swarm at >8 s) apply a target aura: T;
     -- Hurricane's `active_enemies>=3&fight_remains<14` (no target aura): F, and it never fires while the fight's length is
     -- unknown (fight_remains reads 3600 with several enemies and no time-to-die estimate)
-    ["Rekili_Druid/APLs/Balance (wowsims.com).simc"] = { 3, 4 },
+    -- re-pin 09ff1b358c (DRU-110): upstream's new list drops Innervate's 380 s branch and the fight_remains<14
+    -- Hurricane line; the three DoT lines stay T
+    ["Rekili_Druid/APLs/Balance (wowsims.com).simc"] = { 3, 0 },
     -- lane FMT: its 3 swap lines read target.time_to_die; re-pin a4bb3482df (RP-DRU dc388431f, b1f74bce3; the
     -- translator's classes, adjudication pending): Rake's line reads the target's
     -- (`target.time_to_die>settings.rake_min_fight_left`, as wowsims's timeUntilTargetDies; T stays 8), the short-fight term `(time+fight_remains)` is inlined 12 times (was 8: the new
     -- Howling and Ferocity builder terms carry it) and Innervate's mana cooldown line reads `fight_remains_known&
     -- fight_remains>=settings.mana_cooldown_min_fight_left` (was `fight_remains>=15`): F, fight-length
     ["Rekili_Druid/APLs/Feral (wowsims.com).simc"] = { 8, 14 },
+    -- the turrets' F (re-pin 09ff1b358c, HUN-C/HUN-D, L2234): the Aimed Shot "mana behind" line,
+    -- `fight_remains_known&mana.pct_lo<(((fight_remains/(time+fight_remains))-0.2)*100)`: our mana against the fight's
+    -- remaining share (mana: fight-length, F by L1902's own list)
+    ["Rekili_Hunter/APLs/Beast Mastery Turret (wowsims.com).simc"] = { 0, 3 },
+    ["Rekili_Hunter/APLs/Marksmanship Turret (wowsims.com).simc"] = { 0, 3 },
+    ["Rekili_Hunter/APLs/Survival Turret (wowsims.com).simc"] = { 0, 3 },
     -- the Rogues' F: Slice and Dice, and the L4 Gnome Eureka hold (cooldown alignment) on 21 lines a pack (SET-D: two
     -- of them the Use Backstab lines, Backstab and keeping Hemorrhage up); 23 -> 25 at 2ba0dc8425 (ROGUE-REPIN): Thistle
     -- Tea's line gains wowsims's two `remainingTime<=20s` terms (`fight_remains<=20`; our energy consumable: fight-length,
-    -- F by L1902, as the ROGUE-REPIN review M3 confirms)
-    ["Rekili_Rogue/APLs/Assassination (wowsims.com).simc"] = { 2, 25 },
-    ["Rekili_Rogue/APLs/Combat (wowsims.com).simc"] = { 2, 25 },
-    ["Rekili_Rogue/APLs/Subtlety (wowsims.com).simc"] = { 2, 25 },
-    ["Rekili_Warlock/APLs/Affliction (wowsims.com).simc"] = { 9, 23 }, -- TRK-1: + the Frozen Heart line (7)
+    -- F by L1902, as the ROGUE-REPIN review M3 confirms); T 2 -> 4 at 90ac634298 (ROGUE-112): Death Mark's new
+    -- `not Fight About to End` (`!(target.time_to_die<=6)`, its debuff on the target) and Eviscerate's (the target's points)
+    ["Rekili_Rogue/APLs/Assassination (wowsims.com).simc"] = { 4, 25 },
+    ["Rekili_Rogue/APLs/Combat (wowsims.com).simc"] = { 4, 25 },
+    ["Rekili_Rogue/APLs/Subtlety (wowsims.com).simc"] = { 4, 25 },
+    ["Rekili_Warlock/APLs/Affliction (wowsims.com).simc"] = { 10, 1 }, -- 1.1.0 WLK (09ff1b358c): the rewrite dropped the Doom-gated and Frozen Heart lines' fight_remains reads
     ["Rekili_Warlock/APLs/Demonology (wowsims.com).simc"] = { 9, 2 },
     ["Rekili_Warlock/APLs/Destruction (wowsims.com).simc"] = { 12, 2 },
     ["Rekili_Warlock/APLs/SM Ruin (wowsims.com).simc"] = { 1, 1 },
-    ["Rekili_Warlock/APLs/Shadow Brand (wowsims.com).simc"] = { 9, 2 },
+    ["Rekili_Warlock/APLs/Shadow Brand (wowsims.com).simc"] = { 8, 2 }, -- 1.1.0 WLK: the Immolate line is hidden upstream
     -- the Warriors' F: 5 each from gear-1's Blackhand's Breadth lines (cd_trinkets; an item line is fight-length, L1902 point 3)
     -- Arms 20 -> 22 at a4bb3482df (RP-WAR): the new berserker_stance_recklessness strict sequence repeats Recklessness's
     -- own cooldown-alignment claim (a cooldown of ours: fight-length, L1902); Fury 2H as Fury (the same lines)
@@ -48,7 +57,7 @@ local function count(s, term)
 end
 
 describe("the generated packs' remaining-time terms (owner rule L1902)", function()
-    it("read target.time_to_die on target-bound lines, fight_remains elsewhere: 57 / 189", function()
+    it("read target.time_to_die on target-bound lines, fight_remains elsewhere: 63 / 172", function()
         local got, want, t, f = {}, {}, 0, 0
         local p = assert(io.popen("ls src/Rekili_*/APLs/*"))
         for path in p:read("*a"):gmatch("[^\n]+") do
@@ -73,7 +82,7 @@ describe("the generated packs' remaining-time terms (owner rule L1902)", functio
             want[k] = v
         end
         assert.are.same(want, got)
-        assert.are.same({ 57, 189 }, { t, f })
+        assert.are.same({ 63, 172 }, { t, f }) -- 189 -> 185: Balance at 09ff1b358c (DRU-110); -> 163 with Warlock (wlk-110); -> 172 with Hunter (hun-110); T 57 -> 63 Rogues at 90ac634298 (ROGUE-112)
     end)
 end)
 

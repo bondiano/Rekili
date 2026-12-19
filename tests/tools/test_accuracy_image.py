@@ -1,4 +1,4 @@
-"""Offline test for tools/wiki/accuracy_image.py: the tier counts of the committed v1.0.0 data, the label cases, the PNG width."""
+"""Offline test for tools/wiki/accuracy_image.py: the tier counts of the committed v1.1.0 data, the label cases, the PNG width."""
 
 import importlib.util
 import json
@@ -21,7 +21,7 @@ with open(os.path.join(ROOT, "docs", "wiki", "data", "accuracy.json"), encoding=
 class AccuracyImage(unittest.TestCase):
     def test_tiers(self):
         rows = ai.build_rows(DATA)
-        self.assertEqual(Counter(r["tier"][0] for r in rows), {"S": 10, "A": 7, "B": 4, "C": 7, "D": 2, "E": 2})
+        self.assertEqual(Counter(r["tier"][0] for r in rows), {"S": 10, "A": 8, "B": 5, "C": 5, "D": 2, "E": 2})
         self.assertEqual({(r["cls"], r["name"]) for r in rows if r["tier"][0] == "D"}, {("Mage", "Fire"), ("Warrior", "Protection")})
         self.assertEqual({r["name"] for r in rows if r["tier"][0] == "E"}, {"Arcane", "Enhancement"})
 
@@ -30,6 +30,17 @@ class AccuracyImage(unittest.TestCase):
         self.assertEqual(ai.label(rows[("Mage", "Arcane")]["cells"][0]), ("98%", "↓ 69%"))
         self.assertIsNone(ai.label(rows[("Warrior", "Fury (level 24)")]["cells"][0]))
         self.assertEqual(ai.label(rows[("Priest", "Shadow")]["cells"][0])[1], "")
+
+    def test_row_without_numbers_has_no_letter(self):
+        self.assertIsNone(ai.rating([None, None, None]))
+
+    def test_tiny_value_draws(self):
+        data = json.loads(json.dumps(DATA))
+        first = sorted(data["specs"], key=int)[0]
+        data["specs"][first]["liveLike"]["solo"] = 0.001  # under half a pixel of bar
+        data["specs"][first]["liveLike"]["replay"] = 0.001
+        with tempfile.TemporaryDirectory() as d:
+            ai.render(data, os.path.join(d, "a.png"))
 
     def test_png_width(self):
         with tempfile.TemporaryDirectory() as d:

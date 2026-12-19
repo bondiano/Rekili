@@ -28,6 +28,7 @@ end
 -- L["Rekili is designed for level %s content.\nIt may not work as expected below level %s."] = ""
 
 -- Rekili/Engine/Schema/Spec/Abilities.lua
+-- L["R%d"] = ""
 -- L["Interrupts"] = ""
 -- L["Cooldowns"] = ""
 -- L["Defensives"] = ""

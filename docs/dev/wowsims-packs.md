@@ -7,8 +7,10 @@ step-by-step procedure the lanes ran is the plan's "per-spec procedure" (P1-P10,
 `docs/superpowers/plans/2026-10-19-wowsims-packs.md`). This page is what a pack author needs to know beside them.
 What only the game can answer (the in-game checkpoints and the long-term items) is in `docs/dev/ingame-ledger.md`.
 
-Every spec is pinned at one wowsims/forever commit, `M.PIN` (a4bb3482df, pin 5, upstream master on 2026-12-02, the
-1.0.0 cut-off), which its recipe, request and log come from (`tools/wowsims/export.lua` `M.SPEC_PIN`, read by
+Every spec is pinned at one wowsims/forever commit, `M.PIN` (09ff1b358c, upstream master on 2026-12-12 15:53
++01:00, the 1.1.0 cut-off), except Arms at `M.NEXT_PIN` (3d2959e686, upstream's Arms commit of 2026-12-16 10:35 +01:00,
+lane ARMS-111, L2300) and the three Rogue specs at `M.NEWEST_PIN` (90ac634298, upstream master on 2026-12-17 10:20
++01:00, lane ROGUE-112, L2326), which its recipe, request and log come from (`tools/wowsims/export.lua` `M.SPEC_PIN`, read by
 `M.pin(spec)`; "The pin" below; `tests/Forever/wowsims_pin_spec.lua` checks every log's header against it). `export.lua export <spec>`,
 `siml <spec>` and `rerun <spec>` refuse a checkout not at the spec's pin and use that checkout's oracle CLI (`make wowsims-sim-cli WOWSIMS=<checkout>`). A recipe's `siml` (a .siml build in the checkout) is converted
 first by `export.lua siml <spec>` (`make wowsims-siml SPEC=<spec>`) to `tests/Forever/wowsims/<spec>.build.json`, which
@@ -32,31 +34,38 @@ Request edits the new sim needed (2026-11-02), none changing what an APL entry d
 ### The pin
 
 The pin's checkout is a standalone clone, not a worktree of ~/src/wowsims-forever (never change that repo's own HEAD):
-`git clone ~/src/wowsims-forever ~/src/wowsims-pin-a4bb3482df`, `git -C ~/src/wowsims-pin-a4bb3482df fetch
-https://github.com/wowsims/forever.git a4bb3482dff9ebdab523139459092800934b7d00` (by SHA: the local clone may not have
-it yet), `git -C ~/src/wowsims-pin-a4bb3482df checkout --detach a4bb3482dff9ebdab523139459092800934b7d00`, then
-`make wowsims-sim-cli WOWSIMS=$HOME/src/wowsims-pin-a4bb3482df` (Go, protoc and protoc-gen-go on PATH; about 2
+`git clone ~/src/wowsims-forever ~/src/wowsims-pin-09ff1b358c`, `git -C ~/src/wowsims-pin-09ff1b358c fetch
+https://github.com/wowsims/forever.git 09ff1b358ce507215275f1a429d74ef9694b6c68` (by SHA: the local clone may not have
+it yet), `git -C ~/src/wowsims-pin-09ff1b358c checkout --detach 09ff1b358ce507215275f1a429d74ef9694b6c68`, then
+`make wowsims-sim-cli WOWSIMS=$HOME/src/wowsims-pin-09ff1b358c` (Go, protoc and protoc-gen-go on PATH; about 2
 minutes; one build per checkout, never while a lane exports from it). Its `go.mod` names `toolchain go1.27.3`: the
 build needs network (no `GOPROXY=off`) unless that toolchain and the module deps are already local. Export and re-run
-against it: `WOWSIMS=$HOME/src/wowsims-pin-a4bb3482df .lua/bin/lua tools/wowsims/export.lua export <spec>` (the default
+against it: `WOWSIMS=$HOME/src/wowsims-pin-09ff1b358c .lua/bin/lua tools/wowsims/export.lua export <spec>` (the default
 `WOWSIMS`, ~/src/wowsims-forever, is not at the pin, so leaving it out is refused, not wrong). `drift.lua` reads a
 `.siml` recipe path at the pin with `WOWSIMS_PIN_CLI` (the pin checkout's `wowsimcli-sim-pin`), and one at the new rev
 with `WOWSIMS_NEW_CLI`.
 
-The Rogue specs (`rogue_assassination`, `rogue_combat`, `rogue_subtlety`) are ahead of `M.PIN`, at `M.NEXT_PIN`
-2ba0dc8425 (upstream master on 2026-12-09 12:28 +01:00, owner fast-track for Subtlety's "Death Mark no Slice" build):
-checkout `~/src/wowsims-pin-2ba0dc8425` (cloned and checked out as above), oracle set `tools/wowsims/sim-pin/2ba0dc842575/`.
-Every other spec stays at a4bb3482df; the Rogue recipes keep `reactionTimeMs` 100 (2ba0's site default is 150 to 350 ms,
-705ea7d876), which moves with `M.PIN` for every spec at once.
+The pin's oracle set is `tools/wowsims/sim-pin/09ff1b358ce5/`. Request settings at 09ff1b358c (owner L2234 Q2): every
+recipe keeps the reaction and channel clip values its request sent at the 1.0.0 pin (a4bb3482df); the siml builds that now carry upstream's
+150-350 ms reaction and 100-250 ms clip ranges (Balance, Shadow, Elemental and the three Paladin builds) keep them with
+the recipe key `timing` (exactly those keys sent; one left out is not sent, i.e. flat). The five Hunter recipes send
+`zoneId` 16597 (Hyjal Summit) on their request's encounter: their Flask of Natural Aggression gives its bonus only in its
+zones at 09ff1b358c. Every recipe keeps its healing model and the 2601 target.
 
-A later re-pin moves specs one class lane at a time: a new commit beside `M.PIN` in `export.lua` with its oracle patch
+A later re-pin moves specs one class lane at a time: a new commit beside `M.PIN` in `export.lua` (as `M.NEXT_PIN`) with its oracle patch
 set in `tools/wowsims/sim-pin/<first 12 hex>/`, then each lane flips its spec, the flip and the new log in one commit
 (the pin spec checks each log against its line):
 1. Change the spec's own line in `M.SPEC_PIN` to the new commit (the one line of `export.lua` a class lane edits; the
    blank lines between entries keep two lanes' flips from conflicting: leave them).
 2. Fix the recipe for the new commit (paths, talent string, options from that commit's presets) and re-export with
    `export` at its checkout.
-3. `make wowsims-packs && make packs`, then the spec's replay and gates, floors by R6.
+3. A recipe with `aplEdit` (its settings built into the APL): copy the new log aside, export again with the recipe's
+   `aplEdit` line commented out, and compare the two logs' bodies (`cmp <(tail -n +3 a.log) <(tail -n +3 b.log)`, past
+   the header lines). They must be byte-identical: the settings at their defaults leave wowsims's play unchanged. A
+   difference stops the flip (the edit moves the oracle at default: fix the edit for upstream's new APL; the edit
+   asserts what it changes, so a moved row usually raises first). Then restore the line and export once more (or put the
+   copied log and request back) so the committed request carries the edit.
+4. `make wowsims-packs && make packs`, then the spec's replay and gates, floors by R6.
 A flip always uses `export`, never `rerun`: requests carry no pin, only the log header does, so `rerun` would give a new
 log on the old request (old APL and talents) and still pass the pin spec. When every line names the new commit, the
 old one and its patch set go.
@@ -78,10 +87,20 @@ replays).
   new since ab0f00e4fc are the Strict Sequence led by a major cooldown, 186108d3fb and 430d8dd104, through
   `waitsForCastEnd`, and the Warlock's `RemainingWithHardcast` through readDot, a8f2c3a224) all go through `hardcastHoldsRotation` or `readLanding`, which the patch turns off. The readLanding hunk sits after upstream's channel-clip lookahead branch (`endedChannel`), which is not
   the pick and stays unpatched.
-- At 2ba0dc8425 (`2ba0dc842575/no-cast-end-pick.patch`): the same code hunks, re-cut for moved context only (upstream
-  c7533d7fff and 2aaf92369b reworded the comments above `pickAtCastEnd`, `hardcastHoldsRotation` and
-  `manaAfterHardcast`; mana.go grew 51 lines). The cast-end call sites are the same files with the same counts as at
-  a4bb3482df. Re-verified only for the Rogue logs, which hold no hardcast; a caster flipping to this pin re-checks it.
+- At 09ff1b358c (`09ff1b358ce5/no-cast-end-pick.patch`): a copy of the 2ba0dc8425 set (the a4bb3482df code hunks,
+  re-cut there for moved comments), which applies at 09ff1b358c (mana.go's hunk at offset +4). `pickAtCastEnd`,
+  `hardcastHoldsRotation` and `manaAfterHardcast` keep their bodies and gain no caller (upstream 5938d024 "the rotation
+  looks at the GCD's end" did not touch them), so the patch still does its job. It is the only set: the a4bb3482df set
+  went with that pin once every spec was at 09ff1b358c (1.1.0).
+- At 3d2959e686 (`3d2959e6861d/no-cast-end-pick.patch`, Arms only): the 09ff1b358c set with the apl_values_aura.go hunk
+  moved into `hardcastLands`, which upstream split out of `readLanding` and which `auraReadsActive` now also calls (the
+  old hunk turned both landed reads off through `readLanding`; gating `hardcastLands` does the same). gcd.go and mana.go
+  are as at 09ff1b358c; cast.go's change since is a refactor (the completion closure named), no new pick path.
+- At 90ac634298 (`90ac6342980a/no-cast-end-pick.patch`, the Rogues): 3d2959e6861d's set unchanged (gcd.go, mana.go and
+  apl_values_aura.go did not move; cast.go's and apl.go's changes since only word and place the pre-pull failure warnings).
+  Since e592b30a0e (energy) and 62ec921027 (mana) a pool's regen ticks are credited when the pool is next read, one log
+  line a credit (", regenerating from S to L in N ticks from F"); the replay splits it into one value a tick at its own
+  time (tests/Game/harness/replay.lua `parse`), so the world's pool follows the game's between reads.
 - Darkmantle set ID (`darkmantle-set-512.patch`): only in the e4ef929e54 set, removed with that pin at RP-0 (no spec
   was left on it); upstream's Rogue gear wears the reissue pieces (db setId 1676), so no later set carries it.
 
@@ -109,9 +128,11 @@ replays).
   The kits put the abilities a player may not want under Rekili's native Cooldowns or Defensives toggle
   (`toggle = ...` on the ability: Sweeping Strikes and Vanish under Cooldowns, Healthstone under Defensives); a
   toggle off skips the line and the list falls through. Buff and resource consumables (Major Mana Potion, Demonic
-  Rune, Thistle Tea, Mana Gem; Rogue's poisons) go under the Potions toggle, health ones under Defensives (user, 2026-10-21). The
+  Rune, Dark Rune, Thistle Tea, Mana Gem; Rogue's poisons) go under the Potions toggle, health ones under Defensives (user, 2026-10-21). The
   harness runs a fresh profile: Cooldowns and Defensives on, Potions off (Rekili's default); no harness world puts a
-  consumable in the bags, so no gated line moves.
+  consumable in the bags, so no gated line moves. A build's selected conjured item (`selectedConjured`) is read as
+  true wherever its item has a key (rule 10), so a pack offers each rune or tea line it has and the bags decide; the
+  replay world owns none of them (nothing beyond the request's own choice may be in its bags).
 
 ## The recipe
 
@@ -141,6 +162,10 @@ Request (export):
 - `tank = true` and `healingModel = { hps, cadenceSeconds, ... }` for a tank spec: the player becomes the raid's tank
   and gets the preset's incoming healing, as wowsims's UI does (apply_defaults.ts). Without them the target swings at
   no one (GAP AE: the first Protection and Guardian floors were set on fights with no incoming melee).
+- `timing` (`{ reactionTimeMs = 100, channelClipDelayMs = 100 }`): exactly these of the player's `reactionTimeMs`,
+  `reactionTimeMaxMs`, `channelClipDelayMs`, `channelClipDelayMaxMs`, over a build's (a key left out is not sent: a
+  flat value). `zoneId`: the request's encounter zone (AreaTable id), on that request's own copy of `M.ENCOUNTER`.
+  Both from the 1.1.0 re-pin ("The pin").
 - `vars` (`{ [variable name] = "<const>" }`): the APL `valueVariables` a build's simple rotation writes over the raw
   APL (upstream's `simpleRotation`, e.g. the Rogues' `'Use Backstab': String(simple.useBackstab)`, spec.ts:195;
   ruling R29). The request carries them, so the pack follows. Only the named variables change; a name the APL lacks raises.
@@ -171,7 +196,8 @@ Translation:
 - `guard` (`{ [action or group snake name] = SimC expression }`): one `&(<expression>)` term appended to each such
   entry's condition, in every list (rule 16's select lines and rule 13's automatic lines too, a defensive racial's
   inside its health term); keyed `"<list> #<n>"` (the APL's entry number), to
-  that one entry's line (a move's reached lines carry it), with the value `{ expect = "<action>", cond = "<SimC
+  that one entry's line (a strictSequence's: its first member's line, the one that opens it; a move's reached lines
+  carry it), with the value `{ expect = "<action>", cond = "<SimC
   expression>" }`: the build raises when that entry is not the expected action (its cast key, else its kind, e.g.
   `"move"`), names none, or sits in a list never translated, so a re-pin that shifts the list cannot silently guard
   another line; a key naming no APL entry (an action, a group, or an entry
@@ -203,10 +229,29 @@ Translation:
   `cancelAura` line is addressed as `cancel_buff`, and `condition = { cancel_buff = false }` omits that line (listed in
   the `# Omitted:` header as "the recipe's condition is false"; R69a, Feral's Ravage opener). The key `cancel_buff` is shared by every `cancelAura` line, so `condition = { cancel_buff = false }` omits all of them
   in a recipe that has several.
+- `seqSwap` (`{ [first member's key] = { member = n, to = key, when = expression, first = expression } }`, MP-110): swaps
+  member `n` of the strictSequence that opens with that key for ability `to` while `when` holds (a player setting; apl.lua
+  rule 14). The swapped-in line (under the member's gate and the sequence's condition) goes before the member's own,
+  which gains `!(when)&`; the first member gains `!(when)|first` (default `cooldown.<to>.ready`); a later member opens
+  after `to` while `when` holds. `to` is written bare (no focus, requires or condition of its own). A key no
+  strictSequence opens with, a member out of 2..n, or a seqSwap in a recipe with `sequences = true` is an error.
+  Shadow's Inner Focus option uses it.
 - `talentHeld` (`{ [talent spell ID] = reason }`): reads wowsims's `talentIsKnown` of that talent as held (constant
   true: the term drops out of its `and`/`or`) on every line, each line with a `# Deviation:` header of the reason. Only
   on the user's ruling, for builds wowsims never runs (under "Deviations by ruling" below). An entry
   `{ why = reason, unless = spell ID }` holds it only while that spell is not known (`talent|!action.<key>.known`).
+- `varRead` (`{ [variable name] = { why, value } }`, ROGUE-112): reads that APL variable as the wowsims value node
+  `value`, translated by the usual rules, each reading line with a `# Deviation:` of `why`; a name the APL lacks raises.
+  For a variable wowsims's UI derives from the build: the Rogues' "Use Slice and Dice" (Improved Slice and Dice at 3/3,
+  spec.ts derivedSettings) read as `(talent.improved_slice_and_dice.rank>=3|!action.death_mark.known)` (owner rulings
+  2026-12-09 and 2026-12-17: a levelling Rogue keeps Slice and Dice); the request still sends the build's constant (`vars`).
+- `aplEdit` (a function of the request's APL, after `vars`) and `aplEditWhy` (ROGUE-112, owner 2026-12-17): player
+  settings built into wowsims's own APL as value variables, each default the APL's own constant or behaviour, so the
+  oracle plays the same with or without the edit (checked: the three Rogue logs' bodies are identical). The settings
+  declaration names each variable (rule 26), `aplEditWhy` is one header `# Deviation:` line. The Rogues' nine
+  (tools/wowsims/settings/rogue.lua `edit`): Slice and Dice's energy floor, combo point cap and bleeds wait, Thistle
+  Tea's Death Mark and Eureka timing, Shank's and Preparation's energy caps, Preparation after Vanish, and the automatic
+  cooldowns without Slice and Dice or Death Mark.
 - `notes` (`{ "<sentence>", ... }`): player-facing lines added to the pack's in-game description (what the toggles
   hide, what a player gates by hand).
 - `maintenance` (`{ [action] = setting key }`, rule 15): a raid debuff kept up (Protection's Demoralizing Shout, Arms's
@@ -252,6 +297,10 @@ Translation:
   off, or a hand-written defensive line's health threshold (a number: `<action>_health`, L1808). A wowsims line's
   health threshold needs no entry: rule 23 makes it `settings.<action>_health`, its default the APL's number. (Guardian's leveling Demoralizing Roar had `demoralizing_roar_filler`; it is now governed by rule 15's
   `maintain_demoralizing_roar`, below. Faerie Fire, free, has none.)
+- `chosen` (`{ setting, what, default, order, candidates = { [value] = action key }, replace, after }`, translator rule 31): a player's
+  pick of which one cast a line is (Elemental's Shield): the pre-pull `replace` line becomes one line per candidate under
+  `settings.<setting>='<value>'` and the same lines follow the first default-list `after` line; the class declaration registers the
+  select (`tools/wowsims/settings/shaman.lua`), the header lists it.
 - `prepullSkip` (`{ "<action>", ... }`): omits that action's `actions.precombat` lines, each listed in the header
   (the translator errors when there is none). Only under an owner ruling against a wowsims pre-pull cast, named in the
   recipe comment: Retribution's "the pre-pull must not twist; one starter seal, Seal of the Crusader" (2026-10-21)
@@ -290,7 +339,8 @@ only), `procs` (`{ [id or "id:tag"] = true }`: neither a decision nor a cast), `
    exclusive group's first line (seals: each handler removes the other's aura) by every member's aura. A handler that
    raises gives no guard and a header note.
 2. Omitted (and listed in the `# Omitted:` header): hidden entries, conditions folding to false, nodes the fork
-   lacks (`sequence`, `resetSequence`, `schedule`, `itemSwap`, `move`, `wait`, `sequenceIsComplete`, ...), an entry
+   lacks (`sequence`, `resetSequence`, `schedule`, `itemSwap`, `move`, `wait`, `sequenceIsComplete`, a
+   `selectedConjured` of an item no key maps, ...), an entry
    whose own action is unmapped, a call of an empty group, a non-cast action aimed at another target (`target`
    Target with an index above 0, never read as the current one; aura audit C7; a cast there is rule 21), a
    `changeTarget` rule 20 does not absorb.
@@ -310,7 +360,7 @@ only), `procs` (`{ [id or "id:tag"] = true }`: neither a decision nor a cast), `
    `min(...)` / `max(...)` with each term that may be nil as `(<known>&<term>)` (false, which they skip).
 8. Constants: Go durations in seconds; `"N%"` as N against a percent read (`mana.pct` runs 0-100), N/100
    anywhere else (in `math`, against any other read), as wowsims reads it; a percent read inside `math`, `min` or
-   `max` is unsupported (its 0-100 scale would leak).
+   `max` is unsupported (its 0-100 scale would leak); a `math` compared with a percent read is written times 100.
 7. `focus`, `use_off_gcd=1` for an off-GCD ability, `leveling` and `extra` lines, `prepullSkip`, `requires`, `guard`,
    `condition`; an `and`/`or` writes a repeated term once.
 9. `auraIcdIsReady`: `buff.<key>.icd_ready` for an aura declaring `icd`; else unsupported.
@@ -319,6 +369,10 @@ only), `procs` (`{ [id or "id:tag"] = true }`: neither a decision nor a cast), `
     no estimate; the replay world answers the log's time to its end, R42, a replay-world assumption: loops keep the
     unknown); `multipleCdUsages` without a base spell
     as wowsims's test on it (`alignCdEnd`: `fight_remains<=D|fight_remains>CD+D/2`, D the spell's buff), else true.
+    `remainingTimePercent` (TR-A, L2234) as `fight_remains/(time+fight_remains)`, each comparison of it behind
+    `fight_remains_known` with a `# Deviation:` line, so an unknown fight length reads false (the Hunter turrets'
+    "mana behind the boss" reads not behind: the top rank, as before); `selectedConjured` as true where its item has a
+    key (the line's own usability decides), else omitted.
 11. `unitDistance` against a whole number as `target.within<N>`/`outside<N>` (API-forced: a bracket from range
     checks, never yards; unknown never blocks).
 12. An unresolvable read drops only its branch (a deviation when wowsims has the aura or spell and the fork does not;
@@ -414,6 +468,11 @@ mistranslating it.
 ## Deviations by ruling
 
 Each is the user's ruling, recorded with its reason; the recipe header names the replay decisions it moves.
+- Balance, Eclipse without the reaction time (2026-12-12, Fable F1 under the standing Fable-decides rule; ledger L2237):
+  wowsims 09ff1b358c's Starfire line reads `aura(eclipse).is_active(include_reaction_time=true)`, a modelled 100 ms
+  human delay, so it casts one more Wrath at each Eclipse gain; the translator ignores `includeReactionTime` (rules 5, 9),
+  so the pack shows Starfire the moment Eclipse is up (game accuracy over wowsims). 10 wrath -> starfire replay rows
+  (druid_balance.lua header, wowsims_druid_spec.lua floor comment). Honouring it is an owner option in L2237.
 - Rogue Assassination and Combat, Slice and Dice without Improved Slice and Dice (2026-12-09, ROGUE-REPIN): wowsims
   2ba0dc8425 casts Slice and Dice only with Improved Slice and Dice (talentIsKnown 14165), and Adrenaline Rush, the
   in-fight Blade Flurry, Berserking and the autocast cooldowns wait on Slice and Dice; the owner: Assassination and
@@ -428,10 +487,16 @@ Each is the user's ruling, recorded with its reason; the recipe header names the
 - Warrior Fury, the Battle Stance swap in overpower_weaving (2026-10-21): "guard against recommending battle stance if
   there won't be enough time or rage to cast overpower". wowsims's condition (Overpower: Can Cast and `gcd = 0`)
   checks only the rage before the swap (5 to 100); below Tactical Mastery (level 14, Overpower 12) the swap keeps no
-  rage, and nothing compares Overpower's 5 s cooldown with the 5 s window. `guard = { battle_stance =
-  "!action.overpower.known|(stance_rage_kept>=action.overpower.cost&cooldown.overpower.remains<buff.overpower_ready.remains)" }`
+  rage, and nothing compares Overpower's 5 s cooldown with the 5 s window. `guard = { ["overpower_weaving #1"] =
+  { expect = "strictSequence", cond =
+  "!action.overpower.known|(stance_rage_kept>=action.overpower.cost&cooldown.overpower.remains<buff.overpower_ready.remains)" } }`
   (`stance_rage_kept`: the kit's state expression for the rage a swap keeps; Tactical Mastery is a passive no priority
-  reads).
+  reads). Keyed on that swap's entry (L2301): keyed `battle_stance` it also held the rend weave's swap until an
+  Overpower window opened. Fury 2H's recipe still keys it `battle_stance`.
+- Warrior Fury, the rend weave's Battle Stance swap (L2301, the Overpower guard's analogue): wowsims's swap (Rend: Can
+  Cast, rage 10 to 40) checks only the rage before the swap; `guard = { ["default #22"] = { expect = "strictSequence",
+  cond = "!action.rend.known|stance_rage_kept>=action.rend.cost" } }`, so the swap never keeps less rage than Rend
+  costs.
 - Druid Feral, the Ravage opener (owner R69, 2026-11-06): "We should have it cast Ravage if we're prowling up to a mob"
   and "the player can make the decision to not ravage if they can't get behind. We're recommending the optimal
   ability." wowsims's 'Drop Prowl for this opener' folds to always-true solo (its Ravage opener needs another druid's
@@ -467,6 +532,18 @@ Each is the user's ruling, recorded with its reason; the recipe header names the
   `starshards,if=settings.prefer_starshards&(!action.mind_blast.known|cooldown.mind_blast.remains>=4)`, with the class setting `prefer_starshards` (off by
   default, no `sim` default, so the default pack and every number are as before). Only matters when Starshards is known (the
   Night Elf racial). The Human replay and loops never cast it. Not checked in game.
+- Priest Shadow, Vampiric Embrace and Inner Focus on Starshards (owner 2026-12-12, L2234 MP): upstream's 09ff1b358c rotation
+  carries both as comments (`# cast vampiric_embrace` after Shadow Word: Death, `# strict_sequence(cast inner_focus, cast
+  starshards)` beside the live (Inner Focus, Mind Flay), defaults.siml:106 and :110). Two class settings, both off by
+  default so the default pack, its replay and its floors are wowsims's as before (identical: the 09ff flip reading
+  against the same recipe with the lines; for Inner Focus on Starshards that replay is vacuous, its Human build knows no
+  Starshards, so its identity rests on the `when` expression being false and the Night Elf loop test in
+  priest_shadow_options_spec): `use_vampiric_embrace` (an `extra` line before the Inner Focus line,
+  `vampiric_embrace,if=settings.use_vampiric_embrace&!debuff.vampiric_embrace.up`) and `inner_focus_starshards` (`seqSwap`:
+  Inner Focus only when Starshards is ready, both DoTs are up and neither Mind Blast nor Shadow Word: Death is ready by
+  the GCD's end, as it is off the GCD and would otherwise be cast, and spent on Shadow Word: Pain, ahead of the lines
+  above Starshards; Starshards after it; Mind Flay needs no Inner Focus), only with Starshards (the Night Elf racial) and
+  Inner Focus known. Registered by hand in Priest.lua (not wowsims variables), Rotation section. Not checked in game.
 - Warlock, the Life Tap fallback (owner 2026-11-12, on a player's report "after putting my dots, Rekili wants me to
   spam Life Tap, even with full mana": "Life tap is not a good filler"). Every wowsims Warlock list ends in its filler
   (Affliction Wrack, Destruction Incinerate, Demonology Searing Pain, SM Ruin and Shadow Brand Shadow Bolt) then an

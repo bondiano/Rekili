@@ -63,7 +63,6 @@ describe("the latency table", function()
         assert.are.same({
             "aura.read",
             "band.margin",
-            "band.stamp",
             "channel.stop",
             "gcd.edge",
             "own.tick",
@@ -81,11 +80,17 @@ describe("the latency table", function()
         assert.are.same({ "measured", "unmeasured", "unmeasured" }, sources)
     end)
 
+    -- (L1967) probe L1800 measured the band margin on mana only (0.2 s): mana's is its own row, the others keep theirs
+    it("keeps mana's measured band margin its own row", function()
+        assert.are.same({ 0.2, "measured" }, { Lat.lag("band.margin.mana"), Lat.rows["band.margin.mana"].source })
+    end)
+
     it("makes every named copy an expression over its row", function()
         local L, M, U = I.Log, I.Melee, I.Units
         assert.are.equal(Lat.lag("wound.frame"), M.SAME_FRAME)
         assert.are.equal(Lat.lag("aura.read"), I.SAME_FRAME)
         assert.are.equal(Lat.lag("band.margin"), I.BAND_MARGIN)
+        assert.are.equal(Lat.lag("band.margin.mana"), I.BAND_MARGIN_MANA)
         assert.are.equal(Lat.lag("band.stamp"), I.BAND_STAMP)
         assert.are.equal(Lat.lag("usable.shows"), I.GAIN_SHOWS)
         assert.are.equal(Lat.lag("usable.flip"), I.PIN_EXACT)

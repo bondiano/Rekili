@@ -17,9 +17,7 @@ local function spit(path, s)
     f:close()
 end
 
--- the checkout at the pin and its oracle CLI (docs/dev/wowsims-packs.md "The pin"); absent off this machine
-local PIN_ROOT = (os.getenv("HOME") or "") .. "/src/wowsims-pin-a4bb3482df"
-local PIN_CLI = PIN_ROOT .. "/wowsimcli-sim-pin"
+-- a checkout at the pin and its oracle CLI (docs/dev/wowsims-packs.md "The pin") is absent off this machine
 local function present(path)
     local f = io.open(path, "rb")
     return f ~= nil and f:close()
@@ -64,7 +62,7 @@ describe("export.lua .siml recipe paths", function()
         os.execute("rm -rf '" .. dir .. "'")
         assert.is_false(ok)
         err = tostring(err)
-        for _, want in ipairs({ spec, ex.PIN, "a/default.apl.siml", cli, head }) do
+        for _, want in ipairs({ spec, ex.pin(spec), "a/default.apl.siml", cli, head }) do
             assert.is_truthy(err:find(want, 1, true), want .. " in " .. err)
         end
     end)
@@ -131,8 +129,11 @@ describe("export.lua .siml recipe paths", function()
         assert.are.equal(3, p.raid.parties[1].players[1].equipment.items[1].id)
     end)
 
-    local real = present(PIN_CLI) and it or pending
-    real(
+    -- the checkout at that spec's own pin (PAL moved it to 09ff1b358c; its default.apl.siml is a4bb's byte for byte)
+    local RET_ROOT = (os.getenv("HOME") or "") .. "/src/wowsims-pin-" .. ex.pin("paladin_retribution"):sub(1, 10)
+    local RET_CLI = RET_ROOT .. "/wowsimcli-sim-pin"
+    local retReal = present(RET_CLI) and it or pending
+    retReal(
         "parses the pin's Retribution .apl.siml and .gear.siml (a scratch recipe) as the translator's fixture",
         function()
             local spec = "paladin_retribution"
@@ -148,7 +149,7 @@ describe("export.lua .siml recipe paths", function()
                 specKey = "retributionPaladin",
                 options = { classOptions = setmetatable({}, { __jsontype = "object" }) },
             }
-            local ok, req = pcall(ex.request, r, PIN_ROOT, spec, PIN_CLI)
+            local ok, req = pcall(ex.request, r, RET_ROOT, spec, RET_CLI)
             assert(ok, req)
             local p = req.raid.parties[1].players[1]
             local want = json.decode(slurp("tests/Forever/fixtures/wowsims_siml_" .. spec .. "_a4bb.apl.json"))
@@ -157,13 +158,17 @@ describe("export.lua .siml recipe paths", function()
         end
     )
 
-    real("parses a whole .siml build over its defaults, with a .siml gear set (the Hunters' shape)", function()
+    -- the checkout at that spec's own pin (HUN H1 moved it to 09ff1b358c; ~/src/wowsims-pin-<first 10 of the pin>)
+    local SV_ROOT = (os.getenv("HOME") or "") .. "/src/wowsims-pin-" .. ex.pin("hunter_survival"):sub(1, 10)
+    local SV_CLI = SV_ROOT .. "/wowsimcli-sim-pin"
+    local svReal = present(SV_CLI) and it or pending
+    svReal("parses a whole .siml build over its defaults, with a .siml gear set (the Hunters' shape)", function()
         local ok, req = pcall(ex.request, {
             name = "S",
             build = "ui/specs/hunter/dps/builds/sv_weave.siml",
             defaults = "ui/specs/hunter/dps/defaults.siml",
             gear = "ui/specs/hunter/dps/gear_sets/prebis_weave.gear.siml",
-        }, PIN_ROOT, "hunter_survival", PIN_CLI)
+        }, SV_ROOT, "hunter_survival", SV_CLI)
         assert(ok, req)
         local p = req.raid.parties[1].players[1]
         assert.are.same({ "RaceOrc", "TypeAPL" }, { p.race, p.rotation.type }) -- the race is the defaults'

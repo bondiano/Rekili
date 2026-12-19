@@ -91,13 +91,19 @@ for _, P in ipairs(PACKS) do
             H.Rekili:ProvidersChanged()
             H.ctl.guid.target = "Creature-1"
             H.ctl.health, H.ctl.healthMax = 1000, 1000
+            -- (TR-A) a Healthstone in the bags: Guardian's own line (bear APL #11) reads action.healthstone.known,
+            -- which is IsUsableItem of the one held (State.lua computeKnown)
+            H.ctl.itemCount[5509], H.ctl.itemUsable[5509] = 1, true
             ids, keys = {}, {}
             for list, entries in pairs(H.Rekili.DB.profile.packs[P.name].lists) do
                 for i, e in ipairs(entries) do
                     -- (TRK-3) a line naming one worn on-use item (a numeric `item`) needs it worn: not here
                     local a = H.Rekili.Class.abilities[e.action]
                     local worn = a and type(rawget(a, "item")) == "number"
-                    if (e.criteria or ""):find("health%.known") and not worn then
+                    -- (TR-A) a resource consumable reading health as its cost (Demonic Rune: health > 2000), not a
+                    -- defensive line
+                    local refill = a and a.toggle == "potions"
+                    if (e.criteria or ""):find("health%.known") and not worn and not refill then
                         ids[#ids + 1] = P.name .. ":" .. list .. ":" .. i
                         keys[#keys + 1] = e.action
                     end
@@ -153,6 +159,22 @@ for _, P in ipairs(PACKS) do
             end
             lhv:SetAvailable("unavailable", "error", "health") -- the health kind lost alone
             assert.are.same(all(false), frames(1))
+            assert.are.same({}, H.errors)
+        end)
+
+        -- (DRU-110, ruling (a) on TR-A review finding 3) a self-cast needs no melee range: with the Movement toggle
+        -- off and the target 20 yd away, every restored line still fires on a low band (Guardian's Barkskin and
+        -- Healthstone carried the bear APL's melee gate before)
+        it("fires out of melee range with the Movement toggle off", function()
+            H.ctl.level.target, H.ctl.distance.target = 60, 20
+            H.Fire("PLAYER_TARGET_CHANGED")
+            H.Rekili:FireToggle("movement", "off")
+            push(1000)
+            frames(14)
+            H.ctl.combat = true
+            H.ctl.Fire("PLAYER_REGEN_DISABLED")
+            push(P.low or 200)
+            assert.are.same(all(true), frames(3))
             assert.are.same({}, H.errors)
         end)
     end)

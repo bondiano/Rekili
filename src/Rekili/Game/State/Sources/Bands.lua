@@ -44,10 +44,12 @@ local Plain, Direct = S.Plain, S.Direct
 local ceil = math.ceil
 
 --- The client's own delay before a band's firing, which the library's Latency does not count ("the client's own delay
---- before it is not counted", its README): three frames at 60 fps (the integration design's bound). A band's whole
---- delay behind one of our events is I.bandShows[channel] = h:Latency() (seven frames, by the measured frame time, so
---- it grows as the frame rate falls) + this: about 0.17 s at 60 fps (Families/Resources.lua's hold).
+--- before it is not counted", its README), per resource: mana's measured 0.2 s (band.margin.mana), the others' 0.05 s
+--- (band.margin: three frames at 60 fps, the integration design's bound). A band's whole delay behind one of our events
+--- is I.bandShows[channel] = h:Latency() (seven frames, by the measured frame time, so it grows as the frame rate falls)
+--- + its resource's margin (Families/Resources.lua's hold).
 I.BAND_MARGIN = I.Lat.lag("band.margin")
+I.BAND_MARGIN_MANA = I.Lat.lag("band.margin.mana") -- (L1967) mana's own, measured (probe L1800)
 local MAJOR = "LibHiddenValues-1.0"
 local OWNER = "RekiliBelief" -- the border check keeps the bare addon name out of Game/ (design 2.1)
 local MANA = 0 -- Enum.PowerType.Mana: fed in every form (design 5.3)
@@ -428,7 +430,7 @@ I.OnBuild(function(def, now)
         I.bandOK[ch] = false
         I.bandUsed[ch], I.bandUsedLo[ch], I.bandUsedHi[ch] = 0, 0, 0
         if pt then
-            I.bandShows[ch] = I.BAND_MARGIN -- until the handle says
+            I.bandShows[ch] = pt == MANA and I.BAND_MARGIN_MANA or I.BAND_MARGIN -- until the handle says
         end
     end
     for _, unit in ipairs(def.units) do
@@ -521,7 +523,7 @@ S.Poll(1.6, function(api, t)
                         lo, hi = lo * max / 100 - 1, hi * max / 100 + 1
                         lo, hi = lo > 0 and lo or 0, hi < max and hi or max
                     end
-                    I.bandShows[ch] = h:Latency() + I.BAND_MARGIN
+                    I.bandShows[ch] = h:Latency() + (pt == MANA and I.BAND_MARGIN_MANA or I.BAND_MARGIN)
                 end
                 I.bandT[ch], I.bandLo[ch], I.bandHi[ch], I.bandLive[ch] = bt, lo, hi, true
                 Direct(Obs.Band, t, ch, lo, hi)

@@ -862,6 +862,9 @@ spec:RegisterAbilities({
     -- The wand (5019, off the GCD, free): wowsims's Shoot is a channel that blocks the rotation until its one shot, a
     -- wand speed later (its core/wand.go; the former Smite log's target aura 5019 from the cast to the shot).
     -- UNMEASURED: what the client shows for an auto-repeat Shoot (a channel, a success per shot).
+    -- No `rangedSwing` (L2261, L2291): no shipped list presses Shoot, and the client's wand Shoot is an auto-repeat that
+    -- was never captured (does each shot succeed as a cast of ours? the L2261 class). At the pin a cast fires one shot and a
+    -- channel keeps shooting (wand.go). Open: probe it in game before declaring rangedSwing.
     shoot = {
         id = 5019,
         expects = "travel",
@@ -1104,6 +1107,27 @@ spec:RegisterSetting("prefer_starshards", false, {
     desc = L["Shadow only, and only when you know {spell:10797} (the Night Elf racial). When enabled, the priority shows {spell:10797} before {spell:15407} whenever {spell:8092} is 4 seconds or more from ready. Off: the priority never shows {spell:10797}."],
     width = "full",
 }, "shadow")
+local SETTINGS_SECTIONS = {
+    rotation = { name = L["Rotation"], desc = L["Which abilities the priority recommends."] },
+}
+-- (owner 2026-12-12, MP) wowsims's rotation has both lines commented out (`# cast vampiric_embrace`, `# strict_sequence(cast
+-- inner_focus, cast starshards)`), so the pack's `extra` and `seqSwap` lines read these; off by default
+spec:RegisterSetting("use_vampiric_embrace", false, {
+    type = "toggle",
+    name = L["Use {spell:15286}"],
+    spell = "vampiric_embrace",
+    desc = L["Recommends {spell:15286} in the rotation."],
+    width = "full",
+    section = SETTINGS_SECTIONS.rotation,
+}, "shadow")
+spec:RegisterSetting("inner_focus_starshards", false, {
+    type = "toggle",
+    name = L["{spell:14751} on {spell:10797}"],
+    spell = "inner_focus",
+    desc = L["Shadow only, and only when you know {spell:10797} (the Night Elf racial) and {spell:14751}. When enabled, the priority recommends {spell:14751} when {spell:10797} is ready and then {spell:10797}, instead of {spell:14751} with {spell:15407}. Off: {spell:14751} goes with {spell:15407}."],
+    width = "full",
+    section = SETTINGS_SECTIONS.rotation,
+}, "shadow")
 
 -- (L1808, owner "Setting per line") the health threshold of the packs' Power Word: Shield (50%) lines (the recipes'
 -- `extra`, the def-int-beyond-wowsims review's defaults): a 1-100 slider on every spec
@@ -1125,8 +1149,8 @@ spec:RegisterSetting("stoneform_health", 50, stoneform)
 -- `make wowsims-packs` also regenerates Shadow (wowsims.com) from its recipe.
 spec:RegisterPack(
     "Shadow (wowsims.com)",
-    20261212000,
-    [[Rekili:1:9IvBVTTnq4Fl5lz2RzYVKSm3GObSHTbKHTIIQ8zrtlrzXAjrbsQyyGc)BFhPuKOOKILtsxlqGf5DpphpE84dO)c)h99KhYj(E54GD4TWpYWPWF9IXHS9hxpzpBVGMkCcyPtvwDiHHdvUTPGMiFiZFJVxiws8)0Y5lVDXYflNpFUVNiNe4795V8WF694Dcny(EX0WqsPherWaKC3X1YyYX1vJnlIXjpr4hxhsIWfjYJR)Tp)phxddFCDnaf0zkgfZY5uIqolmxmRYEHdatY0Ray54mrceRHWVzkAOIJRXHHSSFa(XoYbHZX1)bwIVRh6N8Vp8iasSuMlUB2STuzCXgvepZY0PaMquIVzZMRVz1YWOOp6azoolIMazwCGKYYeo5Cc48gS0nMGdtXcjHlqbXy(wYvfccIffH2ge6U44F3XNp4oRmPUTaZdVIg5EXMIOihJbDkYVS0VwJUlJTpRFetPzHOnjqKupVBoBpHJ2Z4HirmLKO5cc4ezCjuxw9rEG8ExbrkPzBbyTDdvAwnWaDqnqoHdBhOCo(aHpoKT9QhGfswgb2mshhI1M3duLJOTO9EY4G2W9bahmdLZuJ8AXVbHEOqHjCoGKjOprqujjv8A4Phy6lVd13zbefKsvvS0jaQLaaAzKUw85DhZQw1yqrBRsemFhsGd40iAjWtsXzyNe29UQ(mxQ)cIvKAKRVDQPZKKImIaLq3gl7UONuD2W0QQuWeWihojftZe37o)Yjx06CuzzDomBP9FlKySkmMTcIF1DX8PnGesEIvW17Aj4TfKkqMm5fN)Yks6mRjjF7eyeWyjqi2Z81OSAQ6FTsJfCYo8lKa1Z)9k1T6)Hm3QVpjUaCscQ8tO8siVsDZQ7ZqjmnDd06NW3b4oqNFD7YuwgnaXlS7fzAvk(RmosDSO32kDpj2K0VkIfuiCxQpxo0gJ15tR0rFq0jL1gIEU0Xk2cj429zOzzqFFnvwLLL03EvcTIa04Hcvq1CbfhANXrnZ2uM1ervfy17(gZuVVFZ0oRMOe8b9jKNRQmc4QckG(NCwyobudEXqMpDioYand8ICjcylkHX4tU(NU(hbneacjOQyCM56s5NUT8hM7mFXu3RBLRsHw769UoUyjBOUk2vTb0Z9k9yQQxYbLjiqFhAdbccBF89a9tcWnl1KQJpcLOZAWGp(Kw9kjdVjHe6)7(EgGPMSsPv546q0xc4osNSdvF1)9Q0u2h7p7yhPpquZb65umOa(Kx1oKYP(I9NP0wt05X4akQueE9aewlz68yYwPLIIBg5(HHuQZJ0UAWu0(ZNbTnkSoFM7Ootr(TJK8EKDDErWW62uHXVm0UBPootQARNt58QHCUwlNP)9OZtbYhhQGULUptGoH(pfOlMpY0RP0VwCu197DqA4Pf4mgTHVDjokXHVBIC0j5X28TuEyVP33IWXtNyhHYX3EED17DADOw82IjlVtev(ynn3kQGWUP9q7mnIo1Un2gXM6q1oo2wPDKMQ92UxOrpJH1GA3UPzsFpTUj1DLk0TBX1f9EKNAUwBpPf6d1dSrNO2SH6Y1rKR(o(X29YqLyDyTqJWqktAe7AMiEvsIpLMyDCmuTCTQYwDfopXYVOAzn72hdmfldjSxNA5(wekYSp8uNYvkQBv21bEDmxQUS(X4oh1TXDE9WxsQOXtbo09ZN81dFjLHTk91lkCHmMbss)czhnHEC9K)Q6zs16P7(YXk5bqgOY(7uL0()3]]
+    20261219000,
+    [[Rekili:1:9Mv4UTTnq4NL8hp71mz742U0GObSHTbKHTIIQ8BjtlrzXzjrbsQyyGa)SVJuYsuus2YooRfOWM8UV74DhpEF1UZDF21rSld76KH83GwdFifLa)RtekGUD)YXBPB5KeULpnzIuQDXuuGuTv5KyXtPURCDcqcS7xVB2DFE(DZ)YSzZCD4zyFxNV99N(dNNFGRaZ1jIeeGl0aZ97XipSFPicVFz5AtdPm8ly2(Lb4quESy)YF9B)9(LWY7xwbqozQ0I8PzmcMlMgKXNwkp3cGjEYTaSmukpg81a4ZuPzi89lrbb00Fa(Wg8oU1(L)osGEOdZp(FE6zaKiHiJ)W0PRjIO8vspEQHOtambVC2xcdNVAXNU3h)jliYXOHKyiYI8feAk3kJHbLxHe2ryuqcIlWmUNFeITgFBoh7rdd9w7hypF)F1sNpypTiOUohXcULeAFZQ8WqlTfTYZgvOxJv3Ks3M2nIjK0aVvXGNuTVDgDlM5TLYc84reCSYwGdhlIkGAu5xY8fpAZXcbjDnaRPAEfIvbmyoOgidZG0HxgdTdZggYMA1bWCbnfdjJKHHyL4DavXkkjAMtgg0AQ3d4GyEzu5kxk(1i0HjKyc3dWPCYlypIaNWVe70bmDf3H67uFSesHSkwy5d1saanesvlEi7Ox1kxdkABuIGyB84iFgjKua84eukYkM(O9DqFMrQVb(QNCLfFEIUY448um3lMSos0(qpU8UHUuLHGXGqwmCcIKYF0E2OX304EurzDgSBH8VgG1ofA7wcXVypF2KAqcWVqZzQSwmADoUeKXJp6(JknsRD1nYRNadFkngCXo2VcL7Ni)tJWyodVbDKaOA)3Rq39)pe5U)9jW5JIJ9k(kuEXf3kFz1(auCDrxbT(XSnaU905x1UmHMs89y5M9I0Lkb9VuMN8ArNTvAFtSoOFBi1pNBFN6EzFjgJ7NgHJUGOviRjeD8OJHVfGrn7Z8ckjJWGqbozfdv0xOrRktbgDWxm3WWxiPPWdkQZGr9EX5sv3FZ4kBPjVhhA5bEnlGx9QB1kLvrLRRPvXgq53n9OZRvvEA7WG5f2n5IVBLND67u9N700To1z6SA7C4cIwJHECDvEU1XULahhWwz4YEe3C0cKx7V(O5D66SGQf4vVsyuvZSw7ncgv7fR56BOv40gQJ431JPXGh1z6E8LLCT)4Kw3PdJr7ENUV8EfL087uyACwEMWdobHXukB8IFAXpctNdie7vEUNQhRK6Pg45dZSMnFI9IgX)eyOjv0OLkk)OEG8Q3hSLfQDmXwhIkFLENuepG5K3km4eM646amt4GAg80KpmXL05Qad(Yxv8cXPOvX4a3FZ1rdm5MLCykwx5IUca3bQKPR6k)RtjBTUS(bfBrQa8AgyEgbbClp5qS9XjPlF)GjnzBCEwShUksdUOhdwrg58SKjhgPj(4aZhAKuopJ2MDJ0SF6mmBn3LZ3YT49in(NhOX7GqZ55b9Zis6g)CFz3cgs6MQjtjPY33NYvSK01Vdgusq(sFf0nyuPd0jywjbD(SbgE1jv1WgLD)UcKUon1HHW66TtEqs76QrFqfKhAZ3cIxDgEFluYoDGDaCYE7X17V2H1(AXBstR4nrVI)BqRFvucHzt7(Ym105uQn0gX6m8uko0wPTi9P02SxOwpJ(Pgy2UPEtxh1CtY3kLOB2IRn6DqEq)S2Ctd07Rhy9SNkX6RlxlwdQ34n7EDqAZP(1pmxmVsLfnVkRfKU(tf)6rOr(w4r(MisEHmjVIujV6CjpjzYJYMSQqFE)3N1YTQYO(ADvNlB8kWvVY6C5BDucxQtu)J)21j6I4REkcRk)WS1CJ(ms6zVZ3zV(rwZ3m0zYc1Exgv2UcmsJz(etvAus3TrORf8kFUG6x1Vb15q9mQ1pA2X4XXR)fW6B45t(JMDmABnExsDOq5IikWx874nKyY(LJ)ZYFDq5MD8dMkNDhIaLY)WCqm3)l]]
 )
 spec:RegisterPack(
     "Shadow (Wowhead)",

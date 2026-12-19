@@ -12,6 +12,13 @@ local function within(want, got, tol)
     assert.is_true(math.abs(want - got) <= (tol or 1e-6), ("want %s, got %s"):format(want, got))
 end
 
+-- (L2243) a short answer's published top (VS.Power's hi) on a plain-rate slot r of belief I: the cost less EPS plus the
+-- most regen the answer may lag (usable.shows + band.stamp), at most the top before it (`was`)
+local function shortTop(I, r, c, was)
+    local top = c - I.EPS + I.res.regH[r] * (I.GAIN_SHOWS + I.BAND_STAMP)
+    return was and was < top and was or top
+end
+
 describe("resources", function()
     local ns, VS, I, S, Obs
 
@@ -217,9 +224,9 @@ describe("resources", function()
             I.Fold(10, false)
             local e = VS.Power(ENERGY, 10)
             assert.are.equal(25, e.lo)
-            within(40 - I.EPS, e.hi)
+            within(shortTop(I, 1, 40), e.hi) -- (L2243) the regen the short answer may lag
             within(40 - I.EPS, e.est) -- the estimate (100 at rest) snaps into the interval
-            within(0.5 * (1 - (15 - I.EPS) / 100), e.conf) -- a snap halves the confidence for a while
+            within(0.5 * (1 - (shortTop(I, 1, 40) - 25) / 100), e.conf) -- a snap halves the confidence for a while
             assert.are.equal("pinned", e.basis)
             within(25 + 10 * 0.9 * 2, VS.Power(ENERGY, 12).lo, 1e-6) -- then it moves with regen
         end)
@@ -264,6 +271,74 @@ describe("resources", function()
             obs(Obs.Usable, 10.7, BUILDER, 1, 0)
             I.Fold(10.7, false)
             within(before - 5, VS.Power(ENERGY, 10.7).lo) -- not before - 10
+        end)
+
+        -- L2021: flips of one instant an estimated gain explains (a burst gain, a fresh fight's answers): the dearer
+        -- one's yes is a fact, so a cheaper flip folded after it keeps that floor (was: the last flip's cost, 25)
+        it("keeps the dearest same-instant flip's floor when a cheaper one folds after it (L2021)", function()
+            obs(Obs.Usable, 10, FINISHER, 0, 1)
+            obs(Obs.Usable, 10, BUILDER, 0, 1)
+            I.Fold(10, false)
+            I.Settle(10.5)
+            I.ResourceShift(1, 60, 10.5, Obs.PlayerHit) -- estimated: it explains both crossings
+            I.Fold(10.7, false)
+            obs(Obs.Usable, 10.7, BUILDER, 1, 0) -- the dearer flip first
+            obs(Obs.Usable, 10.7, FINISHER, 1, 0)
+            I.Fold(10.7, false)
+            local e = VS.Power(ENERGY, 10.7)
+            assert.are.equal(40, e.lo)
+        end)
+
+        -- Fable 1.0.4 minor 3: our spend between the two flips of that instant takes its cost off the dearer yes's
+        -- fact (at least 40 before it: at least 40 - spend after), so the cheaper flip's floor is never the pre-spend 40
+        for _, case in ipairs({ { 30, 25 }, { 10, 30 } }) do
+            local spend, lo = case[1], case[2]
+            it(
+                ("keeps only what the dearer yes proves after a same-instant spend of %d (L2021)"):format(spend),
+                function()
+                    obs(Obs.Usable, 10, FINISHER, 0, 1)
+                    obs(Obs.Usable, 10, BUILDER, 0, 1)
+                    I.Fold(10, false)
+                    I.Settle(10.5)
+                    I.ResourceShift(1, 60, 10.5, Obs.PlayerHit)
+                    I.Fold(10.7, false)
+                    obs(Obs.Usable, 10.7, BUILDER, 1, 0)
+                    I.Fold(10.7, false)
+                    I.ResourceShift(1, -spend, 10.7, Obs.CastSuccess) -- our cast, folded between the two flips
+                    obs(Obs.Usable, 10.7, FINISHER, 1, 0)
+                    I.Fold(10.7, false)
+                    assert.are.equal(lo, VS.Power(ENERGY, 10.7).lo) -- the truth may be 25 (40 - 30 < 25) or 30 (40 - 10)
+                end
+            )
+        end
+
+        -- rage-110 review 1: the spend lowers only the floor's fact; the jump test still reads the dearer yes's pre-spend
+        -- cost, so a cheaper flip no gain explains stays a rung, not the exact pin [25, 25 + width] under the truth
+        it("keeps a cheaper unexplained flip a rung after a same-instant spend under a dearer yes (L2021)", function()
+            boot({ -- the review's repro: a builder of 35, so a spend of 10 >= 35 - 25
+                abilities = { { key = "finisher", spend = 25 }, { key = "builder", spend = 35 } },
+                abilityIds = { { 1001 }, { 1002 } },
+                abilitySlot = { 1, 1 },
+                resources = { { key = "energy", type = ENERGY, token = "ENERGY", max = 100, rest = true, regen = 10 } },
+                auras = {},
+                auraIds = {},
+                talents = {},
+                units = { "player", "target" },
+            })
+            obs(Obs.Read, 9.5, 1, 0, I.ReadOf.Resource)
+            I.Fold(9.5, false)
+            I.ResourceMayGain(1, 19, 9.6)
+            obs(Obs.Usable, 10, FINISHER, 0, 1)
+            I.Fold(10, false)
+            I.ResourceShift(1, 15, 10.05, Obs.PlayerHit)
+            I.Fold(10.05, false)
+            obs(Obs.Usable, 10.12, BUILDER, 1, 0) -- the dearer yes: the pool held 35 (truth 38.71)
+            I.Fold(10.12, false)
+            I.ResourceShift(1, -10, 10.12, Obs.CastSuccess) -- our spend: the truth 28.71
+            obs(Obs.Usable, 10.12, FINISHER, 1, 0)
+            I.Fold(10.12, false)
+            local e = VS.Power(ENERGY, 10.12)
+            assert.is_true(e.hi >= 28.71, ("lo %.2f hi %.2f under the truth 28.71"):format(e.lo, e.hi)) -- head before: 26.32
         end)
 
         it("bounds a flip an estimated gain explains at max(cost, floor - that gain)", function()
@@ -491,7 +566,7 @@ describe("resources", function()
                 end
             end
             I.Fold(T0 + 1e-6, false)
-            within(5 - I.EPS, VS.Power(ENERGY, T0 + 1e-6).hi) -- under the cheapest: the pool after the spend
+            within(shortTop(I, 1, 5), VS.Power(ENERGY, T0 + 1e-6).hi) -- under the cheapest (L2243: and its lag)
             for _, a in ipairs(order) do
                 obs(Obs.Usable, T0 + 2e-6, a, 1, 0)
             end
@@ -544,6 +619,44 @@ describe("resources", function()
             within(10, VS.Regen(ENERGY, T0 + 3).est)
         end)
 
+        -- (WLK-T, L2234) the plain slot's branch: a pair whose first yes comes late after its crossing reads the rate
+        -- high; the floor's rate stays at or under the truth (10)
+        it("keeps the floor rate at or under the truth over flip pairs whose first yes is late", function()
+            for k = 1, 6 do
+                local t = 20 * k
+                I.Fold(t, false)
+                I.ResourceShift(1, -85, t, Obs.CastSuccess) -- 100 (the pool at its cap) to 15
+                obs(Obs.Usable, t + 0.95, KICK, 0, 1) -- 25 at t + 1
+                I.Fold(t + 0.95, false)
+                obs(Obs.Usable, t + 1.09, KICK, 1, 0) -- the pair's first end, late
+                I.Fold(t + 1.09, false)
+                obs(Obs.Usable, t + 2.45, SS, 0, 1) -- 40 at t + 2.5
+                I.Fold(t + 2.45, false)
+                obs(Obs.Usable, t + 2.5, SS, 1, 0) -- its second, on time
+                I.Fold(t + 2.5, false)
+            end
+            assert.is_true(I.res.regE[1] > 10, I.res.regE[1])
+            assert.is_true(I.res.regL[1] <= 10, I.res.regL[1])
+        end)
+
+        -- (WLK-U, L2234 review finding 1) a pair whose ends both come on time reads the rate it measures: its floor
+        -- rate is E - spread (9.8), not lowered by a lateness its ends never had
+        it("keeps the floor rate of on-time flip pairs at the estimate less its spread", function()
+            for k = 1, 8 do
+                local t = 20 * k
+                I.Settle(t)
+                I.ResourceShift(1, -85, t, Obs.CastSuccess) -- 100 to 15
+                for _, x in ipairs({ { KICK, t + 1 }, { SS, t + 2.5 } }) do -- 25 at t + 1, 40 at t + 2.5
+                    obs(Obs.Usable, x[2] - 0.05, x[1], 0, 1)
+                    I.Fold(x[2] - 0.05, false)
+                    obs(Obs.Usable, x[2], x[1], 1, 0) -- on time
+                    I.Fold(x[2], false)
+                end
+            end
+            within(10, I.res.regE[1])
+            within(10 - 10 * I.REGEN_SPREAD_MIN, I.res.regL[1], 1e-9)
+        end)
+
         it("still pins a lone regen crossing at its cost (the short and the yes a frame apart) #pin", function()
             I.Fold(T0, false)
             I.ResourceShift(1, -80, T0, Obs.CastSuccess) -- 20
@@ -565,6 +678,33 @@ describe("resources", function()
             obs(Obs.Usable, T0 + 0.5, KICK, 1, 0)
             I.Fold(T0 + 0.5, false)
             assert.is_true(VS.Power(ENERGY, T0 + 0.5).hi >= 26 - 1e-9, tostring(VS.Power(ENERGY, T0 + 0.5).hi))
+        end)
+
+        -- (L2243) the short answer itself saw the pool up to usable.shows before it, and the value moves in regen steps
+        -- (band.stamp): the crossing may lie that much before the short answer, so the top holds that regen too
+        it("keeps the regen a short answer may lag under an exact crossing's top (L2243)", function()
+            I.Fold(T0, false)
+            I.ResourceShift(1, -80, T0, Obs.CastSuccess)
+            obs(Obs.Usable, T0 + 0.4, KICK, 0, 1)
+            I.Fold(T0 + 0.4, false)
+            obs(Obs.Usable, T0 + 0.5, KICK, 1, 0)
+            I.Fold(T0 + 0.5, false)
+            local hi = VS.Power(ENERGY, T0 + 0.5).hi
+            assert.is_true(hi >= 25 + 10 * (0.1 + I.GAIN_SHOWS + I.BAND_STAMP) - 1e-9, tostring(hi))
+        end)
+
+        -- (L2243) a short answer proves the pool under the cost when the client read it, up to usable.shows before, and
+        -- the value moves in regen steps (band.stamp): the top keeps that regen over the cost; est stays on the rung
+        it("keeps the regen a short answer may lag under its top, est on the rung (L2243)", function()
+            I.Fold(T0, false)
+            I.ResourceShift(1, -80, T0, Obs.CastSuccess) -- 20, the top over it by its regen
+            obs(Obs.Usable, T0 + 0.8, KICK, 0, 1) -- short at 25
+            I.Fold(T0 + 0.8, false)
+            local e = VS.Power(ENERGY, T0 + 0.8)
+            assert.is_true(e.hi >= 25 - I.EPS + 10 * (I.GAIN_SHOWS + I.BAND_STAMP) - 1e-9, tostring(e.hi))
+            assert.is_true(e.est < 25, tostring(e.est))
+            -- (L2243, I1) and `top`, what "can it be paid" reads (the facade's slot 3), stays the answer's: under the cost
+            within(25 - I.EPS, e.top)
         end)
     end)
 
@@ -1661,6 +1801,83 @@ describe("resources", function()
                 assert.is_true(r.lo <= 18)
             end)
 
+            it(
+                "gives a taken-back credit's netted lift back to the swing's next credit (L2167 repeat credit)",
+                function()
+                    -- as above (truth 18, lo 16.2 after the yes), but the wound at 5.47 is another row credited to this
+                    -- swing (record 1, netting the lift), taken back (c = 6) when the swing's own row comes and credits
+                    -- it again (record 2): that credit nets the same lift, never adds its floor step on top (base 24.3)
+                    obs(Obs.Swing, 2.4, 1, 0, 1)
+                    obs(Obs.Swing, 5, 1, 2.6, 4)
+                    obs(Obs.Usable, 5.1, 1, 1, 0)
+                    I.Fold(5.1, false)
+                    I.Settle(5.47)
+                    obs(Obs.Swing, 5, 1, 1, 1)
+                    I.Fold(5.47, false)
+                    I.Settle(5.6)
+                    obs(Obs.Swing, 5.6, 1, 1, 6)
+                    obs(Obs.Swing, 5, 1, 2, 1)
+                    I.Fold(5.6, false)
+                    local r = VS.Power(fs.RAGE, 6)
+                    assert.is_true(r.lo <= 18 + 1e-6, ("lo %.2f, truth 18"):format(r.lo))
+                    assert.is_true(r.hi >= 18, ("hi %.2f, truth 18"):format(r.hi))
+                end
+            )
+
+            it(
+                "undoes a taken-back credit's own cover, so its swing's reaction gain covers the lift (L2222)",
+                function()
+                    -- truth: 9, the swing at 5 lands 9 and its reaction gains 5: 23. A yes of a 21 cost at 5.1 lifts lo
+                    -- past the swing's step (the pool showed the reaction's gain too). Record 1 (another row) credits the
+                    -- swing, netting the lift, and is taken back; record 2 (the swing's own row) credits it again. The
+                    -- reaction's gain, folded at the row, covers what the swing's step left of the lift: the swing's
+                    -- own cover counts that step once, not once per credit
+                    local h = fs.new(9)
+                    h.Class.abilities.spender_c.spend = 21
+                    boot(fs.def(h))
+                    obs(Obs.Swing, 2.4, 1, 0, 1)
+                    obs(Obs.Usable, 2.5, 3, 0, 1) -- short of 21 (truth 9): a finite top, so the yes is a flip
+                    I.Fold(2.5, false)
+                    obs(Obs.Swing, 5, 1, 2.6, 4)
+                    obs(Obs.Usable, 5.1, 3, 1, 0)
+                    I.Fold(5.1, false)
+                    I.Settle(5.47)
+                    obs(Obs.Swing, 5, 1, 1, 1)
+                    I.Fold(5.47, false)
+                    I.Settle(5.6)
+                    obs(Obs.Swing, 5.6, 1, 1, 6)
+                    obs(Obs.Swing, 5, 1, 2, 1)
+                    I.Fold(5.6, false)
+                    I.ResourceShift(1, 5, 5, Obs.CastSuccess, 1) -- the reaction's gain at its row (Families/Now.lua)
+                    local r = VS.Power(fs.RAGE, 6)
+                    assert.is_true(r.lo <= 23 + 1e-6, ("lo %.2f, truth 23"):format(r.lo))
+                    assert.is_true(r.hi >= 23, ("hi %.2f, truth 23"):format(r.hi))
+                    local R = I.res -- the reaction's gain covered the whole lift, the top's part too (snCH)
+                    assert.are.same({ 0, 0, 0 }, { R.liftE[1], R.liftL[1], R.liftH[1] })
+                end
+            )
+
+            it("gives no lift back for a record id an assumed credit reused (L2167 repeat credit)", function()
+                -- record 1 credits the swing at 5 (netting the yes's lift); an assumed credit (c = 5) of a later swing
+                -- reuses record 1 and is taken back (c = 6): the previous owner's netted lift stays netted
+                obs(Obs.Swing, 2.4, 1, 0, 1)
+                obs(Obs.Swing, 5, 1, 2.6, 4)
+                obs(Obs.Usable, 5.1, 1, 1, 0)
+                I.Fold(5.1, false)
+                local R = I.res
+                local before = R.liftL[1]
+                I.Settle(5.47)
+                obs(Obs.Swing, 5, 1, 1, 1)
+                I.Fold(5.47, false)
+                local e, l, h = R.liftE[1], R.liftL[1], R.liftH[1]
+                assert.is_true(l < before, ("the credit netted no lift (%.2f -> %.2f)"):format(before, l))
+                I.Settle(5.6)
+                obs(Obs.Swing, 5.3, 1, 1, 5)
+                obs(Obs.Swing, 5.6, 1, 1, 6)
+                I.Fold(5.6, false)
+                assert.are.same({ e, l, h }, { R.liftE[1], R.liftL[1], R.liftH[1] })
+            end)
+
             it("keeps an off-hand swing's lift past a later main-hand wound (dual wield)", function()
                 -- truth: 5, the off hand's swing at 4.8 makes 10, spender_a pays it at 5 (0), the main hand's at 5.1
                 -- makes 9. Believed 0: the rung lifts 10; the main wound (5.57) owes nothing (after the rung), the
@@ -1743,10 +1960,38 @@ describe("resources", function()
                 )
             end
 
+            -- L2263 trace (CORE-D, Fury L24 fight 11 t 49.2): a flip our own gain seems to explain (crossed(): the gain
+            -- since the short answer, our spend between not counted) while a swing is in flight lifts the floor to the
+            -- cost over that swing's rage; its row lands after and must not pay it again. Truth: 5, short of 10; our
+            -- spend -5 (0), our gain +7 (7), the main hand's swing at 4.8 makes 16; the yes at 5.0; the row at 5.3.
+            it("keeps lo a floor when a swing in flight under an own-gain flip lands after it", function()
+                boot(fs.def(fs.new(9)))
+                local R, A = I.res, I.ab.bySpell[fs.SPENDER_A]
+                R.scale[1], R.spread[1] = 1, 0.1
+                R.est0[1], R.lo0[1], R.hi0[1] = 5, 5, 20
+                obs(Obs.Usable, 4.0, A, 0, 1) -- short of 10
+                I.Fold(4.0, false)
+                I.ResourceShift(1, -5, 4.2, Obs.CastSuccess)
+                I.ResourceShift(1, 7, 4.4, Obs.PlayerHit) -- 7 >= 10 - 5: the flip branch reads it as the crossing
+                obs(Obs.Swing, 4.8, 1, 2.6, 4)
+                I.Fold(4.8, false)
+                obs(Obs.Usable, 5.0, A, 1, 0)
+                I.Fold(5.0, false)
+                I.Settle(5.3)
+                obs(Obs.Swing, 4.8, 1, 0, 1)
+                I.Fold(5.3, false)
+                local r = VS.Power(fs.RAGE, 5.3)
+                assert.is_true(r.lo <= 16 + 1e-6, ("lo %.2f, truth 16"):format(r.lo))
+                assert.is_true(r.est <= 16 + 1e-6, ("est %.2f, truth 16"):format(r.est))
+                assert.is_true(r.hi >= 16, ("hi %.2f, truth 16"):format(r.hi))
+            end)
+
             it("credits a late row in full to the next swing when the swing before it settled as avoided", function()
                 -- the branch test of the avoided-swing term: as above, but N's avoid row is heard (SwingSettled, a DODGE)
-                -- before the late WOUND, so the row is N + 1's own and its whole floor step counts, nothing netted (the
-                -- yes's lift to 12.15 read N's pending swing as landed: that is the yes rule's, not this path's)
+                -- before the late WOUND, so the row is N + 1's own and its whole floor step counts, nothing netted.
+                -- L2168: the yes at 5.0 lifted the floor to 12.15 by reading N's pending swing as landed; N's avoid
+                -- takes that lift back to the yes's own proof (10), so N + 1's step lands on 10: lo 14.05, under the
+                -- truth (13.5, or 14.5 with the yes honoured; base read 16.2)
                 local def = fs.def(fs.new(9))
                 def.resources[1].swingOff = 4.5
                 boot(def)
@@ -1756,15 +2001,111 @@ describe("resources", function()
                 obs(Obs.Swing, 4.8, 2, 1.3, 4)
                 obs(Obs.Usable, 5.0, 1, 1, 0)
                 I.Fold(5.0, false)
-                local lo0 = VS.Power(fs.RAGE, 5.0).lo
                 obs(Obs.Swing, 6.1, 2, 1.3, 4)
                 obs(Obs.SwingSettled, 6.2, 2, 4.8, I.HitKind.DODGE)
                 I.Fold(6.2, false)
+                local lo1 = VS.Power(fs.RAGE, 6.2).lo
+                assert.is_true(lo1 <= 10 + 1e-6, ("lo %.2f after N's avoid, the yes proved 10"):format(lo1))
                 I.Settle(6.6)
                 obs(Obs.Swing, 6.1, 2, 0, 1)
                 I.Fold(6.6, false)
-                within(lo0 + 4.5 * (1 - I.REGEN_SPREAD), VS.Power(fs.RAGE, 6.6).lo, 1e-3)
+                local r = VS.Power(fs.RAGE, 6.6)
+                within(lo1 + 4.5 * (1 - I.REGEN_SPREAD), r.lo, 1e-3)
+                assert.is_true(r.lo <= 14.5 + 1e-6, ("lo %.2f, truth 14.5"):format(r.lo))
+                assert.is_true(r.hi >= 14.5, ("hi %.2f, truth 14.5"):format(r.hi))
             end)
+
+            it("takes a lagged yes's lift back too when the swing it showed settles as avoided (L2168)", function()
+                -- as above, but an exact read at 4.9 (9, before the yes) and the yes at 5.0 both fold late, at 5.2:
+                -- the read's pin is stamped at the fold, so the lift's time must be the same clock, or the take-back
+                -- reads that pin as a measurement since the yes and keeps the lift (base: lo 13.05)
+                local def = fs.def(fs.new(9))
+                def.resources[1].swingOff = 4.5
+                boot(def)
+                obs(Obs.Swing, 1.0, 1, 2.6, 4)
+                obs(Obs.Swing, 1.0, 1, 0, 1)
+                I.Fold(1.47, false)
+                obs(Obs.Swing, 4.8, 2, 1.3, 4)
+                I.Fold(4.8, false)
+                I.Settle(5.2)
+                obs(Obs.Read, 4.9, 1, 9, I.ReadOf.Resource)
+                obs(Obs.Usable, 5.0, 1, 1, 0)
+                I.Fold(5.2, false)
+                obs(Obs.Swing, 6.1, 2, 1.3, 4)
+                obs(Obs.SwingSettled, 6.2, 2, 4.8, I.HitKind.DODGE)
+                I.Fold(6.2, false)
+                local r = VS.Power(fs.RAGE, 6.2)
+                assert.is_true(r.lo <= 10 + 1e-6, ("lo %.2f after N's avoid, the yes proved 10"):format(r.lo))
+            end)
+
+            it(
+                "takes back no lift a late row already netted when the swing it showed settles avoided after (L2168)",
+                function()
+                    -- the other order: N + 1's row (6.6) comes before N's avoid settles (6.7), so it is read as N's and nets
+                    -- the lift pool (lo stays 12.15); N's avoid then finds nothing left to take back: lo 12.15, under the
+                    -- truth (13.5, or 14.5 with the yes honoured), never the lift taken out twice (10)
+                    local def = fs.def(fs.new(9))
+                    def.resources[1].swingOff = 4.5
+                    boot(def)
+                    obs(Obs.Swing, 1.0, 1, 2.6, 4)
+                    obs(Obs.Swing, 1.0, 1, 0, 1)
+                    I.Fold(1.47, false)
+                    obs(Obs.Swing, 4.8, 2, 1.3, 4)
+                    obs(Obs.Usable, 5.0, 1, 1, 0)
+                    I.Fold(5.0, false)
+                    obs(Obs.Swing, 6.1, 2, 1.3, 4)
+                    I.Fold(6.1, false)
+                    I.Settle(6.6)
+                    obs(Obs.Swing, 6.1, 2, 0, 1)
+                    I.Fold(6.6, false)
+                    obs(Obs.SwingSettled, 6.7, 2, 4.8, I.HitKind.DODGE)
+                    I.Fold(6.7, false)
+                    local r = VS.Power(fs.RAGE, 6.7)
+                    within((9 + 4.5) * (1 - I.REGEN_SPREAD), r.lo, 1e-3) -- 12.15: the yes's floor with N's step
+                    assert.is_true(r.lo <= 13.5 + 1e-6, ("lo %.2f, truth 13.5"):format(r.lo))
+                end
+            )
+
+            it("keeps a read since the yes when the swing its lift showed settles as avoided (L2168)", function()
+                -- as above, but an exact read at 5.5 measures 14 after the lift: N's avoid takes nothing back from it
+                local def = fs.def(fs.new(9))
+                def.resources[1].swingOff = 4.5
+                boot(def)
+                obs(Obs.Swing, 1.0, 1, 2.6, 4)
+                obs(Obs.Swing, 1.0, 1, 0, 1)
+                I.Fold(1.47, false)
+                obs(Obs.Swing, 4.8, 2, 1.3, 4)
+                obs(Obs.Usable, 5.0, 1, 1, 0)
+                I.Fold(5.0, false)
+                obs(Obs.Read, 5.5, 1, 14, I.ReadOf.Resource)
+                I.Fold(5.5, false)
+                obs(Obs.SwingSettled, 6.2, 2, 4.8, I.HitKind.DODGE)
+                I.Fold(6.2, false)
+                within(14, VS.Power(fs.RAGE, 6.2).lo)
+            end)
+
+            it(
+                "keeps a read after a lagged yes in the same late fold when its swing settles avoided (L2168)",
+                function()
+                    -- the yes (5.0) and an exact read of 14 after it (5.1) both fold at 5.2: one clock for both stamps, so
+                    -- the take-back must still see the read as a measurement since the yes
+                    local def = fs.def(fs.new(9))
+                    def.resources[1].swingOff = 4.5
+                    boot(def)
+                    obs(Obs.Swing, 1.0, 1, 2.6, 4)
+                    obs(Obs.Swing, 1.0, 1, 0, 1)
+                    I.Fold(1.47, false)
+                    obs(Obs.Swing, 4.8, 2, 1.3, 4)
+                    I.Fold(4.8, false)
+                    I.Settle(5.2)
+                    obs(Obs.Usable, 5.0, 1, 1, 0)
+                    obs(Obs.Read, 5.1, 1, 14, I.ReadOf.Resource)
+                    I.Fold(5.2, false)
+                    obs(Obs.SwingSettled, 6.2, 2, 4.8, I.HitKind.DODGE)
+                    I.Fold(6.2, false)
+                    within(14, VS.Power(fs.RAGE, 6.2).lo)
+                end
+            )
 
             it("takes a short answer in the frame of a modelled gain (an avoid's refund) as after the gain", function()
                 -- 9 believed; spender_a (10) at 5 pays from a rung-lifted 10, then its avoid refunds 8 (the outcome's
@@ -2109,6 +2450,25 @@ describe("resources", function()
             assert.are.same({ 0, 0, 0 }, { r.est, r.lo, r.hi })
         end)
 
+        -- (L2257, DRU-E seeds 2-14) the combat end's quantum is a modelled step: a live band stamped before it shows
+        -- the value before it, so it is held for its delay (as after a tick), not applied over the quantum; tested on
+        -- beat() itself (in the harness the fight's stop poll hid it)
+        it("holds a band stamped before the combat end's quantum for its delay (L2257)", function()
+            I.ResourceShift(1, 12, 2, Obs.CastSuccess)
+            I.Settle(9.9)
+            I.bandT[1], I.bandShows[1] = 9.85, 1 / 6 -- the truth 12.5: the bar's 12
+            S.Direct(Obs.Band, 9.9, 1, 12, 13)
+            I.Fold(9.9, false)
+            I.Settle(10)
+            S.Direct(Obs.CombatEnd, 10)
+            I.Fold(10, false)
+            S.Direct(Obs.Band, 10.05, 1, 12, 13) -- the same band, re-asserted inside its delay
+            I.Fold(10.05, false)
+            local r = VS.Power(fs.RAGE, 10.05)
+            -- the truth 11.25 (12.5 less the quantum; the bar's 12 allows up to 12.99): lo at most it, hi at least it
+            assert.is_true(r.lo <= 11.25 and r.hi >= 11.74 - 1e-9, r.lo .. " " .. r.hi)
+        end)
+
         it("lands regen_aura_a's tenth tick at its expiry, then the first quantum at once: 10 - 1.25", function()
             S.Direct(Obs.CombatEnd, 5)
             I.Fold(5, false) -- at rest (0): no quantum
@@ -2366,7 +2726,9 @@ describe("resources", function()
             obs(Obs.Usable, 10, BIG, 0, 1) -- short of 305: the rest was wrong
             I.Fold(10, false)
             local r = VS.Power(MANA, 10)
-            assert.is_true(r.lo < 305 and r.est < 305 and r.hi < 305)
+            -- (L2243) the published top keeps the regen the answer may lag: both parts (out of the window) over the lag
+            assert.is_true(r.lo < 305 and r.est < 305 and r.hi < 305 + 21.9 * (I.GAIN_SHOWS + I.BAND_STAMP))
+            assert.is_true(I.res.hi0[1] < 305) -- the record's top: the answer's
             assert.are.equal(0, I.res.over[1]) -- the measured floor alone: what regen gave since the build
         end)
 
@@ -2528,10 +2890,13 @@ describe("resources", function()
             within(mp5, I.res.regE[1])
             within(10 + I.ALPHA * 3, I.res.spE[1])
             local spirit = 10 + I.ALPHA * 3
-            read(20, 436 + mp5 * 6 + 12 * 3) -- 3 s outside: (gain - mp5 x 6) / 3 = 12
+            -- (L1967) 14 -> 20 may hold the first server sync after the window's end (17): it measures nothing
+            read(20, 436 + mp5 * 6 + 12 * 3)
+            within(spirit, I.res.spE[1])
+            read(23, 436 + mp5 * 9 + 12 * 6) -- 3 s outside, past the sync: (gain - mp5 x 3) / 3 = 12
             within(spirit + I.ALPHA * (12 - spirit), I.res.spE[1])
             within(mp5, I.res.regE[1])
-            within(mp5 + spirit + I.ALPHA * (12 - spirit), VS.Regen(MANA, 20).est)
+            within(mp5 + spirit + I.ALPHA * (12 - spirit), VS.Regen(MANA, 23).est)
         end)
 
         it("takes no measurement from less than PIN_GAP outside the window (0 < pinB < PIN_GAP)", function()
@@ -3176,6 +3541,123 @@ describe("resources", function()
             end
         )
 
+        -- (WLK-T, L2234: a 20-fight loop's floor over the truth) a usable flip pins at the cost, but its yes may come up to
+        -- the answers' lag (usable.shows) plus a regen step (band.stamp) after the value's own crossing: a pair whose
+        -- first yes is that late reads the rate high, and its floor side reads with that lateness (as a band pair's)
+        local CHEAP, DEAR = 1, 2
+        local function costed(fsr, cheap, dear)
+            boot({
+                abilities = { { key = "cheap", spend = cheap }, { key = "dear", spend = dear } },
+                abilityIds = { { 1001 }, { 1002 } },
+                abilitySlot = { 1, 1 },
+                resources = { { key = "mana", type = MANA, token = "MANA", max = 1000, rest = true, fsr = fsr } },
+                auras = {},
+                auraIds = {},
+                talents = {},
+                units = { "player", "target" },
+            })
+            I.Settle(10)
+        end
+        local function flip(a, cross, late) -- the short answer a frame before the crossing, the yes `late` after it
+            obs(Obs.Usable, cross - 0.05, a, 0, 1)
+            I.Fold(cross - 0.05, false)
+            obs(Obs.Usable, cross + late, a, 1, 0)
+            I.Fold(cross + late, false)
+        end
+
+        it(
+            "keeps the mp5 part's floor rate at or under the truth over in-window flip pairs whose first yes is late",
+            function()
+                costed({ spirit = 10, mp5 = 12 }, 200, 215)
+                read(10, 500)
+                local v = 500 + 22 * 10 -- the truth at 20, no window
+                for k = 1, 6 do
+                    local t = 20 * k
+                    I.Settle(t)
+                    I.ResourceShift(1, 194 - v, t, Obs.CastSuccess) -- 194, the window to t + 5: 12 a second
+                    flip(CHEAP, t + 0.5, 0.09) -- the pair's first end, late
+                    flip(DEAR, t + 1.75, 0) -- its second, on time
+                    v = 194 + 12 * 5 + 22 * 15
+                end
+                assert.is_true(I.res.regE[1] > 12, I.res.regE[1])
+                assert.is_true(I.res.regL[1] <= 12 + 1e-9, I.res.regL[1]) -- at the truth at most (a float's noise)
+            end
+        )
+
+        -- (L2248: Feral's Shifting Power at 37.25, a regen step landing right after its short answer) our cast succeeds
+        -- over a short answer's top: the pool after the spend keeps the regen the answer may have lagged (L2243), so the
+        -- range holds the truth (the step) instead of closing under it until the next pin
+        it("keeps a short answer's lagged regen through our spend over it (L2248)", function()
+            costed({ spirit = 10, mp5 = 12 }, 200, 215)
+            read(20, 190)
+            obs(Obs.Usable, 20.8, CHEAP, 0, 1) -- short at 200: the believed 190 + 0.8 s of regen cut to the cost
+            I.Fold(20.8, false)
+            I.ResourceShift(1, -200, 20.85, Obs.CastSuccess) -- our cast over it: the truth was at least 200
+            I.Fold(20.85, false)
+            local e = VS.Power(MANA, 20.85)
+            local rate = VS.Regen(MANA, 20.85).est
+            assert.is_true(e.hi >= rate * (I.GAIN_SHOWS + I.BAND_STAMP) - 1e-9, tostring(e.hi) .. " " .. rate)
+        end)
+
+        it("keeps the mp5 part's floor rate of on-time in-window flip pairs at the estimate less its spread", function()
+            costed({ spirit = 10, mp5 = 12 }, 200, 215)
+            read(10, 500)
+            local v = 500 + 22 * 10
+            for k = 1, 6 do
+                local t = 20 * k
+                I.Settle(t)
+                I.ResourceShift(1, 194 - v, t, Obs.CastSuccess) -- 194, the window to t + 5: 12 a second
+                flip(CHEAP, t + 0.5, 0) -- both ends on time
+                flip(DEAR, t + 1.75, 0)
+                v = 194 + 12 * 5 + 22 * 15
+            end
+            within(12, I.res.regE[1], 1e-9)
+            within(12 - 12 * I.REGEN_SPREAD_MIN, I.res.regL[1], 1e-9)
+        end)
+
+        -- (WLK-U, L2234 review finding 3) the first end's lateness accrued outside the window (the full rate) while the
+        -- pair's interval holds window time: its overshoot is the full rate over that lateness, more than the
+        -- interval's average rate covers; the spirit part's floor rate stays at or under the truth (10)
+        for _, late in ipairs({ 0.1, 0.15, 0.2 }) do
+            it(
+                "keeps the spirit part's floor rate at or under the truth over a mixed window, yes "
+                    .. late
+                    .. " s late",
+                function()
+                    costed({ spirit = 10, mp5 = 2 }, 200, 300)
+                    for k = 1, 8 do
+                        local t = 30 * k
+                        I.Settle(t)
+                        read(t, 100) -- out of the window: 12 a second
+                        local cross = t + 100 / 12
+                        local yes = cross + late
+                        obs(Obs.Usable, yes - 0.14, CHEAP, 0, 1) -- a stale short (after the crossing at 0.15 and 0.2)
+                        I.Fold(yes - 0.14, false)
+                        obs(Obs.Usable, yes, CHEAP, 1, 0) -- the first end, late
+                        I.Fold(yes, false)
+                        local s = yes + 0.5 -- a spend 0.5 s later: the window to s + 5, the pool 12 under the cost at its end
+                        I.Settle(s)
+                        I.ResourceShift(1, -(200 + 12 * late + 6 - 178), s, Obs.CastSuccess)
+                        flip(CHEAP, s + 6, 0) -- the second end, on time, 1 s after the window
+                    end
+                    assert.is_true(I.res.spL[1] <= 10, I.res.spL[1])
+                end
+            )
+        end
+
+        it("keeps the spirit part's floor rate at or under the truth over flip pairs outside the window", function()
+            costed({ spirit = 10, mp5 = 12 }, 200, 230)
+            for k = 1, 6 do
+                local t = 20 * k
+                read(t, 194) -- an exact read: its pin is no flip
+                flip(CHEAP, t + 6 / 22, 0.09) -- 22 a second: the first end, late
+                flip(DEAR, t + 36 / 22, 0)
+            end
+            assert.are.equal(12, I.res.regE[1])
+            assert.is_true(I.res.spE[1] > 10, I.res.spE[1])
+            assert.is_true(I.res.spL[1] <= 10, I.res.spL[1])
+        end)
+
         -- (band-edge review finding 4) a read is a fact: it clears each part's read-high (Q) with its EMA
         it("clears each part's read-high at an out-of-combat regen read", function()
             I.res.regQ[1], I.res.spQ[1] = 1, 2
@@ -3211,6 +3693,66 @@ describe("resources", function()
             end
             assert.is_true(I.res.regE[1] > 12, I.res.regE[1])
             assert.is_true(I.res.regL[1] <= 12, I.res.regL[1])
+        end)
+
+        -- (L1967, probe L1800 p111) the first server sync after the rule's end pays the interval since the sync before
+        -- at the new rate: the value jumps (up to 2.02 s x the rate change) at a sync up to 2.13 s after the end, so a
+        -- pair that may hold that sync reads the spirit part high; no stamp allowance covers it
+        it("measures no pair that may hold the first server sync after the rule's end (L1967)", function()
+            shaped({ spirit = 10, mp5 = 2 })
+            read(10, 100)
+            local function cell(stamp, lo)
+                if I.log.n > 0 and I.bandT[1] ~= stamp then
+                    I.Fold(stamp - 1e-9, false)
+                end
+                I.bandT[1], I.bandShows[1] = stamp, 1 / 6
+                I.Settle(stamp + 0.05)
+                obs(Obs.Band, stamp + 0.05, 1, lo, lo + 25)
+                I.Fold(stamp + 0.05, false)
+            end
+            for k = 1, 6 do
+                local t = 20 * k
+                I.Settle(t)
+                I.ResourceShift(1, -100, t, Obs.CastSuccess) -- the window to t + 5
+                cell(t + 0.2, 400) -- a fall: no pair
+                cell(t + 5.3, 425) -- out of the rule: the pair's first end, on time
+                cell(t + 5.3 + 19 / 12, 450) -- the sync at t + 6 paid 6 more: 19 of the cell at 12 a second
+            end
+            assert.is_true(I.res.spL[1] <= 10, I.res.spL[1])
+        end)
+
+        -- (L1967 round 2) the jump only lifts a pair's gain: a pair that may hold the sync bounds the spirit part from
+        -- above, so it may lower the floor or raise the top, never move the estimate. Skipped whole, a steady caster whose every
+        -- out-of-rule pair ends within regen.sync of a rule's end learned nothing: its floor sat on the declared estimate
+        -- with no spread (MM Turret shipped seed 19: 0.12 over the truth for 22 polls after a rule start's step)
+        it("only widens the range from a pair that may hold the sync (L1967)", function()
+            shaped({ spirit = 10, mp5 = 2 })
+            obs(Obs.Read, 9, 1, 2, I.ReadOf.Regen) -- the out-of-combat read: both parts exact, no spread
+            obs(Obs.Read, 9, 1, 10, I.ReadOf.RegenSpirit)
+            read(10, 100)
+            local function cell(stamp, lo)
+                if I.log.n > 0 and I.bandT[1] ~= stamp then
+                    I.Fold(stamp - 1e-9, false)
+                end
+                I.bandT[1], I.bandShows[1] = stamp, 1 / 6
+                I.Settle(stamp + 0.05)
+                obs(Obs.Band, stamp + 0.05, 1, lo, lo + 25)
+                I.Fold(stamp + 0.05, false)
+            end
+            for k = 1, 6 do
+                local t = 20 * k
+                I.Settle(t)
+                I.ResourceShift(1, -100, t, Obs.CastSuccess) -- the window to t + 5
+                cell(t + 0.2, 400) -- a fall: no pair
+                cell(t + 5.3, 425) -- out of the rule: the pair's first end
+                -- the cell takes 25 / 12 = 2.083 s; its stamps read it 2.0 or 2.2 (the spirit part 10.5 or 9.36), each
+                -- pair ending before the sync window's end (t + 7.133) is out
+                cell(t + 5.3 + (k % 2 == 0 and 2.0 or 2.2), 450)
+            end
+            local R = I.res
+            assert.is_true(R.spL[1] < 9.9, R.spL[1])
+            assert.are.equal(10, R.spE[1])
+            assert.is_true(R.spH[1] >= 10, R.spH[1])
         end)
 
         -- (band-edge review finding 4) the spirit branch with regE off the truth, on the side the bound covers: the
@@ -4813,6 +5355,45 @@ describe("resource bands (lane B4)", function()
             is(RAGE, 22, 22, 22)
         end)
 
+        -- (ARMS-ARM-FLICKER, L2300) a short answer read within the usability lag after a swing (I.Log.ORACLE_MIN)
+        -- predates that swing's rage; a band stamped at or after the swing already shows it: the band stands (Arms
+        -- shipped/bands: the clip ended the pending swing's forecast too, and a free filler flashed for one tick)
+        it("a short answer the swing's rage cannot show yet leaves a band stamped at the swing", function()
+            at(9.8)
+            set(RAGE, 5, 5, 5)
+            S.Direct(Obs.Swing, 9.95, 1, 0, 4)
+            band(10, RAGE, 22, 23, 9.95) -- that swing's rage
+            answer(10, PUNCH, false) -- read before it
+            I.Fold(10)
+            is(RAGE, 22, 22, 22)
+        end)
+
+        -- each a band over the cost the record keeps without the answer, so only the answer can bring hi under 20:
+        -- { name, the swing, the record before, the band's low end, our spend's time (nil: none) }
+        for _, case in ipairs({
+            { "past the usability lag", 9.85, 5, 22, nil },
+            { "after our spend since the band", 9.95, 5, 32, 9.98 },
+            { "after our spend at the swing's own instant (its band held)", 9.95, 37, 32, 9.95 },
+        }) do
+            it("a short answer " .. case[1] .. " still wins (L1675)", function()
+                at(9.8)
+                set(RAGE, case[3], case[3], case[3])
+                S.Direct(Obs.Swing, case[2], 1, 0, 4)
+                if case[5] == case[2] then
+                    I.ResourceShift(RAGE, -5, case[5], Obs.CastSuccess) -- an on-next-swing strike's spend
+                end
+                band(9.97, RAGE, case[4], case[4] + 1, case[2])
+                I.Fold(9.97)
+                if case[5] and case[5] ~= case[2] then
+                    I.ResourceShift(RAGE, -5, case[5], Obs.CastSuccess)
+                end
+                assert.is_true(R.hi0[RAGE] >= 20, R.hi0[RAGE])
+                answer(10, PUNCH, false)
+                I.Fold(10)
+                assert.is_true(R.hi0[RAGE] < 20, R.hi0[RAGE])
+            end)
+        end
+
         it("re-asserts after a usable clip do not pile the lift up", function()
             set(RAGE, 12, 12, 12)
             band(10, RAGE, 12, 13)
@@ -4871,6 +5452,35 @@ describe("resource bands (lane B4)", function()
             within(10, R.regE[MANA] - R.regQ[MANA], 1e-9) -- the seed 10, then the low end 20 / 2
         end)
 
+        -- (L1967, probe L1800 p111) a live pair's first end, against the value's own crossing, was late by up to
+        -- 0.143 s out of the rule (47 pairs, 1% edges): a client step (0.1 s, to 0.116 at 63 fps) and a frame of
+        -- firing jitter; the floor's rate stays at or under the truth over such pairs
+        it("keeps the floor's rate at or under the truth over pairs whose first end is 0.143 s late (L1967)", function()
+            for k = 1, 6 do
+                local t = 20 * k
+                crossings({ t - 1, 440, 450 }, { t + 0.143, 450, 460 }, { t + 1, 460, 470 }, { t + 2, 470, 480 })
+                unknown(t + 3, MANA)
+            end
+            assert.is_true(R.regL[MANA] <= 10, R.regL[MANA])
+        end)
+
+        -- (L1967, probe L1800 p111) the bar shows whole points: a 1% edge such as 87.2 is crossed when the display
+        -- reaches 88, (88 - 87.2) / rate after the value passed it (0.08 s at 10 a second, 0.4 s at 2 inside the rule),
+        -- then up to a client step more; read at its whole point, the pair's start needs only the step
+        it(
+            "reads a pair's start at its whole point: a fractional edge crossed late keeps the floor under the truth",
+            function()
+                for k = 1, 6 do
+                    local t = 20 * k
+                    -- cells 21.8 wide, truth 10 a second: 87.2 at t - 0.18, the bar's 88 at t - 0.1, stamped a client step
+                    -- later at t; 109 (a whole edge) at t + 2, on time
+                    crossings({ t - 2.5, 65.4, 87.2 }, { t, 87.2, 109 }, { t + 2, 109, 130.8 })
+                    unknown(t + 3, MANA)
+                end
+                assert.is_true(R.regL[MANA] <= 10, R.regL[MANA])
+            end
+        )
+
         it("the first band, a widened one, one whose hi alone moved and a jump are none", function()
             assert.are.equal(10, crossings({ 9.5, 450, 460 }, { 11.2, 460, 470 }))
             assert.are.equal(10, crossings({ 12.5, 460, 480 }, { 14, 460, 475 }, { 16, 440, 480 }))
@@ -4888,7 +5498,7 @@ describe("resource bands (lane B4)", function()
         -- T1 (Holy Shock seed 13): a gain at 30.800 lifted the value mid-cell, the band stamped 30.800 rose to the last
         -- top, and the next crossing read 11.6 a second for 7.54
         it("a band rising at our own change, or within the margin after it, starts no pair", function()
-            for k, lag in ipairs({ 0, 1 / 60, I.BAND_MARGIN - 0.01 }) do
+            for k, lag in ipairs({ 0, 1 / 60, I.BAND_MARGIN_MANA - 0.01 }) do
                 local t = 20 * k -- later than the iteration before, whose bands run to t + 2
                 crossings({ t - 1, 440, 450 }, { t - 0.5, 450, 460 })
                 I.ResourceShift(MANA, 5, t, Obs.CastSuccess) -- inside the cell: the bar shows it as the next one
@@ -4896,6 +5506,16 @@ describe("resource bands (lane B4)", function()
                 assert.are.equal(10, crossings({ t + lag + 1.2, 470, 480 }), lag)
                 unknown(t + 2, MANA)
             end
+        end)
+
+        -- (L1967, probe L1800 p111) live, a change of ours can show a client step late (7 of 89 spends moved
+        -- 0.094-0.124 s after their success) and the band stamps it two frames after (0.067 at 30 fps): a rise stamped
+        -- 0.19 s after our change is still that change shown
+        it("a band rising a client step and two frames at 30 fps after our change starts no pair (L1967)", function()
+            crossings({ 19, 440, 450 }, { 19.5, 450, 460 })
+            I.ResourceShift(MANA, 5, 20, Obs.CastSuccess)
+            crossings({ 20.19, 460, 470 })
+            assert.are.equal(10, crossings({ 21.39, 470, 480 }))
         end)
 
         -- (L1832 call 5a) the server refunds an avoided cast at its success, the belief at its row ~0.47 s later: a
@@ -5141,6 +5761,51 @@ describe("resource bands (lane B4)", function()
             assert.is_true(R.est0[MANA] >= 460 and R.hi0[MANA] >= 465)
         end)
 
+        -- (L2269) characterization, green on the base before this lane: a random-roll restore keeps its whole spread in
+        -- lo until a fact narrows it; a band stamped after the restore, past its hold, is that fact (the default arm has
+        -- none: no band, and no plain restore amount reaches the belief), so the roll's spread leaves lo at the first band
+        -- that shows it; a band stamped before the restore shows the value before it and narrows nothing
+        it("characterization (L2269): a band narrows a roll's spread once the restore shows", function()
+            at(10)
+            band(10, MANA, 400, 410)
+            I.Fold(10)
+            I.ResourceGainSpread(MANA, 300, 100, 10.05, Obs.CastSuccess) -- a roll of 200 to 400; the truth 723
+            I.Fold(10.05)
+            assert.is_true(R.lo0[MANA] < 620 and R.hi0[MANA] > 800, R.lo0[MANA] .. " " .. R.hi0[MANA])
+            band(10.3, MANA, 720, 730, 10.25)
+            I.Fold(10.3)
+            assert.is_true(R.lo0[MANA] >= 720 - 1e-9 and R.hi0[MANA] <= 730, R.lo0[MANA] .. " " .. R.hi0[MANA])
+        end)
+
+        it("characterization (L2269): a band stamped before the restore keeps the roll's spread", function()
+            at(10)
+            band(10, MANA, 400, 410)
+            I.Fold(10)
+            I.ResourceGainSpread(MANA, 300, 100, 10.05, Obs.CastSuccess) -- a roll of 200 to 400; the truth 723
+            I.Fold(10.05)
+            -- a regen crossing before the restore, re-asserted inside the band's delay behind it (SHOWS: past it, a band
+            -- that still shows no restore says none came)
+            band(10.15, MANA, 410, 420, 10.02)
+            I.Fold(10.15)
+            local lo, hi = R.lo0[MANA], R.hi0[MANA]
+            assert.is_true(lo <= 723 and hi >= 723 and hi - lo >= 200, lo .. " " .. hi)
+        end)
+
+        -- (L2243, review minor 8) a short answer's lag rides on the published top only up to the top before it; a yes that
+        -- opens the top (to a live band's, L1675) ends as much of it, so the published top stays the band's ceiling
+        it("a yes opening the top to a live band's ends a short answer's lag there (L2243)", function()
+            at(10)
+            band(10, NRG, 30, 70)
+            I.Fold(10)
+            answer(10.05, STAB, false) -- short at 40: the published top 40 - EPS plus the regen the answer may lag
+            I.Fold(10.05)
+            assert.is_true(VS.Power(NRG, 10.05).hi > 40, VS.Power(NRG, 10.05).hi)
+            answer(10.06, SMASH, true) -- a yes at 60 over that top: it opens to the band's 70 - EPS
+            I.Fold(10.06)
+            assert.is_true(R.hi0[NRG] >= 70 - EPS - 1e-9, R.hi0[NRG])
+            assert.is_true(VS.Power(NRG, 10.06).hi <= 70 - EPS + 1e-9, VS.Power(NRG, 10.06).hi)
+        end)
+
         it("a rise smaller than the gain is another's: the gain still steps forward", function()
             at(10)
             band(10, NRG, 5, 6)
@@ -5307,7 +5972,7 @@ describe("resource bands (lane B4)", function()
 
         it("an event past the margin after the stamp is the next window's", function()
             S.Direct(Obs.Swing, 11.02, 1, 0, 4)
-            band(11.03, RAGE, 14, 15, 10.95) -- a change before the swing
+            band(11.03, RAGE, 14, 15, 10.95) -- a change before the swing (rage keeps the 0.05 row: L1800 measured mana)
             band(11.07, RAGE, 28, 29, 11.05) -- its rage
             S.Direct(Obs.SwingSettled, 11.45, 1, 11.02, I.HitKind.WOUND)
             I.Fold(11.7)

@@ -727,6 +727,64 @@ describe("the replay's move-only casts (an ability's `movesOnly`)", function()
     end)
 end)
 
+describe("the replay's rank keys (an ability's `rank`)", function()
+    local LOG = table.concat({
+        "# wowsims 0123456789abcdef0123456789abcdef01234567 test_spec seed 101 10 s target 63",
+        "[1.00] [Tester (#1)] Casting {SpellID: 900001} (Cost = 0.000, Cast Time = 0s, GCD = 1.5s, Effective Time = 1.5s)",
+        "[1.00] [Tester (#1)] Completed cast {SpellID: 900001}",
+        "[8.00] [Tester (#1)] Casting {SpellID: 900005} (Cost = 0.000, Cast Time = 0s, GCD = 1.5s, Effective Time = 1.5s)",
+        "[8.00] [Tester (#1)] Completed cast {SpellID: 900005}",
+    }, "\n")
+    -- `strike`: ranks 900001 and 900005; `strike_rank1` casts rank 1 (its id the original's own); `strike_guard`, a
+    -- variant without a rank (a defensive's key: the spell's IDs), never takes a cast
+    local HR = {
+        Rekili = {
+            Class = {
+                abilities = {
+                    strike = { key = "strike", id = 900001, copy = { 900005 }, cooldown = 6, gcd = "spell" },
+                    strike_guard = {
+                        key = "strike_guard",
+                        id = 900001,
+                        copy = { 900005 },
+                        variantOf = "strike",
+                        cooldown = 6,
+                        gcd = "spell",
+                    },
+                    strike_rank1 = {
+                        key = "strike_rank1",
+                        id = 900001,
+                        variantOf = "strike",
+                        rank = 1,
+                        cooldown = 6,
+                        gcd = "spell",
+                    },
+                },
+                auras = {},
+            },
+        },
+    }
+
+    it(
+        "scores a logged cast of its own id as the rank key, the world's cooldown on every rank the original's",
+        function()
+            local R = replay.new(LOG, HR, {})
+            local keys = {}
+            for i, d in ipairs(R.decisions) do
+                keys[i] = d.key
+            end
+            assert.are.same({ "strike_rank1", "strike" }, keys)
+            local W = at(R.world(setmetatable({ tag = "-rk" }, { __index = WO }), 1), R.pull + 1.5)
+            local cast
+            for _, ev in ipairs(W.truth) do
+                cast = cast or (ev.kind == "cast" and ev.spell == 900001 and ev)
+            end
+            assert.is_truthy(cast)
+            assert.are.same({ 900001, 900005 }, cast.ids) -- the client answers the cooldown on both ranks
+            assert.is_true(math.abs(cast.cd - 6) < 1e-3)
+        end
+    )
+end)
+
 describe("the replay's casts: tags, items, pets, totems", function()
     local LOG = table.concat({
         "# wowsims 0123456789abcdef0123456789abcdef01234567 test_spec seed 101 10 s target 63",
@@ -1266,6 +1324,69 @@ describe("the replay's boosted regen lines", function()
             { "power", "mana", 11.8, 14.2, 26, 2, 1, 4000 },
             { e.kind, e.name, e.amount, e.from, e.to, e.other, e.tag, e.total }
         )
+    end)
+end)
+
+-- ROGUE-112: since wowsims e592b30a0e (energy) and 62ec921027 (mana) a pool's regen ticks are credited when the pool is
+-- next read or changed, one line for the ticks since the last credit (", regenerating from S to L in N ticks from F"):
+-- the line's time is the read's, each tick's own is F + k(F - S). The truth follows each tick at its own time, as the
+-- per-tick lines did, so a lump read late leaves the world's pool short of the game's in between.
+describe("the replay's credited regen ticks", function()
+    local function parse(line)
+        return replay.parse(table.concat({
+            "# wowsims 0123456789abcdef0123456789abcdef01234567 test_spec seed 101 10 s target 63",
+            line,
+        }, "\n")).ev
+    end
+
+    it("splits a credited stretch into one power line a tick, at the tick's own time", function()
+        local ev = parse(
+            "[0.72] [Tester (#1)] Gained 3.000 energy from {OtherID: 5} (87.000 --> 90.000) of 100 total, "
+                .. "regenerating from 0.126865s to 0.426865s in 3 ticks from 0.226865s."
+        )
+        local got = {}
+        for _, e in ipairs(ev) do
+            got[#got + 1] = { e.kind, e.name, e.other, e.amount, e.from, e.to, e.total }
+            assert.is_true(math.abs(e.t - (0.226865 + 0.1 * (#got - 1))) < 1e-9, "tick " .. #got .. " at its time")
+        end
+        assert.are.same({
+            { "power", "energy", 5, 1, 87, 88, 100 },
+            { "power", "energy", 5, 1, 88, 89, 100 },
+            { "power", "energy", 5, 1, 89, 90, 100 },
+        }, got)
+    end)
+
+    it("caps the ticks at the line's after-value (a full pool gains nothing)", function()
+        local ev = parse(
+            "[0.00] [Tester (#1)] Gained 3.000 energy from {OtherID: 5} (98.500 --> 100.000) of 100 total, "
+                .. "regenerating from -0.373135s to -0.073135s in 3 ticks from -0.273135s."
+        )
+        local got = {}
+        for _, e in ipairs(ev) do
+            got[#got + 1] = { e.from, e.to }
+        end
+        assert.are.same({ { 98.5, 99.5 }, { 99.5, 100 }, { 100, 100 } }, got)
+        assert.is_true(math.abs(ev[1].t + 0.273135) < 1e-9)
+    end)
+
+    -- (review M2) the events stay in time order: a tick before the line's timestamp goes before that timestamp's earlier
+    -- lines, so the same-timestamp scans (timing's aura class, the on-next-swing landings) see the whole group
+    it("keeps the events in time order around a credit line", function()
+        local ev = parse(table.concat({
+            "[17.40] [Tester (#1)] Aura faded: {SpellID: 6774}",
+            "[17.40] [Tester (#1)] Gained 2.000 energy from {OtherID: 5} (27.000 --> 29.000) of 100 total, "
+                .. "regenerating from 17.126865s to 17.326865s in 2 ticks from 17.226865s.",
+            "[17.40] [Tester (#1)] Casting {SpellID: 6774, Tag: 2} (Cost = 25.000, Cast Time = 0s, GCD = 1s, "
+                .. "Effective Time = 1s) APL: priority 21",
+        }, "\n"))
+        local got = {}
+        for _, e in ipairs(ev) do
+            got[#got + 1] = e.kind
+        end
+        assert.are.same({ "power", "power", "aura", "casting" }, got)
+        for i = 2, #ev do
+            assert.is_true(ev[i].t >= ev[i - 1].t, "event " .. i .. " at " .. ev[i].t .. " after " .. ev[i - 1].t)
+        end
     end)
 end)
 

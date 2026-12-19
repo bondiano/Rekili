@@ -22,17 +22,23 @@ local json = require("dkjson")
 
 local M = {}
 
---- The wowsims/forever commit every spec is pinned at (docs/dev/wowsims-packs.md "The pin"): a4bb3482df, pin 5, upstream
---- master on 2026-12-02, the 1.0.0 cut-off (ledger L1885 D8). Its oracle patch set is in tools/wowsims/sim-pin/<first 12 hex>/.
-local PIN = "a4bb3482dff9ebdab523139459092800934b7d00"
+--- The wowsims/forever commit every spec is pinned at (docs/dev/wowsims-packs.md "The pin"): 09ff1b358c, upstream master
+--- on 2026-12-12 15:53 +01:00, the 1.1.0 cut-off (owner L2234). Its oracle patch set is in
+--- tools/wowsims/sim-pin/<first 12 hex>/.
+local PIN = "09ff1b358ce507215275f1a429d74ef9694b6c68"
 M.PIN = PIN
---- The next pin (owner fast-track 2026-12-09, ROGUE-REPIN): 2ba0dc8425, upstream master on 2026-12-09 12:28 +01:00
---- (Subtlety's "Death Mark no Slice" / "Death Mark with Slice" builds). Only the Rogue lines name it so far; when every
---- line does, it becomes M.PIN and a4bb3482df with its patch set goes. Its oracle patch set is in sim-pin/2ba0dc842575/.
-local NEXT = "2ba0dc8425750c340668be5286dc71c37ed0b212"
+--- The next pin (owner, 1.1.1 lane ARMS, L2300): 3d2959e686, upstream's newest Arms commit on 2026-12-16 10:35 +01:00
+--- (Arms's Heroic Strike row open to Improved Slam at 80 rage). Only the Arms line names it so far; when every line does,
+--- it becomes M.PIN and 09ff1b358c with its patch set goes. Its oracle patch set is in sim-pin/3d2959e6861d/.
+local NEXT = "3d2959e6861d6dcf88689c0bdb8ca64c5baf070d"
 M.NEXT_PIN = NEXT
+--- The newest pin (owner, 1.1.2 lane ROGUE-112, L2326): 90ac634298, upstream master on 2026-12-17 10:20 +01:00 (the
+--- Rogue APL's "Use Slice and Dice" and Death Mark tuning). Only the Rogue lines name it so far. Its oracle patch set
+--- is in sim-pin/90ac6342980a/ (3d2959e6861d's, unchanged: the patched files did not move).
+local NEWEST = "90ac6342980a6248278ad1833b285864d84d47f9"
+M.NEWEST_PIN = NEWEST
 --- The commit each spec's recipe, request and log come from (its checkout and oracle CLI;
---- tests/Forever/wowsims_pin_spec.lua). Every spec is at M.PIN or M.NEXT_PIN; a re-pin moves specs one line at a time (one spec
+--- tests/Forever/wowsims_pin_spec.lua). Every spec is at M.PIN, M.NEXT_PIN or M.NEWEST_PIN; a re-pin moves specs one line at a time (one spec
 --- per line, a blank line between: two lanes flipping neighbours then merge without a conflict).
 M.SPEC_PIN = {
     druid_balance = PIN,
@@ -69,11 +75,11 @@ M.SPEC_PIN = {
 
     priest_shadow = PIN,
 
-    rogue_assassination = NEXT,
+    rogue_assassination = NEWEST,
 
-    rogue_combat = NEXT,
+    rogue_combat = NEWEST,
 
-    rogue_subtlety = NEXT,
+    rogue_subtlety = NEWEST,
 
     shaman_elemental = PIN,
 
@@ -89,7 +95,7 @@ M.SPEC_PIN = {
 
     warlock_sm_ruin = PIN,
 
-    warrior_arms = PIN,
+    warrior_arms = NEXT,
 
     warrior_fury = PIN,
 
@@ -280,6 +286,12 @@ function M.request(r, root, spec, cli)
             end
         end
     end
+    -- `aplEdit` (ROGUE-112, owner 12-17): a function of the request's APL, after `vars`: player settings built into
+    -- wowsims's own APL as value variables (their defaults wowsims's behaviour), a declared deviation (the recipe's
+    -- `aplEditWhy`, the pack's header); the edit asserts what it changes, so an upstream move raises
+    if r.aplEdit then
+        r.aplEdit(p.rotation)
+    end
     -- a greater blessing is a rank state (sim/core/buffs/meta.go rankStates.at): the builds' 1 is rank 1, so send the
     -- top rank, 2 (ruling R25); Kings and the other boolean buffs pass as they are
     for k, v in pairs(p.buffs or {}) do
@@ -287,11 +299,26 @@ function M.request(r, root, spec, cli)
             p.buffs[k] = 2
         end
     end
+    -- `timing` (1.1.0 re-pin, owner L2234 Q2): exactly these reaction and channel clip keys, over a build's (the siml
+    -- builds at 09ff1b358c carry upstream's 150-350 / 100-250 ms ranges); a key it leaves out is not sent (flat)
+    if r.timing then
+        for _, k in ipairs({ "reactionTimeMs", "reactionTimeMaxMs", "channelClipDelayMs", "channelClipDelayMaxMs" }) do
+            p[k] = r.timing[k]
+        end
+    end
     p.name = r.name
     p.healingModel = r.healingModel
+    -- `zoneId` (Q2: the Hunters' Natural flask works only in its zones): on this request's own copy of the encounter
+    local encounter = M.ENCOUNTER
+    if r.zoneId then
+        encounter = { zoneId = r.zoneId }
+        for k, v in pairs(M.ENCOUNTER) do
+            encounter[k] = v
+        end
+    end
     return {
         raid = { parties = { { players = { p } } }, tanks = r.tank and { { type = "Player", index = 0 } } or nil },
-        encounter = M.ENCOUNTER,
+        encounter = encounter,
         simOptions = { iterations = 1, randomSeed = tostring(M.SEED), debug = true },
         type = "SimTypeIndividual",
     }

@@ -742,6 +742,19 @@ An item's variant (an `item` ability: Rekili_Shared's `<key>_offensive` for a de
 offensively) leaves its item's slots, worn list and names to the original (`class.itemMap`), only reading the item's
 name and icon. A bar holds the spell once, as the original, so the variant joins the original's `bind`: it shows the original's
 keybind and glows its button.
+A variant may also name a lower rank (owner L2234: Rekili recommends a lower rank where wowsims casts one on purpose;
+Forever's spellbook offers every rank): the ability field `rank = n` says the key casts that rank, its `id` that rank's
+spell (Hunter `aimed_shot_rank1`, `serpent_sting_rank4`). The belief still records the cast as the original's and
+prices it by its own spell ID (`cast_id`); the simulation's IsKnown caches by the key asked, so a rank key known only
+above its rank answers apart from an original with the same `id`; the wowsims replay scores a logged cast of that ID as
+the rank key. Its cue is its `caption`, `L["R%d"]` ("R1"), set at registration (`Spec/Abilities.lua`) and drawn by
+both styles on the first icon whatever the captions toggle (on a queued icon only with queued captions on); its
+options label ends "(R1)". It joins no `bind`: a bar slot holding its
+own ID binds and glows the rank key while it is known (`class.rankKeys`, `ResolveAction`), else the original. The
+belief takes the rank IDs as `def.rankIds`: a cast of one below the known top rank gets no Cooldown Manager verdict
+(`I.AuraOurs`'s `rank`), since the item may not follow that rank; its record runs to its modelled end. At the top
+known rank (a Hunter whose best Serpent Sting is rank 4) the cast is the plain spell's and is judged. While the
+spellbook is unread no rank is known, so the top is unknown and the cast gets no verdict either.
 On-use items (TRK-3, L2193): the worn, unscripted items are two lists (`Engine/Sim/Events.lua` buildUseItemsList):
 those whose ability's own toggle is `defensives` are walked by the verb `use_defensive_items` (Rekili_Shared, toggle
 `defensives`; translator rule 25 puts its line in every pack under `settings.use_defensive_items_health`), every
@@ -867,8 +880,8 @@ higher of c and the band's top; a short answer at c: lo is the lower of c - EPS 
 exact band counts as readable only in the swing forecast (`predict`, `VS.SwingPending`: there once it is stamped at
 or after the swing, or `I.bandShows[r]` has passed since it; until then the swing pends). An event of ours after the
 band's stamp (a spend or gain, a swing's step, a periodic tick) steps forward from it: the band is held until it
-moves or `I.bandShows[r]` has passed (`h:Latency()` plus `I.BAND_MARGIN`, the client's own delay; about 0.17 s at 60
-fps); a refund holds nothing. A spend also holds a newer band whose low end has not fallen (the display may trail the
+moves or `I.bandShows[r]` has passed (`h:Latency()` plus the client's own delay, per resource: `I.BAND_MARGIN_MANA`
+0.2 s for mana, measured; `I.BAND_MARGIN` 0.05 s for rage, energy and the aura stacks); a refund holds nothing. A spend also holds a newer band whose low end has not fallen (the display may trail the
 cast), and a gain the band already rose by within `I.BAND_MARGIN` holds nothing, adds nothing to lo and excuses no
 short answer (the display may lead the cast). A hit on us is no such event (owner L1723, which narrows L1673): its rage shows at the damage and a
 melee row trails that by 0.39-0.57 s, so while a band is live the row, and a reaction's gain at it, moves nothing and
@@ -877,7 +890,15 @@ between two true crossings (the low end rose to the last top) with no known chan
 bands, widened at both ends, nor from regen that passes more than a cell between two stamps, as 10 a second polled less
 often than every point; the flip pins that measured it are off while a band is live), the step scale from a band change
 covering exactly one landed swing (L1673): never with an event within `I.BAND_MARGIN` after a stamp at either end, nor
-with a wound row on us, or any row whose `taken` pays, up to `I.TAKEN_ROW_LAG` (0.6 s) past it. A power that reads
+with a wound row on us, or any row whose `taken` pays, up to `I.TAKEN_ROW_LAG` (0.6 s) past it. A pair's start is read
+at its whole point (the start band's low end rounded up), so the bar's integer rounding sits on the value side and one
+`band.stamp` (0.15 s) covers a stamp's lateness at either end. On a slot with the five-second rule, a pair that may hold
+the first server sync after the rule's end (it ends after the rule's end and starts before that end plus `regen.sync`,
+2.133 s) keeps the spirit part's estimate and at the call may only lower its floor or raise its top; it still teaches
+the part's deviation and read-high, so a later clean pair may narrow the range again. Keeping those as they were hid
+nothing and left the rule-end regen step on an unlearned floor (Survival Turret shipped loOver 4 -> 16; keeping the
+larger, default 181 over its floor 168); the step is L2124's (REGEN), which revisits the spread once it models the step.
+A power that reads
 plain in combat releases its watch when combat ends; where the library has no max the watch is a percent one, a point
 wider each side, logged only once the belief read that max plain. With no live band everything below runs as without
 the library.

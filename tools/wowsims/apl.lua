@@ -38,7 +38,7 @@
 --    gives no guard and a header note.
 -- 2. Omitted, and listed in the file's second comment block: `hide: true` entries; entries whose condition folds to
 --    false; entries whose action or condition uses a node the fork lacks (`schedule`, `itemSwap`, `wait`,
---    `selectedConjured`), an action other than a cast aimed at another target (`target` Target
+--    `selectedConjured` of an item no key maps), an action other than a cast aimed at another target (`target` Target
 --    with an index above 0: wowsims's second target; aura audit C7, never on the current one; a cast is rule 21), a
 --    `changeTarget` rule 20 does not absorb, or whose own action is an unmapped spell, item or other ID (an unmapped
 --    read drops only its branch: rule 12); a call of a group whose every entry was omitted. Also listed: rule 12's
@@ -102,8 +102,8 @@
 --    The recipe's `guard` ({ [action key or group's snake name] = SimC expression }) appends `&(<expression>)` to the
 --    condition of each such entry (rule 13's automatic lines too, a defensive racial's inside its health term), in
 --    every list (after a required talent); keyed
---    "<list> #<n>", to that entry's cast line, or a move entry's condition, which its reached lines carry (rule 19,
---    the ON variant), its value { expect = action, cond = expression }: the build raises when that entry is not the
+--    "<list> #<n>", to that entry's cast line, a strictSequence's first member's line (its later members' stay
+--    unguarded), or a move entry's condition, which its reached lines carry (rule 19, the ON variant), its value { expect = action, cond = expression }: the build raises when that entry is not the
 --    expected action (its cast key, else its kind), names none, or sits in a list never translated: a
 --    documented deviation from wowsims, each
 --    with its reason in the recipe and docs/dev/wowsims-packs.md.
@@ -115,11 +115,17 @@
 --    constant true, so the term drops out of its `and`/`or`) on every line, each with a `# Deviation:` line of the
 --    reason: an owner deviation for builds wowsims never runs (ROGUE-REPIN: Slice and Dice without its talent). An entry
 --    `{ why = reason, unless = spell ID }` holds it only while that spell is not known (`!action.<key>.known`).
+--    The recipe's `varRead` ({ [variable name] = { why, value } }, ROGUE-112) reads that APL variable as the wowsims value
+--    node `value` (translated by these rules; wowsims's UI derives some variables from the build, e.g. "Use Slice and
+--    Dice" from a talent's rank), the reason each reading line's Deviation; a name the APL lacks raises. Its
+--    `aplEditWhy` names the edit export.lua's `aplEdit` made to the request's APL (settings as value variables) as one
+--    header `# Deviation:` line.
 -- 8. Constants: `true`/`false`; a number; a Go duration ("1.5s", "300ms", "2m", "1m30s") in seconds; "N%" as N when
 --    it is a direct operand (a variable followed) of a comparison with a percent read (M.PERCENT: `mana.pct`,
 --    which runs 0-100 where wowsims's runs 0-1), else N/100 as wowsims reads it (inside `math`, or
 --    compared with anything else: Demonology's "Execute at" 35% scales a time). A percent read inside `math`, `min`
---    or `max` is unsupported (rule 2): its scale would leak into the result.
+--    or `max` is unsupported (rule 2): its scale would leak into the result. A `math` compared with a percent read is
+--    wowsims's 0-1 there, so it is written times 100 (`((...)*100)`), the read left bare.
 -- 9. `auraIcdIsReady` (wowsims: the proc aura's internal cooldown is ready): the aura declaring `icd` (RegisterAura,
 --    seconds from its last application) by its ID or its `icdSpell` (the proc trigger wowsims names the ICD by) is
 --    `buff.<key>.icd_ready`, guarded by the talent when that ID is a talent's spell (rule 6); an aura declaring none is
@@ -141,6 +147,11 @@
 --    a span the kit registers, `RegisterWindow`): its comparison on a time since is `window.<w>.up&window.<w>.elapsed
 --    <op> x` (the hunters' "Just shot" from the `weave` window). A `windowVars`, `guard` or `requires` key that names no
 --    variable or APL entry (an action, a group, a move entry; emitted or omitted) is an error (CN12).
+--    `remainingTimePercent` (TR-A gap 2, L2234) is `(fight_remains/(time+fight_remains))`, the share of the fight
+--    left (times 100 against a percent read, rule 8); every comparison reading it is `(fight_remains_known&<cmp>)`
+--    with a `# Deviation:` line, so an unknown fight length reads false (the turrets' "mana behind" reads not behind).
+--    `selectedConjured` (gap 3), the build's chosen conjured item, is true where its item maps to a key (the line's
+--    own action decides: in game, what the bags hold), else unsupported (rule 2).
 --    `remainingTime` is `fight_remains`: on Forever the target's estimated time to die, "unknown" (3600 s) with several
 --    enemies or no estimate: an API-forced deviation (the replay world answers the log's time to its end: R42,
 --    tests/Game/harness/loop.lua). L1902 (the owner's rule; Fable rulings, fable-ttd-unclear-decision.md): a
@@ -236,6 +247,14 @@
 --    one before it is cast (wowsims holds the rotation for it, so nothing else is recommended between); a later member
 --    re-reads its sequence's remaining terms, which wowsims reads once at the start, so a change between the casts can
 --    stop it; a cast of a member outside the sequence also opens its next; the members must be casts (else rule 2).
+--    The recipe's `seqSwap` ({ [first member's key] = { member = n, to = key, when = expression, first = expression } },
+--    MP-110) swaps member `n` of the strictSequence opening with that key for ability `to` while `when` holds (a player
+--    setting): the swapped-in line `to,if=(when)&<member n's sequence gate>&<the sequence's condition>` goes before the
+--    member's own line, which gains `!(when)&`, and the first member gains `!(when)|first` (default `cooldown.<to>.ready`),
+--    so it is cast only when the swapped-in ability is its next; a later member opens after `to` while `when` holds, after
+--    member n otherwise. With `when` false every line is the default's plus those false terms. `to` is written bare (no
+--    focus, requires or recipe condition of its own). A key no strictSequence opens with, a member out of 2..n, or a
+--    seqSwap with `sequences = true` (below) is an error.
 --    With the recipe's `sequences = true` (windows design v6 §10.1, ruling 14): one line at the entry's position,
 --    `strict_sequence,name=<first member>_<last member>,start_on_first=1,hold_off_gcd=1[,if=<condition>]:<member>:...`,
 --    each member its own line's text (rules 5-7), the condition's reads all guarded; a repeated name is an error. The
@@ -297,6 +316,9 @@
 --    whose condition is unsupported says so and reaches nothing). A waitUntil's condition is held: carried, as one
 --    `&` term, onto every later APL line of its list, or, when none follows (it ends its group or sequence), onto the
 --    later lines of each calling list (one level; its own entry condition and a group call's are not carried).
+--    A range gate (held or a move's new term) skips a self-use line on the Defensives toggle (the kit's `toggle`
+--    "defensives" with no `startsCombat`: Healthstone, Barkskin) and a call of a list of only such lines: a self-cast
+--    needs no range (TR-A review finding 3, ruling (a), DRU-110; game accuracy over wowsims, which walks first).
 --    A strictSequence of one waitUntil (any condition: the Rogues' Gnome pooling, L4) holds the rotation the same
 --    way, its gate `(!<entry condition>|<inert>|<wait>)`, `<inert>` one `(action.<x>.known&action.<x>.disabled)` term
 --    for each ability the entry condition tests ready, so any one of them disabled releases the hold (the cast it
@@ -427,6 +449,14 @@
 --    declaration (tools/wowsims/settings/<class>.lua) has an entry `threshold = { action, read, op }` for that line's
 --    action, read and op; its header row is `# Setting <key> (line threshold), default N.`, one number a setting in a
 --    priority (a second raises). A read inside a variable a line references counts as that line's.
+-- 31. A recipe's `chosen` ({ setting, what, default, order = { value, ... }, candidates = { [value] = action key }, replace =
+--    action, after = action }): a player's pick (a Shield, owner 2026-12-12) of which one cast the pack uses. The
+--    pre-pull line of `replace` becomes one line per candidate, `<key>,if=settings.<setting>='<value>'&!buff.<key>.up`,
+--    the same lines follow the first default-list line of `after`; a value with no candidate (none) has no line.
+--    `fallback = { from, to }` (owner 2026-12-13): the `from` value's line also needs `action.<key>.known`, and the `to`
+--    value's line also fires for `from` while that cast is unknown.
+--    The header lists the setting as a rule 16 choice and a `# Deviation:` line; the class declaration registers it
+--    (tools/wowsims/settings/<class>.lua, a `values` entry with no `shows`, `reads` or `casts`).
 -- One-line reads (re-pin plan, docs/superpowers/plans/2026-11-03-wowsims-repin.md, Task 3; wowsims sim/core
 --    apl_values_*.go): `talentIsKnown` (wowsims's constant: the build holds that rank or a higher one) of an ID that
 --    resolves to a talent (a kit talent's spell, or a recipe `map` to a talent's key, as rule 4) is
@@ -721,6 +751,7 @@ function M.context(set, r, log, player, encounter, tank)
         leveling = r.leveling or {},
         levelingFirst = r.levelingFirst or {},
         extra = r.extra or {},
+        chosen = r.chosen,
         settings = r.settings or {},
         -- rule 26: { [wowsims constant's name] = setting key }; rule 27: the declaration's choice settings. The class's
         -- declaration unless the recipe names its own (a test's), on every path that builds a context (render, drift)
@@ -731,7 +762,11 @@ function M.context(set, r, log, player, encounter, tank)
         prepullSkip = r.prepullSkip or {},
         exclusive = r.exclusive or {},
         requires = r.requires or {},
+        seqSwap = r.seqSwap or {}, -- rule 14: { [first member's key] = { member, to, when, first } }, a member swapped under `when`
+        swapUsed = {}, -- [first member's key] = true once a strictSequence opening with it read its seqSwap
         talentHeld = r.talentHeld or {}, -- rule 7: { [talent spell ID] = reason }, talentIsKnown read as held
+        varRead = r.varRead or {}, -- rule 7: { [variable name] = { why, value } }, the variable read as that wowsims value
+        aplEditWhy = r.aplEditWhy, -- rule 7: the recipe's request APL edit (export.lua `aplEdit`), one header Deviation
         condition = r.condition or {}, -- rule 7: { [action key] = SimC expression }, an owner deviation's condition
         targetBound = r.targetBound or {}, -- L1902: { [action key] = wowsims variable name or true (inline) }, T
         windowVars = r.windowVars or {}, -- rule 10: { [variable name] = window }, a time since read from the window
@@ -1253,6 +1288,25 @@ local function deref(c, n)
     return n
 end
 
+-- Rule 10 (TR-A gap 2): whether value node `n` reads remainingTimePercent (variables followed)
+local function shareRead(c, n)
+    local k, v = next(n or {})
+    if k == "variableRef" then
+        return shareRead(c, c.vars[v.name])
+    elseif k == "math" then
+        return shareRead(c, v.lhs) or shareRead(c, v.rhs)
+    elseif k == "min" or k == "max" then
+        for _, x in ipairs(v.vals or {}) do
+            if shareRead(c, x) then
+                return true
+            end
+        end
+    end
+    return k == "remainingTimePercent"
+end
+local FIGHT_SHARE = "remainingTimePercent is fight_remains/(time+fight_remains), compared only with a real estimate"
+    .. " (fight_remains_known; unknown, the comparison reads false): wowsims knows its fight length, Forever estimates it."
+
 -- X2: whether value node `n` is a time-to-die read (variables followed)
 local function ttdRead(c, n)
     n = deref(c, n)
@@ -1554,6 +1608,9 @@ local function value(c, n, pct)
             c.known[M.KNOWN[k]] = true
         end
         return k == "remainingTime" and remaining(c) or M.VALUES[k], false
+    elseif k == "remainingTimePercent" then -- rule 10 (TR-A gap 2): wowsims's 0-1 share; fight_remains is at least 1
+        local s = "(fight_remains/(time+fight_remains))"
+        return pct and ("(" .. s .. "*100)") or s, false
     elseif k == "variableRef" and c.settingVars[v.name] then -- rules 26, 27
         return c.settingVars[v.name], false
     elseif k == "variableRef" then
@@ -1578,16 +1635,20 @@ local function value(c, n, pct)
         local op = M.MATH[v.op] or unsupported("math " .. tostring(v.op))
         -- rule 18 (R17 refined): a movement addend drops alone, the rest of the sum stays (`cast + walk` is `cast`);
         -- as a factor or divisor, or a difference's left side, it takes the whole term with it
+        -- (the side left keeps rule 8's times 100 below)
         if ru == true and lu ~= true and (c.movedN or 0) > n1 and (v.op == "OpAdd" or v.op == "OpSub") then
-            return l, lu
+            return pct and ("(" .. l .. "*100)") or l, lu
         elseif lu == true and ru ~= true and n1 > n0 and v.op == "OpAdd" then
-            return r, ru
+            return pct and ("(" .. r .. "*100)") or r, ru
         end
         local u = nilOr(lu, ru)
         if u == true then
             return nil, true
         end
         l, r = marked(l, r), marked(r, l)
+        if pct then -- rule 8: wowsims's 0-1 against a percent read, so on the read's 0-100 (the math on this side)
+            return "((" .. l .. op .. r .. ")*100)", u
+        end
         return "(" .. l .. op .. r .. ")", u
     elseif k == "min" or k == "max" then -- wowsims's newValueMin/Max: a nil term dropped, nil when every term is
         local parts, us = {}, {}
@@ -1849,6 +1910,16 @@ local function bool(c, n)
             x = "(" .. x .. ")"
         end
         return h .. "_remains" .. op .. h .. "_speed-" .. x, nil, u
+    elseif k == "cmp" and c.shareCmp ~= v and (shareRead(c, v.lhs) or shareRead(c, v.rhs)) then -- rule 10, gap 2
+        local outer = c.shareCmp
+        c.shareCmp = v
+        local ok, s, b, u = pcall(bool, c, n)
+        c.shareCmp = outer
+        if not ok then
+            error(s, 0)
+        end
+        deviate(c, FIGHT_SHARE)
+        return s and ("(fight_remains_known&" .. s .. ")"), b, u
     elseif k == "cmp" then
         local l, lu = value(c, v.lhs, percentRead(c, v.rhs))
         local r, ru = value(c, v.rhs, percentRead(c, v.lhs))
@@ -1911,6 +1982,12 @@ local function bool(c, n)
             unsupported("a number against the player's health (write the health first)")
         end
         return l .. op .. r, nil, u
+    elseif k == "selectedConjured" then -- rule 2 (TR-A, L2234): the build's choice; in game, what the bags hold
+        local id = v.conjuredId and v.conjuredId.itemId
+        if not (id and spellLookup(c, { itemId = id })) then
+            unsupported("selectedConjured of item " .. tostring(id))
+        end
+        return nil, true, false
     elseif k == "auraIsActive" then
         if v.auraId.tag == -1 then
             return nil, nil, true -- rule 4: another player's aura, never registered
@@ -2165,6 +2242,9 @@ local function bool(c, n)
     elseif k == "variableRef" and c.settingVars[v.name] then -- rules 26, 27
         return c.settingVars[v.name], nil, false
     elseif k == "variableRef" then
+        if c.varRead[v.name] then -- rule 7: the recipe's reading of the variable, its reason the line's Deviation
+            deviate(c, c.varRead[v.name].why)
+        end
         local n0, outer = c.movedN or 0, c.varName
         c.varName = v.name
         local s, b, u = bool(c, c.vars[v.name] or unsupported("variable " .. v.name))
@@ -2519,6 +2599,7 @@ end
 local function sequence(c, members, cond, node)
     local out, at = {}, cond -- at: the condition that the sequence is at the next member (nil: always)
     local before = {} -- the keys of the members already cast
+    local swap -- the recipe's seqSwap of this sequence (its first member's key)
     for i, m in ipairs(members) do
         local mk
         for k in pairs(m) do
@@ -2529,7 +2610,9 @@ local function sequence(c, members, cond, node)
         if mk ~= "castSpell" and mk ~= "channelSpell" then
             unsupported("strictSequence of " .. tostring(mk))
         end
+        c.seqLater = i > 1 -- rule 7: the entry's own guard goes on the member that opens it only
         local body, why = entry(c, { action = m })
+        c.seqLater = nil
         if not body then
             unsupported(("strictSequence member %d: %s"):format(i, why))
         end
@@ -2557,11 +2640,35 @@ local function sequence(c, members, cond, node)
         parts[#parts + 1] = at and paren(at) or nil
         parts[#parts + 1] = rest and paren(rest) or nil
         parts[#parts + 1] = own and paren(own) or nil
-        out[i] = #parts > 0 and ((base or body) .. ",if=" .. table.concat(parts, "&")) or body
+        if i == 1 then
+            swap = c.seqSwap[x]
+            if swap and (swap.member < 2 or swap.member > #members) then
+                error(("seqSwap: %s's sequence has no member %d to swap"):format(x, swap.member), 0)
+            end
+            c.swapUsed[x] = c.swapUsed[x] or swap ~= nil
+        end
+        if swap and i == 1 then -- cast only when the swapped-in ability is ready (or the swap is off)
+            local ready = "!(" .. swap.when .. ")|" .. (swap.first or ("cooldown." .. swap.to .. ".ready"))
+            parts[#parts + 1] = #parts > 0 and ("(" .. ready .. ")") or ready
+        elseif swap and i == swap.member then -- the swapped-in ability's line (the member's gate), then the member's own
+            local gate = { "(" .. swap.when .. ")" }
+            gate[2] = at and paren(at) or nil
+            gate[#gate + 1] = rest and paren(rest) or nil
+            out[#out + 1] = swap.to .. ",if=" .. table.concat(gate, "&")
+            table.insert(parts, 1, "!(" .. swap.when .. ")")
+        end
+        out[#out + 1] = #parts > 0 and ((base or body) .. ",if=" .. table.concat(parts, "&")) or body
         before[x] = true
-        local k = knownTest(c, x)
-        local last = "prev.1." .. x
-        at = k and ("(" .. k .. "&" .. last .. ")|(!" .. k .. (at and ("&" .. paren(at)) or "") .. ")") or last
+        local function after(y) -- the condition that the sequence is at the next member once `y` is cast
+            local k = knownTest(c, y)
+            local last = "prev.1." .. y
+            return k and ("(" .. k .. "&" .. last .. ")|(!" .. k .. (at and ("&" .. paren(at)) or "") .. ")") or last
+        end
+        if swap and i == swap.member then -- a later member opens after the swapped-in ability while `when` holds
+            at = "((" .. swap.when .. ")&(" .. after(swap.to) .. "))|(!(" .. swap.when .. ")&(" .. after(x) .. "))"
+        else
+            at = after(x)
+        end
     end
     return out
 end
@@ -2597,13 +2704,21 @@ local function strictLine(c, members, cond)
         if mk ~= "castSpell" and mk ~= "channelSpell" then
             unsupported("strictSequence of " .. tostring(mk))
         end
+        c.seqLater = i > 1 -- rule 7: the entry's own guard goes on the member that opens it only
         local body, why = entry(c, { action = m })
+        c.seqLater = nil
         if not body then
             unsupported(("strictSequence member %d: %s"):format(i, why))
         end
         bodies[i], keys[i] = body, c.self
     end
     c.self = nil
+    if keys[1] and c.seqSwap[keys[1]] then
+        error(
+            ("seqSwap: %s's sequence is a strict_sequence line (recipe `sequences`), not supported"):format(keys[1]),
+            0
+        )
+    end
     if #keys == 0 then
         unsupported("strictSequence casts nothing")
     end
@@ -2906,7 +3021,9 @@ local function entryBody(c, e)
         cond, c.conditioned[key] = c.condition[key], true
     end
     cond = guarded(c, key, required(c, key, cond))
-    cond = guarded(c, c.listName .. " #" .. c.entryNo, cond) -- rule 7: the entry's own guard
+    if not c.seqLater then
+        cond = guarded(c, c.listName .. " #" .. c.entryNo, cond) -- rule 7: the entry's own guard
+    end
     return cond and (body .. ",if=" .. cond) or body
 end
 local function restoreMods(c, mods, ...)
@@ -3294,6 +3411,22 @@ local function moveTerm(conds)
     return "&" .. (#parts == 1 and parts[1] or ("(" .. table.concat(parts, "|") .. ")"))
 end
 
+-- Rule 19: whether line `b` needs no range (TR-A review finding 3, ruling (a)): its ability is a self-use one on the
+-- Defensives toggle (no `startsCombat`: Healthstone, Barkskin), or it calls a list of only such lines.
+local function selfDefensive(c, byName, b)
+    local x = b:match("^call_action_list,name=([%w_]+)")
+    if x then
+        for _, l in ipairs(byName[x] or {}) do
+            if l:find("^call_action_list,") or not selfDefensive(c, byName, l) then
+                return false
+            end
+        end
+        return byName[x] ~= nil and #byName[x] > 0
+    end
+    local a = c.set.abilities[b:match("^([%w_]+)") or ""]
+    return a ~= nil and rawget(a, "toggle") == "defensives" and not rawget(a, "startsCombat")
+end
+
 -- Rule 19 over the translated lists (`lists`, `byName`; `origin`: each line's APL entry, false for a recipe line;
 -- `pre`: the pre-pull lists, which no move reaches): lines reading a window no sequence made are dropped, the held
 -- gates carried, each move's reached lines rewritten. Returns the header's window and movement lines.
@@ -3412,9 +3545,11 @@ local function rewrite(c, lists, byName, origin, pre, omitted)
         end
         for _, t in ipairs(targets) do
             local b = byName[t[1]][t[2]]
-            byName[t[1]][t[2]] = b:find(",if=", 1, true) and (b .. "&" .. g) or (b .. ",if=" .. g)
-            for _, mv in ipairs(m.movers) do
-                add(mv, t[1], b)
+            if m.hold or not selfDefensive(c, byName, b) then -- a range gate skips a self-use defensive (ruling (a))
+                byName[t[1]][t[2]] = b:find(",if=", 1, true) and (b .. "&" .. g) or (b .. ",if=" .. g)
+                for _, mv in ipairs(m.movers) do
+                    add(mv, t[1], b)
+                end
             end
         end
     end
@@ -3477,7 +3612,10 @@ local function rewrite(c, lists, byName, origin, pre, omitted)
                             or (r and out(r[1]) and mv.D <= r[2])
                         hit = hit or ((t == "target.within" .. N or (r and r[2] == N) or away) and t)
                     end
-                    local r = origin[L][j] and not gated and c.ranges[b:match("^([%w_]+)")]
+                    local r = origin[L][j]
+                        and not gated
+                        and not selfDefensive(c, byName, b)
+                        and c.ranges[b:match("^([%w_]+)")]
                     hit = hit
                         or (r and r[1] == 0 and r[2] == N and ("target.within" .. N))
                         or (r and out(r[1]) and mv.D <= r[2] and ("target.outside" .. r[1]))
@@ -3744,6 +3882,12 @@ function M.translate(rotation, c)
     for _, v in ipairs(rotation.valueVariables or {}) do
         c.vars[v.name] = v.value
     end
+    for name, x in pairs(c.varRead) do -- rule 7: the recipe's varRead, an owner deviation
+        if c.vars[name] == nil then
+            error("varRead: no variable " .. name .. " in the APL", 0)
+        end
+        c.vars[name] = x.value
+    end
     local declared = {}
     for name, key in pairs(c.variables) do
         local n = c.vars[name]
@@ -3926,7 +4070,7 @@ function M.translate(rotation, c)
                 omitted[#omitted + 1] = ("%s #%d: %s"):format(name, i, when)
             else
                 c.notes, c.dropped, c.dropNote, c.deviations, c.moves, c.folds = {}, {}, {}, {}, {}, {}
-                c.entryNo, c.ownSeq = i, nil
+                c.entryNo, c.ownSeq, c.seqLater = i, nil, nil -- seqLater: an earlier entry's raise left it set
                 if at and castAt[i] then
                     deviate(c, PREPULL_CAST)
                 end
@@ -4039,6 +4183,68 @@ function M.translate(rotation, c)
         if #byName.precombat > 0 then -- a pre-pull line would show before the form out of combat
             table.insert(byName.precombat, i, line)
             table.insert(origin.precombat, i, false)
+        end
+    end
+    -- rule 31: the recipe's `chosen`: one line a candidate (under the choice setting's term) replaces the pre-pull line
+    -- of `replace` and follows the first `after` line of the default list
+    local ch = c.chosen
+    if ch then
+        local lines = {}
+        if ch.fallback then -- a typo must fail the export, not ship a default without its shield
+            for _, k in ipairs({ "from", "to" }) do
+                local v = ch.fallback[k]
+                assert(v and ch.candidates[v], "chosen: fallback " .. k .. " is not a candidate: " .. tostring(v))
+                local listed = false
+                for _, o in ipairs(ch.order) do
+                    listed = listed or o == v
+                end
+                assert(listed, "chosen: fallback " .. k .. " is not in the order: " .. v)
+            end
+        end
+        for _, v in ipairs(ch.order) do
+            local key = assert(ch.candidates[v], "chosen: no candidate " .. v)
+            local fb = ch.fallback -- `from`'s line needs its cast known; `to`'s line also takes its place while unknown
+            if fb and v == fb.from then
+                lines[#lines + 1] = ("%s,if=settings.%s='%s'&action.%s.known&!buff.%s.up"):format(
+                    key,
+                    ch.setting,
+                    v,
+                    key,
+                    key
+                )
+            elseif fb and v == fb.to then
+                lines[#lines + 1] = ("%s,if=(settings.%s='%s'|settings.%s='%s'&!action.%s.known)&!buff.%s.up"):format(
+                    key,
+                    ch.setting,
+                    v,
+                    ch.setting,
+                    fb.from,
+                    ch.candidates[fb.from],
+                    key
+                )
+            else
+                lines[#lines + 1] = ("%s,if=settings.%s='%s'&!buff.%s.up"):format(key, ch.setting, v, key)
+            end
+        end
+        local function find(list, key)
+            for i, body in ipairs(list) do
+                if body:match("^" .. key .. ",") or body == key then
+                    return i
+                end
+            end
+            error(("chosen: no %s line"):format(key), 0)
+        end
+        local at = find(byName.precombat, ch.replace)
+        table.remove(byName.precombat, at)
+        table.remove(origin.precombat, at)
+        for k, line in ipairs(lines) do
+            table.insert(byName.precombat, at + k - 1, line)
+            table.insert(origin.precombat, at + k - 1, false)
+        end
+        at = find(byName.default, ch.after)
+        for k, line in ipairs(lines) do
+            table.insert(byName.default, at + k, line)
+            table.insert(origin.default, at + k, false)
         end
     end
     -- the `first` extras so far: each goes after the ones before it, all after the levelingFirst lines (they lead: a
@@ -4163,6 +4369,11 @@ function M.translate(rotation, c)
     for x in pairs(c.condition) do -- after the groups: a condition may name an action cast only in one (review M1)
         if not c.conditioned[x] then
             error("condition: no " .. x .. " cast line", 0)
+        end
+    end
+    for x in pairs(c.seqSwap) do -- rule 14: a swap that matches nothing (a re-pin renamed the sequence) is an error
+        if not c.swapUsed[x] then
+            error("seqSwap: no strictSequence opens with " .. x, 0)
         end
     end
     for x, var in pairs(c.targetBound) do -- L1902: an override that matches nothing (a re-pin renamed it) is an error
@@ -4374,6 +4585,25 @@ function M.translate(rotation, c)
             table.concat(names, ", "),
             M.snake(sel.choice)
         )
+    end
+    if c.chosen then
+        header[#header + 1] = ("# Setting %s (choice of %s: %s), default %s in game and in the harness."):format(
+            c.chosen.setting,
+            c.chosen.what,
+            table.concat(c.chosen.order, ", ") .. ", none",
+            c.chosen.default
+        )
+        header[#header + 1] = ("# Deviation: %s: wowsims casts it once before the pull (its in-combat line is commented out); here the %s setting also keeps it up in combat."):format(
+            c.chosen.replace,
+            c.chosen.setting
+        )
+        local fb = c.chosen.fallback
+        if fb and fb.note then
+            header[#header + 1] = "# Deviation: " .. fb.note
+        end
+    end
+    if c.aplEditWhy then
+        header[#header + 1] = "# Deviation: " .. c.aplEditWhy
     end
     for _, d in ipairs(c.deviated) do
         header[#header + 1] = d

@@ -663,6 +663,33 @@ describe("Engine.Output (headless Arms)", function()
         assert.are.same({}, H.errors)
     end)
 
+    -- L2261: an ability declaring `rangedSwing` (the ranged auto-attack) succeeds at every shot of its auto-repeat; a
+    -- shot is no press, so it does not bypass the steady icons' hold (MM Turret shipped seed 4 t 13.8: a return shown)
+    it("steady icons: a ranged auto-attack's shot is no cast of ours", function()
+        local ab = H.Rekili.Class.abilities[6673] -- Battle Shout, declared a ranged swing for this case only
+        local acts, acted = 0, H.ns.Output.Acted
+        finally(function() -- also when an event raises: the shared tables never keep the case's stand-ins
+            ab.rangedSwing = nil
+            H.ns.Output.Acted = acted
+        end)
+        H.ns.Output.Acted = function()
+            acts = acts + 1
+        end
+        ab.rangedSwing = true
+        H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-shot", 6673)
+        ab.rangedSwing = nil
+        H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-press", 6673)
+        assert.are.equal(1, acts)
+        assert.are.same({}, H.errors)
+    end)
+
+    -- Minor 8 (integ-110 review): a spec rebuild wipes class.rankKeys with the other class tables
+    it("a spec rebuild wipes the rank-variant index", function()
+        H.Rekili.Class.rankKeys[999999] = {}
+        H.Rekili:SpecializationChanged()
+        assert.is_nil(H.Rekili.Class.rankKeys[999999])
+    end)
+
     -- L842: at the pull the whole list changes at once (time-gated lines open); a hold there showed the pre-pull icon
     -- one more update.
     it("steady icons: entering combat shows the next set at once, as after our own cast", function()

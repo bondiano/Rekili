@@ -99,7 +99,7 @@ files["src/Rekili/UI/UI.lua"] = { globals = { "p" } } -- upstream's stray global
 -- The names a class file's `now` function reads in VirtualState's context (src/Rekili/Game/State/Families/Now.lua).
 local nowEnv = {
     "gain", "spend", "applyBuff", "applyDebuff", "removeBuff", "removeDebuff", "addStack", "removeStack", "setCooldown",
-    "summonTotem", "summonPet", "dismissPet", "reduceCooldown", "level", "resetResource", "mayGain",
+    "summonTotem", "summonPet", "dismissPet", "reduceCooldown", "level", "resetResource", "mayGain", "capResource",
     "talent",
     "buff", "debuff", "knownRank", "stat", "swingBase", "healthMax", "now", "combat", "rage", "energy", "mana", "focus",
     "runic_power", "totem", "action", "settings", "haste", "instant", "cast_start", "cast_id", "target",
@@ -119,10 +119,11 @@ files["tests/wow-ui-sim/fixtures/"] = { globals = { "C_Spell" } }
 -- further `state` names they use.
 local warriorEnv = {
     "rage", "cooldown", "combat", "active_enemies", "active_dot", "setDistance", "interrupt", "swap_stance",
-    "mainhand_remains", "nextMH", "nextOH", "mainhand_speed", "offhand_speed", "weapon", "main_hand", "off_hand", "level",
+    "mainhand_remains", "nextMH", "nextOH", "mainhand_speed", "offhand_speed", "swings", "weapon", "main_hand", "off_hand", "level",
     "removeStack", "addStack", -- the Reckless Swings reaction's and a strike's now and onAvoid
     "window", "openWindow", "closeWindow", -- the reactive spans' windows (L138)
     "forecastResources", -- reset_precast re-forecasts a strike queued before the reset (L2199)
+    "capResource", -- the belief's verb (Families/Now.lua): read in the stances' `now` only (the rage a swap keeps)
 }
 for _, k in ipairs(stateEnv) do
     warriorEnv[#warriorEnv + 1] = k
@@ -163,7 +164,10 @@ for _, k in ipairs(stateEnv) do
 end
 files["src/Rekili_Shaman/Shaman.lua"] = { globals = shamanEnv }
 -- The Hunter's further `state` names.
-local hunterEnv = { "summonPet", "combat", "nextMH", "mainhand_speed", "swings", "closeWindow", "lastSwing", "stat", "openWindow", "now" }
+local hunterEnv = {
+    "summonPet", "combat", "nextMH", "mainhand_speed", "swings", "closeWindow", "lastSwing", "stat", "openWindow", "now", "cast_id",
+    "mana", "cooldown", "forecastResources", -- a queued Raptor Strike's landing at its swing (reset_precast, HUN-F)
+}
 for _, k in ipairs(stateEnv) do
     hunterEnv[#hunterEnv + 1] = k
 end

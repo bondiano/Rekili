@@ -53,8 +53,8 @@ local function engine(ch, pack, text, max, distance, own)
     local out = H.Rekili.Engine.Output.Primary
     assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
     return function(mana, energy)
-        pools[MANA] = { est = mana, lo = mana, hi = mana, conf = 1 }
-        pools[ENERGY] = energy and { est = energy, lo = energy, hi = energy, conf = 1 } or nil
+        pools[MANA] = { est = mana, lo = mana, hi = mana, top = mana, conf = 1 }
+        pools[ENERGY] = energy and { est = energy, lo = energy, hi = energy, top = energy, conf = 1 } or nil
         t = t + 0.2
         assert(headless.cycle(H, t))
         assert.are.same({}, H.errors)
@@ -66,7 +66,7 @@ end
 describe("a wowsims pack's absolute mana threshold on a small pool (rule 22)", function()
     -- Warlock: the cooldowns list's Life Tap, Shadow Bolt after it (any line below a quiet Life Tap)
     for _, p in ipairs({
-        { "Affliction", 6070, 1800 }, -- the kit's pool: tests/Forever/wowsims/warlock_affliction.log
+        -- Affliction has no absolute threshold since 09ff1b358c: its Life Tap reads mana.pct_lo<6 (the rewrite)
         { "Destruction", 5578, 2600 }, -- warlock_destruction.log
         { "Demonology", 6466, 2600 }, -- warlock_demonology.log
         { "ShadowBrand", 6259, 2600 }, -- warlock_shadow_brand.log

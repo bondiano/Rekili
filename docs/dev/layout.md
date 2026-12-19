@@ -603,7 +603,8 @@ the author's guide, the user's binding rules and the translator's rules: `docs/d
   checkout needed, so `packs-check` runs it) -> `make packs` (the RegisterPack blocks). `make wowsims-learn
   CLASS=<TOKEN>` writes the class's learn levels (`tests/Forever/wowsims/learn_<class>.lua`, from wowdb).
 - **The pin.** Per spec: `M.SPEC_PIN` in `tools/wowsims/export.lua` (`M.pin(spec)`) names the wowsims/forever
-  commit each spec's recipe, request and log come from (Rogue at `M.NEXT_PIN`, 2ba0dc8425, the other specs at `M.PIN`, a4bb3482df;
+  commit each spec's recipe, request and log come from (every spec at `M.PIN`, 09ff1b358c, the 1.1.0 pin, but Arms
+  at `M.NEXT_PIN`, 3d2959e686, and the three Rogue specs at `M.NEWEST_PIN`, 90ac634298;
   `tests/Forever/wowsims_pin_spec.lua`); the export refuses a checkout at another commit. To move a spec: the
   flip procedure in `docs/dev/wowsims-packs.md` ("The pin"), then `make wowsims-packs && make packs` and
   re-measure its floors and LIVE60 (each move named in the floor's comment).
@@ -648,9 +649,9 @@ beside the number (DEVELOPMENT.md).
 | Arms (wowsims.com) | 0.88 | 1.81, 2 |
 | Fury (wowsims.com) | 0.86 | 0.42, 14 |
 | Protection (wowsims.com), Warrior | 0.92 | 0.37, 4 |
-| Feral (wowsims.com) | 0.96 | 0.12, 3 |
-| Guardian (wowsims.com) | 0.63 | 1.76, 55 |
-| Balance (wowsims.com) | 0.97 | 0.26, 22 |
+| Feral (wowsims.com) | 0.96 | 0.80, 6 |
+| Guardian (wowsims.com) | 0.99 | 0, 0 |
+| Balance (wowsims.com) | 0.84 | 0, 0 |
 | Assassination (wowsims.com) | 0.96 | 0.20, 13 |
 | Combat (wowsims.com) | 0.98 | 0, 0 |
 | Subtlety (wowsims.com) | 1.00 | 0.07, 5 |

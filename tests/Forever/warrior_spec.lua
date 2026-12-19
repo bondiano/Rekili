@@ -51,7 +51,7 @@ local KIT = {
         15,
         "spell",
     },
-    spearing_strike = { { 1310222 }, 15, 20, "spell" },
+    spearing_strike = { { 1310222 }, 0, 15, "spell" }, -- hotfix 115073 (build 71427): free, 15 s (wowsims 9043860dad)
     sunder_armor = { { 7386, 7405, 8380, 11596, 11597 }, 15, 0, "spell" },
     sweeping_strikes = { { 12292 }, 30, 30, "off" },
     taunt = { { 355 }, 0, 8, "off" },
@@ -360,6 +360,19 @@ describe("Forever Warrior", function()
 
     -- wowsims sim/warrior/bloodrage.go:18,30 (10 at once x Improved Bloodrage's multiplier; its 10 s of ticks are the
     -- resource's bloodrage entry) and berserker_rage.go:16,40-42 (10 a rank of Improved Berserker Rage, none without)
+    -- hotfix 115073 (build 71427; wowsims 9043860dad, EV-0305 4a86c5b6f4): Spearing Strike costs nothing and grants the 15
+    -- rage of its energize at the cast, before the outcome, so an avoided strike keeps it (no refund to give)
+    it("gains Spearing Strike's 15 rage at the press, nothing spent or given back", function()
+        local a = w.abilities.spearing_strike
+        for _, f in ipairs({ a.now, a.handler }) do
+            local e = lw.env(w)
+            lw.run(f, e)
+            assert.are.same({ 15 }, e.gained)
+        end
+        assert.is_nil(a.spend)
+        assert.is_nil(a.refundOnAvoid)
+    end)
+
     it("gains Bloodrage's rage and Berserker Rage's talented rage at the press", function()
         local e = lw.env(w)
         e.talent.improved_bloodrage = { rank = 2, enabled = true }
@@ -376,6 +389,21 @@ describe("Forever Warrior", function()
         e.talent.improved_berserker_rage = { rank = 1, enabled = true }
         lw.run(w.abilities.berserker_rage.handler, e)
         assert.are.same({ 5 }, e.gained)
+    end)
+
+    -- wowsims 09ff1b358c (7780b14f, EV-0256): no Sunder Armor stack lands while Expose Armor is on the target; the cast
+    -- still costs its rage (spend unchanged)
+    it("adds no Sunder Armor stack under Expose Armor, in the now-state and the handler", function()
+        for _, field in ipairs({ "now", "handler" }) do
+            local e = lw.env(w)
+            lw.run(w.abilities.sunder_armor[field], e)
+            assert.are.same({ "sunder_armor" }, e.applied, field)
+            e = lw.env(w)
+            e.debuff = setmetatable({ expose_armor = { up = true, remains = 20, stack = 1 } }, { __index = e.buff })
+            lw.run(w.abilities.sunder_armor[field], e)
+            assert.are.same({}, e.applied, field)
+            assert.are.equal(15, lw.run(w.abilities.sunder_armor.spend, e))
+        end
     end)
 
     -- pin spell data curves: Improved Intercept {-5000, -10000}, Improved Shield Wall {-330000, -660000}, Improved Disarm
@@ -695,10 +723,11 @@ describe("Forever Warrior", function()
     end)
 
     -- A `shared = "target"` aura is read from the target's debuffs, anyone's (src/Rekili/Engine/Sim/State.lua's debuff
-    -- lookup since central GAP AJ): Thunder Clap's slow, whoever cast it.
-    it("shares only Thunder Clap's debuff, read from the target (any warrior's slows it)", function()
+    -- lookup since central GAP AJ): Thunder Clap's slow, whoever cast it, and a rogue's Expose Armor (the 09ff1b358c
+    -- Sunder Armor lines skip a target carrying it; no Sunder stack lands under it, 7780b14f).
+    it("shares only Thunder Clap's and Expose Armor's debuffs, read from the target", function()
         for key, a in pairs(w.auras) do
-            if key == "thunder_clap" then
+            if key == "thunder_clap" or key == "expose_armor" then
                 assert.are.equal("target", a.shared)
             else
                 assert.is_true(a.shared == nil or a.shared == "player", key)
@@ -1001,7 +1030,6 @@ describe("Forever Warrior", function()
                 "shield_bash",
                 "shield_slam",
                 "slam",
-                "spearing_strike",
                 "sunder_armor",
             }, yes)
         end
@@ -1261,16 +1289,26 @@ describe("Forever Warrior", function()
 
     -- the user's ruling (2026-10-21): no Battle Stance for an Overpower the swap's rage or the window cannot pay for
     it("guards Fury's Battle Stance swap on the rage it keeps and Overpower's window", function()
-        local swap
+        local swap, rendSwap
         for _, p in ipairs(assert(loadfile("tools/make_pack.lua"))("lists", "warrior")) do
             if p.name == "Fury (wowsims.com)" then
                 swap = p.lists.overpower_weaving[1]
+                for _, e in ipairs(p.lists.default) do
+                    if e.action == "battle_stance" then
+                        rendSwap = e
+                    end
+                end
             end
         end
         assert.are.equal("battle_stance", swap.action)
         local guard = "&(!action.overpower.known|(stance_rage_kept>=action.overpower.cost"
             .. "&cooldown.overpower.remains<buff.overpower_ready.remains))"
         assert.are.equal(guard, swap.criteria:gsub("||", "|"):sub(-#guard)) -- stored as the importer stores a |
+        -- L2301: the Rend weave's swap reads no Overpower window, only the rage it keeps for Rend
+        local criteria = rendSwap.criteria:gsub("||", "|")
+        local rend = "&(!action.rend.known|stance_rage_kept>=action.rend.cost)"
+        assert.are.equal(rend, criteria:sub(-#rend))
+        assert.is_nil(criteria:find("overpower", 1, true), criteria)
     end)
 
     it("keeps its priorities in src/Rekili_Warrior/APLs/, tools/make_pack.lua's default class", function()
@@ -1355,6 +1393,19 @@ describe("Forever Warrior", function()
         e.now, e.query_time = 200, 201.5 -- a later evaluation, the same offset: the same answer
         assert.are.equal(1.5, lw.run(w.exprs.mainhand_remains, e))
         e.query_time = 200
+        assert.are.equal(0, lw.run(w.exprs.mainhand_remains, e))
+    end)
+    -- WAR-B (HUN-G's eca0d6a86 on Warrior): in combat before the fight's first swing row (nextMH/nextOH 0) a forecast
+    -- ahead of now reads the swing clock the forecast's swings run on (swings.mainhand/offhand: the combat-start pseudo
+    -- swings), not a phase from clock 0
+    it("times a forecast before the fight's first swing row off the forecast's swing clock", function()
+        local e = lw.env(w)
+        e.combat, e.nextMH, e.nextOH, e.mainhand_speed, e.offhand_speed = 50, 0, 0, 3, 2
+        e.swings = { mainhand = 50, offhand = 51 }
+        e.now, e.query_time = 50.2, 50.4
+        assert.is_true(math.abs(lw.run(w.exprs.mainhand_remains, e) - 2.6) < 1e-9, "main hand: 53 - 50.4")
+        assert.is_true(math.abs(lw.run(w.exprs.offhand_remains, e) - 0.6) < 1e-9, "off hand: 51 - 50.4")
+        e.query_time = 50.2 -- the reset's own read is unchanged: nothing due before the first row
         assert.are.equal(0, lw.run(w.exprs.mainhand_remains, e))
     end)
     it(
@@ -1543,6 +1594,63 @@ describe(
         end)
     end
 )
+
+-- L2301 (FURY-111 round 2, BELIEF-CAP-ORDER): a stance swap drops the rage above what Tactical Mastery keeps (25 here).
+-- A white swing just before the swap paid its rage (and a Reckless Swings charge's 5) into the pool the swap dropped;
+-- its row lands after the swap, so its step and its reaction's gain must leave the floor at the keep.
+describe("the belief's rage after a stance swap, a swing from before it landing late", function()
+    local headless = require("Game.harness.headless")
+    local gate = require("Forever.helpers.fury_gate")
+    local BATTLE_STANCE, RECKLESS_SWINGS = 2457, 1329555
+
+    -- 60 rage plain, then secret; `charges`: Reckless Swings cast first; a main-hand swing at t + 0.5, the swap at
+    -- t + 0.6, the swing's wound row at t + 0.9. Returns the floor right after the swap and after the row.
+    local function swap(charges)
+        local C = gate.content(60)
+        local H = headless.new({ character = C.character(), pack = C.PACK })
+        assert.are.same({}, H.loadErrors)
+        local VS = H.ns.VirtualState
+        H.ctl.inRange.target, H.ctl.level.target = true, 60
+        H.Fire("PLAYER_TARGET_CHANGED")
+        H.ctl.combat = true
+        H.Fire("PLAYER_REGEN_DISABLED")
+        local t = H.ctl.now + 1
+        H.ctl.power[1] = 60
+        H.Fire("UNIT_POWER_FREQUENT", "player", "RAGE")
+        assert.is_true(headless.cycle(H, t))
+        H.ctl.power[1] = nil
+        if charges then
+            H.ctl.now = t + 0.1
+            H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-R", RECKLESS_SWINGS)
+            assert.is_true(headless.cycle(H, t + 0.15))
+        end
+        H.ctl.now = t + 0.5
+        H.Fire("PLAYER_SWING", 2.1, 0)
+        assert.is_true(headless.cycle(H, t + 0.55))
+        H.ctl.now = t + 0.6
+        H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-S", BATTLE_STANCE)
+        assert.is_true(headless.cycle(H, t + 0.65))
+        VS.Drain(t + 0.7)
+        local atSwap = VS.Power(1, t + 0.7).lo
+        H.ctl.now = t + 0.9
+        H.Fire("UNIT_COMBAT", "target", "WOUND", "", 100, 1)
+        assert.is_true(headless.cycle(H, t + 0.95))
+        VS.Drain(t + 1)
+        return atSwap, VS.Power(1, t + 1).lo
+    end
+
+    it("keeps the floor at the keep after the swing's step", function()
+        local atSwap, after = swap(false)
+        assert.are.equal(25, atSwap) -- the swap's clamp: the keep
+        assert.is_true(after <= 25 + 1e-9, "lo " .. after .. " over the keep 25")
+    end)
+
+    it("keeps the floor at the keep after the swing's step and its Reckless Swings charge", function()
+        local atSwap, after = swap(true)
+        assert.are.equal(25, atSwap)
+        assert.is_true(after <= 25 + 1e-9, "lo " .. after .. " over the keep 25")
+    end)
+end)
 
 -- L138 (ENG-3 Part 3): Overpower's, Revenge's and Victory Rush's spans live in the belief as windows (Families/
 -- Windows.lua), opened by the client's usability flip and the outcome reactions, so the forecast sees them (the sim's

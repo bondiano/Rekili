@@ -48,6 +48,7 @@ I.cdAfter = {} -- by aura index: the ability whose cooldown waits for it (Famili
 A.bySpell = {}
 A.idPos = {} -- by spell ID: its place among its ability's IDs (A.ids), the rank a cast of it was (Obs.CastSuccess `c`)
 A.byItem = {} -- by item ID: the ability whose `item` (a number) or `items` names it (VS.ItemCooldown)
+A.rankId = {} -- by spell ID: true for a rank variant's own ID (def.rankIds, L2234): its casts below the known top rank get no CDM verdict
 
 -- Unknown, not ready, ready (the plain isActive flag as last reported).
 local UNKNOWN, NOT, YES, HELD = -1, 0, 1, 2 -- HELD: the client's isEnabled false (cooldown on event)
@@ -245,6 +246,12 @@ I.OnBuild(function(def, now)
     end
     for k in pairs(A.byItem) do
         A.byItem[k] = nil
+    end
+    for k in pairs(A.rankId) do
+        A.rankId[k] = nil
+    end
+    for _, id in ipairs(def.rankIds or {}) do -- a hand-built def may carry none
+        A.rankId[id] = true
     end
     for r = 1, #def.resources do
         local b = def.resources[r].base
@@ -608,10 +615,20 @@ function I.GcdModel(expires, t, event)
     I.Sample(gcd, "modelled", expires, t, event)
 end
 
+-- a staged success's price below this: contested at staging, priced at its fold, its claiming call's serial the
+-- difference (I.ClaimCostCharges; no cost is this low, a contested one's declared cost is above 0)
+I.PRICE_AT_FOLD = -2 ^ 40
+
 --- What our cast success `o` of ability a paid: the cost priced when it was heard (Sources/Casts.lua: `o.b`, with
---- `o.c` the cast ID's place, 1 or more), else I.CostOf(a) now. Allocates nothing.
+--- `o.c` the cast ID's place, 1 or more), else I.CostOf(a) now. One contested when heard (below I.PRICE_AT_FOLD) is
+--- priced now, at its fold, once: the record keeps it for every family reading it. Allocates nothing.
 function I.CastCost(o, a)
     if o.c >= 1 then
+        if o.b < I.PRICE_AT_FOLD then
+            I.CostBefore(o.t, I.PRICE_AT_FOLD - o.b)
+            o.b = I.CostAtCast(a, A.ids[a][o.c] or A.id[a])
+            I.CostBefore(false)
+        end
         return o.b
     end
     return I.CostOf(a)

@@ -25,9 +25,14 @@ local ROGUE = { "garrote=1", "rupture=1", "slice_and_dice=1" } -- Slice and Dice
 -- (R51: each move arm is its own line where its move is called, at its source line's tier: the re-pin's Hunter's Mark
 -- leads, Raptor Strike's and Serpent Sting's in-range lines, then the arms: Survival walks in (walk_in #1 reaches
 -- Serpent Sting) before the weave (#6: Raptor Strike; #7, the move back: Serpent Sting))
+-- (HUN H1, wowsims 09ff1b358c) each Serpent Sting line gained its multi-dot cycle twin (`cycle_targets=1`, the same
+-- tier): the opener's, the weave's and the move back's
 local HUNTER = {
     "hunters_mark=2",
     "raptor_strike=1",
+    "serpent_sting=1",
+    "serpent_sting=1",
+    "serpent_sting=1",
     "serpent_sting=1",
     "serpent_sting=1",
     "serpent_sting=1",
@@ -52,6 +57,7 @@ local WARLOCK_DEMO = {
 
 -- Shadow Brand's second searing_pain is the end-of-fight line (!shadow_bolt.known|cast+travel>fight_remains): filler-like, never fires
 -- in game (fight_remains reads 3600, gap AN), so it takes the lower tier (2) like the other upkeep lines; the DoT order differs from Demonology's
+-- 1.1.0 re-pin (09ff1b358c): the single-target Immolate line is hidden upstream
 local WARLOCK_SHADOW_BRAND = {
     "bane_of_doom=2",
     "searing_pain=2",
@@ -64,7 +70,6 @@ local WARLOCK_SHADOW_BRAND = {
     "immolate=2",
     "bane_of_agony=2",
     "corruption=2",
-    "immolate=2",
 }
 
 local PACKS = {
@@ -77,7 +82,14 @@ local PACKS = {
     ["Hunter/APLs/Beast Mastery Turret"] = { "hunters_mark=2", "serpent_sting=1" },
     ["Hunter/APLs/Marksmanship Turret"] = { "hunters_mark=2", "serpent_sting=1" },
     ["Hunter/APLs/Survival Turret"] = { "hunters_mark=2", "serpent_sting=1" },
-    ["Hunter/APLs/Survival Melee"] = { "raptor_strike=1", "hunters_mark=2", "raptor_strike=1", "serpent_sting=1" },
+    -- (HUN H1, 09ff1b358c) the walk in's Serpent Sting with its cycle twin
+    ["Hunter/APLs/Survival Melee"] = {
+        "raptor_strike=1",
+        "hunters_mark=2",
+        "raptor_strike=1",
+        "serpent_sting=1",
+        "serpent_sting=1",
+    },
     ["Paladin/APLs/Protection"] = { "seal_of_fury=2", "holy_shield=2" }, -- R41: the leveling refresh (R28) is gone
     -- the Twist of Light seals (1): open
     ["Paladin/APLs/Retribution"] = {
@@ -104,7 +116,7 @@ local PACKS = {
     },
     -- re-pin a4bb3482df (RP-DRU f6c8e9f23): the DoT refresh list (Moonfire on a dying target, then Moonfire and Insect
     -- Swarm cycled: upkeep 2), Starfire under Revelation and on Eclipse (windowed: 1)
-    ["Druid/APLs/Balance"] = { "moonfire=2", "moonfire=2", "insect_swarm=2", "starfire=1", "starfire=1" },
+    ["Druid/APLs/Balance"] = { "moonfire=2", "moonfire=2", "insect_swarm=2", "starfire=1" }, -- 09ff: one Starfire line
     -- re-pin e2842f0a78 (R66): the adaptive list's order; Claw's one line is wowsims's "Claw can replace Shred" fallback
     -- re-pin ab0f00e4fc (wowsims #1087): one flat list; its two Claw lines share the fallback's condition (the recipe's
     -- `(A)|(B)`), both 1
@@ -132,16 +144,17 @@ local PACKS = {
     -- Decimation at 1; Affliction's first Shadow Bolt keeps Shadow Vulnerability up (2); Amplify Curse a cooldown (none)
     -- 0.7 re-pin (e5a9cd2a2d): the rewritten build's lists (immolate no longer appears); the Siphon Life line is back
     -- with CN14 (spellIsChanneling); the pre-pull Shadow Bolt (travel fold) takes no tier
+    -- 1.1.0 re-pin (09ff1b358c): the rewrite has one Shadow Bolt line (on Shadow Trance, tier 2) and no first Shadow Bolt
+    -- line at tier 1
     ["Warlock/APLs/Affliction"] = {
         "shadow_bolt=2",
-        "shadow_bolt=1",
         "curse_of_the_elements=2",
         "curse_of_recklessness=2",
         "curse_of_weakness=2",
         "bane_of_agony=2",
         "corruption=2",
-        "bane_of_agony=2",
         "corruption=2",
+        "bane_of_agony=2",
         "siphon_life=2",
     },
     ["Warlock/APLs/SM Ruin"] = {

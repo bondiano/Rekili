@@ -288,6 +288,7 @@ function M.content(base, o)
         end)
         return out
     end
+    C.WORLD.character = C.character -- the world's pull script reads the build (scenarios.lua o.script)
     return C
 end
 
@@ -443,7 +444,18 @@ M.READY = {
     -- { 0.38, 6 } -> { 0.38, 5 } (FLOOR-1, cause L2172: the replay parses the log's boosted regen lines, so its mana
     -- follows Innervate): shifting_power 36.00 late 1.00 -> in:grain and the 44.00 never row in grain; real 5 (early
     -- 2, late 3), median 0.380
-    druid_feral = { 0.38, 5 },
+    -- { 0.38, 5 } -> { 0.80, 6 } re-pin a4bb3482df -> 09ff1b358c (DRU-110, the new log's fight; the pack moves only by
+    -- the off-GCD Dark Rune line): real 6 (early 1, late 5), median 0.800: rake 2.00 early 1.00 (as before); shred
+    -- 17.75 late 0.09 and 52.75 late 0.10 (cost edges a poll late); shifting_power 135.50 late 0.82 (measured per poll,
+    -- DRU-B: the band holds the truth, lo 15.3 under it pays the 684 later at 23.6 a second: the belief's mana near cost,
+    -- shared, by design) and 68.25 late 1.45 (lo 33.6, est 21.4 under the truth at 68.20: the est's 21 is carried from
+    -- the Innervate window, where the 37.25 Shifting Power succeeds over a band closed at 683.99 by the 37.20 short
+    -- answer (taken one EPS before the log's same-stamp tick) and the band stays closed under the truth after the
+    -- spend; the same at a4bb's 36.00 cast: the old 36.00 row's class, ledger candidate; at the band's normal width the
+    -- row reads about 0.6-0.8 late: still real (count 6), median 0.70-0.80, so the ceiling does not rest on it); rip
+    -- 152.00 late 0.80 (energy 9.1 under the truth: two 4-energy ticks of the Wildheart proc 27784 from 149.40, not
+    -- modelled, owner L1397, the old 78.14 row's class)
+    druid_feral = { 0.80, 6 },
     -- { 0.54, 41 } -> { 2.50, 10 } (lane 14, replay world fix): a GCD now ends at its cast's log time plus the GCD (a
     -- late line of its timestamp ended it after the next GCD's rise, clearing the client's flag), so the 11 early
     -- GCD-chain rows are in grain; the 10 left are the late ones, so the median rises by the metric alone
@@ -490,7 +502,11 @@ M.READY = {
     -- { 0.41, 23 } -> { 0.54, 22 } re-pin e4ef929e54 -> ab0f00e4fc (R6; the flipped log: +elixir 9179, the new gear): the
     -- same walk classes re-timed, all early (strider_kick 11 max 0.67, mongoose_bite 6 max 2.64, wing_clip 3 max 1.17;
     -- aura 13 + slack 22): the walk the replay cannot forecast and the omitted weave waits (CN19); the median rose
-    hunter_survival = { 0.54, 22 },
+    -- { 0.54, 22 } -> { 0.96, 27 } re-pin a4bb3482df -> 09ff1b358c (HUN H2, upstream rotation: the weave build dropped
+    -- Strider Kick, so Wing Clip fills every melee GCD): the same walk class, all early, now on Wing Clip (17: aura 9,
+    -- slack 8; strider_kick 5 -> 0): the move arm shows the strike when the weave fits, wowsims walks after its Auto Shot
+    -- (log 109.12-111.73: stands at 13.19 yd, shoots 110.00-110.44, walks 110.61, Wing Clip at 111.73; ours 2.53 s early)
+    hunter_survival = { 0.96, 27 },
     -- wowsims's non-weave builds (owner 2026-11-12, ledger L661): first measurement (fixtures recorded once). Turrets:
     -- Serpent Sting early (the cast-anchored dot) and Arcane Shot cost rows; Survival Melee: wing_clip 2 (max 3.10),
     -- strider_kick 1
@@ -498,7 +514,9 @@ M.READY = {
     -- 189 spends at the cost crossing (summon_hawk 1, arcane_shot 2: lo 5.8-7.7 under the truth, gap BQ), Serpent Sting 2
     -- { 0.24, 5 } -> { 0.25, 1 } (re-pin ab0f00e4fc -> a4bb3482df, lane rp-small, R6, the new log; untraced per row): real 1,
     -- serpent_sting early 0.25 (the cast-anchored dot class above); the cost-class rows are now in grain
-    hunter_beast_mastery_turret = { 0.25, 1 },
+    -- { 0.25, 1 } -> { 0.07, 1 } (HUN-C, re-pin a4bb3482df -> 09ff1b358c, R6, set to the measurement on the new log):
+    -- real 1, late 0.07 (the rank keys' list re-times the fight)
+    hunter_beast_mastery_turret = { 0.07, 1 },
     -- { 0.42, 4 } -> { 0.43, 4 } (flicker-085 P1, L755 / L960: no tick pad on a mana pool with no tick seen): real
     -- 4 -> 3 (early 2, late 1), the median of the ones left 0.420 -> 0.430
     -- re-pin e5a9cd2a2d -> e4ef929e54 (R6, re-set to the measurement on the flipped logs, Pre-BiS gear): Marksmanship
@@ -514,8 +532,10 @@ M.READY = {
     -- 0.16; early 2, late 3, median 0.161)
     -- { 0.00, 0 } -> { 0.12, 2 } (re-pin ab0f00e4fc -> a4bb3482df, lane rp-small, R6; cause: the new log re-times the fight,
     -- the cost crossings: untraced per row): arcane_shot 2 late (max 0.20), cost class (cost 7 rows, lo -4.3 under)
-    hunter_marksmanship_turret = { 0.12, 2 },
-    hunter_survival_turret = { 0.27, 2 },
+    -- { 0.12, 2 } -> { 0.00, 0 } (HUN-C, re-pin a4bb3482df -> 09ff1b358c, R6, set to the measurement): real 0
+    hunter_marksmanship_turret = { 0.00, 0 },
+    -- { 0.27, 2 } -> { 0.00, 0 } (HUN-C, re-pin a4bb3482df -> 09ff1b358c, R6, set to the measurement): real 0
+    hunter_survival_turret = { 0.00, 0 },
     -- { 0.17, 5 } -> { 0.22, 2 } (re-pin ab0f00e4fc -> a4bb3482df, lane rp-small, R6, the new log; untraced per row): real 2
     -- (early 1 late 1) median 0.22, hunters_mark max 0.35 and mongoose_bite max 0.22; fewer rows, a larger median
     hunter_survival_melee = { 0.22, 2 },
@@ -611,7 +631,13 @@ M.READY = {
     -- base's seed band sat 0.7 under truth
     -- { 0.27, 1 } -> { 0.08, 1 } re-pin a4bb3482df (RP-PAL: the Seal of Command build, its new log): one row,
     -- holy_shock 116.40 late 0.08 (slack)
-    paladin_holy_shock = { 0.08, 1 }, -- was { 0.24, 5 } (new pack 2026-11-12, R6 first measurement: cost and slack classes)
+    -- { 0.08, 1 } -> { 0.14, 3 } re-pin 09ff1b358c (PAL, L2234; traced PAL-B by per-poll queue and mana prints), the oracle's
+    -- new log, fixture re-recorded; three on-GCD rows: holy_shock 102.80 late 0.11: Holy Shock (292.5) waits on the belief's
+    -- mana, est = lo 290.4 vs truth 292.8 (the oracle's 102.80 regen tick, +1.984, shares the cast's stamp; the belief's tick
+    -- phase at a near tie); holy_strike 107.00 late 0.14: Judgement (81.9) believed 0.14 s from its cost (est 79.6, truth
+    -- 83.7) stays first under Core.lua's nearCost rule (gaps.md BT), so the first on-GCD icon, Holy Strike, comes after it;
+    -- consecration 123.90 early 0.20: the replay flip row (HS_FLICKER's cause, the replay's per-line clock L2268, tests/Forever/wowsims_paladin_spec.lua)
+    paladin_holy_shock = { 0.14, 3 }, -- was { 0.24, 5 } (new pack 2026-11-12, R6 first measurement: cost and slack classes)
     -- { 0.86, 7 } -> { 0.00, 0 } re-pin e2842f0a78: real 0 once Holy Shield's block hits are procs (PROT_REPLAY)
     -- { 0.00, 0 } -> { 0.43, 1 } pin move 2 on CN8 (rank 4 log, PROT_REPLAY's rank-4 procs, steady icons): one row, holy_strike
     -- late 0.43 s, cost class: lo under the truth at the cost (-208 mana, the unmodelled Shieldsworn return, gaps.md CU)
@@ -642,10 +668,17 @@ M.READY = {
     -- (RP-PAL part 2): the lo is Demonic Rune's roll, not regen. The log's rune at 30.51 restores 1274.8; the kit books
     -- its 900-1500 range (Consumables.lua demonic_rune 1200 +/- 300), so the lo is 900 up, 374.8 under the truth, and
     -- no read narrows it before 121.0 (belief-range-is-a-range: the lo holds the truth while the roll is unknown); est
-    -- and hi are 75 under and 225 over. The class seeds' a4bb refresh moves no row
+    -- and hi are 75 under and 225 over (the roll spread in mana lo, accepted shared-belief cause L2269). The class seeds'
+    -- a4bb refresh moves no row
     paladin_retribution = { 1.50, 1 }, -- 1.500, 1
     -- new pack (RP-PAL, re-pin a4bb3482df, R6 first measurement): consecration 111.02 late 0.15 (cooldown)
-    paladin_retribution_sof = { 0.16, 1 }, -- 0.154, 1
+    -- { 0.16, 1 } -> { 0.40, 2 } re-pin 09ff1b358c (PAL-B, L2234): both rows early, shown while the oracle holds its rotation
+    -- for Judgement in its 400 ms spell queue (the log's "Queueing up {SpellID: 20271}" lines; wowsims spell_queueing.go):
+    -- holy_strike 66.01 early 0.51 (ours from 65.50 with Judgement 0.40 s off; the oracle queues it 65.50-65.80, casts it
+    -- 65.90, then Holy Strike after the 0.1 s input delay of the Judge realism protection; the reaction-off rerun casts
+    -- the same up to 90.81, its log one queue line longer at 27.20, so not includeReactionTime) and consecration 97.90 early 0.40 (ours from 97.50; the oracle
+    -- re-queues Judgement at 97.51 over the Consecration it had queued, and casts both at 97.90)
+    paladin_retribution_sof = { 0.40, 2 }, -- 0.400 (median), 2
     -- 1.500, 36 (Priest lane, Task 14; first clean run on 30e92574+): Mind Flay's 3 s channel, the next icon ready at
     -- the GCD's end inside it (Arcane's Missiles likewise, about 0.9 s)
     -- { 1.50, 36 } -> { 0.20, 1 } (re-pin ab0f00e4fc -> a4bb3482df, lane rp-small, R6, a tighter floor; cause untraced: the
@@ -731,7 +764,7 @@ M.READY = {
     -- under, est exact: the band); fixture re-recorded; 99 on-GCD, 98 timed, 9 real (all late), median 0.070
     -- { 0.07, 9 } -> { 0.07, 5 } re-pin a4bb3482df -> 2ba0dc8425 (rogue-repin@e0694fb14, R6: re-set to the reading;
     -- integ/rogue stage 2, Fable ruling): 112 on-GCD, 110 timed, 5 real (early 1, late 4), median 0.070
-    rogue_subtlety = { 0.07, 5 }, -- 0.07, 5 -> 0.11, 5 re-pin e4ef929e54 -> ab0f00e4fc: the new gear sets' random energy procs (Darkmantle 4-piece 27788 +20, Stormshroud 3-piece 23863 +30; unmodelled, owner L1396/L1397) are unseen energy gains, energy being secret; fixture re-recorded; 106 timed, 5 real late (hemorrhage 2, ghostly_strike 1, rupture 1, +1), median 0.110; 0.17, 40 -> 0.07, 5 re-pin e5a9cd2a2d -> e4ef929e54: the gear change (four slots, Darkmantle out) and the Hemorrhage energy term re-time the log (Death Mark shuts Eviscerate); 98 timed, 5 real late (hemorrhage 3, death_mark 2); 0.20, 45 -> 0.15, 32 -> 0.17, 40 (gap CE): as rogue_assassination, a mark inside the ready wait
+    rogue_subtlety = { 0.24, 4 }, -- 0.07, 5 -> 0.24, 4 re-pin 09ff1b358c -> 90ac634298 (ROGUE-112, rogue-112b@a58781db1; Fable for the owner 2026-12-17, L1397: the proc named): the re-export and its new APL re-time the log; fixture re-recorded; 104 timed, real on-GCD rows base (5) 27.00 shank late 0.50, 35.00 slice_and_dice 0.07, 39.00 hemorrhage 0.07, 61.10 hemorrhage 0.07, 150.00 hemorrhage early 0.40 -> tip (4) 27.00 shank 0.50, 31.80 hemorrhage 0.24 (lo 20.3 under the truth, 0.02 s after Darkmantle 4-piece 27788 +20 at 31.78), 116.10 hemorrhage 0.07, 124.20 rupture 0.46 (lo 20.6 under, after 27788 at 124.11); 61.10 -> 116.10 is one row out and one in (the new log has no cast at 61.10, its hemorrhage is a cost row at 61.60; the old had none at 116.10), the same gcd 0.07 shape; median 0.240; 0.07, 5 -> 0.11, 5 re-pin e4ef929e54 -> ab0f00e4fc: the new gear sets' random energy procs (Darkmantle 4-piece 27788 +20, Stormshroud 3-piece 23863 +30; unmodelled, owner L1396/L1397) are unseen energy gains, energy being secret; fixture re-recorded; 106 timed, 5 real late (hemorrhage 2, ghostly_strike 1, rupture 1, +1), median 0.110; 0.17, 40 -> 0.07, 5 re-pin e5a9cd2a2d -> e4ef929e54: the gear change (four slots, Darkmantle out) and the Hemorrhage energy term re-time the log (Death Mark shuts Eviscerate); 98 timed, 5 real late (hemorrhage 3, death_mark 2); 0.20, 45 -> 0.15, 32 -> 0.17, 40 (gap CE): as rogue_assassination, a mark inside the ready wait
     -- { 0.21, 7 } -> { 0.71, 16 } re-pin e2842f0a78 (lane 15, R6): the build's own list (Magma and Windfury Totems,
     -- Fire Nova the filler at 375, Skyborne); 85 decisions, 16 real (10 early, 6 late); by class cooldown 15, cost 9, gcd 43
     -- { 0.71, 16 } -> { 0.38, 34 } 0.7 re-pin (e5a9cd2a2dfc, lane shaman, R6, owner ruling option b, reversible): 92
@@ -790,6 +823,8 @@ M.READY = {
     -- { 0.43, 1 } -> { 0.00, 0 } L2142 (HAR-1b; FLOOR-1b): the replay client's Wrack channel ended at wowsims's
     -- 2nd-tick clip (155.43), so channel_remains read 0.43 at the GCD end and the interrupt_if opened early; with the
     -- full 6 s channel 155.43 is in grain (-0.03); 66 decisions, 59 timed, real 0; fixture re-recorded
+    -- fixture re-recorded re-pin a4bb3482df -> 09ff1b358c (1.1.0 WLK, L2234): upstream's Affliction rewrite (the Cooldowns (Aff)
+    -- group, Life Tap under 6% mana); 76 -> 72 on-GCD decisions, real 0 as before; floor unchanged
     warlock_affliction = { 0.00, 0 },
     -- Searing Pain's 1.5 s cast equals the GCD, so nearly every decision is absorbed at the grain. 0.10, 3 -> 0.20, 1,
     -- owner ruling 2026-10-26: gap BD's cast-bar fix removed the small misses; decision by decision none worse and
@@ -817,12 +852,16 @@ M.READY = {
     -- { 0.20, 1 } -> { 0.23, 1 } re-pin a4bb3482df (rp-wlk, R6): the one real row is now 143.63 shadow_bolt early 0.23
     -- (was late 0.20): the log queues item 250937, the Major Spellblasting Potion the pack omits (L2120), at 143.26 for
     -- 143.63, so wowsims's Shadow Bolt waits for it and ours does not
+    -- fixture re-recorded re-pin a4bb3482df -> 09ff1b358c (1.1.0 WLK, L2234): the Immolate line is hidden upstream, the
+    -- trinket 272438 now rides in the cooldowns group; 103 -> 98 on-GCD decisions; floor unchanged (it holds)
     warlock_shadow_brand = { 0.23, 1 },
     -- 0.900, 18: Shadow Bolt's, likewise; 14 -> 18 on fix 31 (never 37 -> 28). -> { 0.20, 8 } re-pin e2842f0a78 (Task
     -- 16, R6, L82 M5; R49's stand-in DoT lines): 93 decisions, 8 real all early (shadow_bolt 4 max 0.30, life_tap 2,
     -- immolate 1), never 20
     -- { 0.20, 8 } -> { 0.00, 0 } (re-pin e4ef929e54, R6): 93 decisions, real 0; the 8 early rows were the replay GCD
     -- edge (a GCD end a log step past the next rise), fixed by harness-gcd-edge-09 5654d9dad; fixture re-recorded
+    -- fixture re-recorded re-pin a4bb3482df -> 09ff1b358c (1.1.0 WLK, L2234): the potion line's text only (the offensive
+    -- potion is a shared action now, omitted as before); 103 -> 102 on-GCD decisions; floor unchanged
     warlock_sm_ruin = { 0.00, 0 },
     -- 0.880, 5 (was 0.80, 6): the world's parry haste (decision 63); the tie hand-back moves 177.88 sunder late -> never
     -- 0.680, 6 (fix 40): a short answer read before our own gain shows is no rung, so 177.88 sunder never -> early 0.68
@@ -876,7 +915,10 @@ M.READY = {
     warrior_fury = { 0.20, 8 },
     -- new pack (RP-WAR, re-pin a4bb3482df, R6 first measurement): 2 real, both late: Overpower 10.00 (0.71, cost: lo 2.9
     -- under) and Execute 149.06 (0.12, GCD edge)
-    warrior_fury_2h = { 0.12, 2 },
+    -- -> { 0.71, 1 } (re-pin a4bb3482df -> 09ff1b358c, WAR 1.1.0, L2234): 90 decisions, 1 real: the same Overpower 10.00
+    -- (0.71, cost: lo 2.9 under); the Execute 149.06 row is gone with the re-timed execute phase (upstream's Execute
+    -- rework, EV-0272), so the median is that one row's. Fixture re-recorded
+    warrior_fury_2h = { 0.71, 1 },
     -- { 0.38, 11 } -> { 0.37, 3 } re-pin e2842f0a78 (lane 14, R6; after 5049ede22's GCD fix): 98 decisions, 3 real, all
     -- early, class aura: Shield Slam 49.84 (0.24), Sunder Armor 71.77 / 143.44 (0.37 / 0.44): wowsims queues Shield Block
     -- (`Queueing up 2565 to cast at`) and casts the on-GCD ability at that instant, after ours shows it ready

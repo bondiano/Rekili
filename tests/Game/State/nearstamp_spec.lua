@@ -44,11 +44,11 @@ describe("NearStamp (refactor lane 5)", function()
         return near
     end
 
-    -- The three windows (and the edges between them), as offsets from the stamp; M is 0.05 (the band.margin row).
+    -- The three windows (and the edges between them), as offsets from the stamp; M is the band.margin row.
     -- Columns: well before, inside the margin before, at the stamp, inside after, in the 1e-6 slack, past it.
     local COLS = { "before", "near before", "at", "near after", "slack", "after" }
     local function offsets()
-        return { -0.2, -M / 2, 0, M / 2, M + 5e-7, M + 0.05 }
+        return { -M - 0.2, -M / 2, 0, M / 2, M + 5e-7, M + 0.05 }
     end
     -- Each site's near (the call's own boolean, before any negation) per column: today's sides.
     local TABLE = {
@@ -110,16 +110,19 @@ describe("NearStamp (refactor lane 5)", function()
         f:close()
         local code = src:gsub("%-%-[^\n]*", "")
         for _, call in ipairs({
-            'local near = nearStamp(t, R.bandAt[r], "until")', -- seen
-            'not nearStamp(t, R.roseT[r], "after")', -- shownGain
-            'nearStamp(R.movedT[r], bt, "since", true)', -- crossing
-            '(n > 1 or nearStamp(e, bt, "until"))', -- closeWindow
-            'not nearStamp(bt, R.roseT[r], "until", true)', -- rise
+            'local near = nearStamp(t, R.bandAt[r], "until", false, r)', -- seen
+            'not nearStamp(t, R.roseT[r], "after", false, r)', -- shownGain
+            'nearStamp(R.movedT[r], bt, "since", true, r)', -- crossing
+            '(n > 1 or nearStamp(e, bt, "until", false, r))', -- closeWindow
+            'not nearStamp(bt, R.roseT[r], "until", true, r)', -- rise
         }) do
             assert.is_truthy(code:find(call, 1, true), call)
         end
-        -- no hand-written margin test is left but the helper's and seen's sample loop (out of this lane's five)
-        local _, uses = code:gsub("I%.BAND_MARGIN", "")
-        assert.are.equal(3, uses)
+        -- no hand-written margin test is left but the helper's and seen's sample loop (out of this lane's five); the
+        -- helper picks slot r's row (mana's own, L1967)
+        local _, uses = code:gsub("I%.BAND_MARGIN[^_]", "")
+        assert.are.equal(2, uses)
+        local _, mana = code:gsub("I%.BAND_MARGIN_MANA", "")
+        assert.are.equal(1, mana)
     end)
 end)

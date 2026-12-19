@@ -40,7 +40,7 @@ end
 -- Ours: our cast, its rows and its reads.
 row("own.row.early", 0.025, "s", "measured", "L361, L1763 (1-22 ms lead)", "ATT") -- Events/Rows.lua EARLY
 row("wound.frame", 0.05, "s", "measured", "capture G 177249/177250", "ATT") -- Events/Melee.lua M.SAME_FRAME
--- The three one-frame rows are equal by value only (taxonomy 7.3): merging them needs a measurement.
+-- The one-frame rows (wound.frame, aura.read) are equal by value only (taxonomy 7.3): merging them needs a measurement.
 row("aura.read", 0.05, "s", "unmeasured", "L576 (carried over)", "STALE-P") -- I.SAME_FRAME
 row("own.tick", 0.1, "s", "unmeasured", "TDF Belief.OWN_TICK (carried over)", "ATT") -- Families/Swing.lua
 row("gcd.edge", 0.1, "s", "unmeasured", "checkpoint G3", "ATT") -- Families/Casts.lua GCD_EDGE
@@ -57,13 +57,30 @@ row("combat.first", 0.01, "s", "ruling", "U10 (second melee capture)", "ATT") --
 
 -- The client's answers.
 -- The usability answers' lag: the core's def.oracleMin at the build (the harness's usableDelay); 0.1 until then.
+-- Also R.topLag (L2243): with band.stamp, the regen a short answer's published top keeps (Families/Resources.lua).
 row("usable.shows", 0.1, "s", "unmeasured", "L1784 (probe G7)", "STALE-P, SUPER, ATT") -- I.GAIN_SHOWS
 row("usable.flip", 0.15, "s", "unmeasured", "TDF Belief.PIN_EXACT (carried over)", "CLAMP") -- I.PIN_EXACT
--- The client's delay before a band fires, past the library's Latency(): three frames at 60 fps.
+-- The client's delay before a band fires, past the library's Latency(): three frames at 60 fps. Rage, energy and the
+-- aura stacks; mana has its own measured row below (probe L1800 measured mana only).
 row("band.margin", 0.05, "s", "unmeasured", "L1670 (design bound), probe L1800", "STALE-P, EXCL") -- I.BAND_MARGIN
--- How late a band crossing's stamp can be against the value's own crossing: one regen step if the bar moves in
--- server steps (the harness's world.lua: 0.1 s), else the firing delay above. A regen pair's floor side reads with it.
-row("band.stamp", 0.1, "s", "unmeasured", "L1794, probe L1800 (band-edge round 2)", "CLAMP") -- I.BAND_STAMP
+-- Mana's (I.BAND_MARGIN_MANA): the client's delay before a band shows a change of ours, past the library's Latency()
+-- (the hold, I.bandShows) and after our event (a stamp near it, I.NearStamp). L1800 probe p111: a change can move a
+-- client step late (7 of 89 spends: 0.094-0.124 s after the success), then the band stamps 2 frames after (0.067 s at
+-- 30 fps) and calls back one frame past Latency(): 0.124 + 0.067 = 0.191 s, so 0.2 (frame counts: about 0.16 at 60 fps).
+row("band.margin.mana", 0.2, "s", "measured", "L1800 (p111: spends n = 89, stamps), L1967", "STALE-P, EXCL")
+-- How late a band crossing's stamp can be against the value's own crossing (L1800 probe p111, out of combat): the bar
+-- moves in 0.1 s client steps (to 0.116 s at 63 fps, a step rounded up to a frame) plus a frame of firing jitter; a
+-- pair's start read at its whole point (crossing) needed at most 0.143 s over 47 live pairs (0.129 read at the whole
+-- point), so 0.15. In the rule not measured (no pair); its 0.4 s of whole-point rounding is the crossing's value side,
+-- not this row. A regen pair's floor side reads with it, R.pinOver (an exact flip's yes lags its crossing by at most a
+-- client step: 0.116 s, L2122) and R.topLag (L2243: with usable.shows, the regen a short answer's published top keeps).
+-- One row for every power: the stamp is the band source's frame delay, the same path for each, measured on mana.
+row("band.stamp", 0.15, "s", "measured", "L1800 (p111: pair max 0.143 s, n = 47), L1967", "CLAMP") -- I.BAND_STAMP
+-- The server's regen sync under the client's 0.1 s steps (L1800 probe p111, out of combat): every 2.022 s, adjacent
+-- spacing median 2.026, max 2.133 (n = 101). The first one after a five-second rule's end pays the interval since the
+-- sync before at the new rate (3 of 3), so the value jumps there: a regen pair that may hold that sync keeps the
+-- estimate, at the call only widens the range, and still teaches the spread (calibrate). 2.133 is the out-of-combat sample max (n = 101); in combat unmeasured (L2124 REGEN revisits).
+row("regen.sync", 2.133, "s", "measured", "L1800 (p111: n = 101), L1967", "EXCL") -- I.REGEN_SYNC
 -- Cast to Cooldown Manager light p99 27 ms, max 109, one 323 ms debuff (L448, L361): Sources/Auras.lua HOLD and
 -- REFRESH_LAG.
 row("cdm.light", 0.35, "s", "measured", "L448, L361", "HOLD, STALE-P, CLAMP")

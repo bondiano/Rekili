@@ -391,7 +391,8 @@ describe("the row feed #slow", function()
                 end,
             },
             -- a4bb3482df (RP-WAR): Weaponmaster's sword extra swing ({OtherID: 3, Tag: 1290261}) lands in the instant of
-            -- a white swing at 63.58, 67.10 and 134.16: a second real main-hand row on that swing's anchor, each
+            -- a white swing at 63.58, 67.10 and 134.16 (49.46, 84.75 and 105.92 at 3d2959e686, ARMS-111's re-export):
+            -- a second real main-hand row on that swing's anchor, each
             -- counted once as a duplicate and once as settled twice (unmodelled, Warrior.lua's weaponmaster_sword)
         }, { hidden = { [1282733] = true }, procs = {} }, { 3, 3 })
     end)
@@ -439,10 +440,14 @@ describe("the row feed #slow", function()
             },
             procs = {},
             speed = 2.40,
-            -- a4bb3482df (RP-WAR): two extra attacks of the Pre-BiS gear ({OtherID: 3, Tag: 15494}) in one instant at
-            -- 51.03, the second on the first's anchor: one duplicate, one settled twice (as Arms's Weaponmaster swings)
-            -- 51.87 carries two Tag 15494 extra attacks in one instant as well (behind a Heroic Strike swing); that pair
-            -- is not counted in the {1, 1} and its cause is unexplained: the pin is the measured result, not derived.
-        }, { 1, 1 })
+            -- Every extra-attack proc of the Pre-BiS gear ({OtherID: 3, Tag: 15494}) is a same-instant pair of swings, the
+            -- second on the first's anchor (as Arms's Weaponmaster swings). The duplicates follow what triggered the pair:
+            -- a white swing's pair gives 2, a Revenge's or Shield Slam's 1, a Heroic Strike's 0 (war-110 review).
+            -- a4bb3482df (RP-WAR): Revenge 51.03 gives 1, Heroic Strike 51.87 gives 0: {1, 1}.
+            -- 09ff1b358c (WAR-D, L2234/L2265; the re-export in b228766f4): 9 pairs, white 38.43, 45.63, 101.02, 153.82 (4 x
+            -- 2), Revenge / Shield Slam 64.03, 70.53, 119.23 (3 x 1), Heroic Strike 31.23, 50.43 (2 x 0): {11, 11}. The old
+            -- log restores {1, 1} and the old baseline exactly (LuaJIT). A Heroic Strike pair also loses one own swing row
+            -- (L2276, 1.1.1)
+        }, { 11, 11 })
     end)
 end)

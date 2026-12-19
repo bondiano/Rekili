@@ -117,6 +117,7 @@ local function newState(class, race)
         energy = resource,
         combo_points = resource,
         gcd = strict({ remains = 0 }, "gcd"),
+        swings = strict({ ranged_projected = 0 }, "swings"), -- State.lua's swing clocks: no ranged clock headless
         combat = 0,
         time = 0,
         now = 0,
@@ -146,6 +147,7 @@ local function newState(class, race)
         "closeWindow",
         "resetResource", -- the belief's own verb (Families/Now.lua): a `now`'s only
         "mayGain", -- the belief's own verb (Families/Now.lua): a `now`'s only
+        "capResource", -- the belief's own verb (Families/Now.lua): a `now`'s only
     }) do
         s[verb] = noop
     end
@@ -217,6 +219,7 @@ function M.load(classToken, race)
         "abilityList",
         "itemList",
         "itemMap",
+        "rankKeys",
         "packs",
         "retiredPacks",
         "pets",

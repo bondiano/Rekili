@@ -101,10 +101,10 @@ end
 
 --- loop.run's per-poll hook: instance `H`'s queue just after its cycle at world time `t` (names, waits, off-GCD
 --- flags) and, for each pool a decision spends, the belief's lo and est minus world `W`'s truth. A poll earlier than the
---- last starts a new run.
+--- last (by more than the decision step's microsecond) starts a new run.
 function M.poll(T, t, H, W)
     local last = T.polls[#T.polls]
-    if last and t < last.t then
+    if last and t < last.t - 1e-4 then
         T.polls = {}
     end
     local out, ab = H.Rekili.Engine.Output.Primary, H.Rekili.Class.abilities
@@ -112,8 +112,9 @@ function M.poll(T, t, H, W)
     for i = 1, out.count do
         local r = out.recs[i]
         local a = ab[r.actionName]
-        -- a variant (L1808) presses its original's item or spell, which the log's cast keys (replay.lua: the original)
-        local name = a and rawget(a, "variantOf") or r.actionName
+        -- a variant (L1808) presses its original's item or spell, which the log's cast keys (replay.lua: the original);
+        -- a rank key (`rank`, L2234) its own rank, which the log's cast keys as itself (replay.lua `own`)
+        local name = a and not rawget(a, "rank") and rawget(a, "variantOf") or r.actionName
         p.name[i], p.wait[i], p.off[i] = name, r.time or 0, (a and a.gcd == "off") or false
     end
     local us = W.ents[1]

@@ -4,7 +4,8 @@
 -- injection (`o.replay`): the world factory, wowsims's decisions and its next cast after a tick. The truth is the
 -- log's: casts at their completion, a hard cast's bar from its Casting line (UNIT_SPELLCAST_START), a `channeled`
 -- ability's channel from its cast to its aura's fade (else its declared `cast`), powers (ours and our pet's) as the
--- logged after-values (no regen ticks; the client
+-- logged after-values (a credited stretch of regen ticks one value a tick, at each tick's own time; no regen ticks
+-- of the world's own; the client
 -- still reads the content's rate, mana's from the log's regen lines: M.manaRegen), our auras and the target's with
 -- the duration the client shows (the log's run to a natural fade, the declared one to a removal: a fade after one of
 -- our Casting or Completed cast lines in its timestamp), each fade a removal at its time, the content's hidden auras
@@ -116,6 +117,12 @@ local function ours(rest)
             id = id,
             other = other,
             tag = tag,
+            -- credited regen (wowsims e592b30a0e, 62ec921027): "regenerating from S to L in N ticks from F"
+            stretch = tonumber(rest:match(" ticks from (%-?[%d.]+)s%.$")) and {
+                tonumber(rest:match("regenerating from (%-?[%d.]+)s to")),
+                tonumber(rest:match(" in (%d+) ticks from")),
+                tonumber(rest:match(" ticks from (%-?[%d.]+)s%.$")),
+            },
         }
     end
     local verb
@@ -228,6 +235,31 @@ function M.parse(text)
                 end
             elseif t and who == "Target 1" then
                 e = theirs(rest)
+            end
+            local st = e and e.stretch
+            if st then -- one power line a credited tick, at the tick's own time (F + k(F - S)), capped at the after-value
+                local per, dt = e.amount / st[2], st[3] - st[1]
+                for k = 0, st[2] - 1 do
+                    -- in time order: after every earlier line at or before the tick's time (review M2: the
+                    -- same-timestamp scans read a timestamp's lines as one group)
+                    local tt, at = st[3] + k * dt, #ev + 1
+                    while at > 1 and ev[at - 1].t > tt do
+                        at = at - 1
+                    end
+                    table.insert(ev, at, {
+                        kind = e.kind,
+                        name = e.name,
+                        from = math.min(e.from + k * per, e.to),
+                        to = math.min(e.from + (k + 1) * per, e.to),
+                        amount = per,
+                        total = e.total,
+                        id = e.id,
+                        other = e.other,
+                        tag = e.tag,
+                        t = tt,
+                    })
+                end
+                opening, e = false, nil
             end
             if e then
                 e.t = t
@@ -647,12 +679,21 @@ function M.new(text, H, o)
     for _, e in ipairs(chans) do
         e.chanFull = math.max(e.chanEnd, e.wt + natural[e.id])
     end
+    -- a rank key (an ability's `rank`, L2234: a variant that casts one lower rank) scores a logged cast of its own `id`
+    -- as itself; the world's effects (cooldowns, the client's answers) stay its original's (keyOf)
+    local own = {}
+    for _, key in ipairs(keys) do
+        local a = class.abilities[key]
+        if rawget(a, "rank") and type(a.id) == "number" then
+            own[a.id] = key
+        end
+    end
     -- wowsims's casts (procs out): the decisions just before their Casting lines, sorted
     R.decisions, R.casts = {}, {}
     local presses = {} -- R.casts less the strikes' landings (R.next)
     for _, e in ipairs(p.ev) do
         if e.kind == "casting" and keyFor(e) then
-            local d = { t = e.wt - M.EPS / 2, key = keyFor(e), gcd = e.cast > 0 or e.gcd > 0 }
+            local d = { t = e.wt - M.EPS / 2, key = own[e.id] or keyFor(e), gcd = e.cast > 0 or e.gcd > 0 }
             R.casts[#R.casts + 1] = d
             -- a move-only cast (the kit's `movesOnly`: a move step Rekili never recommends) is the world's cast only
             local a = class.abilities[d.key]

@@ -28,6 +28,7 @@ L["%s does not have any Rekili modules loaded (yet).\nWatch for updates."] = "%s
 L["Rekili is designed for level %s content.\nIt may not work as expected below level %s."] = "Rekili è pensato per contenuti di livello %s.\nSotto il livello %s potrebbe non funzionare come previsto."
 
 -- Rekili/Engine/Schema/Spec/Abilities.lua
+-- L["R%d"] = ""
 L["Interrupts"] = "Interruzioni"
 L["Cooldowns"] = "Cooldown"
 L["Defensives"] = "Difese"

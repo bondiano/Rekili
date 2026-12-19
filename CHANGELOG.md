@@ -7,10 +7,12 @@
 - New artwork identifies the core, classes, menus, editor and controls.
 
 ### New
+- Rogue: nine new advanced settings in the Rotation section: a minimum energy, a combo point cap and a wait for your bleeds before Slice and Dice with Death Mark; Thistle Tea during Death Mark, or only during Eureka!; the energy caps of Shank and Preparation; Preparation only after Vanish; and trinkets and racial abilities without waiting for Slice and Dice or Death Mark. Their defaults keep the priority as it is.
 
 - Open the Rotation Editor from Settings → AddOns → Rekili to build a priority from scratch or edit a copy. Select a rule to change its condition or move it in the list. Expand **Check condition** to test it on your character, and activate the priority when it is ready.
 
 ### Changed
+- Rogue: the priorities follow the latest wowsims update. Slice and Dice follows your Improved Slice and Dice talent: with Death Mark it is used only with all 3 points in the talent (as before, a Rogue who has not learned Death Mark yet keeps it), and with Death Mark only at 3 combo points or fewer. Death Mark is no longer used on a target about to die, and Eviscerate spends your points on one.
 
 ### Fixed
 
@@ -19,6 +21,124 @@
 ### Known issues
 
 ### Upgrade notes
+
+## v1.1.1
+
+_Released 2026-12-18_
+
+This release adds six on-use items, updates the Arms Warrior priority, and makes Warrior rage and mana timing more reliable.
+
+### Warrior
+- Arms: Heroic Strike shows again when you have Improved Slam. Its rage threshold setting now defaults to 80.
+- Arms: the priority follows the latest wowsims update. With Improved Slam, Slam comes before Mortal Strike outside the execute phase, and Execute comes right after Mortal Strike.
+- Arms: against 4 or more targets, the priority now suggests the Berserker Stance swap for Whirlwind.
+- Spearing Strike now matches the 16 December tuning. It costs no rage, gives 15 rage even when it misses or is dodged, and has a 15 second cooldown.
+- Fury: the Rend weave (Battle Stance for Rend, then back) now shows when Rend is missing instead of waiting for an Overpower.
+- Right after a stance change, Rekili could count rage that the stance change had already taken away and show an ability too early. It now stays on the safe side.
+
+### Core and display
+- Six more on-use items are suggested in priorities that use on-use items when you wear them: Cannonball Runner, Arcanite Dragonling, Ancient Cornerstone Grimoire, Infernal Lasso, Seed of Eternity and Eluvi'tor.
+- Gnome Rogues, Mages, Warlocks and Priests: Eureka! is now suggested; before, it was never recognised as known.
+- Rage: when a melee swing filled your rage bar and you spent rage right after, Rekili could count rage you did not have and show an ability too early. It now stays on the safe side.
+- Rage: right after a melee swing, Rekili no longer briefly shows a filler such as Spearing Strike before switching back to a rage ability you could already afford.
+- Mana: Rekili could count mana regeneration as slightly faster than it was, mostly right after the five-second rule ends, and suggest a spell before you had the mana. It now stays on the safe side.
+- Mana: as a result, Frost and Frostfire Mage spells show on time more often. With your mana right at a spell's cost, some Hunter, Shaman and Feral Druid spells can show a moment later.
+- French: Rekili now addresses you consistently as "vous".
+
+## v1.1.0
+
+_Released 2026-12-14_
+
+Rekili 1.1.0 updates most class priorities to the latest wowsims rotations, lets Hunters get lower spell ranks recommended, adds new Shaman and Shadow Priest options, and makes resource estimates more accurate.
+
+### Druid
+- Balance (wowsims.com) uses the new wowsims priority:
+  - Dark Rune or Demonic Rune under 70% mana, Innervate under 40% mana.
+  - Hurricane only on five or more enemies, or four once both damage over time effects are up.
+  - Moonfire and Insect Swarm are kept up.
+  - Starfire while Eclipse is up, otherwise Wrath.
+- Balance: Starfire now appears the moment Eclipse starts. wowsims waits a moment for your reaction.
+- Feral (wowsims.com): with the Potions toggle on, Rekili suggests Thistle Tea when energy runs low and a Dark Rune or Demonic Rune when you are short on mana.
+- Guardian (wowsims.com) and Feral in Bear Form: at low health, Healthstone now comes before Frenzied Regeneration.
+- Guardian (wowsims.com): before the pull, Maul (once you have the rage and are in melee range) now comes right after Enrage and ahead of Faerie Fire.
+- Guardian and Feral in Bear Form: with the Movement toggle off, Barkskin, Frenzied Regeneration, Healthstone and defensive trinkets now show at low health even when you are out of melee range.
+
+### Hunter
+- Lower-rank recommendations (Aimed Shot rank 1, Serpent Sting rank 4):
+  - The icon shows "R1" or "R4".
+  - The keybind shown is the one for the bar slot holding that rank. To place it on your bars, show all spell ranks in your spellbook.
+  - The options now list each such rank separately.
+- Survival and Survival Melee follow the latest wowsims rotations:
+  - Survival now uses Aimed Shot by default.
+  - Both use Explosive Trap when two or more enemies are close and Volley against five or more.
+- Volley now has its 30-second cooldown, and Auto Shot waits while you channel Volley.
+- Beast Mastery Turret, Marksmanship Turret and Survival Turret follow the latest wowsims turret rotation:
+  - Serpent Sting rank 4 when the target has no sting and the top rank is out of reach.
+  - Aimed Shot rank 1 when your mana is falling behind the fight's remaining length.
+  - Multi-Shot against two or more enemies, Volley against four or more.
+- Mana costs are no longer halved during Bestial Wrath (The Beast Within). This matches wowsims, so Rekili picks between Aimed Shot ranks the same way wowsims does.
+- When you cast a lower rank on purpose (Aimed Shot, Serpent Sting, Mend Pet), Rekili now counts that rank's mana cost, not the top rank's.
+- Rapid Recuperation: a Serpent Sting that misses no longer counts toward faster mana regeneration. Shots are no longer suggested a moment before you have the mana.
+- Survival: Raptor Strike is no longer shown again just before a queued one goes off.
+- Survival: a Raptor Strike that falls off for lack of mana no longer counts as spent mana or a started cooldown.
+- A suggestion no longer flickers away and back right after an Auto Shot.
+
+### Paladin
+- Sanctified Judgement now returns mana based on the seal's current cost after Benediction's reduction, as the game does.
+
+### Priest
+- Shadow: new Use Vampiric Embrace option, off by default. When on, Vampiric Embrace is recommended after Shadow Word: Death while it is not on the target.
+- Shadow: new Inner Focus on Starshards option, off by default and only useful if you know Starshards.
+  - When on, Inner Focus is recommended when Starshards is ready and your damage over time effects are up, followed by Starshards.
+  - This replaces pairing Inner Focus with Mind Flay.
+
+### Shaman
+- Elemental: new Shield setting (Water Shield, Lightning Shield or None) chooses the shield to cast before the pull and keep up in combat.
+  - Water Shield is the default but is a Restoration talent on Forever. Until you know it, Lightning Shield is suggested instead.
+- Elemental: Lightning Mastery now has a 2-minute cooldown (was 3).
+- Elemental: with Call of Thunder, Lightning Bolt and Chain Lightning now cost half the mana.
+- Elemental (wowsims.com) now uses Chain Lightning whenever Lightning Mastery is not up and no longer uses Earth Shock on Revelation.
+- Enhancement (wowsims.com):
+  - Mana potion at 75% mana.
+  - Lightning Bolt at five Maelstrom Weapon stacks before Earth Shock.
+  - The Manual Crowd Pummeler has its own line.
+
+### Warlock
+- Affliction (wowsims.com):
+  - New cooldown group with Amplify Curse, Blood Fury and your trinket.
+  - Keeps Bane of Agony up.
+  - Life Tap only below 6% mana.
+- Shadow Brand (wowsims.com) no longer casts Immolate on a single target, and its trinket is used with the other cooldowns.
+
+### Warrior
+- Arms, Fury, Fury 2H and Protection (wowsims.com) no longer suggest Sunder Armor while a rogue's Expose Armor is on your target. A Sunder Armor stack does not land under it.
+- At the start of a fight, before your first swing lands, Slam and Bloodrage timing now follows your actual swing timer.
+
+### Core and display
+- Dark Rune is now recognized as a consumable. It restores mana like a Demonic Rune and shares its cooldown.
+- Rage: an ability you can't afford yet is no longer suggested because a landing swing's rage was counted twice.
+- When a free-cast effect such as Clearcasting is used by one ability and another (such as a queued Maul) goes off a moment later, only the first counts as free.
+  - Rekili no longer thinks you have more rage, energy or mana than you do.
+  - If the effect comes back between the two, the second one still counts as free.
+- Mana and energy: Rekili could slowly overestimate your regeneration and, after a few minutes, count mana or energy you didn't have yet. Its estimate is now accurate in that case.
+
+## v1.0.4
+
+_Released 2026-12-12_
+
+v1.0.4 fixes several cases where Rekili misjudged your rage or energy after misses, dodges, parries and resists, so it suggests abilities at the right moment more often.
+
+### Rogue
+- Using Premeditation right after a combo point builder whose point appears a moment late no longer makes Rekili treat the builder as missed and count energy you don't have.
+
+### Warrior
+- When dual-wielding, if a hit is first matched to the wrong weapon's swing and then corrected, Rekili no longer counts that swing's rage twice.
+
+### Core and display
+- If the Cooldown Manager wrongly shows one of your debuffs as missed and then sees it land, Rekili no longer underestimates your rage or energy and holds back an ability you can afford.
+- After a dodged or parried attack, using another ability that costs the same resource before the miss shows up no longer makes Rekili count the refund twice and suggest an ability you can't afford yet.
+- When a finisher that gives back energy on a hit is fully resisted, or the target is immune, Rekili no longer counts that energy as gained and no longer suggests an ability you can't afford.
+- For rage users, if an ability becomes usable just before a pending swing is dodged, parried or missed, Rekili no longer keeps counting that swing's rage, so it no longer suggests a rage spender a moment too early.
 
 ## v1.0.3
 

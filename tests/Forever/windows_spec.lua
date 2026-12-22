@@ -62,6 +62,24 @@ describe("RegisterWindow", function()
         assert.is_false(rec.reset_on_target_change) -- off unless the class asks (windows design v6 ruling 33)
     end)
 
+    it("keeps an unlisted window in class.windows and its record, without the field (the belief needs none)", function()
+        kit:RegisterWindow("unlisted_window", { duration = "combat", unlisted = true })
+        assert.has_error(function()
+            kit:RegisterWindow("bad_unlisted", { duration = 6, unlisted = 1 })
+        end)
+        H.Rekili:SpecializationChanged()
+        assert.is_true(H.Rekili.Class.windows.unlisted_window.unlisted)
+        local def = H.ns.VirtualStateInternal.def
+        local rec
+        for w = 1, #def.windows do
+            if def.windows[w].key == "unlisted_window" then
+                rec = def.windows[w]
+            end
+        end
+        assert.is_truthy(rec)
+        assert.is_nil(rec.unlisted)
+    end)
+
     it("carries reset_on_target_change = true into the record", function()
         kit:RegisterWindow("reset_window", { evaluator = noEval, duration = 6, reset_on_target_change = true })
         H.Rekili:SpecializationChanged()
@@ -205,6 +223,15 @@ describe("RegisterReaction", function()
         end)
         assert.has_error(function()
             kit:RegisterReaction("player_hand", { who = "player", outcome = "parry", hand = "main", now = f })
+        end)
+        -- (SHA-120 r3) a hit that landed on us; no hand (victim-side UNIT_COMBAT names none)
+        kit:RegisterReaction("ok_player_land", { who = "player", outcome = "land", now = f })
+        assert.are.same(
+            { "player", "land" },
+            { kit.reactions.ok_player_land.who, kit.reactions.ok_player_land.outcome }
+        )
+        assert.has_error(function()
+            kit:RegisterReaction("player_land_hand", { who = "player", outcome = "land", hand = "main", now = f })
         end)
         assert.has_error(function()
             kit:RegisterReaction("bad_hand", { who = "target", outcome = "swing", hand = "ranged", now = f })

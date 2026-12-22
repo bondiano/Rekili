@@ -192,7 +192,7 @@ end)
 -- (the ability's own, racials and shared items included) is NeedsHealth, so none walks Defensives while the player's
 -- health is unread (the library-off rule: no defensive shown without a reading).
 describe("every built-in priority's Defensives lines", function()
-    it("each need a health reading (all 32 priorities, each with one at least)", function()
+    it("each need a health reading (all 33 priorities, each with one at least)", function()
         local CLASSES = { -- one world a class: a boot loads every priority of its class (Scripts:LoadScripts)
             Druid = require("Forever.helpers.druid_loop_world").Guardian,
             Warrior = require("Forever.helpers.warrior_world").Protection,
@@ -236,7 +236,7 @@ describe("every built-in priority's Defensives lines", function()
             n = n + 1
             assert.is_true(lines > 0, name .. ": no Defensives line")
         end
-        assert.are.equal(32, n) -- 31 -> 32: Shadow (Wowhead)
+        assert.are.equal(33, n) -- 32 -> 33: Arcane Fire (wowsims.com)
     end)
 end)
 

@@ -20,6 +20,100 @@
 
 ### Upgrade notes
 
+## v1.2.1
+
+_Released 2026-12-22_
+
+This release fixes Nightfall and Holy Purpose procs, lowers the Arms Cleave rage threshold, and fixes several problems with importing and editing priorities.
+
+### Priest
+- Holy Purpose (a free Holy Nova) is now read from the game's Cooldown Manager when it is shown in Tracked Buffs or Tracked Bars. If Rekili arranges your Cooldown Manager, the arrangement includes it after an update.
+
+### Warlock
+- Affliction and SM Ruin: Shadow Bolt now shows when Nightfall makes it instant (Shadow Trance), instead of Wrack or another spell. This needs the game's Cooldown Manager turned on, with the Nightfall buff in Tracked Buffs or Tracked Bars. You can also let Rekili arrange the Cooldown Manager. If it already does, click Update the Rekili layout in /rekili > Cooldown Manager. Without this, Rekili cannot see the buff during combat (#27).
+
+### Warrior
+- Arms: with more than one enemy, Cleave is now recommended from 30 rage instead of 40. This changes the Cleave Threshold default only; a value you set yourself is kept, and Protection stays at 40.
+
+### Core and display
+- Importing a custom priority with an empty option (such as `value=` with nothing after it) no longer stops every priority from loading.
+- After you import, rename, copy, reset or delete a priority, list or entry, the changes apply right away. Called action lists no longer wait until you close the options window.
+- Error messages for a priority line that cannot be read now show only that line's error. Text from earlier errors is no longer added.
+
+### Known issues
+- Protection Warrior: briefly after you block, parry or dodge, or on a Bloodrage tick, your rage can be counted up to about 5 too low. An ability you can just afford may then show slightly late, or the first icon may change once and change back. A fix is planned for a later update.
+- Fury Warrior: a rage ability can rarely show as ready on rage from a melee swing that then misses or is dodged, and then change back. A fix is planned for a later update.
+
+## v1.2.0
+
+_Released 2026-12-21_
+
+Rekili 1.2.0 adds settings presets, a new Arcane Fire priority for Mage and Water Shield Refresh settings for Elemental Shaman, and chooses the Fury Warrior priority that matches your weapons. Energy, rage and mana predictions are also closer to the game.
+
+### Druid
+- Feral: Shifting Power and Thistle Tea now wait until there is certainly room for the energy they give.
+- Mana from the Wildheart set bonus proc is now counted more like the game does.
+- Rage no longer reads higher than the game for a moment in three cases: after a dodged or missed attack near full rage, or after a missed attack whose refund the game already showed.
+
+### Hunter
+- With Improved Arcane Shot, Summon Hawk is no longer expected back early after an Arcane Shot. The talent shortens only Arcane Shot's own cooldown.
+- Strider Kick now shares its cooldown with Aimed Shot and Multi-Shot, as in the game.
+
+### Mage
+- New priority, Arcane Fire (wowsims.com), for Arcane builds that also take Pyroblast and Heating Up. It uses Arcane Blast, Arcane Wrath and Arcane Missiles, Pyroblast at three Heating Up stacks, Fire Blast on cooldown and Scorch as the filler.
+- Arcane Fire is picked automatically when your Arcane build has Heating Up, and you can also choose it in the Priority drop-down.
+- With three pieces of Manaflare Regalia, Counterspell's cooldown is now 25 seconds. With five, Arcane Power's cooldown is now 2 minutes.
+- Arcane and Arcane Fire: Presence of Mind now shows no earlier than 0.4 seconds before the global cooldown ends.
+- Gnome: Eureka! now also lowers the mana cost of Arcane Barrage and Arcane Wrath in the prediction.
+- Mana predictions are closer to the game: Evocation now boosts only the Spirit part of your regeneration, and the Sudden Insight set proc is counted.
+
+### Paladin
+- Protection: the Shield Specialization mana return from blocking is now counted in your mana.
+
+### Priest
+- Shadow: Inner Focus now shows no earlier than 0.4 seconds before the global cooldown ends.
+
+### Rogue
+- Subtlety: new built-in preset, Long boss fights, which sets Slice and Dice Minimum Energy to 100.
+- Shank, Thistle Tea and Adrenaline Rush now wait until there is certainly room for the energy they give.
+- Blood Fury before Blade Flurry or Adrenaline Rush, and Elune's Light before Adrenaline Rush, now show no earlier than 0.4 seconds before the global cooldown ends.
+- Gnome: Eureka! now lowers the energy cost of Mutilate and Death Mark by 10% while it is up. Before, both were priced at full cost.
+
+### Shaman
+- Elemental: new Water Shield Refresh and Water Shield Refresh Threshold settings in the Rotation section. With Refresh on, Water Shield is recast in combat while your mana is under the threshold (20% by default).
+- Elemental: a lower-rank Flame Shock or Strength of Earth Totem is now priced at its own mana cost, not the top rank's.
+- Mana from Mana Tide and from Water Shield globes is now counted more like the game does.
+
+### Warlock
+- Affliction: Major Mana Potion now comes before Demonic Rune.
+
+### Warrior
+- Fury: Rekili now picks Fury 2H (wowsims.com) when you wield a two-handed weapon and Fury (wowsims.com) when you wield two one-handed weapons. A priority you chose yourself is kept.
+- Fury: swapping weapons switches the priority a moment later, in combat too.
+- The Fury, Fury 2H and Protection priorities now follow the latest wowsims update.
+- Fury now uses the Spearing Strike talent build and swaps to Battle Stance for Spearing Strike on every target.
+- Fury and Fury 2H: Whirlwind now comes before Execute.
+- Fury and Fury 2H: Battle Stance before Spearing Strike, Rend or Overpower now shows no earlier than 0.4 seconds before the global cooldown ends.
+- Rage no longer reads higher than the game for a moment in three cases: after a dodged or missed attack near full rage, after a missed attack whose refund the game already showed, or after a rage gain over time just as Execute spends all your rage.
+
+### Core and display
+- New presets: save your specialization's settings, including its potion, as named presets. Switch between them from the new Preset row at the top of the specialization page.
+- The Preset row always includes Default (every setting at its default) and has Save, Revert, Rename, Delete, Export and Import buttons.
+- `/rekili set preset <name>` switches presets from chat or a macro, in combat too.
+- Your current settings are unchanged by the update. Until you save them as a preset, they show as changes to Default.
+- Mana from Blessing of Wisdom is now counted more like the game does.
+- Chinese (zhCN) clients now show Rekili's addons with Chinese names and a Chinese description in the addon list.
+
+### Known issues
+- Protection Warrior: for a moment after you block, parry or dodge, or on a Bloodrage tick, your rage can be counted up to about 5 low. An ability you can just afford may then show slightly late, or the first icon may change once and change back. A fix is planned for 1.2.1.
+- Warrior and Guardian Druid: the rage from your next melee swing is not yet counted, so a rage ability can show as not ready until the swing lands. A fix is planned for 1.2.1.
+
+### Upgrade notes
+- Fury Warrior with a two-handed weapon: after the update you are switched to Fury 2H (wowsims.com), which has its own settings.
+- Settings you changed for Fury (wowsims.com) are kept for that priority. Change Fury 2H's settings on that priority, or choose Fury (wowsims.com) again with `/rekili priority`.
+- Elemental Shaman: Water Shield is now cast only before the pull, as wowsims does. To have it recast in combat when your mana runs low, turn on Water Shield Refresh.
+- Elemental Shaman: Lightning Shield is still kept up in combat as before.
+
 ## v1.1.2
 
 _Released 2026-12-20_

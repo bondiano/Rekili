@@ -1,6 +1,7 @@
 ## Interface: 16001
 ## Version: @project-version@
 ## Title: Rekili - Priest
+## Title-zhCN: Rekili - 牧师
 ## Author: bondiano, defzach
 ## IconTexture: Interface\AddOns\Rekili\Textures\PRIEST
 ## Notes: Priest abilities and priorities for Rekili on WoW Forever. Based on the original work by Hekili.

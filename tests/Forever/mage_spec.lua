@@ -84,6 +84,90 @@ describe("Forever Mage", function()
         w = ld.load(nil, FILE, "MAGE")
     end)
 
+    -- Magister's Regalia 5-piece / Sorcerer's Regalia reissue 4-piece (sets 181 / 1671, the bonus spell 450527, read by the worn pieces): a cast
+    -- may restore 450554's 200 mana (wowsims items_sets.go suddenInsightMana, a 5% roll at a damage cast's completion;
+    -- the kit rolls on every mana cast, wider and fail-safe: Mage.lua's insight). A chance
+    -- (owner L1397, ledger L2251): the belief's `now` only may gain it, on the top (L1852 (a)); the sim's `handler` books
+    -- nothing; a cast that costs no mana never rolls (no Evocation or cooldowns).
+    it("lets Sudden Insight's 200 mana be a chance gain on every mana cast, and on no other", function()
+        -- rolls a cast's `now` declares: Arcane Missiles' own cast and each missile (wowsims arcane_missiles.go: every
+        -- missile is a tickSpell.Cast and rolls); the rank unread, the most (5 missiles); its `now_finish` the last
+        -- missile again, at the channel's end (a fact inside the channel may have cut the cast's lift)
+        local ROLLS = { arcane_missiles = 6 }
+        local rolls, others = {}, {}
+        for key, a in pairs(w.abilities) do
+            if type(key) == "string" and a.spendType == "mana" and a.id then
+                rolls[#rolls + 1] = key
+            end
+        end
+        for _, k in ipairs({ "evocation", "arcane_power", "presence_of_mind", "combustion", "cold_snap" }) do
+            others[#others + 1] = k
+        end
+        assert.is_true(#rolls > 20, #rolls)
+        local n = 0
+        for _, keys in ipairs({ rolls, others }) do
+            for _, key in ipairs(keys) do
+                local rolling = w.abilities[key].spendType == "mana"
+                for _, bonus in ipairs({ "magisters_regalia_5pc", "sorcerers_regalia_4pc" }) do
+                    for _, worn in ipairs({ 0, 1 }) do
+                        for _, field in ipairs({ "now", "now_finish", "handler" }) do
+                            local f = w.abilities[key][field]
+                            if f then
+                                local env = ld.env(w)
+                                env.may = {}
+                                if field ~= "handler" then -- the belief's verb (Families/Now.lua); the sim's has none
+                                    function env.mayGain(m, resource)
+                                        table.insert(env.may, { m, resource })
+                                    end
+                                end
+                                env.set_bonus = setmetatable({}, {
+                                    __index = function(_, k)
+                                        return k == bonus and worn or 0
+                                    end,
+                                })
+                                ld.run(f, env)
+                                local times = field == "now" and ROLLS[key] or 1
+                                local want = (field ~= "handler" and worn == 1 and rolling)
+                                        and { { 200 * times, "mana" } }
+                                    or {}
+                                assert.are.same(want, env.may, key .. " " .. field .. " " .. bonus .. " " .. worn)
+                            end
+                        end
+                    end
+                end
+                assert.is_true(not rolling or type(w.abilities[key].now) == "function", key)
+                n = n + 1
+            end
+        end
+        assert.are.equal(#rolls + #others, n) -- every key checked (no constructor truncation)
+        assert.are.equal("function", type(w.abilities.arcane_missiles.now_finish))
+        -- a known rank: Arcane Missiles rank 1 fires 3 missiles (3 s, a missile a second)
+        w.game.known[5143] = true
+        local env = ld.env(w)
+        env.may = {}
+        function env.mayGain(m, resource)
+            table.insert(env.may, { m, resource })
+        end
+        env.set_bonus = setmetatable({ sorcerers_regalia_4pc = 1 }, {
+            __index = function()
+                return 0
+            end,
+        })
+        ld.run(w.abilities.arcane_missiles.now, env)
+        assert.are.same({ { 800, "mana" } }, env.may)
+        local worn = {}
+        for _, g in ipairs(w.gear) do
+            worn[g[1]] = g
+        end
+        assert.are.same({ 9, 9 }, { #worn.sorcerers_regalia, #worn.magisters_regalia }) -- the key and eight pieces
+        assert.are.same({ 226929, 226936, 16682, 16689 }, {
+            worn.sorcerers_regalia[2],
+            worn.sorcerers_regalia[9],
+            worn.magisters_regalia[2],
+            worn.magisters_regalia[9],
+        })
+    end)
+
     -- The stat split (L971, accuracy-085 item 4), worked example 3: Arcane Intellect needs no part. Intellect moves the
     -- maximum mana, which is plain in combat (the UnitPowerMax hybrid answers the client's: Game/API/Facade.lua), and no
     -- pack reads Intellect itself (UnitStat 4).
@@ -425,6 +509,36 @@ describe("Forever Mage", function()
             w.game.known[1237313], w.game.known[10181] = false, false
         end
     )
+
+    -- Manaflare Regalia (set 2098, wowsims sim/mage/items.go:139-177; the Arcane Fire build's raid gear wears five):
+    -- the 3-piece 1301013 takes 5 s off Counterspell's cooldown, the 5-piece 1301488 60 s off Arcane Power's (the
+    -- mage_arcane_fire log casts it at 16.50 and 138.00)
+    it("shortens Counterspell's cooldown 5 s at three Manaflare Regalia pieces, Arcane Power's 60 s at five", function()
+        local e, out = ld.env(w), {}
+        for _, worn in ipairs({
+            {},
+            { manaflare_regalia_3pc = 1 },
+            { manaflare_regalia_3pc = 1, manaflare_regalia_5pc = 1 },
+        }) do
+            e.set_bonus = setmetatable(worn, {
+                __index = function()
+                    return 0
+                end,
+            })
+            out[#out + 1] =
+                { ld.run(w.abilities.counterspell.cooldown, e), ld.run(w.abilities.arcane_power.cooldown, e) }
+        end
+        assert.are.same({ { 30, 180 }, { 25, 180 }, { 25, 120 } }, out)
+        local worn = {}
+        for _, g in ipairs(w.gear) do
+            worn[g[1]] = g
+        end
+        -- the key and the ten pieces of db.json setId 2098 (273904-273907, 280450-280455)
+        assert.are.same(
+            { 11, 273904, 280455 },
+            { #worn.manaflare_regalia, worn.manaflare_regalia[2], worn.manaflare_regalia[11] }
+        )
+    end)
 
     it("shortens Fire Blast's cooldown 1 s a rank of Wake of Fire, 2 s at most", function()
         local cd, e, out = w.abilities.fire_blast.cooldown, ld.env(w), {}
@@ -800,11 +914,12 @@ describe("Forever Mage priorities", function()
         local kinds = { buff = cls.auras, debuff = cls.auras, cooldown = cls.abilities, action = cls.abilities }
         -- Rekili's `all`: Rekili_Shared/Shared/Items.lua's use_items and the mana gem, and the High Order Skyborne race
         -- file's Read Ley Line and Energized, and the racials rule 13 adds (Rekili_Shared/Races/); Robe of the Archmage
-        -- (Rekili_Shared/Shared/Consumables.lua, rule 13's autocastOtherCooldowns line)
+        -- and Major Mana Potion (Rekili_Shared/Shared/Consumables.lua, rule 13's autocastOtherCooldowns line)
         local shared = {
             use_items = true,
             mana_gem = true,
             robe_of_the_archmage = true,
+            major_mana_potion = true, -- the Arcane Fire build's resource potion (Consumables.lua, rule 13's line)
             call_action_list = true,
             read_ley_line = true,
             energized = true,

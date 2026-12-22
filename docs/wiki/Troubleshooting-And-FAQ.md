@@ -21,7 +21,7 @@ If the displays are still missing, they may be off the screen. Open **/rekili > 
 
 ## The wrong specialization or priority
 
-Rekili picks the talent tree with the most points, and some classes pick a priority from your talents. To choose yourself:
+Rekili picks the talent tree with the most points, and some classes pick a priority from your talents or weapon. To choose yourself:
 
 - `/rekili spec` and a name chooses the specialization;
 - `/rekili priority` and a name chooses the priority; `/rekili priority default` hands the choice back.

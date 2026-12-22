@@ -339,6 +339,14 @@ NOT_INPUTS = {
     "FLOORS_OUT": "tools/floors_trace.lua: the floor tools' busted helper, not check",
     "FLOORS_MODE": "tools/floors_trace.lua: the floor tools' busted helper, not check",
     "FLOORS_SEEDS": "tools/floors_trace.lua: the floor tools' busted helper, not check",
+    "GNOME_READ": "tests/Forever/loop_rogue_gnome_spec.lua: an opt-in printed reading, never asserted",
+    "GNOME_BASE": "tests/Forever/loop_rogue_gnome_spec.lua: an opt-in printed reading, never asserted",
+    "GNOME_N": "tests/Forever/loop_rogue_gnome_spec.lua: an opt-in printed reading, never asserted",
+    "GNOME_SEED0": "tests/Forever/loop_rogue_gnome_spec.lua: an opt-in printed reading, never asserted",
+    "APL_GOLDEN": "tests/Forever/helpers/apl_golden.lua: rewrites the goldens; the Makefile unexports it, only apl-goldens / apl-variant-inputs sets it",
+    "APL_VARIANT_INPUTS": "tests/Forever/helpers/apl_golden.lua: refreezes the variant inputs; the Makefile unexports it, only apl-variant-inputs sets it",
+    "APL_VARIANTS_OUT": "tests/Forever/apl_variants_spec.lua: dumps variants instead of comparing; the Makefile unexports it, only apl-variants-scaled sets it",
+    "APL_VARIANTS_SCALE": "tests/Forever/apl_variants_spec.lua: variant count multiplier; the Makefile unexports it, only apl-variants-scaled sets it",
 }
 # Files that read an environment variable by a computed name, with the names they read (all in ENV_VARS).
 DYNAMIC_READS = {"tools/wowsims/export.lua": "env(name): WOWSIMS, WOWSIMS_CLI, WOWDB"}

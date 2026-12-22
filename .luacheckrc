@@ -61,7 +61,7 @@ read_globals = {
     "BackdropTemplateMixin", "AddonCompartmentFrame", "DEFAULT_CHAT_FRAME", "ChatFontNormal", "DevTools_Dump",
     "Screenshot", "SetCVar", "SetOverrideBindingClick", "ClearOverrideBindings",
     "ClearCursor", "C_Timer", "Enum", "C_EncodingUtil", "ReloadUI", "StaticPopup_Show", "EventRegistry", "RAID_CLASS_COLORS", "NORMAL_FONT_COLOR", "TOOLTIP_UPDATE_TIME",
-    "MAX_PLAYER_LEVEL", "LOCALIZED_CLASS_NAMES_MALE", "LOCALIZED_CLASS_NAMES_FEMALE", "ACCEPT", "CANCEL",
+    "MAX_PLAYER_LEVEL", "LOCALIZED_CLASS_NAMES_MALE", "LOCALIZED_CLASS_NAMES_FEMALE", "ACCEPT", "CANCEL", "CLOSE",
     "INVTYPE_WEAPONMAINHAND", "INVSLOT_NECK", "INVSLOT_LAST_EQUIPPED", "ITEM_SPELL_TRIGGER_ONEQUIP",
     "COMBATLOG_OBJECT_REACTION_FRIENDLY",
     "CR_VERSATILITY_DAMAGE_TAKEN", "CR_VERSATILITY_DAMAGE_DONE", "CR_MASTERY", "CR_HASTE_MELEE",
@@ -79,7 +79,7 @@ local stateEnv = {
     "moving", "assignAuraToLastCast", "actual_trinket1", "actual_trinket2", "actual_main_hand", "trackAuraRemoval",
     "trackAuraApplication", "toggleSpell", "target", "state", "squawk", "set_bonus", "setCooldown", "safeAbs",
     "next_ation", "name", "listName", "id", "event", "boss", "abilitty", "display", "args", "v", "p",
-    "val", "treeToString", "QueueRebuildUI",
+    "val", "QueueRebuildUI",
     -- the belief's reads content uses (State.lua, restructure plan Task 8)
     "knownRank", "stat", "swingBase", "healthMax",
 }
@@ -134,6 +134,7 @@ local druidEnv = {
     "rage", "energy", "mana", "combo_points", "cooldown", "combat", "group", "swap_form", "addStack", "removeStack",
     "level", "interrupt", "cast_id",
     "forecastResources", -- reset_precast re-forecasts a Maul queued before the reset (L2199)
+    "mayGain", -- the belief's verb (Families/Now.lua): read in the casts' `now` only (the Wildheart proc)
 }
 for _, k in ipairs(stateEnv) do
     druidEnv[#druidEnv + 1] = k
@@ -151,14 +152,20 @@ files["src/Rekili_Rogue/Rogue.lua"] = { globals = rogueEnv }
 -- The Paladin's further `state` names.
 local paladinEnv = {
     "mana", "combat", "addStack", "seal_up", "nextMH", "mainhand_speed", "query_time", "lastSwing",
-    "mayGain", -- the belief's verb (Families/Now.lua): read in the Judgements' `now` only (Sanctified Judgement)
+    "mayGain", -- the belief's verb (Families/Now.lua): the Judgements', Holy Strike's and Shield Specialization's `now`
+    "window", "openWindow", "closeWindow", -- Shield Specialization's two chains (belief windows, PAL-120 fix 1)
 }
 for _, k in ipairs(stateEnv) do
     paladinEnv[#paladinEnv + 1] = k
 end
 files["src/Rekili_Paladin/Paladin.lua"] = { globals = paladinEnv }
 -- The Shaman's further `state` names.
-local shamanEnv = { "totem", "summonTotem", "combat", "instant", "cast_start", "nextMH", "nextOH", "mainhand_speed", "offhand_speed", "interrupt" }
+local shamanEnv = {
+    "totem", "summonTotem", "combat", "instant", "cast_start", "nextMH", "nextOH", "mainhand_speed", "offhand_speed", "interrupt",
+    "mana", "mayGain", -- the belief's verb (Families/Now.lua): read in the spells' `now` only (the Water Shield globe)
+    "consume", -- the belief's verb (Families/Now.lua): the spells' `onCrit` and the globe reaction (Water Shield)
+    "cast_id", -- the belief's cast ID while a success is priced (a lower rank's cost); the sim's RegisterStateExpr: 0
+}
 for _, k in ipairs(stateEnv) do
     shamanEnv[#shamanEnv + 1] = k
 end
@@ -173,8 +180,10 @@ for _, k in ipairs(stateEnv) do
 end
 files["src/Rekili_Hunter/Hunter.lua"] = { globals = hunterEnv }
 -- The Mage's further `state` names.
-local mageEnv =
-    { "addStack", "removeStack", "interrupt", "min", "locked_out_arcane", "locked_out_fire", "locked_out_frost" }
+local mageEnv = {
+    "addStack", "removeStack", "interrupt", "min", "locked_out_arcane", "locked_out_fire", "locked_out_frost",
+    "mayGain", -- the belief's verb (Families/Now.lua): read in the casts' `now` only (Sudden Insight)
+}
 for _, k in ipairs(stateEnv) do
     mageEnv[#mageEnv + 1] = k
 end

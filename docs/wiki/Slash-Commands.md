@@ -15,7 +15,8 @@ Commands work in macros too, so a toggle or a priority can be changed from an ac
 
 Notes on the table:
 
-- `/rekili set` takes a toggle name ([Toggles](Toggles)), `mode` with a display mode, `cycle` to turn target swaps on or off, or `spec` with the name of a specialization setting. `/rekili help` lists the current specialization's settings and the values each one accepts.
+- `/rekili set` takes a toggle name ([Toggles](Toggles)), `mode` with a display mode, `cycle` to turn target swaps on or off, `spec` with the name of a specialization setting, or `preset` with the name of one of the current specialization's presets ([Presets](Specializations-Reference#presets)). `/rekili help` lists the current specialization's settings and the values each one accepts.
+- `/rekili set preset` takes the rest of the line as the preset's name; capitals do not matter, and a built-in preset also answers to its English name (`default`). It applies the preset even when the settings have unsaved changes, and its chat line says they were discarded. An unknown name lists the presets. It works in combat.
 - `/rekili priority` with a name switches to the first of your specialization's priorities whose name starts with what you typed; capitals do not matter. `/rekili priority default` returns to the built-in default ([Choosing a priority](Choosing-A-Priority)).
 - `/rekili spec` takes a specialization's short name, such as `feral` or `guardian`.
 - `/rekili move`, `/rekili unlock` and `/rekili lock` do nothing in combat.
@@ -26,6 +27,7 @@ Examples:
 /rekili set cooldowns on
 /rekili set mode single
 /rekili set spec behind on
+/rekili set preset default
 /rekili priority default
 /rek snap
 ```

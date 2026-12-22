@@ -50,6 +50,8 @@ end
 -- L["Uses {spell:14185} only at or below this much energy. The default matches the simulated rotation."] = ""
 -- L["{spell:14185} After {spell:1856}"] = ""
 -- L["Also waits for {spell:1856} to be on cooldown before {spell:14185}. The default matches the simulated rotation."] = ""
+-- L["{spell:5171} waits for full energy. For long boss fights; costs on short ones."] = ""
 -- L["Combat (wowsims.com)"] = ""
 -- L["Assassination (wowsims.com)"] = ""
 -- L["Subtlety (wowsims.com)"] = ""
+-- L["Long boss fights"] = ""

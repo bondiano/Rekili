@@ -1,6 +1,8 @@
 -- tools/wowsims/specs/hunter_beast_mastery_turret.lua (non-weave Hunter packs, owner 2026-11-12, ledger L661): Beast
 -- Mastery Turret (wowsims.com)'s wowsims/forever request and translation.
--- Values from wowsims/forever (MIT, https://github.com/wowsims/forever) at 09ff1b358c (re-pin a4bb3482df -> 09ff1b358c, HUN
+-- Values from wowsims/forever (MIT, https://github.com/wowsims/forever) at 4348258107 (re-pin 09ff1b358c -> 4348258107,
+-- HUN-120: list and build as at 09ff1b358c but upstream's new missed_weaves 0.1, sent as 0 by Q3 ruling A); at 09ff1b358c
+-- (re-pin a4bb3482df -> 09ff1b358c, HUN
 -- 1.1.0: the turret list's multi-target lines (Volley at 4+, Multi-Shot at 2+, Serpent Sting on 3 targets), Serpent
 -- Sting rank 4 when not stung, Aimed Shot rank 6 unless mana is behind the fight (remainingTimePercent, TR-A) and rank 1
 -- otherwise, Sniper Shot as the filler and opener (silent: no talent); 1.400 mana a tick casting, was 1.500; talents and
@@ -22,6 +24,12 @@
 -- advances its index only when the cast (or its queued action) fires (sim/core/apl_actions_sequences.go), so a queued
 -- hawk can stall the sequence where the kit's stepped window counts each cast (an oracle quirk, re-pin R15).
 -- Talents (the build's): Improved Arcane Shot taken, Efficiency not.
+-- Deviation (L2357, game accuracy over wowsims; docs/dev/wowsims-packs.md, Deviations by ruling): wowsims's Improved
+-- Arcane Shot (2/5) also shortens Summon Hawk's shared cooldown to 5.4 s after an Arcane Shot; the live tooltip says it
+-- does not, so the kit keeps the hawk's 6 s. Replay: polls 92.20-92.40 show Serpent Sting where wowsims presses Summon
+-- Hawk at 92.59 (Arcane Shot 87.19 + 5.40; agreement 0.847 -> 0.845, on-GCD decisions unchanged 0.952 of 63); the
+-- timing fixture's forecast offsets of the hawks at 56.71 and 163.25 move 0 -> 0.6, at 92.59 0 -> 2.703 (behind that
+-- Serpent Sting).
 -- Movement (rule 19): the walk in's move reaches the shots and cooldowns, as in the weave packs.
 return {
     class = "HUNTER",
@@ -36,6 +44,9 @@ return {
     defaults = "ui/specs/hunter/dps/defaults.siml",
     -- Hyjal Summit: at 09ff1b358c the build's Flask of Natural Aggression (274274) works only in its zones (owner L2234 Q2)
     zoneId = 16597,
+    -- every weave window taken (Q3 ruling A, L2339): the builds' missed_weaves 0.1 is a roll on player error, not game
+    -- state; only the weave lists read it (hunter_weave_window), so the turret and melee logs are the same at 0
+    classOptions = { missedWeaves = 0 },
     -- 09ff1b358c's turret list casts two lower ranks on purpose (owner L2234: Rekili recommends a lower rank): Serpent
     -- Sting rank 4 when the target is not stung, Aimed Shot rank 1 when mana is behind; each rank's own ID maps to its
     -- rank key (Hunter.lua), and a read of the rank 4 Sting's debuff stays the one shared debuff (rule 5)

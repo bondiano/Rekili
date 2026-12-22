@@ -724,6 +724,23 @@ function NAMES.removeStack(aura_, stacks)
     end
     I.AuraModel(1, j, applied, rec.est, n, T, CAST, false) -- no log row: the expiry stands (a dose, not a refresh)
 end
+--- consume(aura): the belief's verb (SHA-120 r6; an `onCrit`'s or a reaction's: an outcome that spends a charge, e.g.
+--- our own spell crit spending a charge aura): one stack of our aura spent as a `consumedBy` hit spends one, at most one
+--- a `consumeIcd` window, that window shared with those hits (Families/Auras.lua I.ConsumeWindow), down at 0
+--- (removeStack). True when it spent: the aura up as this context reads it and its window open. (r7, re-review I2)
+--- The second answer: the aura up and the window may be open, the hit rows' lag early (I.TAKEN_ROW_LAG: a spend at a
+--- row on us is stamped up to that long after the game's), for a chance gain on the top; nothing spent on it alone.
+function NAMES.consume(aura_)
+    local j = auraByKey[aura_]
+    if not live or not j or not readAura("player", auraSpell[j]) then
+        return false, false
+    end
+    local spent, may = I.ConsumeWindow(j, T, I.TAKEN_ROW_LAG)
+    if spent then
+        NAMES.removeStack(aura_)
+    end
+    return spent, may
+end
 function NAMES.setCooldown(action, duration)
     local a = abByKey[action]
     if live and a and type(duration) == "number" then
@@ -1420,14 +1437,14 @@ local function undo(a, castT, c, rowT, t, late)
     -- shortcut: that case gives back the share only; upgrade (the take less the lift since the cast) if a pack's
     -- reaction spends from the slot an avoid refunds
     if r > 0 and C.nowH > 0 and I.res.pinT[r] == C.nowPin and I.res.spends[r] == C.nowSp then
-        I.Refund(r, d + C.nowE, t, false, d + C.nowL, d + C.nowH, C.nowE0 + d, C.nowL0 + d)
+        I.Refund(r, d + C.nowE, t, false, d + C.nowL, d + C.nowH, C.nowE0 + d, C.nowL0 + d, castT)
         I.LiftExplained(r, C.nowLE, C.nowLL, C.nowLH, d + C.nowE, d + C.nowL, d + C.nowH)
     elseif r > 0 and d > 0 and late and I.res.spends[r] == C.castSp then
         -- the point fact's undo comes a drain or more after the row would have: a usable answer since only bounded the
         -- refunded pool, so the slot after the cast's spend plus the share is a floor (I.Refund's fE, fL); est adds the
         -- least regen since, lo none (continuous regen runs ahead of a ticking pool: lo would pass the truth)
         local g = I.RegenLo(r, castT, t - castT)
-        I.Refund(r, d, t, false, nil, nil, C.castE + d + g, C.castL + d)
+        I.Refund(r, d, t, false, nil, nil, C.castE + d + g, C.castL + d, castT)
     elseif r > 0 and d > 0 then
         -- at the fold; the answers since the cast's spend already saw it. (L2058) Past another spend since the cast (a
         -- ticketless cast's: it reset the marks that say so), an answer since that raised the slot already held it
@@ -1439,9 +1456,9 @@ local function undo(a, castT, c, rowT, t, late)
             -- raise may be under the refund (a usable floor the pool without it meets too), so the slot after the
             -- cast's spend plus the share is a floor (the late branch's fE, fL), est with its `now` gain and lo
             -- without it, each less what the onAvoid took
-            I.Refund(r, d, t, true, nil, nil, C.castE + C.gainE + d - oE, C.castL + d - oL)
+            I.Refund(r, d, t, true, nil, nil, C.castE + C.gainE + d - oE, C.castL + d - oL, castT)
         else
-            I.Refund(r, d, t, held)
+            I.Refund(r, d, t, held, nil, nil, nil, nil, castT)
         end
     end
     -- a pin since the cast already held the server's refund (at the success): the window after it would count it again
@@ -1690,7 +1707,12 @@ function I.VerdictRefund(j, ser, t)
     -- a verdict refund.
     local R, d = I.res, vPaid[j] * A.refund[a]
     bR[j], bD[j], bP[j] = r, d, R.pinT[r]
-    bE[j], bL[j], bH[j] = I.Refund(r, d, t, R.spends[r] ~= vSpends[j] and R.raised[r] ~= vRaised[j])
+    -- (L2309) a plain read or a live band stamped since the cast already holds the server's refund (the avoid undo's
+    -- guard), applied or about to be (a held band): lo and est keep it out, hi takes it until the band's next apply
+    local held = R.spends[r] ~= vSpends[j] and R.raised[r] ~= vRaised[j]
+        or R.plainT[r] >= castT
+        or R.bandOn[r] and R.bandAt[r] >= castT
+    bE[j], bL[j], bH[j] = I.Refund(r, d, t, held, nil, nil, nil, nil, castT)
     bCE[j], bCL[j], bCH[j], bTT[j], bBA[j] = R.cutE[r], R.cutL[r], R.cutH[r], R.topT[r], R.bandAt[r]
     if d > 0 and R.pinT[r] > castT then -- a pin since the cast held the server's refund (the undo's rule above)
         R.pinValid[r] = false
@@ -1778,6 +1800,15 @@ end)
 I.On(Obs.PlayerHit, function(o)
     fire(1, OUTCOME_OF[o.a] or 0, o.t)
 end)
+-- (SHA-120 r3) "land" on us: a hit that landed (WOUND, BLOCKED or BLOCK: wowsims's OutcomeLanded), at its row, ahead
+-- of the hit's other appliers: it reads the auras as of the hit (a stack the hit spends, Families/Auras.lua's
+-- `consumedBy`, still up), as a target "land" reads them as of the swing.
+local BLOCK = I.HitKind.BLOCK
+I.On(Obs.PlayerHit, function(o)
+    if o.a >= WOUND and o.a <= BLOCK then
+        fire(1, LAND, o.t)
+    end
+end, true)
 I.On(Obs.PlayerCrit, function(o)
     fire(1, CRIT, o.t)
 end)

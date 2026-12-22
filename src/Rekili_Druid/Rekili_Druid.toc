@@ -1,6 +1,7 @@
 ## Interface: 16001
 ## Version: @project-version@
 ## Title: Rekili - Druid
+## Title-zhCN: Rekili - 德鲁伊
 ## Author: bondiano, defzach
 ## IconTexture: Interface\AddOns\Rekili\Textures\DRUID
 ## Notes: Druid abilities and priorities for Rekili on WoW Forever. Based on the original work by Hekili.

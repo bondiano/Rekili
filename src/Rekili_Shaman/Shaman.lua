@@ -22,9 +22,10 @@
 -- The Elemental kit (class-completion Task 17; its priority Elemental (wowsims.com)): what wowsims/forever's
 -- Elemental list casts (ui/specs/shaman/elemental/builds/default.build.json): Chain Lightning (its 6 s cooldown lifted
 -- by Elemental Mastery), Elemental Mastery, Magma, Windfury and Mana Tide Totems (Windfury Totem only for a
--- pack that casts it, as that list's pre-pull does), Water Shield (one shield at a time), Convection's and Elemental
--- Alacrity's cuts, Clearcasting on Chain Lightning, Revelation's charge (Lava Burst is gone from the game).
--- Also unmodelled: Water Shield's mana, Revelation's proc (the weapon enchant's; read out of combat only), Lightning
+-- pack that casts it, as that list's pre-pull does), Water Shield (one shield at a time; its globes spent by our spell
+-- crits and hits taken, their mana a top-only chance gain: `globe`), Convection's and Elemental Alacrity's cuts,
+-- Clearcasting on Chain Lightning, Revelation's charge (Lava Burst is gone from the game).
+-- Also unmodelled: Revelation's proc (the weapon enchant's; read out of combat only), Lightning
 -- Overload, Mindfulness (mana regen while casting: Elemental's `fsr.share`, below, carries it; Improved Stormstrike's
 -- casting share and Mana Tide's mana are entries below).
 -- From wowsims/forever's spell data, absent from the Forever DB2 at 70338 (in-game checks): Call of Flame's +3 s a
@@ -44,7 +45,7 @@ if UnitClassBase("player") ~= "SHAMAN" then
 end
 
 local state = Rekili.State
-local max = math.max
+local max, floor = math.max, math.floor
 
 -- The class kit and one spec a talent tree (ids the core's: Elemental 100071, Enhancement 100072, Restoration 100073,
 -- unsupported; the client's one pseudo-spec, 1489, only keys the legacy profile the core migrates). Icons: the DB2
@@ -266,9 +267,9 @@ end
 
 -- Mana Spring's buff on us (DB2 aura 24), mana every 2 s by totem rank.
 local MANA_SPRING = { 4, 6, 8, 10 }
--- Mana Tide's buff on us (16191 / 17355 / 17360 / 1325257 effect 1, PeriodMs 3000; wowsims spell data), mana every 3 s
--- by totem rank.
-local MANA_TIDE = { 88, 133, 197, 290 }
+-- Mana Tide's buff on us (16191 / 17355 / 17360 / 1325257 effect 1, PeriodMs 3000; wowsims 4348258107 spell data: the
+-- 16 December tuning, hotfix push 115073 on build 71427, +25% on 88 / 133 / 197 / 290), mana every 3 s by totem rank.
+local MANA_TIDE = { 110, 166, 246, 363 }
 
 -- Totemic Recall's takedown: the four elements and every totem buff (sorted: a fixed order).
 local ELEMENTS = { "fire", "earth", "water", "air" }
@@ -297,13 +298,24 @@ local function knows(ids)
     end
 end
 
-local function byRank(values, ids)
+-- A per-rank value at the highest known rank, else the first rank's (nothing known yet); `id`, a cast's own spell ID
+-- (the belief's `cast_id` while its success is priced, 0 elsewhere), picks that rank when it is one of the list's: a
+-- lower rank cast on purpose pays its own cost (as the Hunter's and the Druid's byRank).
+local function byRank(values, ids, id)
+    if id and id > 0 then
+        for k = 1, #ids do
+            if ids[k] == id then
+                return values[k]
+            end
+        end
+    end
     return values[rankOf(ids)] or values[1]
 end
 
+-- A spend reading `cast_id` itself: only the function a layer is handed runs in its environment.
 local function cost(costs, ids)
     return function()
-        return byRank(costs, ids)
+        return byRank(costs, ids, cast_id)
     end
 end
 
@@ -360,7 +372,7 @@ local function totemAbility(key)
         gcd = "totem",
 
         spend = function()
-            local c = byRank(t.cost, t.ids)
+            local c = byRank(t.cost, t.ids, cast_id)
             return c < 1 and c or c * (1 - 0.05 * talent.totemic_focus.rank) -- a percent of base: the cost modifier cuts it
         end,
         spendType = "mana",
@@ -419,8 +431,33 @@ local function shockCooldown()
 end
 
 -- `other3` (the simulation's handler only): Earth Shock's other key (L1808), sharing the shocks' cooldown.
-local function shockEffect(other, other2, debuffKey, other3)
+-- Water Shield (408510; wowsims 4348258107 sim/shaman/shields.go): a crit of our damage or healing spell, or a hit
+-- taken, spends a globe for 2% of the maximum mana (408511), 3.5 s apart. A crit is a chance (owner L1397): the
+-- belief's `now` only may gain it, on the top (`mayGain`, L1852 (a)), while the shield is up; the sim's `handler`
+-- books nothing. A hit taken: the water_shield_globe reaction (below), the same top-only gain.
+local WATER_GLOBE = 0.02
+local function globe(buff, mana, mayGain)
+    if mayGain and buff.water_shield.up then
+        mayGain(WATER_GLOBE * mana.max, "mana")
+    end
+end
+
+-- (SHA-120 r6, owner 2026-12-19) the crit itself spends the globe: a damage spell's `onCrit` (the belief's, run at
+-- the target's row that flags our cast's own crit, a plain fact; shields.go:73-77 "Water Shield Trigger - Spell Crit",
+-- ProcMaskSpellDamage | ProcMaskSpellHealing, OutcomeCrit by the tooltip's hint) spends one off the shield's 3.5 s
+-- window, the window its hits share (`consume`; shields.go:49-60 spendGlobe: one icd for both triggers), so the shield
+-- closes at its last globe while our auras are secret. Its mana stays the cast's top-only `globe`. A heal's crit is
+-- unseen (no target row: docs/dev/gaps.md), so the heals declare none. The belief binds it to its own context.
+local function globeCrit()
+    consume("water_shield")
+end
+
+-- A shock's `now` (`belief`) or `handler` effect.
+local function shockEffect(other, other2, debuffKey, other3, belief)
     return function()
+        if belief then
+            globe(buff, mana, mayGain)
+        end
         -- shockCooldown's formula, repeated: called from here it runs outside the handler's state environment (no
         -- `talent`)
         setCooldown(other, 6 - 0.2 * talent.reverberation.rank)
@@ -449,7 +486,7 @@ end
 -- -45% on mask 0x90100400: the shocks and Lightning Shield) when `focus`, multiplied (wowsims's PowerCost_Pct rows).
 local function costed(costs, ids, convection, focus, thunder)
     return function()
-        local c = byRank(costs, ids)
+        local c = byRank(costs, ids, cast_id)
         if convection then
             c = c * (1 - 0.02 * talent.convection.rank)
         end
@@ -478,6 +515,7 @@ local function revealed(belief)
             end
             removeBuff("natures_swiftness")
             removeDebuff("target", "stormstrike")
+            globe(buff, mana, mayGain)
         end
     end
     return function()
@@ -511,7 +549,8 @@ local function shock(other, other2, ids, costs, debuffKey)
         startsCombat = true,
         known = knows(ids),
 
-        now = shockEffect(other, other2, debuffKey),
+        now = shockEffect(other, other2, debuffKey, nil, true),
+        onCrit = globeCrit,
         handler = shockEffect(other, other2, debuffKey, "earth_shock_interrupt"),
     }
 end
@@ -521,7 +560,7 @@ end
 -- interrupt probe.
 local function kick()
     local t = shock("flame_shock", "frost_shock", EARTH_SHOCK, EARTH_SHOCK_COST)
-    t.now = nil -- its `copy` stays: the ranks (a variant's copy maps no IDs: Spec/Abilities.lua)
+    t.now, t.onCrit = nil, nil -- its `copy` stays: the ranks (a variant's copy maps no IDs: Spec/Abilities.lua)
     t.variantOf, t.toggle = "earth_shock", "interrupts"
     t.debuff, t.readyTime = "casting", state.timeToInterrupt
     -- the simulation's handler only (no `now`): Earth Shock's effect, the shocks' cooldown on its other keys, and the
@@ -542,14 +581,14 @@ end
 local MINDFULNESS = { 0.17, 0.33, 0.5 }
 
 -- The five-second rule (C3): spirit and mp5 regen per second, the declared starting point the out-of-combat read and
--- the in-combat calibration replace, as wowsims's a4bb3482df logs measure them at 60. The mp5 is the
--- casting rate without Mana Spring Totem's buff (the casting tick before the totem stands), the spirit part the rate
--- outside the rule less the casting one, both with the totem: shaman_elemental 2.823 a tick before -2.0 s (28.23 a
--- second), 33.23 with the totem (Mindfulness 3/3's 50% share inside), 47.85 outside, so spirit 14.62 and mp5 28.23
--- (6145 mana at a4bb3482df; was 13.25 / 26.85, 6295 at ab0f00e4fc, 14.31 / 26.31, 5950 at e4ef929e54, 14.12 / 26.13 at
--- e2842f0a78); shaman_enhancement 1.400 a tick before -3.0 s (14.0), 19.0 with the totem, 39.38 outside, so spirit
--- 20.38 and mp5 14.0 (4690 mana: the new default gear and Dwarf; was 25.75 / 12.0, 6250 mana at ab0f00e4fc, 17.8 / 49.05 at
--- e2842f0a78, 9.8 / 38.42 as an Orc). Forever's Spirit regen is `6.25 + Spirit/8` a second for every class (wowsims
+-- the in-combat calibration replace, as wowsims's 4348258107 logs measure them at 60. The mp5 is the
+-- casting rate without Mana Spring Totem's buff (the casting rate before the totem stands), the spirit part the rate
+-- outside the rule less the casting one, both with the totem: shaman_elemental 23.875 a second from -4.0 to -3.0 s,
+-- 28.875 with the totem (Mindfulness 3/3's 50% share inside), 40.75 outside, so spirit 11.875 and mp5 23.875 (5080
+-- mana; was 14.62 / 28.23, 6145 at a4bb3482df, 13.25 / 26.85, 6295 at ab0f00e4fc, 14.31 / 26.31, 5950 at e4ef929e54,
+-- 14.12 / 26.13 at e2842f0a78); shaman_enhancement 14.4 a second from -4.0 to -3.0 s, 19.4 with the totem, 41.02
+-- outside, so spirit 21.62 and mp5 14.4 (6130 mana, Dwarf, as at 09ff1b358c; was 20.38 / 14.0, 4690 at a4bb3482df,
+-- 25.75 / 12.0, 6250 mana at ab0f00e4fc, 17.8 / 49.05 at e2842f0a78, 9.8 / 38.42 as an Orc). Forever's Spirit regen is `6.25 + Spirit/8` a second for every class (wowsims
 -- mana.go:75-76), not Classic's formula. The totem's own entry (below) adds its mp5 while the buff is up, as wowsims
 -- models it (totems.go:105-109).
 -- Improved Stormstrike (1238931, DB2 aura 134 = 50): +50% of Spirit regen while casting for 15 s.
@@ -559,13 +598,20 @@ spec:RegisterResource(
     Enum.PowerType.Mana,
     {
         improved_stormstrike = { aura = "improved_stormstrike", share = 0.5 },
-        -- Mana Tide Totem's buff (13 s): its rank's mana every 3 s as a rate a second. Both totems' buffs are periodic
-        -- energizes (`energize`): Innervate leaves their mp5 unscaled (wowsims e4ef929e54 mana.go:176-183).
+        -- Mana Tide Totem's buff (13 s): its rank's mana every 3 s from the buff's application, four lumps, each
+        -- booked at its tick (the game's A_PERIODIC_ENERGIZE; SHA-120 r3: never wowsims's smooth rate, which runs up to a
+        -- lump ahead of the truth). A periodic entry, as the Priest's Dark Sacrifice: no mp5, so no multiplier scales it.
         mana_tide = {
             aura = "mana_tide",
-            energize = true,
-            mp5 = function()
-                return (MANA_TIDE[knownRank(TOTEMS.mana_tide_totem.ids)] or MANA_TIDE[1]) / 3
+
+            last = function()
+                local app = state.buff.mana_tide.applied
+                return app + 3 * floor((state.query_time - app) / 3)
+            end,
+
+            interval = 3,
+            value = function()
+                return MANA_TIDE[knownRank(TOTEMS.mana_tide_totem.ids)] or MANA_TIDE[1]
             end,
         },
         mana_spring = {
@@ -583,10 +629,10 @@ spec:RegisterResource(
     {
         fsr = {
             spirit = function()
-                return state.spec.elemental and 14.62 or 20.38
+                return state.spec.elemental and 11.875 or 21.62
             end,
             mp5 = function()
-                return state.spec.elemental and 28.23 or 14.0
+                return state.spec.elemental and 23.875 or 14.4
             end,
             -- Mindfulness's rank (the belief reads it after its talent walk), never the spec; + 8% with the Polished
             -- Driftwood Icon relic (its equip aura 1248756: aura 134 +8, wowsims item_totems.go:13-20)
@@ -627,13 +673,15 @@ spec:RegisterAuras({
         max_stack = 3,
         consumedBy = { WOUND = true, BLOCKED = true },
     },
-    -- Water Shield (408510, Forever's): 3 globes (wowsims's ProcCharges), each hit on us spending one (a spell crit's
-    -- too: not modelled); their mana not modelled.
+    -- Water Shield (408510, Forever's): 3 globes (wowsims's ProcCharges), each hit that lands on us and each crit of our
+    -- damage spells spending one, at most one a 3.5 s window (wowsims 4348258107 shields.go: the rank's ICD, one timer for
+    -- both); their mana: `globe`. No `consumedBy`: the water_shield_globe reaction spends a hit's globe (`consume`, the
+    -- same window), a spell's `onCrit` (globeCrit) a crit's.
     water_shield = {
         id = 408510,
         duration = 600,
         max_stack = 3,
-        consumedBy = { WOUND = true, BLOCKED = true },
+        consumeIcd = 3.5,
     },
     -- Elemental Mastery (16166; wowsims's data, absent from the DB2): 15 s, not spent by a cast (wowsims: the tooltip's
     -- "Lasts"; its TODO: in game).
@@ -811,7 +859,7 @@ spec:RegisterAbilities({
         gcd = "spell",
 
         spend = function()
-            return byRank(LIGHTNING_BOLT_COST, LIGHTNING_BOLT)
+            return byRank(LIGHTNING_BOLT_COST, LIGHTNING_BOLT, cast_id)
                 * max(0, 1 - 0.2 * buff.maelstrom_weapon.stack)
                 * (1 - 0.02 * talent.convection.rank)
                 * (1 - 0.5 * talent.call_of_thunder.rank)
@@ -836,7 +884,9 @@ spec:RegisterAbilities({
             if debuff.stormstrike.up then
                 applyDebuff("target", "stormstrike", min(2, debuff.stormstrike.remains))
             end
+            globe(buff, mana, mayGain)
         end,
+        onCrit = globeCrit,
         handler = function()
             removeBuff("maelstrom_weapon")
             if not buff.casting.up or buff.revelation.applied <= buff.casting.applied then
@@ -871,6 +921,7 @@ spec:RegisterAbilities({
         known = knows(CHAIN_LIGHTNING),
 
         now = revealed(true),
+        onCrit = globeCrit,
         handler = revealed(),
     },
 
@@ -995,6 +1046,10 @@ spec:RegisterAbilities({
 
         startsCombat = true,
         known = knows(FIRE_NOVA),
+        now = function()
+            globe(buff, mana, mayGain)
+        end,
+        onCrit = globeCrit,
         -- its usability answer is a mana rung (the ladder) although it also needs a fire totem: the costliest spell, so
         -- without it the believed lower bound never reaches 375 (checkpoint: no totem answers not usable, not short)
 
@@ -1018,7 +1073,7 @@ spec:RegisterAbilities({
         gcd = "spell",
 
         spend = function()
-            return byRank(HEALING_WAVE_COST, HEALING_WAVE) * (1 - 0.01 * talent.tidal_focus.rank)
+            return byRank(HEALING_WAVE_COST, HEALING_WAVE, cast_id) * (1 - 0.01 * talent.tidal_focus.rank)
         end,
         spendType = "mana",
 
@@ -1027,6 +1082,7 @@ spec:RegisterAbilities({
 
         now = function()
             removeBuff("natures_swiftness")
+            globe(buff, mana, mayGain) -- a heal's crit
         end,
         handler = function()
             removeBuff("natures_swiftness")
@@ -1043,7 +1099,7 @@ spec:RegisterAbilities({
         gcd = "spell",
 
         spend = function()
-            return byRank(LESSER_HEALING_WAVE_COST, LESSER_HEALING_WAVE) * (1 - 0.01 * talent.tidal_focus.rank)
+            return byRank(LESSER_HEALING_WAVE_COST, LESSER_HEALING_WAVE, cast_id) * (1 - 0.01 * talent.tidal_focus.rank)
         end,
         spendType = "mana",
 
@@ -1052,6 +1108,7 @@ spec:RegisterAbilities({
 
         now = function()
             removeBuff("natures_swiftness")
+            globe(buff, mana, mayGain) -- a heal's crit
         end,
         handler = function()
             removeBuff("natures_swiftness")
@@ -1068,7 +1125,7 @@ spec:RegisterAbilities({
         gcd = "spell",
 
         spend = function()
-            return byRank(CHAIN_HEAL_COST, CHAIN_HEAL) * (1 - 0.01 * talent.tidal_focus.rank)
+            return byRank(CHAIN_HEAL_COST, CHAIN_HEAL, cast_id) * (1 - 0.01 * talent.tidal_focus.rank)
         end,
         spendType = "mana",
 
@@ -1077,6 +1134,7 @@ spec:RegisterAbilities({
 
         now = function()
             removeBuff("natures_swiftness")
+            globe(buff, mana, mayGain) -- a heal's crit
         end,
         handler = function()
             removeBuff("natures_swiftness")
@@ -1092,7 +1150,7 @@ spec:RegisterAbilities({
         gcd = "spell",
 
         spend = function()
-            return byRank(RIPTIDE_COST, RIPTIDE) * (1 - 0.01 * talent.tidal_focus.rank)
+            return byRank(RIPTIDE_COST, RIPTIDE, cast_id) * (1 - 0.01 * talent.tidal_focus.rank)
         end,
         spendType = "mana",
 
@@ -1344,6 +1402,29 @@ spec:RegisterHook("reset_precast", function()
     end
 end)
 
+-- (SHA-120 r3) Water Shield's globe from a hit that lands on us (shields.go:64-71: OnSpellHitTaken, OutcomeLanded =
+-- hit, crit, crush, glance or block, flags.go:126; the core's "land" on us: WOUND, BLOCKED or BLOCK): a plain fact
+-- (victim-side UNIT_COMBAT). (r6, review M2/M4) The reaction spends the globe itself (`consume`: the shield up as of the
+-- hit, its 3.5 s window open, shared with the crits'), the aura has no `consumedBy`, and the mana is a top-only gain
+-- (as a crit's, `globe`) when it spent, or (r7, re-review I2) when the window may be open as the lagged rows on us read
+-- it (consume's second answer): the stack keeps the exact window, the top a globe the game may pay.
+spec:RegisterReaction("water_shield_globe", {
+    who = "player",
+    outcome = "land",
+    now = function()
+        local spent, open = consume("water_shield")
+        if spent or open then
+            mayGain(WATER_GLOBE * mana.max, "mana")
+        end
+    end,
+})
+
+-- The belief's `cast_id` (Families/Now.lua: the cast's own spell ID while its success is priced) in the sim: 0, the
+-- forecast casts the top known rank (the spends' byRank).
+spec:RegisterStateExpr("cast_id", function()
+    return 0
+end)
+
 -- The time to each hand's next swing (Rekili_Warrior/Warrior.lua's, after Rekili's Classic profile): Enhancement's AoE
 -- Chain Lightning reads wowsims's AnyAuto, the earlier hand (translator-5); a Shaman has no ranged auto. With no
 -- off-hand weapon that hand never swings: 3600 s, so min() takes the main hand.
@@ -1396,12 +1477,32 @@ local SETTINGS_SECTIONS = {
 spec:RegisterSetting("shield", "water", {
     type = "select",
     name = L["Shield"],
-    desc = L["The shield you keep up, before the pull and in combat. {spell:408510} falls back to {spell:324} while it is not known. None: the priority never recommends a shield."],
+    desc = L["The shield you put up before the pull. {spell:324} is also kept up in combat; {spell:408510} only with {spell:408510} Refresh. {spell:408510} falls back to {spell:324} while it is not known. None: the priority never recommends a shield."],
     values = { water = "{spell:408510}", lightning = "{spell:324}", none = L["None"] },
     sorting = { "water", "lightning", "none" },
     spells = { water = "water_shield", lightning = "lightning_shield" },
     width = "full",
     section = SETTINGS_SECTIONS.rotation,
+}, "elemental")
+spec:RegisterSetting("shield_refresh", false, {
+    type = "toggle",
+    name = L["{spell:408510} Refresh"],
+    desc = L["Recasts {spell:408510} in combat once it is gone, while your mana is under {spell:408510} Refresh Threshold. Off: only before the pull."],
+    width = "full",
+    section = SETTINGS_SECTIONS.rotation,
+    spell = "water_shield",
+}, "elemental")
+spec:RegisterSetting("shield_refresh_threshold", 20, {
+    type = "range",
+    name = L["{spell:408510} Refresh Threshold"],
+    desc = L["With {spell:408510} Refresh on, {spell:408510} is recast in combat while your mana is under this share of your maximum."],
+    min = 1,
+    max = 100,
+    step = 1,
+    width = "full",
+    section = SETTINGS_SECTIONS.rotation,
+    spell = "water_shield",
+    unit = "percent",
 }, "elemental")
 -- END generated settings
 
@@ -1409,13 +1510,13 @@ spec:RegisterSetting("shield", "water", {
 -- it, never this block (tests/Forever/shaman_spec.lua checks it matches).
 spec:RegisterPack(
     "Elemental (wowsims.com)",
-    20261219000,
-    [[Rekili:1:nN12UnUnq0VL8sInQHVLMnxq8dPOTOBr3GIQ9zjtlrzXAjrbsQ4AGa9T3HukYusKYYbBwSVeOqX5mhYz4mhr7UW9RUoIdzyxNmK)o0w4Huuc83FlgNGtfO4I1J2t3Zjj8P(0KXYjEiMIcKwUjNel(CQ7gxNaKa7(8Y5l)0ILlUF(85Uo8mSVRJZF80xE65hWVHNRtejiaxAeM7B3vpuSweHlwxn2Sqkd)cMvSoahIYJffRF6V)RI1WWfR1XiNmt6A(mEekbLoR21ZQmKpfWlE8eaFgkLhdupaEMk9hHxSgfeqtVcEyh(aFAX6FfjqpyGhJ(YN)kasKqKXFy2STeru(gj1N1AQJbmb6o)(WWfBU(M78X3mf2iz0qsmSxJ8feAkFAgddgVbjwfHrbjiUaZ4E(ri2w8KCo2Jgg6T1py1II)SJn)0Qz7HfcZJhrWXbtiHR4yHGKUfwUQHwDLAcxDzPTt1N(0DP09PxEXM8WWMVipZSZIjBJePa8AoCuhpwpRRE1gBUWkDgxXN2UYkN4cgoDRic2O8Wig8GGkWjsQDH6PPQrTA)EsAqyo7qhZqeMvJGumKhpJj5xB7uRj70fyJjRcjmmyKko9c2dNItiyUTOEcABcYkgxmQnkJRHzfxqtXqoQYqiNlg2BkteQ(NmFXJAPrVnDVYxxdKCTeHeY4NFoJJhiC6MyaYYruoTz2)WGxZClGl37ZOYrEV4FebdUqIjuXbNYL7)eiQWFp(XamgCwz6opI6VZJKcBRS8mH0bcz1dXuFOAcaNUjjO)LY8uPV22fKVushVy6J3nx34aeBNhl3uOr3OBBAeoHMs8pB7uCuqcWhtZ1N8nnM8hDvWFCQ9bmXhfh7v(VEXeUyIS79kO6aeUl3S4TtjnKi2ir6TULELnGo0nqnYqrLxhvTucJbguMiwTDgGvRe9xKNnESUt3etPbEYsVFx8g0wfZ2bBQFp8g0)MidovXXt6KobGgzLDFBB)jR87LsFbP6g0t5F5CpY7j(h8JHdyQYfW8MKG(pVMJD9KqQFoF1sjYgw5mCcSu5pUAU5dlBOXI2NDx2ZCp2VRrc9QEAZR3LVIoASPjoM6a3z76sT2P1ao2oIT6gBksF(qAqGHU(IbSq7QS5OWgnZDDa1QCaHws5LLw4sf)nWfg4z1xqGtrBIXbU)YBAzbX)MJrUo(mOaeJGGV7WuSYvaU2gM6rlDKgyutI91wWwlU1a5bh)KG)ZwbVveS72qRiPeTBSGwZyzxOAetbGeYp0s9Hp9hWQe3Pd4PvN0wtyVXpDbFNPBmOv0u4uREUCPw7AnXGNNJ7QI0uGUp3EuJ4575o6lnLxyZ5geoEEmWUYtjn(KLOSrLOnYsBOivc1TdCf1rXQoSn1QkH9UbcBTwwBWDRcU7hkCAQC7hXfZ7RGXrbV2q5MsuSDKwxvPoeFJueR8TTZ6T1T2OOAFsL)2QvwXrB18BlEUSpNx5fG1StNeMHEOVwKTYQHEATJWUt1g61ZxwQIqTp3AJqh1K)rXKHES)OE9pkM0UsrDgstT7d39Vhr8kM0UiZBmPwvVohmqbv)xBLv0w7am6A7v73Du8l7V6O08lBQR54Ef)ROGTAsnv4BRW2YsqoDXffikjo1xjMjro90FU19S2N(LVd1tTvQ6hOYP2e5oaf)TUe23Ni3gxjBFcr6v1DRlO1KkK6fMTp74exxRjjih5MXp340xERBv6okxerzUo)dEhjMuSE0Vx9tniFPHFmgPeD4Sr18Fqso3))]]
+    20261222000,
+    [[Rekili:1:nNvuVTQnu4Fl9L2eTOK0021UQMh6020Ut7wnnUpdXbmbVyWiBt7Iuv(TVJnuIbSjKQ1R6l3lb8578zFoCoFhQ)L(FZ3tUlh77LJc3I2axKHsH)9xP4uCMer3VA0lSxeKuX0qw6y1c3rzOiLLRliu5xY8x77fHKy)NwmFXpE5IflMpFUVNihh67597p(1hF6E8B457LqIIWLgHfHUD197xjtW7xvDVzXmo(zmF)QiCmQGk3V6X)6p3VcU9(vMyuqMPCTyMibLIYMv76zvgkMc4rhpbWNJYeuG6rW1mL)iI9RqrrSSlGl2I3jMUF1VGKO7TWJrF9lFdajrkZf3pB2gImPyTI6ZAT0XaMaDV(QRVBXn3D58BJJNchKCwmHcN1OqjHLjMMZXGXRrYLjyuuksiXCrqycIVbpPqGdyXXbBcJwE5()OJn)WYzVaBeEGiHGPrtiXlfyPKKTb2U6BT8c9cU48sBNAU8PBZyVKD(zRlaQ14bf52DgLSjrMbWB4WrD8y9QU4vxS5mN0zCfFA7kNCsi54SnYe4GkaJ4WfsMeNQO2z6RMQVRt7FHKffxW31XmeH70iifdfiY5k(12o9EYnDb2yZQychdgPJtpJdWz4ucw4kQNI2KICIXzJAJY4AywkKSmmKJQneY5OWztzIq1pYdLpyKg92YdkFCnqQ9scsQIFHfCbEGWzAIfilVJ2PnZ(hg8gM7aC1zFotDN3l(hqWIluycvCWzc15pbIkI3JFSaJfNvMUlsyHBdizWXkVixQCGuv9qoneQMaWzAsk6Fy8aD6RRtb1dv0jGYE4U5MghH4Bd4f2cnMgDBtJWPSms4jBNMJsse(qAU5IVPXI)GQcEElCc44yowKCUjtCSMazI6)y0itI(jPckWKqeLgu(ZakriNO0aSeQXajnLh5I2j2wsNBKo(wp3GY2y76gUhzP00RJQ2kXuGbLPZvbLiSENy(GI8XJnD6AkJffOkG)DXBqZzmFlCO(9WBGkaIk4ufhpQt6eaAKB39PT9NQ)rqg7zKUNspnruR9aVNeUlKcVMQl6aRBsk6FdAEVRMeZclelxOq2YoNJtHTQ4HLZT)YYAgv2UcWIEw7HUMnsOx2JybtTcv0XGnnXXwF8ohxNB0uUgWXUrSvpDBr6thslYumvPmGnAx9rhKhzyUVhO5vai0AGavPfHAUHg4c34j9Ci4m0AkoY)NFtrmmcH9yKVxihkaXjiy6fBXkFj4AxyAgTmrAGrnf2x5aBJ4wdKhC8tb(1obVveS7XqRiPcTBCGwZyzxOAetbGKQX10Jp1FaRsIOjGhxJtBLL9g)mLnEIUXIItBHtJ65QTATRnKuEAoURwuBb6(C7bLMNUN7Os1wEHlNBr(5PXa36xv04hDeLTQNTrwAdDTkOUDG7Oo6EnHTPIxfS3nqyRve7cUB1W9tdfodTY9J4LZ7RGXbzZUq5MsuC9kTPQsti(uPRwVdCvXOT63gLM7tW9)VkU1C0vNJ2sWl7wgu(X4A2VubZqlDulvxB1qFNVJ8WJ1m71txCRMqTF73fHoOS)JIjdT4Xbv)FumPD9M6mKMtamC3)EgfqZK2LQEJj1ZgyYbluq3f3vXjJ9oaJ5ec6Z7oZnO6s7PNCqjnWWX9ocHMcUQS1CobxLhxucYXlUObrluQ(ZZztQupD5B9nF7tf0hCv5(e5(jQCQlPYdyUHwFq43Nu5gFE4(KZ0R29wFSyBAzQ3yUgE5iF6yBczoWnRdTC8pKSFv6oQqMW4(E)nElHs2VA0Vv9N9q9ql)HHuc9H3nQw)9kY5)Fd]]
 )
 spec:RegisterPack(
     "Enhancement (wowsims.com)",
-    20261219000,
-    [[Rekili:1:LN12UnUnt4NL9M0y0aFiPzpeSoaBrBr3IUlkQ2RfnTeLfRPifiPw3au4N9)HuoruuKYk5hBVP3KOdZ8nd58ndNroDv6xst0putstQXz7X7Gl44k4V)mVeZZiveU(4MlpioOOvQ5zIQzgrFGjW5gD32qz6pYt3MMKJ1K0pF9YRF9QRx9ULlxMMOQjzPjj)6h(0h(8DKoettkP55Kw1iQSXm3Dh3Oljh3C6zlkesYxjYJBYjf4ggi(h(JF)4g4Xh30hLg6cJdOwOkXvy(chhyXjLvZbmzZUcSHeZvmyjKdxlm2KQoUbNNl4FhCXEYdQ5h38tyn(Ua(YLF6JFbaPuRRv3TyXoQUSzRX9x4j6matW3w(UIIvBV523MrUDoSHkffugSRJZ0ubxnVwsaL3I1Rlyq4ql47AiOdeCTGFfTy9R22uumVct5iynLJi8m4)65n1h)Tby89Rxifz73s1e5KW4Ix1IX8HgF(EU4apSroGngqvsjS8od4(0O(3bkpVOr(asl0KkRY2RMJPYOkbXumsvlP8Dd0ZA1OAQ0scFNUejkqeSeUWxF7thXY7QWd0PGkjUQ8YJDFdJy2vVGta(O13ljygSsTcDXPBQZ0VFTIO1WolKH8O4O2x3dQsS24JznsfzIW5QsaiBFI1Ox1asikkq7YYxVAAW7OEeWn0LAH5jVu87qiGjmycvxiCf9ReeebRuVe7eaMagRL8QkbYcIYHTvztT2yanwUJONNHvg4CvPc)xcjYM7eBxW8sJ7GyI3)MBDvoNuj40mKSju0PNElD1RxPHcrwJA91NVerWcdD1fKetQG69RVUp7oAUTBQDyLdwsXTIsm16vpWPCqy53YeICKzD1FtSNmei)qUh8K4YyEragwV6iWz6MTc4muubgGKiJlmS8BWmuMuCihv3uvryJjEgMXqT3IyuL(ktRdRvGlZiOwgisk0ylld2xmIcKzcNurjQPGfwqgbH77HaJURuZnrUTcMnj4XIIq1azfWlO7j(NFf2zBRC3Mx5sxZjw(QZB7cWlphOTvEF0rMG0ElOw)WMODPgZGUyGJcimaor1J16jC8wgj)Ithu49wLg6XB9TZMGTDkSmbPnuDex8vCNSUrU1WXuuty906XDjammtdzaRdZWzsQ(H5qNy7VF9nxCz043)Ckq4(IM6zxur5xAch2thpfzUcOUU3p7(tO65u2ALZcVao)s0iHdNj7HSN2OmXSk8FJ6)SBEb8kpdgKn5jtW4ONmFd5zPjqpVkWmEdgyYWvM5hCDf4(pBhi5e6P)4JneNM4fSGhinnhrXPj))XK(2rLs1WIoYY5j2KrOBIjuhDawVUShZ(uYaoLbPeB0ZyyNDOrPxgp4hI4boBkgXUnIyoKmJyV2tSHHQxiFQZI9PSpTQxbMhUlCDQq0RPUhfoM80E9irAVTq)y9)U7nrd0ErWybAxAR2SNzhIES82HZJ4UMJpqZyBP(Jgnnep7isJLk(0mqU268nX7p60O5AUZf9mntGrQcfgDAKZwb5rt7mZ0ZZWdh2ku()yMTBuQNVLhmgMX4VzIgpW8vpppi(aAg34TNprRBGnxd3FWnduVBIRObd25cB)r6mWUA5eX1DMVOqApgzv8YRbh0RZgUVOFD1vXQc0FYWEBHbMq0cv8S7GJmoet)rhTOglHEWSKdXZFMslEXk(6mK5qK8g20c0uZd7Mg1Q2uZG6gq1QMpJFSeV20nJwtLChymw7retLehCYwlcX5SgDDhx1PBuVHvBBOf1(LZJ09HXw(C5y26(PARETpBSqmkUFtbozMNowCqRXTNX)0N98)aNY3Vk05kEnYz5XRn17ZApwRwJw9W7JCh6q3NrTnVp5DOtrptnO(FaClXbOo4gDPqMM8NK9ug94Ml)Lt)giMxg4xlY0OeWZoj)DMgwt)Fp]]
+    20261222000,
+    [[Rekili:1:LNvBVnUnm4Fl3x6AWkYBT9AxXLcCdBd7g2vmmFF2kk2YXAXwYqsUzf4q(Tpk50Azzjh3oC7l7lT(fYhsj(qksN4fXFjos9ufjoQcNSdVfUGHlH)(ZSCmlHusyQdRpFpFVKwkNMWlNOf9PcoovR7MAAH6tS4nXrPyfj(HLZx((flxUC(85XrYkssCu0V(Xp)XhUJ0IyCuonnL0OgrMmK5U7WAvo5W6JpBwgxqEKioSoLKHRlaX)4F87hwdp(W6UOutNPDa5mzoUeZMz5aZoQSCkGzXKlaBiWmzbSesHR5ABsLhwJtt5SVdUyh5j50dR)jScFNhF58p)PVaGKRuvY7MnBlvLxVr7(ZCeDcGj4BxD5v3U86Bxm)MSSPWgQGNrlGDDCIIYzYPvccO8gSAvwbeouC22AcApbxXzxqZw9Un1GILykdbRPueHLa)xnTU6WV1dJVF1mbpz3gQIigfgN9UgmM234t3X47z(nYES2aYCkPiT1a2pnO)TNYsZQfpHuCfP0OS5QPyQiOsqmfJKvckBBp9mwnOMsLGW2QYr8meblGlC1380bS82sCpDYOcITkV9y33WiMz1ZzeGpA89CcUawPgHo74nvjQpSssukyNfYqEwCuZR7avowP9XKAHKms4SvXdKnpXy0lQbj4zzOTjPRwmo4Tupa4A6sfx)K3k(Ti4XeAmHQleMK(ibbrWs5BXoEGXJXAiVYCGSGOmyBvuxP0gqHfBjQPjyPgoBvkX)fxGm5oH2f0Vu7oOc(hU5ABLtjLCgnbjQ9fD6O3CB96uAiJNulxT80Li8wyOTUGGOtfKFy1YUS7G522P2(v2Bjf7kkHuRt9aRYb(LFtbNNI0RRUBIDKHa5hIDGNewg9l8WW6uhbotxVvaNHIYWaKeryHHLFnUaLi47trv1LLKIHepbxuGAUfvqLQl0ToSscUCbb1WarcUcByzW(IwuGmtyKskrogSWCYaiCFhekOBZvmDKBdVWKe8CrrOAGOe4f0De3ZV87SnvUBYRSPRPedF16TTb45Nc0MkVp7iJqANfuJFys0oxHlGUyGJcifaC8YNR1ty4nfK0ZoEqHZBLkOhVvxpze22QWYiKwt1rm(J4wzTJCRGJPO6W6X1J9sayy6gYawhUaNiOQNMcDIT7(vxE25bJFF9yGW(f1vtoRKYoxhomNoEmYCbqDTVFY9hr1XPm1kN4FbC6LOwclotYtjVSrPJzL4)g19zx(g4vog0lBYrgVXrhz(gYZIJGEELGzCgmqNHl1Zpy7kW9pygi5i6X)4Znehh5eSGhi0nhrXXr)7ysF7OsXkyrhy58cBsl0LHeQLoaRxB2JEFkQhNsJuKj6PnS1o0G0lThCvapWAtrl21beZIKPf79oI1pu9g5tTwSlL9Lv9cW8WD(Rt5JEn29i)XKx2Rhis7Sf6gR)VDVjyG2jcgkqBtBv69mZq0dL32FEe71C4bAgAl1D0OXH4jhrAOuXxMbY2wNUjE3rNgmxZEUOxPz8msLVWOvJCMkipBARzMEDgU)Ww(Y)hYSTJs96TCVXW0g)MrACpZx968GWdOPDJBpDIw7aB2gU7GBAO(HrUI6nyNnSDhPtd7I5Jex7z(ccP5yKfHlV6DqVwBy)IU1vxeQkq3jd7Sf6zcrduHZU9oYyFmDhD0GAOe6EZs2hp3zkn4fQ4R1qM9rYzytdqJnpSDAuJAJndQDavJAUm(Hs8As30AnwYTNXynhrmwsS3jBnieMZQ11ECvRUrDgwTPHwuZxopq3hAB5YLdzR7hRT60(S2cHO4UnfyLzE8yXETg3Cg)lF2Z)hCkF3QqNQ41aNLhU2uNpR9qTAny1dNpYTVdDFf12C(K3(of9e1G6(bWnehG6GRv5CrC0Fs2rlOhwF(VC83ar)sp)Ar6gLaE2r5Vt3WA8)8d]]
 )
 
 -- (1.0.0 settings) each priority's stable id: the store keeps its setting values under it, so a renamed pack keeps

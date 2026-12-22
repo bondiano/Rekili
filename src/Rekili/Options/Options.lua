@@ -5392,6 +5392,7 @@ found = true end
                                                 shareDB.importStage = 2
 
                                                 self:LoadScripts()
+                                                self:ReviewPacks() -- the new lists and entries active now, not when the options close
                                                 self:EmbedPackOptions()
                                             end,
                                         },
@@ -5630,6 +5631,7 @@ found = true end
 
                                         Rekili:EmbedPackOptions()
                                         Rekili:LoadScripts()
+                                        Rekili:ReviewPacks() -- the new lists and entries active now, not when the options close
                                         SelectPack( val )
                                     end,
                                     disabled = data.builtIn
@@ -5668,6 +5670,7 @@ found = true end
                                         Rekili:RestoreDefault( pack )
                                         Rekili:EmbedPackOptions()
                                         Rekili:LoadScripts()
+                                        Rekili:ReviewPacks() -- the new lists and entries active now, not when the options close
                                         SelectPack( pack )
                                     end
                                 },
@@ -5846,6 +5849,7 @@ found = true end
                                         if not p.lists[ packControl.listName ][ id ] then packControl.actionID = "zzzzzzzzzz" end
 
                                         self:LoadScripts()
+                                        self:ReviewPacks() -- the new lists and entries active now, not when the options close
                                     end,
                                     disabled = function()
                                         local p = rawget( Rekili.DB.profile.packs, pack )
@@ -5998,6 +6002,7 @@ break end
                                         if p.rotationChanges then p.rotationChanges[ packControl.listName ] = nil end
                                         if p.rotationEmpty then p.rotationEmpty[ packControl.listName ] = nil end
                                         Rekili:LoadScripts()
+                                        Rekili:ReviewPacks() -- the new lists and entries active now, not when the options close
                                         packControl.listName = "default"
                                     end,
                                 },
@@ -6272,6 +6277,7 @@ packControl.actionID = format( "%04d", id ) end
                                         if not p.lists[ packControl.listName ][ id ] then packControl.actionID = "zzzzzzzzzz" end
 
                                         self:LoadScripts()
+                                        self:ReviewPacks() -- the new lists and entries active now, not when the options close
                                     end,
                                     disabled = function ()
                                         local p = rawget( Rekili.DB.profile.packs, pack )
@@ -6382,7 +6388,9 @@ packControl.actionID = format( "%04d", id ) end
                                     desc = L["Specify the rotation window to open or close."],
                                     values = function ()
                                         local v = {}
-                                        for k in pairs( Registry.Windows() ) do v[ k ] = k end
+                                        for k, w in pairs( Registry.Windows() ) do
+                                            if not w.unlisted then v[ k ] = k end -- unlisted: the class's own bookkeeping
+                                        end
                                         return v
                                     end,
                                     hidden = function ()
@@ -8828,6 +8836,30 @@ DeserializeActionPack = function( str )
 end
 Rekili.DeserializeActionPack = DeserializeActionPack
 
+-- (1.2.0 presets, L2328) Spec `id`'s preset `name` as a string (the priorities' encoding); nil when there is none.
+function Rekili.SerializePreset( id, name )
+    local p = ns.FindPreset( id, name )
+    if not p then return end
+    return TableToString( {
+        type = "preset",
+        name = name,
+        spec = Registry.SpecShareKey( id ) or id,
+        payload = { settings = tableCopy( p.settings or {} ), packSettings = tableCopy( p.packSettings or {} ),
+            potion = p.potion, store = p.store or #Rekili.Engine.STORE_STEPS },
+    }, true )
+end
+
+--- A preset string for spec `id`: its name and payload, or nil and why not (not a preset, another spec's).
+function Rekili.DeserializePreset( str, id )
+    local serial = StringToTable( type( str ) == "string" and str or "", true )
+    if type( serial ) ~= "table" or serial.type ~= "preset" or type( serial.payload ) ~= "table" then
+        return nil, type( serial ) == "string" and serial or L["This is not a preset."]
+    end
+    -- the share key as written (no legacy-id mapping: a preset belongs to exactly one specialization)
+    if serial.spec ~= ( Registry.SpecShareKey( id ) or id ) then return nil, L["This preset is for another specialization."] end
+    return type( serial.name ) == "string" and serial.name or "", serial.payload
+end
+
 SerializeStyle = function( ... )
     local serial = {
         type = "style",
@@ -9081,11 +9113,11 @@ do
     -- (windows design v6 §3.3) the sequence entries: not abilities, handled by the walk (Engine/Sim/Core.lua)
     local SEQ_LINE = { sequence = true, strict_sequence = true, restart_sequence = true }
 
-    -- (re-pin design §3a) a window line's name: one any spec of the loaded class registered (RegisterWindow)
+    -- (re-pin design §3a) a window line's name: one any spec of the loaded class registered (RegisterWindow), not unlisted
     local function knownWindow( name )
         for _, s in pairs( Registry.Specs() ) do
             local w = rawget( s, "windows" )
-            if w and name and w[ name ] then return true end
+            if w and name and w[ name ] then return not w[ name ].unlisted end
         end
         return false
     end

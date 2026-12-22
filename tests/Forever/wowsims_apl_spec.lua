@@ -714,6 +714,63 @@ describe("the wowsims APL translator", function()
         )
     end)
 
+    -- rule 31's `refresh` (SHA-120, owner 2026-12-18): one candidate's in-combat line also needs an on/off setting (off by
+    -- default: before the pull only, as wowsims) and its read under a number setting; its pre-pull line, the other
+    -- candidates' lines and the fallback stay as they are
+    it("gates one chosen candidate's in-combat line on a toggle and a threshold (rule 31 refresh)", function()
+        local r = {
+            executePhase = "execute_phase",
+            chosen = {
+                setting = "pick",
+                what = "pick",
+                default = "a",
+                order = { "a", "b" },
+                candidates = { a = "big_hit", b = "dot" },
+                fallback = { from = "a", to = "b" },
+                refresh = {
+                    value = "a",
+                    toggle = "pick_refresh",
+                    threshold = "pick_refresh_pct",
+                    read = "mana.pct_lo",
+                    default = 20,
+                },
+                replace = "big_hit",
+                after = "strike",
+            },
+        }
+        local text, _, toggles, header = apl.translate({
+            prepullActions = { { action = cast(200).action, doAtValue = const("-3s") } },
+            priorityList = { cast(100), cast(400) },
+        }, ctx(r))
+        local a = "big_hit,if=settings.pick='a'&action.big_hit.known&!buff.big_hit.up"
+        local b = "dot,if=(settings.pick='b'|settings.pick='a'&!action.big_hit.known)&!buff.dot.up"
+        assert.are.equal(
+            table.concat({
+                "actions.precombat=" .. a,
+                "actions.precombat+=/" .. b,
+                "actions=strike",
+                "actions+=/" .. a .. "&settings.pick_refresh&mana.pct_lo<settings.pick_refresh_pct",
+                "actions+=/" .. b,
+                "actions+=/dot",
+            }, "\n"),
+            text
+        )
+        assert.are.same({
+            { "pick_refresh", false, "in-combat refresh of big_hit" },
+            { "pick_refresh_pct", 20, "in-combat refresh of big_hit: under this mana.pct_lo" },
+        }, toggles)
+        assert.are.same({
+            "# Setting pick (choice of pick: a, b, none), default a in game and in the harness.",
+            "# Deviation: big_hit: wowsims casts it once before the pull (its in-combat line is commented out); so does this pack at the default: the pick_refresh setting (off by default) also recasts it in combat while mana.pct_lo is under pick_refresh_pct (default 20).",
+            "# Deviation: dot: the pick setting's b also keeps it up in combat.",
+        }, { header[1], header[2], header[3] })
+        r.chosen.refresh.value = "c" -- a typo fails the export
+        assert.is_false((pcall(apl.translate, {
+            prepullActions = { { action = cast(200).action, doAtValue = const("-3s") } },
+            priorityList = { cast(100), cast(400) },
+        }, ctx(r))))
+    end)
+
     it("refuses a chosen fallback naming a value outside the order (a typo fails the export)", function()
         local function run(fallback)
             return pcall(
@@ -1315,12 +1372,13 @@ describe("the wowsims APL translator", function()
         assert.is_true(lo < settings.low_mana and 100 * (lo / max) < settings.low_mana * 100 / max)
     end)
 
-    -- X3 (D6, L1885): an "at most N" read of a pool M.CEILING names reads the ceiling; "at least N" keeps the floor
+    -- X3 (D6, L1885; L2316 low-resource-test-ruling): an "at most N" read of a pool, on a line whose own action
+    -- M.CEILING names under that pool, against a number or a setting, reads the ceiling; anything else keeps the floor
     describe("at-most resource reads (rule 29, M.CEILING)", function()
         local saved
         before_each(function()
             saved = apl.CEILING
-            apl.CEILING = { rage = true, energy = true, mana = true }
+            apl.CEILING = { rage = { strike = true }, energy = { strike = true }, mana = { strike = true } }
         end)
         after_each(function()
             apl.CEILING = saved
@@ -1366,6 +1424,7 @@ describe("the wowsims APL translator", function()
         end)
 
         it("folds our mana under a number on the ceiling, a `not` of it on the floor (rule 22)", function()
+            apl.CEILING = { mana = { strike = true, big_hit = true, roar = true } }
             local mana = { currentMana = {} }
             local text = apl.translate({
                 priorityList = {
@@ -1391,7 +1450,7 @@ describe("the wowsims APL translator", function()
         end)
 
         it("leaves a pool M.CEILING does not name on the floor", function()
-            apl.CEILING = { rage = true }
+            apl.CEILING = { rage = { strike = true } }
             local text = apl.translate({
                 priorityList = {
                     cast(100, cmp("OpLe", rage, const("40"))),
@@ -1409,17 +1468,106 @@ describe("the wowsims APL translator", function()
             )
         end)
 
-        it("splits a variable read plain and under a `not` into two texts", function()
+        -- a read inside a variable counts as its reader line's (as rule 30's): Feral's Shifting Power and Thistle Tea
+        -- test their energy in variables only their own lines read (adaptive.apl.siml at 4348258107)
+        it("reads a variable's read as its line's: hi on a named line, lo under a `not` and on another line", function()
             local text = apl.translate({
                 valueVariables = { { name = "Low", value = cmp("OpLt", rage, const("30")) } },
                 priorityList = {
                     cast(100, { variableRef = { name = "Low" } }),
-                    cast(200, NOT({ variableRef = { name = "Low" } })),
+                    cast(100, NOT({ variableRef = { name = "Low" } })),
+                    cast(200, { variableRef = { name = "Low" } }),
                 },
             }, ctx())
             assert.are.equal(
-                table.concat({ "actions=strike,focus=1,if=rage.hi<30", "actions+=/big_hit,if=!(rage.lo<30)" }, "\n"),
+                table.concat({
+                    "actions=strike,focus=1,if=rage.hi<30",
+                    "actions+=/strike,focus=1,if=!(rage.lo<30)",
+                    "actions+=/big_hit,if=rage.lo<30",
+                }, "\n"),
                 text
+            )
+        end)
+
+        -- L2316: only the named line's own at-most read against an amount moves; its at-least reads stay
+        it("reads hi only on a named action's line, against a number or a setting", function()
+            local text, omitted = apl.translate({
+                valueVariables = { { name = "Cap", value = const("80") } },
+                priorityList = {
+                    cast(100, cmp("OpLe", energy, const("25"))),
+                    cast(100, cmp("OpLe", energy, { variableRef = { name = "Cap" } })), -- a setting (rule 26)
+                    cast(200, cmp("OpLe", energy, const("25"))), -- not named: the floor
+                    cast(100, OR(cmp("OpLe", energy, const("25")), cmp("OpGe", energy, const("90")))),
+                    cast(100, NOT(cmp("OpLe", energy, const("25")))), -- one `not`: at least, the floor
+                    -- against a cost: the engine's press gate reads lo, so the line splits the cases there too
+                    cast(100, cmp("OpLt", energy, { spellCurrentCost = { spellId = { spellId = 200 } } })),
+                    cast(100, cmp("OpLt", { math = { op = "OpAdd", lhs = energy, rhs = const("10") } }, const("40"))),
+                },
+            }, ctx({ executePhase = "execute_phase", focus = { strike = 1 }, variables = { Cap = "cap" } }))
+            assert.are.equal(
+                table.concat({
+                    "actions=strike,focus=1,if=energy.hi<=25",
+                    "actions+=/strike,focus=1,if=energy.hi<=settings.cap",
+                    "actions+=/big_hit,if=energy.lo<=25",
+                    "actions+=/strike,focus=1,if=(energy.hi<=25|energy.lo>=90)",
+                    "actions+=/strike,focus=1,if=!(energy.lo<=25)",
+                    "actions+=/strike,focus=1,if=(!action.big_hit.known|energy.lo<action.big_hit.cost)",
+                    "actions+=/strike,focus=1,if=(energy.lo+10)<40",
+                }, "\n"),
+                text
+            )
+            assert.are.same({}, omitted)
+        end)
+
+        -- x3-review M2: a strictSequence's condition has no own action, so it never reads hi (its negation as text
+        -- would read `!(energy.hi<=N)`); a carried hold (rule 19, L4) is read without an own action too
+        it("keeps a strictSequence's condition and a carried hold on the floor", function()
+            local function member(id)
+                return { castSpell = { spellId = { spellId = id } } }
+            end
+            local seq = apl.translate({
+                priorityList = {
+                    {
+                        action = {
+                            condition = cmp("OpLe", energy, const("25")),
+                            strictSequence = { actions = { member(100), member(200) } },
+                        },
+                    },
+                },
+            }, ctx())
+            assert.is_truthy(seq:find("energy.lo<=25", 1, true), seq)
+            assert.is_falsy(seq:find("energy.hi", 1, true), seq)
+            local held = apl.translate({
+                priorityList = {
+                    {
+                        action = {
+                            condition = cmp("OpLe", energy, const("25")),
+                            strictSequence = {
+                                actions = { { waitUntil = { condition = cmp("OpGe", energy, const("90")) } } },
+                            },
+                        },
+                    },
+                    cast(100),
+                },
+            }, ctx())
+            assert.is_truthy(held:find("energy.lo<=25", 1, true), held)
+            assert.is_falsy(held:find("energy.hi", 1, true), held)
+        end)
+
+        -- M4: the mana fold stays on the floor while only energy names lines
+        it("folds mana on the floor with only energy named", function()
+            apl.CEILING = { energy = { strike = true } }
+            local text = apl.translate(
+                { priorityList = { cast(100, cmp("OpLt", { currentMana = {} }, const("1800"))) } },
+                ctx(nil, nil, nil, log)
+            )
+            assert.are.equal("actions=strike,focus=1,if=(mana.lo<1800&mana.pct_lo<45)", text)
+        end)
+
+        it("names exactly the four energy refills the ruling lists, and no other pool", function()
+            assert.are.same(
+                { energy = { shank = true, thistle_tea = true, adrenaline_rush = true, shifting_power = true } },
+                saved
             )
         end)
     end)
@@ -2344,7 +2492,8 @@ describe("the wowsims APL translator", function()
             .. "))"
         local AT_STRIKE = "((action.roar.known&prev.1.roar)|(!action.roar.known&" .. GO .. "))"
         local lines = {
-            "actions=roar,use_off_gcd=1,if=" .. GO,
+            -- L2320: an off-GCD first member waits for the GCD to come within wowsims's spell queue window
+            "actions=roar,use_off_gcd=1,if=gcd.remains<=0.4&" .. GO,
             -- a later member: the condition without roar's readiness (false once roar is cast), then its own
             "actions+=/strike,focus=1,if=" .. AT_STRIKE .. "&" .. BIG .. "&(!action.dot.known|buff.dot.up)",
             "actions+=/dot,if=((action.strike.known&prev.1.strike)|(!action.strike.known&" .. AT_STRIKE .. "))&" .. BIG,
@@ -2377,6 +2526,33 @@ describe("the wowsims APL translator", function()
         end
     end)
 
+    -- L2320: wowsims holds a strictSequence while the GCD is more than its spell queue window from ready
+    -- (sim/core/apl_actions_sequences.go IsReady, MaxSpellQueueWindow 400 ms). An on-GCD first member already waits for
+    -- the GCD here, so only an off-GCD one carries the term, on its own line: a later member's fallback for an
+    -- unlearned first member does not.
+    it("holds an off-GCD first member for the spell queue window, an on-GCD one as it is (rule 14, L2320)", function()
+        local function member(id)
+            return { castSpell = { spellId = { spellId = id } } }
+        end
+        local function seq(a, b)
+            return { priorityList = { { action = { condition = up, strictSequence = { actions = { a, b } } } } } }
+        end
+        local UP = "(!action.dot.known|buff.dot.up)"
+        assert.are.equal(
+            table.concat({
+                "actions=roar,use_off_gcd=1,if=gcd.remains<=0.4&" .. UP,
+                "actions+=/strike,focus=1,if=((action.roar.known&prev.1.roar)|(!action.roar.known&"
+                    .. UP
+                    .. "))&"
+                    .. UP,
+            }, "\n"),
+            (apl.translate(seq(member(300), member(100)), ctx()))
+        )
+        local on = apl.translate(seq(member(100), member(300)), ctx())
+        assert.are.equal("actions=strike,focus=1,if=" .. UP, on:match("^[^\n]*"))
+        assert.is_falsy(on:find("gcd.remains", 1, true), on)
+    end)
+
     it("keeps two strictSequences sharing a first member apart: neither's later member opens on the other's", function()
         local function member(id)
             return { castSpell = { spellId = { spellId = id } } }
@@ -2405,7 +2581,10 @@ describe("the wowsims APL translator", function()
         end
         local rot = { priorityList = { { action = { strictSequence = { actions = { member(300), member(100) } } } } } }
         local AT = "((action.roar.known&prev.1.roar)|(!action.roar.known))"
-        assert.are.equal("actions=roar,use_off_gcd=1\nactions+=/strike,focus=1,if=" .. AT, (apl.translate(rot, ctx())))
+        assert.are.equal(
+            "actions=roar,use_off_gcd=1,if=gcd.remains<=0.4\nactions+=/strike,focus=1,if=" .. AT,
+            (apl.translate(rot, ctx()))
+        )
         local W = "settings.swap&action.dot.known"
         local text = apl.translate(
             rot,
@@ -2413,7 +2592,7 @@ describe("the wowsims APL translator", function()
         )
         assert.are.equal(
             table.concat({
-                "actions=roar,use_off_gcd=1,if=!(" .. W .. ")|cooldown.dot.ready",
+                "actions=roar,use_off_gcd=1,if=gcd.remains<=0.4&(!(" .. W .. ")|cooldown.dot.ready)",
                 "actions+=/dot,if=(" .. W .. ")&" .. AT,
                 "actions+=/strike,focus=1,if=!(" .. W .. ")&" .. AT,
             }, "\n"),
@@ -2424,7 +2603,7 @@ describe("the wowsims APL translator", function()
             ctx({ seqSwap = { roar = { member = 2, to = "dot", when = W, first = "cooldown.dot.ready&!buff.dot.up" } } })
         )
         assert.are.equal(
-            "actions=roar,use_off_gcd=1,if=!(" .. W .. ")|cooldown.dot.ready&!buff.dot.up",
+            "actions=roar,use_off_gcd=1,if=gcd.remains<=0.4&(!(" .. W .. ")|cooldown.dot.ready&!buff.dot.up)",
             first:match("^[^\n]*")
         )
     end)
@@ -2512,6 +2691,10 @@ describe("the wowsims APL translator", function()
         local hold = bf:match("(&%(!%(action%.eureka%.known.*)$")
         assert.is_truthy(hold and ar:sub(-#hold) == hold)
         bf = bf:sub(1, #bf - #hold)
+        -- L2320: the queue-window term is Blood Fury's own (an off-GCD first member); the unlearned fallback lacks it
+        local term = "gcd.remains<=0.4&"
+        assert.are.equal(term, bf:sub(1, #term))
+        bf = bf:sub(#term + 1)
         -- split at the first term's known end (the pin's sequence condition nests `))&` inside bf, re-pin e2842f0a78)
         local at = "((action.blood_fury.known&prev.1.blood_fury)|(!action.blood_fury.known&" .. bf .. "))"
         assert.are.equal(at .. "&", ar:sub(1, #at + 1))
@@ -2685,6 +2868,19 @@ describe("the wowsims APL translator", function()
         )
         local text = lines({ priorityList = { stat } })
         assert.are.equal("actions=use_items,use_off_gcd=1", text)
+    end)
+
+    -- WAR-120: a recipe extra that is the same line as an emitted one (Protection's TRK-3 `use_items` and rule 13's, once
+    -- 4348258107 shows its autocast row) is one line, at the extra's place; the APL entry it replaces is listed omitted.
+    it("keeps one line where a recipe extra repeats an emitted line, at the extra's place", function()
+        local kit = { abilities = { big_hit = { key = "big_hit", id = 200, gcd = "spell" } }, auras = {} }
+        local r = { extra = { { before = "big_hit", line = "use_items,use_off_gcd=1" } } }
+        local text, omitted = apl.translate(
+            { priorityList = { cast(200), { action = { autocastOtherCooldowns = {} } } } },
+            apl.context(kit, r, LOG)
+        )
+        assert.are.equal("actions=use_items,use_off_gcd=1\nactions+=/big_hit", text)
+        assert.is_truthy(table.concat(omitted, "\n"):find("default #2: the recipe's extra line casts it", 1, true))
     end)
 
     -- trk2-review F5: the no-double guard. A log item the recipe maps to use_items gives exactly one line, an APL that
@@ -3825,6 +4021,36 @@ describe("the wowsims APL translator's move rewrite and sequences as windows", f
         assert.are.same({ "# Movement: default #1 reaches default: strike" }, header)
     end)
 
+    -- Q3 ruling A (L2339): Survival's `move $melee_spot if shot_since_swing and hunter_weave_window`; the move emits no
+    -- line, so its condition's Deviation is the header's (its reached lines carry the condition)
+    it("a move's condition Deviation (hunterWeaveWindow) is the pack header's", function()
+        local _, omitted, _, header = apl.translate({
+            priorityList = {
+                move("5", AND(cmp("OpGt", d, const("5")), { hunterWeaveWindow = {} })),
+                waitUntil(NOT(cmp("OpGt", d, const("5"))), cmp("OpGt", d, const("5"))),
+                cast(100),
+            },
+        }, ctx({}))
+        assert.are.same({ "default #1: move", "default #2: waitUntil" }, omitted)
+        assert.are.same({
+            "# Deviation: default #1: hunterWeaveWindow is every weave window taken: wowsims rolls a share of missed"
+                .. " weave windows (Weaves Made, 90% by default); here every window is offered, and the request sends"
+                .. " missedWeaves 0.",
+            "# Movement: default #1 reaches default: strike",
+        }, header)
+        assert.has_error(
+            function()
+                apl.translate(
+                    { priorityList = { move("5", { hunterWeaveWindow = {} }), cast(100) } },
+                    ctx({}, {
+                        hunter = { options = { classOptions = { missedWeaves = 0.1 } } },
+                    })
+                )
+            end,
+            "hunterWeaveWindow: the request sends missedWeaves 0.1; only 0 translates (Q3 ruling A, every weave window taken)"
+        )
+    end)
+
     -- TR-A review finding 3, ruling (a) (DRU-110, L2234): a self-use line on the Defensives toggle (no startsCombat:
     -- Healthstone, Barkskin) needs no melee range, so a held range gate is not carried onto it, nor onto the call of a
     -- list of only such lines; a targeted defensive, a self-use line on another toggle and the rotation keep it.
@@ -4686,6 +4912,71 @@ describe("the wowsims APL translator's second-lane reads (CN14, CN16, the travel
         assert.are.same({ "default #1: targetIsBleedImmune of Player" }, omitted2)
     end)
 
+    -- Q3 ruling A (L2339): Survival's weave move `shot_since_swing and hunter_weave_window`
+    it("hunterWeaveWindow is true while the request sends missedWeaves 0 (absent), noted; else it raises", function()
+        local weave = AND({ hunterWeaveWindow = {} }, inRange)
+        local function hunter(missed)
+            return { hunter = { options = { classOptions = { missedWeaves = missed, ammo = "ThoriumHeadedArrow" } } } }
+        end
+        local WEAVE = "# Deviation: default #1: hunterWeaveWindow is every weave window taken: wowsims rolls a share"
+            .. " of missed weave windows (Weaves Made, 90% by default); here every window is offered, and the request"
+            .. " sends missedWeaves 0."
+        for _, player in ipairs({ {}, hunter(nil), hunter(0) }) do
+            local text, omitted, _, header = one(weave, player)
+            assert.are.equal("actions=strike,if=action.strike.in_range", text)
+            assert.are.same({}, omitted)
+            assert.are.same({ WEAVE }, header)
+        end
+        -- a plain string, not unsupported()'s table: a move's condition would swallow that as "reaches nothing"
+        assert.has_error(
+            function()
+                one(weave, hunter(0.1))
+            end,
+            "hunterWeaveWindow: the request sends missedWeaves 0.1; only 0 translates (Q3 ruling A, every weave window taken)"
+        )
+    end)
+
+    -- Q3 ruling A: the guard reads the requests that are sent (the *.build.json are upstream's builds, 0.1 at 4348258107)
+    it("the five checked-in Hunter requests send no missed weave windows; 0.1 makes Survival's raise", function()
+        local json = require("dkjson")
+        local sent, survival = {}, nil
+        for _, spec in ipairs({
+            "hunter_beast_mastery_turret",
+            "hunter_marksmanship_turret",
+            "hunter_survival",
+            "hunter_survival_melee",
+            "hunter_survival_turret",
+        }) do
+            local f = assert(io.open("tests/Forever/wowsims/" .. spec .. ".json", "rb"))
+            local req = json.decode(f:read("*a"))
+            f:close()
+            local o = req.raid.parties[1].players[1].hunter.options.classOptions
+            sent[#sent + 1] = spec .. "=" .. tostring(o.missedWeaves or 0)
+            survival = spec == "hunter_survival" and req or survival
+        end
+        assert.are.same({
+            "hunter_beast_mastery_turret=0",
+            "hunter_marksmanship_turret=0",
+            "hunter_survival=0",
+            "hunter_survival_melee=0",
+            "hunter_survival_turret=0",
+        }, sent)
+        -- the real request and recipe (the weave move reads the value), its sent value 0.1 in memory
+        local r = assert(loadfile("tools/wowsims/export.lua"))().recipe("hunter_survival")
+        local set = require("Forever.helpers.engine").abilitySet(r.class)
+        local player = survival.raid.parties[1].players[1]
+        player.hunter.options.classOptions.missedWeaves = 0.1
+        assert.has_error(
+            function()
+                apl.translate(
+                    player.rotation,
+                    apl.context(set, r, nil, player, survival.encounter, apl.isTank(survival))
+                )
+            end,
+            "hunterWeaveWindow: the request sends missedWeaves 0.1; only 0 translates (Q3 ruling A, every weave window taken)"
+        )
+    end)
+
     -- CN14 (lane-warlock-report.md): Affliction's Siphon Life `not spellIsChanneling(Wrack)`
     it("spellIsChanneling is the ability's channeling for a channeled spell, false otherwise, guarded", function()
         assert.are.equal(
@@ -5430,6 +5721,10 @@ describe("the wowsims APL translator's sequence lines (recipe sequences = true)"
                     "default strict presence_of_mind_arcane_wrath",
                     "evocation strict read_ley_line_evocation",
                 },
+                mage_arcane_fire = {
+                    "default strict presence_of_mind_arcane_wrath",
+                    "evocation strict read_ley_line_evocation",
+                },
                 mage_fire = { "evocation strict read_ley_line_evocation" },
                 mage_frostfire = { "evocation strict read_ley_line_evocation" },
                 priest_shadow = { "default strict inner_focus_mind_flay" },
@@ -5438,7 +5733,8 @@ describe("the wowsims APL translator's sequence lines (recipe sequences = true)"
                     "default strict battle_stance_overpower",
                     "default strict battle_stance_rend",
                 },
-                warrior_fury = {
+                warrior_fury = { -- 4348258107 (WAR-120): the Spearing Strike swap (default #15) on every target
+                    "default strict battle_stance_spearing_strike",
                     "default strict battle_stance_rend",
                     "overpower_weaving strict battle_stance_overpower",
                 },
@@ -5499,7 +5795,8 @@ describe("the wowsims APL translator's sequence lines (recipe sequences = true)"
                 assert.is_falsy(text:find("prev.1.", 1, true), spec)
                 assert.is_falsy(text:find("# Window:", 1, true), spec)
             end
-            assert.are.equal(19, strict) -- §10.1's 18 and Arms's berserker_stance_recklessness (a4bb3482df)
+            assert.are.equal(22, strict) -- §10.1's 18, Arms's berserker_stance_recklessness (a4bb3482df), Fury's
+            -- battle_stance_spearing_strike (4348258107, WAR-120) and Arcane Fire's two (MAGE-AF), Arcane's pair
         end
     )
 

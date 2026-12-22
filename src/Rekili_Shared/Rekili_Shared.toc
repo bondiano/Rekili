@@ -1,6 +1,7 @@
 ## Interface: 16001
 ## Version: @project-version@
 ## Title: Rekili - Shared
+## Title-zhCN: Rekili - 共享
 ## Author: bondiano, defzach
 ## IconTexture: Interface\AddOns\Rekili\Textures\Shared
 ## Notes: Shared content for Rekili on WoW Forever. Based on the original work by Hekili.

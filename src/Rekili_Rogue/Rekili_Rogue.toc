@@ -1,6 +1,7 @@
 ## Interface: 16001
 ## Version: @project-version@
 ## Title: Rekili - Rogue
+## Title-zhCN: Rekili - 盗贼
 ## Author: bondiano, defzach
 ## IconTexture: Interface\AddOns\Rekili\Textures\ROGUE
 ## Notes: Rogue abilities and priorities for Rekili on WoW Forever. Based on the original work by Hekili.

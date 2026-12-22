@@ -1,6 +1,7 @@
 ## Interface: 16001
 ## Version: @project-version@
 ## Title: Rekili - Hunter
+## Title-zhCN: Rekili - 猎人
 ## Author: bondiano, defzach
 ## IconTexture: Interface\AddOns\Rekili\Textures\HUNTER
 ## Notes: Hunter abilities and priorities for Rekili on WoW Forever. Based on the original work by Hekili.

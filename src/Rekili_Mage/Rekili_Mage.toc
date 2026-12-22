@@ -1,6 +1,7 @@
 ## Interface: 16001
 ## Version: @project-version@
 ## Title: Rekili - Mage
+## Title-zhCN: Rekili - 法师
 ## Author: bondiano, defzach
 ## IconTexture: Interface\AddOns\Rekili\Textures\MAGE
 ## Notes: Mage abilities and priorities for Rekili on WoW Forever. Based on the original work by Hekili.

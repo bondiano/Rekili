@@ -170,7 +170,21 @@ local GEAR = {
     -- 24479 makes Faerie Fire last 5 s longer.
     haruspex = { 19613, 19838, 19839, 19840, 19955 },
     haruspex_3pc = 24479,
+    -- Wildheart Raiment 5-piece and Feralheart Raiment (the reissue) 4-piece (sets 185 / 1667): one hidden aura, 450608
+    wildheart_energize = 450608,
 }
+
+-- The Wildheart proc's mana (27782's 200; wowsims 4348258107 sim/common/forever/items_sets.go wildheartEnergize,
+-- shared.SpellCastPPMTrigger, EV-0144): a cast of a spell that costs mana or deals damage or heals, is no shapeshift,
+-- spends no rage or energy and is not Shifting Power rolls it (procs per minute on the cast's time; Faerie Fire in a
+-- form too). A chance (owner L1397): the belief's `now` only may gain it, on the top (`mayGain`, L1852 (a)); the
+-- sim's `handler` books nothing. The set's swing energy (27784) and struck rage (27783) are not declared.
+local WILDHEART_MANA = 200
+local function wildheart(set_bonus, mayGain)
+    if mayGain and set_bonus.wildheart_energize > 0 then
+        mayGain(WILDHEART_MANA, "mana")
+    end
+end
 
 -- The forms, in `buff.form`'s member order (one is up at a time).
 local FORMS = { "cat_form", "bear_form", "moonkin_form", "travel_form", "aquatic_form" }
@@ -466,6 +480,7 @@ spec:RegisterGear("grovekeeper_eclipse", unpack(GEAR.grovekeeper_eclipse))
 spec:RegisterSetBonus("grovekeeper_eclipse_5pc", GEAR.grovekeeper_eclipse_5pc)
 spec:RegisterGear("haruspex", unpack(GEAR.haruspex))
 spec:RegisterSetBonus("haruspex_3pc", GEAR.haruspex_3pc)
+spec:RegisterSetBonus("wildheart_energize", GEAR.wildheart_energize)
 
 spec:RegisterAuras({
     serenity_field = { id = 1291103, duration = 15, max_stack = 1 },
@@ -519,6 +534,12 @@ spec:RegisterAuras({
     -- The Haruspex's Garb 3-piece's hidden aura (24479): tracked so set_bonus.haruspex_3pc reads it.
     haruspex_3pc = {
         id = 24479,
+        duration = 3600,
+        max_stack = 1,
+    },
+    -- The Wildheart / Feralheart proc's hidden aura (450608): tracked so set_bonus.wildheart_energize reads it.
+    wildheart_energize = {
+        id = 450608,
         duration = 3600,
         max_stack = 1,
     },
@@ -1250,6 +1271,7 @@ spec:RegisterAbilities({
         now = function()
             removeBuff("natures_swiftness")
             applyDebuff("target", "entangling_roots", ROOTS_DURATION[knownRank(ROOTS)] or 12)
+            wildheart(set_bonus, mayGain)
         end,
 
         handler = function()
@@ -1286,6 +1308,7 @@ spec:RegisterAbilities({
 
         now = function()
             applyDebuff("target", "faerie_fire")
+            wildheart(set_bonus, mayGain)
         end,
 
         handler = function()
@@ -1454,6 +1477,7 @@ spec:RegisterAbilities({
 
         now = function()
             applyBuff("gift_of_the_wild")
+            wildheart(set_bonus, mayGain)
         end,
 
         handler = function()
@@ -1507,6 +1531,7 @@ spec:RegisterAbilities({
 
         now = function()
             removeBuff("natures_swiftness")
+            wildheart(set_bonus, mayGain)
         end,
 
         handler = function()
@@ -1534,6 +1559,7 @@ spec:RegisterAbilities({
 
         now = function()
             applyDebuff("target", "hurricane")
+            wildheart(set_bonus, mayGain)
         end,
 
         start = function()
@@ -1567,6 +1593,7 @@ spec:RegisterAbilities({
             end
             removeBuff("maul")
             applyBuff("innervate")
+            wildheart(set_bonus, mayGain)
         end,
 
         handler = function()
@@ -1600,6 +1627,7 @@ spec:RegisterAbilities({
 
         now = function()
             applyDebuff("target", "insect_swarm") -- the aura's own duration (talent and gear)
+            wildheart(set_bonus, mayGain)
         end,
 
         handler = function()
@@ -1654,6 +1682,7 @@ spec:RegisterAbilities({
 
         now = function()
             applyBuff("mark_of_the_wild")
+            wildheart(set_bonus, mayGain)
         end,
 
         handler = function()
@@ -1713,6 +1742,7 @@ spec:RegisterAbilities({
         now = function()
             local base = knownRank(MOONFIRE) > 1 and 12 or 9 -- rank 1 lasts 9 s
             applyDebuff("target", "moonfire", base + 3 * talent.natures_splendor.rank)
+            wildheart(set_bonus, mayGain)
         end,
 
         handler = function()
@@ -1786,6 +1816,7 @@ spec:RegisterAbilities({
 
         now = function()
             applyBuff("natures_grasp")
+            wildheart(set_bonus, mayGain)
         end,
 
         handler = function()
@@ -1949,6 +1980,7 @@ spec:RegisterAbilities({
 
         now = function()
             removeBuff("natures_swiftness")
+            wildheart(set_bonus, mayGain)
         end,
 
         handler = function()
@@ -1971,6 +2003,10 @@ spec:RegisterAbilities({
         startsCombat = false,
         known = knows(REJUVENATION),
         nobuff = "feral_form",
+
+        now = function()
+            wildheart(set_bonus, mayGain) -- its only `now` effect
+        end,
     },
 
     rip = {
@@ -2099,6 +2135,7 @@ spec:RegisterAbilities({
             if buff.eclipse.up then
                 removeStack("eclipse")
             end
+            wildheart(set_bonus, mayGain)
         end,
 
         handler = function()
@@ -2144,6 +2181,7 @@ spec:RegisterAbilities({
 
         now = function()
             applyBuff("thorns")
+            wildheart(set_bonus, mayGain)
         end,
 
         handler = function()
@@ -2192,6 +2230,10 @@ spec:RegisterAbilities({
         startsCombat = false,
         known = knows(SWIFTMEND),
         nobuff = "feral_form",
+
+        now = function()
+            wildheart(set_bonus, mayGain) -- its only `now` effect
+        end,
     },
 
     wild_growth = {
@@ -2211,6 +2253,10 @@ spec:RegisterAbilities({
         startsCombat = false,
         known = knows(WILD_GROWTH),
         nobuff = "feral_form",
+
+        now = function()
+            wildheart(set_bonus, mayGain) -- its only `now` effect
+        end,
     },
 
     tranquility = {
@@ -2231,6 +2277,10 @@ spec:RegisterAbilities({
         startsCombat = false,
         known = knows(TRANQUILITY),
         nobuff = "feral_form",
+
+        now = function()
+            wildheart(set_bonus, mayGain) -- its only `now` effect
+        end,
     },
 
     rebirth = {
@@ -2251,6 +2301,7 @@ spec:RegisterAbilities({
 
         now = function()
             removeBuff("natures_swiftness")
+            wildheart(set_bonus, mayGain)
         end,
 
         handler = function()
@@ -2278,6 +2329,7 @@ spec:RegisterAbilities({
 
         now = function()
             removeBuff("natures_swiftness")
+            wildheart(set_bonus, mayGain)
         end,
 
         handler = function()
@@ -2305,6 +2357,7 @@ spec:RegisterAbilities({
 
         now = function()
             removeBuff("natures_swiftness")
+            wildheart(set_bonus, mayGain)
         end,
 
         handler = function()
@@ -2324,6 +2377,10 @@ spec:RegisterAbilities({
         startsCombat = false,
         known = knows(ABOLISH_POISON),
         nobuff = "feral_form",
+
+        now = function()
+            wildheart(set_bonus, mayGain) -- its only `now` effect
+        end,
     },
 
     cure_poison = {
@@ -2338,6 +2395,10 @@ spec:RegisterAbilities({
         startsCombat = false,
         known = knows(CURE_POISON),
         nobuff = "feral_form",
+
+        now = function()
+            wildheart(set_bonus, mayGain) -- its only `now` effect
+        end,
     },
 
     remove_curse = {
@@ -2352,6 +2413,10 @@ spec:RegisterAbilities({
         startsCombat = false,
         known = knows(REMOVE_CURSE),
         nobuff = "feral_form",
+
+        now = function()
+            wildheart(set_bonus, mayGain) -- its only `now` effect
+        end,
     },
 
     revive = {
@@ -2366,6 +2431,10 @@ spec:RegisterAbilities({
         startsCombat = false,
         known = knows(REVIVE),
         nobuff = "feral_form",
+
+        now = function()
+            wildheart(set_bonus, mayGain) -- its only `now` effect
+        end,
     },
 
     -- Cat Form's Feral Charge (the pin's 414924: 30 s, the spell GCD, no cost, Cat stance only); the Bear Form charge
@@ -2418,6 +2487,7 @@ spec:RegisterAbilities({
             if talent.eclipse.rank > 0 then
                 addStack("eclipse", nil, 2)
             end
+            wildheart(set_bonus, mayGain)
         end,
 
         handler = function()
@@ -3234,18 +3304,18 @@ spec:RegisterSetting(
 -- (tests/Forever/druid_spec.lua checks they match). Your talents pick one (the selector); /rekili priority <name> keeps another. Restoration is deferred.
 spec:RegisterPack(
     "Feral (wowsims.com)",
-    20261219000,
-    [[Rekili:1:TZ1BVnUns)pl5n(SVn1X2Pz7UlIxG7qrFWE4UIh007TwHrI2MiYsgsujxwyKp73qjkjkkkkkzAVz3tfOTjsKZF(rYzgXzYSA(Q)C1D0x2JxD3EK7JOnWpeG2b)3FdhH8F9(Xph(Cmzx8u3WDtyd6f)qKhBwpKq8PFjy1dRUZdrXR(9fZw8(5lM)XzZMT6U49y3v39R)X)(l)6NwZi1Q72s88WzJhh7QMdF617PBXVEp)zxTomc)eo6179WRrj(0xV)V9))pF9E4XVEF(8tixX4w8vErjeVRs5MlIEfAVF8vip0Ek5j8u43McK0FYLalIqbX(Gq7b)CiJLK4xVh55fg8xGF4r8lXtF9(FfrrFsHOm(F9L)eiYwkDF8NU6Qne62Khys)vsdDcqtqIN9X1RN)W138bx8naz)YU9HruGn)FjOipckqccGjfZrHhWiGF(KyAmWqCafhXe5N3s8zVnz96PSH4a8B30K9tH1NOW1WlxDhYLscdIx6I89DY(fhgHUKT6UKnRljRxwJeV(p4t8DlV6jueb9GpoBkp5SJ4TMSzl15bcf7qIDEg0JTPcZL7tIWlNF5ti)e8YXJhFrgzMcRdzK(XGWNdoKYVINLSFYikYh0RP7bfdrdJEXXJe7s27tcWtXbm27nA84Irr2H8DwNe9sXlbi7HqN9HKakGFjrrWa)8YymLsc2epnvw3rcCC378GFyONZAyeF9LjhgFHvO6Kj6LVcOiISNJcE4uCG9Gi8oejiwfPHx7WFDvjVfrNH(8xt2b7hEc75eVfW3IrCH253YKnzbJpM4TK1mLcWXNXrfVnv5jEH(oHRDGtRHUe6lPBggtj7WVlBtgx1NCBj0eVf2W5K9AGbBOBN0z4vKgciCkOoGBDBB5K0)b2WLDS2hSJ4IIzJhKQr4aC0MxM6hktLSx4ioEg6RKicBMvH5TWdGSkMmy8)XLZBBUvoZ5mVzs95Ll6gTwW2SnwTfMB0Yg9BXGLI2Kdy0jUSrc)Jot97rephMdEpm4AGqJDa)r5ezFyOVKb)lgxYoFmiyKD7scWTAgvySzEva7PWXSb)hd(pEJAhCW)r)Wnn(pUyWbs3O1BehiJukc3wopU)dM)cWqhiYkPoFuzV7T7zK2pDRrU1Z0IZssVp7yLlaFEWpi)wVKieBw3(bteU3QWA3n9W283(gPcUm6nQMBMwSn8zGzBg1667WMVUVe0RnFsro)ak6X4hjbSBtz8wmYNUnd6gX)L9UubsMpChwqSzJaaqTxdt2OIPHb4ltIXGsS2zJRhe8TzSuy(DGJzWi7j9MPLKWq(YyKhEnoiM8e2b86SlUxmxbDmucsV7qh3TOOnWez33wuYEQcHGYgbDAE0hTrweoIGHDsr40zpMFKt45C9HhdL4l4BmVD5mHOUGJkp7ZpJMX7SNWmS0IWSdfKWusy8Eo7t2Td7JJuOICoPC4CP1eXzenCZgF80DWz7DWP0rCOlmHgt8W3ahc1pGd8F)zcDlj4Mw1Vi0tOnCCwL8jjE2M9ND4TI4zD1j)JTtL5lK)(BRZUmZZHjXPxhq2IyxUmGuMXSQ7qdbpf4BH40vhO8c7V0)GpY9XTOapq6JWip6wfR72MPmo0KPsBZlSFsao2XN5rS5T0IJkFNSLfefBtYVcRPAtuX5qs6WgwRDRzQ)WTAdK)vTwhfQg5vxrb1bGYobbrVxgLSy4fzHf7uDk5FdzRXJ27GLBpC4)hlA4dkxEuVS0oYmSUyR1Lj2)molj5uFWXkgPYvd)qSWOKJIPv7acBLMFJ9vap8UWaIRtus7FjvU6ioN8xvOq101Ypxw8v5xgkl(DiCpeeZ3)5Ns)b)WjFgu1zZY)oMCJ9lMnB2jyj0d(6ZUP(5t47FD)4Cu3MlzMZ1SJG4apM)4Xgyr4GWg(BUrz4RfCGDT5SRpp)C(AQ9HOutAxUo0njo)uT5iu2tQE77SuBvIryqi8oCbxOGWYY(PutH(OxWrtkqnjRS8RV(GsEyFCaWAokSOROW4l6viDSv3mHmDVJjxHVA3itoyaNG9KWPbayz3k)fJRVT7ZlhRzJ37MlKYYg8hkCRIShNbxvEuA4DtupWYGkE38zGzIXvgJBym9D8NWs2e73NiMvZ2KjxF0ZvfP0NilrcdRjbkDinipPP2siNyPjJsdSE7Y3plFNkL65KYzvgfKwnLSkCkopGEeB7defidqBzObEuVXgDu5KHnH0TqyUzZm3YPXiKQdSlNnswBvPSV36QtMlaj9X9fWMRdcILEjZ04zt9M)(r6prl8rV1Sqm6075X6OpZCYBiWVo8wyVRTVX(GkZ6xiTImQ5fKdnVCC7Irkt1V9xoYom0rdEhXowHRWQ1cW670qRs3HxnctZH2w8VRB7ANGww1vy3sAZCDuD8qN4tonWwnakmdvu6WqT7nu7ENRB5QZW7qT71pCBO29(HR29Qo8Aw3hC8p44FWX)GJ)FqCGn44VF42GJ)bh)hRJFsaWUNq9jLB88jwqbEjHKXVuTG8vaiyBy4PuSmFz(Hp7WE4O03S3foeO4T)15ZMD11x)ZFCYOnUEcLAPyUOVEMAVNI3adJyo5sSQlVUY5087VUYdfw80rnBVeL(0LfVITk12OLku26jtwsEQnBdRrs(ofTLizhHIopHAYUybF3EPixuV3zVTg10xrDCaWcfuxngRTQYvwlacZqNgROCZRV7HzsKawYIWByh0sRrhZauLtTj0TTczVD2PSo2RXhJkC92zwZ1TU2ZF6kuD(2aUrR6KrQW05l1DVU0p2TJS6Sb0iYxzGDuiksmFJc2fbvf(xNAdFelqUXCPS2BfL1UlS1LwUx68cjHJAcp1wNs9rUST4vZ(kND5VJZl15zT7ABnzi(zYE4lAXzDmKc)3vz)Hg(O5i0gSMIsnJ2Sb1J1ffUvs8LociIBx0060HXnUcweeI4RYDypF6nt0m3XCL)Nk8JL4NfL1NvTLPNXFvffy12blgteTBU0lNhZPuatYRIKAgUcyVGJP6SiZkLVM7mnLuNrinsUOuK(xeHI6Altok)7LqhsisppuSIY3x1SxD3t4OyGasTaP0(2tANscgo8))90MTepS9v)98E0t27tj3Q7CJGTcre0Q7QZPvuGbmsiivmIkmjP9kLSq0FHOmaK8A9KSyZ7reew3JctEgLAIsbrsL(5MaAE0yI6x7ULLIHJXGBmcZ6tCBnR4IutsFFVEXXYHZvkscVusI(Lgwbug(w3wo0fbiJ1FOdGH5X8vvPlFTKE)XJL5nhdyPeOymsIX8zgzNGhwOAZeLHvkt8MSJjeDOiZoDrvw7Wct6w0G0vlQqrz8ChIzTymb0JfQcZcptjUUbLqiGbfgC6reOkHWMSFMhZNQvxBfoADdGvaMBAq0kJsTIW1q0QNLWvvcTVxs(viR1Jp9Ocq98hHQMLWA2KkDRN4daeLhnurKyNY4Mk8SMgVB3clQs4TsQrfcrzwEs7DLQuLscwxSliQCKYzHw6K1Not3YNRHkaP8eGM(t85O9prsWitcyaNPUPD3lyNzJ3A7BQC79nm5EDpnkYz3Bi9EAttvFZV3qc(6(wtEAISsc(ovz4ZMP4ZU54tts(oFz5RWbMXoeAT4yu4wWQvkJMcizWltFpkp4LXI2kh8Y0xKtJxg7uhjdUz(M4MPRDaYHwaztmvOmmv0f(gAdFu5gCXbJAFIV9BcKgPgFR7cKd7)QT)JhKDxY0KbDUqdBpKgKckdyMIu7OIxgKTNwY)KHYcroNlTloKMYdZVC0suZjIrVy1EYzAjbvg0Bj7ycB(yhZxt)tyt5vyx2WcnP)uAsoR6Dht0(DKstkWYULX6gZPww3SS6YJsLushTJouKpTZYYsfbYsAq3wfA6otYV7HQ5Rr(AjSKiRldCv7Irv3w0PRpjvmSwJY0y9QnVw2HtLUHR1roLxXBZ1LLfigNu5tyEBoS4lT2OKs0lHAkZK5FO77kTvB50iLGjJn6SZoNCS2nEA7o2PPa0IznLb9kHn3Bas93rm0mp)o4BAom0npFBUW0NIUOXZ)ZBZJh)em14o5PfALNgj9fMQeenjxulAlA1kF4xp7YNN9wDz3qhrTrgEAPQwo(Ua6BDSjxvKbMtCa3TfGaZvF2H(U0)qp5nquJaxg81yz5XSR2Bul7jT3trpQoFvVB9vgbo5L(28uysU6)k(kFY(EdsF7B5ODUNJEoB6OM31r7zBhTx9DutB8ONVopA(U5tCRhTthAsl53fn93saR1BA9tn9OVKAgYPJmNkKRPVxVoYzoWDeTusdAxPMPKITiZCtRYF3)zx7SC3k9e4tZwWVSZ9Iouk3rMILNRLV1HVflp1xamVFMQSHM2PoA6HMxYoIwAA3wXy6RHlynLqIJlIUJ4esN6KxFFfKidVBQ(95lzIWDhW7wcnr3jIoH3PfKKDli0oOLneo3P(0ztmwdQoPH2NMU(N2q5VYXHoxJHdL)Ag2yLI4CO8x7lYnu(R)yw(Rto6EPMrrhu5kKUUXsuyioHw1YH4egItyioHtS3UH4e6lYneNWqCcwloHMsOzr3uT33HZpwnM1ZBNz1OfY0MgH2oGHDABecDzdARTwmdAKALSoDusPy3OgQrtzTpwQWntHiucfm7U6U)a)iXN869J)TWi8t4i2FzgWCGT4vBiBm6c6kF8FIDoz1)n]]
+    20261222000,
+    [[Rekili:1:TZ1BVnUns)pl5n(SVn1X2zZ2TlIxG7qrFWE4UIh007TwHrI2MiYsgsujxwyKp73qjkjkkkkkzAVz3tfOTjsKZF(rYzgXzYSA(Q)C1D0x2JxD3EK7JOnWpeG2b)3FdhH8F9(Xph(Cmzx8u3WDtyd6f)qKhBwpKq8PFjy1dRUZdrXR(9fZw8H5lwSy2SzRUlEp2D1D)6F8V)YV(P1msT6UTeppC24XXUQ5WNE9E6w8R3ZF2vRdJWpHJE9Ep8AuIp917)B)))ZxVhE8R3Np)eYvmUfFLxucX7QuU5IOxH27hFfYdTNsEcpf(TPaj9NCjWIiuqSpi0EWphYyjj(17rEEHb)f4hEe)s80xV)xru0NuikJ)xF5pbISLs3h)PRUAdHUn5bM0FL0qNa0eK43F97)4IB(48z)861az)YU9HruGn)FjOipckqccGjfZrHhWiGF(KyAmWqCafhXe5N3s8zVnbOhBioa)2nnz)uy9jkCn8Yv3HCPKWG4LUiFFNSFXHrOlzRUlzZ6sY6L1iXR)d(eF3YREcfrqp4JZMYto7iERjB2sDEGqXoKyNNb9yBQWC5(Ki8Y5x(eYpbVC84XxKrMPW6qgPFmi85GdP8R4zj7NmII8b9A6EqXq0WOxC8iXUK9(Ka8uCaJ9EJgpUyuKDiFN1jrVu8saYEi0zFijGc4xsuemWpVmgtPKGnXttL1DKah39op4hg65SggXxFzYHXxyfQozIE5RakIi75OGhofhypicVdrcIvrA41o8xxvYBr0zOp)1KDW(HNWEoXBb8TyexOD(TmztwW4JjElzntPaC8zCuXBtvEIxOVt4Ah40AOlH(s6MHXuYo87Y2KXv9j3wcnXBHnCozVgyWg62jDgEfPHacNcQd4w32woj9FGnCzhR9b7iUOy24bPAeoahT5LP(HYuj7foIJNH(kjIWMzvyEl8aiRIjdg)FC582MBLZCoZBMuFE5IUrRfSnBJvBH5gTSr)wmyPOn5agDIlBKW)OZu)EeXZH5G3ddUgi0yhWFuor2hg6lzW)IXLSZhdcgz3UKaCRMrfgBMxfWEkCmBW)XG)J3O2bh8F0pCtJ)JlgCG0nA9gXbYiLIWTLZJ7)G5Vam0bISsQZhv27E7EgP9t3AKB9mT4SK07Zow5cWNh8dYV1ljcXM1TF0eH7TkS2DtpSn)TVrQGlJEJQ5MPfBdFgy2MrTU(oS5R7lb9AZNuKZpGIEm(rsa72ugVfJ8PBZGUr8FzVlvGK5d3HfeB2iaau71WKnQyAya(YKymOeRD246bbFBglfMFh4ygmYEsVzAjjmKVmg5HxJdIjpHDaVo7I7fZvqhdLG07o0XDlkAdmr29TfLSNQqiOSrqNMh9rBKfHJiyyNueoD2J5h5eEoxF4Xqj(c(gZBxotiQl4OYZ(8ZOz8o7jmdlTim7qbjmLegVNZ(KD7W(4ifQiNtkhoxAnrCgrd3SXhpDhC2EhCkDeh6ctOXep8nWHq9d4a)3FMq3scUPv9lc9eAdhNvjFsINTz)zhERiEwxDY)y7uz(c5V)26SlZ8CysC61bKTi2LldiLzmR6o0qWtb(wioD1bkVW(l9p4JCFClkWdK(imYJUvX6UTzkJdnzQ028c7NeGJD8zEeBElT4OY3jBzbrX2K8RWAQ2evCoKKoSH1A3AM6pCR2a5FvR1rHQrE1vuqDaOStqq075rjVLigErwyXovNs(3q2A8O9oy52dh()XIg(GYLh1llTJmdRl2ADzI9pJZsso1hCSIrQC1Wpelmk5OyA1oGWwP53yFfWdVlmG46eL0(xsLRoIZj)vfkunDT8ZLfFv(LHYIFhc3dbX89F(P0FWpCYNbvD2S8VJj3ypRgkoblHEWxF2n1pFcF)R7hNJ62CjZCUMDeeh4X8hp2alchkCAF7YBUrz4RfCGDT5SRpp)C(AQ9HOutAxUo0njo)uT5iu2tQE77SuBvIryqi8oCbxOGWYY(PutH(OxWrtkqnjRS8RV(GsEyFCaWAokSOROW4l6viDSv3mHmDVJjxHVA3itoyaNG9KWPbayz3k)fJRVT7ZlhRzJ37MlKYYg8hkCRIShNbxvEuA4DtupWYBg9DZNbMjgxzmUHX03XFclztSFFIywnBtMC9rpxvKsFISejmSMeO0H0G8KMAlHCILMmknW6Tl)WS8DQuQNtkNvzuqA1uYQWP48a6rSTpquGmaTLHg4r9gB0rLtg2es3cH5MnZClNgJqQoWUC2izTvLY(bRRozUaK0h3xaBUoiiw6LmtJNn1B(hgP)eTWh9wZcXOtVNhRJ(mZjVHa)6WBH9U2(g7dQmRFH0kYOMxqo08YXTlgPmv)2F5i7Wqhn4De7yfUcRwlaRVtdTkDhE1imnhABX)UUTRDcAzvxHDlPnZ1r1XdDIp50aB1aOWmurPdd1U3qT7DUULRodVd1Ux)WTHA37hUA3R6WRzDFWX)GJ)bh)do()bXb2GJ)(HBdo(hC8FSo(jba7Ec1NuUXZNybf4Lesg)s1cYxbGGTHHNsXY8L5h(Sd7HJsFZEx4qGI3(xNpB2vxF97)LjJ246juQLLG0TlVEMAVNI3adJyo5sSQlVUY5087VUYdfw80rnBVeL(0LfVITk12OLku26jtwsEQnBdRrs(ofTLizhHIopHAYUybF3EPixuV3zVTg10xrDCaWcfuxngRTQYvwlacZqNgROCZRV7HzsKawYIWByh0sRrhZauLtTj0TTczVD2PSo2RXhJkC92zwZ1TU2ZF6kuD(2aUrR6KrQW05l1DVU0p2TJS6Sb0iYxzGDuiksmFJc2fbvf(xNAdFelqUXCPS2BfL1UlS1LwUx68cjHJAcp1wNs9rUST4vZ(kND5VJZl15zT7ABnzi(zYE4lAXzDmKc)3vz)Hg(O5i0gSMIsnJ2Sb1J1ffUvs8LociIBx0060HXnUcweeI4RYDypF6nt0m3XCL)Nk8JL4NfL1NvTLPNXFvffy12blgteTBU0lNhZPuatYRIKAgUcyVGJP6SiZkLVM7mnLuNrinsUOuK(xeHI6Altok)7LqhsisppuSIY3x1SxD3t4OyGasTaP0(2tANscgo8))90MTepS9v)98E0t27tj3Q7CJGTcre0Q7QZPvuGbmsiivmIkmjP9kLSq0FHOmaK8A9KSyZ7reew3JctEgLAIsbrsLEFtanpAmr9RD3YsXWXyWngHz9jUTMvCrQjPVFqV4y5W5kfjHxkjr)CdRakdFRBlh6IaKX6p2bWW8y(QQ0LVwsV)LJL5nhdyPeOymsIX8zgzNGhwOAZeLHvkt8MSJjeDOiZoDrvw7Wct6w0G0vlQqrz8ChIzTymb0JfQcZcptjUUbLqiGbfgC6reOkHWMSFMhZNQvxBfoADdGvaMBAq0kJsTIW1q0QNLWvvcTFqs(viR1Jp9Ocq98hHQMLWA2KkDRN4daeLhnurKyNY4Mk8SMgVB3clQs4TsQrfcrzwEs7DLQuLscwxSliQCKYzHw6K1Not3YNRHkaP8eGM(t85O9prsWitcyaNPUPD3lyNzJ3A7BQC79nm5EDpnkYz3Bi9EAttvFZV3qc(6(wtEAISsc(ovz4ZMP4ZU54tts(oFz5RWbMXoeAT4yu4wWQvkJMcizWltFpkp4LXI2kh8Y0xKtJxg7uhjdUz(M4MPRDaYHwaztmvOmmv0f(gAdFu5gCXbJAFIV9BcKgPgFR7cKd7)QT)JhKDxY0KbDUqdBpKgKckdyMIu7OIxgKTNwY)KHYcroNlTloKMYdZpF0suZjIrVy1EYzAjbvg0Bj7ycB(LoMVM(NWMYRWUSHfAs)P0KCw17oMO97iLMuGLDlJ1nMtTSUzz1LhLkPKoAhDOiFANLLLkcKL0GUTk00DMKF3dvZxJ81syjrwxg4Q2fJQUTOtxFsQyyTgLPX6vBETSdNkDdxRJCkVI3MRlllqmoPYNW82CyXxATrjLOxc1uMjZ)y33vAR2YPrkbtgB0zNDo5yTB802DSttbOfZAkd6vcBU3aK6VJyOzE(DW30CyOBE(2CHPpfDrJN)N3Mhp(jyQXDYtl0kpns6lmvjiAsUOw0w0Qv(WVE2Lpp7T6YUHoIAJm80svTC8Db036ytUQidmN4aUBlabMR(Sd9DP)HEYBGOgbUm4RXYYJzxT3Ow2tAVNIEuD(QE36RmcCYl9T5PWKC1)v8v(K99gK(23Yr7Cph9C20rnVRJ2Z2oAV67OM24rpFDE08DZN4wpANo0KwYVlA6VLawR306NA6rFj1mKthzovixtFVEDKZCG7iAPKg0UsntjfBrM5MwL)U)ZU2z5Uv6jWNMTGFzN7fDOuUJmflpxlFRdFlwEQVayE)mvzdnTtD00dnVKDeT00UTIX0xdxWAkHehxeDhXjKo1jV((kirgE3u97ZxYeH7oG3TeAIUteDcVtlij7wqODqlBiCUt9PZMySguDsdTpnD9pTHYFLJdDUgdhk)1mSXkfX5q5V2xKBO8x)XS8xNC09snJIoOYviDDJLOWqCcTQLdXjmeNWqCcNyVDdXj0xKBioHH4eSwCcnLqZIUPAVVdNFSAmRN3oZQrlKPnncTDad702ie6Yg0wBTyg0i1kzD6OKsXUrnuJMYAFSuHBMcrOeky2D1D)b(rIp517h)BHr4NWrS)YmG5aBXR2q2y0f0v(4)e7CYQ)7]]
 )
 spec:RegisterPack(
     "Balance (wowsims.com)",
-    20261219000,
-    [[Rekili:1:1I12UnUnq0VL9LuB0a5lBYEjikaDrqbsr7II1BFv00uJSimfLajv86Ia)T3HYwwu0sU2bzFjWHCMZz4mC4zSJMe99OzMnfq0SckBfDj(bjnd)7xOcQKbBNpyD(AnpthWYZgAnBJiNgB9BrjxyEsgTiAwm1arFD64PFyY0jFE84XrZ0falA2JF7FE6X7wSdSOzP84yyNhGM1hl3TDUjfxC)AJsYvWZGA78yiHwkmBN)B)9FUDoU825niuYhz5upkwvYJhTNZr79rhGqjgEncTIk1cmGJXpNBPIR3oNghNl)f8dRGn6GTZFKAO31rim4VE67iiPgtH(UrJwYnPLlSr9ipthIyIr64pNKmzX7V9tm42am9PYt4cmtqzgEUuhuOa05futywEUCfxsq)ZUMNe(UfLjjbURguwS9poYXFnCukqJZOAdO0ewkvTeUUudK8KeYswC4KU9IrfcYUnicU2CTTYhQqSicyJGlbcwgKK1kQjLywZzGnU25rqTDeRHbRK5RLVz082d0fMDr2wqvR04EwJX8RWKU7qE1()PGzUpudgdxUuhuBnz3UUaTBfTjx6vvopKDCVhWrZif52vET43GqhuyXeBIaPM)mq4git)A4Pdy6GSeqrf7Vdt4s8gTQSWCmFgRbMagEPhr3fHySsquLDLSZOsQnQiI87)44wobz5so7I9deOdA824YutpTCOvRb6k0mnbXrS5Fbv)McBSByVhtwa4HRFlTB0rXW1eUucQNXx68pe306qKwQuCgvwz2a76ybcKqgh0peE7lElfEZvdE3(hbS9pjC1(()xIHdDvvRwwmSXwUudi961uSxRL9T2b9z4q3WRgTRtYzL6WPoLFdpd75ZjXC4(WPb32PBSnmbAvLhASGMr)bP9A34c9GJX(HpDL)jtbzumSVpC8W2z8MtYBkXTsr9qUgbWjrvD1DWGbVZqfG0eambVqdbGKUqaXVuHB9I2kvDHQgNa4haR02Fn8LZeg0v2QhcNo8Q(XQvmx9wDZZ9N8X8WwsoNRu0jHSjcIMHA2A0dVXyScnA70oNeh0GVwnl1(Ss0xQv4BCSk6IMXuyxRItRnOROpYGrrpWvXkAGXodv1OnNICxboxU7u(7u0wlW5cY))J(EYIwcEVhboVEzpghi0r37Y48ybtlT3Cb02ihE5mFKuQL8BptY7qJ8YIG(fzTHXhoZWOBry3iPT8Rf7pEMyFqE2fU2cSw4(05cNJW9Pr8ZNjIUs6w)Mm(mD8iv(kV9Bm7LwpH)kN9Bgp19MD3wSE53HvB1HXb6lrDtvIAIFRYHwJ65eC9VJ5fUGbgU4jg6FKHQq3Vr7OBS(tm0(LsBiGx)TYN2xcTi63ZCS5TK0Rklhj0BF(Pbw3S3LoSrvm53R1uGBsk)eJR(MfPk28BCDWS)ziUSzroXWiVIPrAsF17EiLmP6e5)WrhcXh(wQ)uLIpHKL33(VlD2ZAUJdy6)DT3niez3Vn0PhfQdX23gu9BUFtqTQ(rlnP5QOzFdwXf8TZh877)nCQMY64FBlBrcl27T)o79KO)l]]
+    20261222000,
+    [[Rekili:1:1IvBVjooq4Fl9l9aDvHxw6lxvtLUvvNupT3Qtl791ymotiw44ez7uwovXV9BCGqsmjCqf7xQO2Z88mEgp(zGGrbFpyQzDgemnJYwsxGFqstW)(zQGkzWMz9wLUsZt0ES0K(wZwlsPHw)MNZfMxLbZdMgsnqWxhpC8DJgpE8WHddMQZawW0x(2)86lpoFlybtJ5HHWwpanRlwECZmtmU4U1geLQG3a1MzHqenxy2m73)7VSzgU8MzviKZhy5upiuLZdhSJZb78r7Hqj6FdcTIk1cmGdXpNAPIR3mJggMk)f8dlH1AVnZEHAOp2si07VE97iiXgtM(XbdwWnX5ZTr9aht7JyIr6Kpn5HX3(WOH3hf5HPpvAexGzckZWtLAVmfGopNA8tstLl5sc6FYn8i)RMNJUuFvV8Sn)5bo(R(dIbAycvBaLMWIPQfWn5AGKgfrwWc9h1UxmQqq2UbrW1MBSvEFfIfraRfCjqWYGKSsrnXeZkodSX1wp8kTJyn0BPmDL8IrZLhOZm7ISnNQwQX9SgJ5xHjE7H86D)tgZ8KVgmgUCH2R0AY2DRd02v0MuPtv50qUM7DaoAgjl1UYhf)keAHclMytei183ac3aj6pcpTatlKfbkQy3DycxI3Ov5zMd5ZynW4XWl9i61rieReevEBj7eQKAJkIi9P7h2WjijvYzNTFGaDqJ3gxeB6OLdTAfqxIMPjioI1)lO62uyTDd79yYCapCDBPDJwkg1nHlLG6n8Lo3dXKghI4CLIZOYcZ6zxhlqGes4G(z)BF3zj)jx37QDpcy7FI4QD9)Vhc77QkwnpRFLTCPgq61ROyVwd7BSd6t)(1dVs0UjkLLR9hxR8B4jypFkjKdp5p272wDJTMjqRk8qJf0e6pinxBsDO7Di2p)W1UNmfKqXW(j)H9BMXRojxuIBKI6GCncqTevXv3E96DLHkaPXdycEMg8ajDUacFVa3YfTvQYcvjoEWpawUT)Q)7NimORSLp7pU)1DJvJyU4T6QN7p6J5(nKCovPOJczveemf1S1OhoJXyfA02PDokoObFTywQDzLGpxQWx5yr0fmLPWUwfNwAqBrFGbJIoGRGv0aJDgQIrBog51f4QZDRYFhJ2sbU6G8))OVJSOLGp5qqTxVShJ9ewt37848qbtlTtodARKdpFMpqk1s(TNi5TOrEErq3IS2W4UtmmAxeUEK0u(1I99Ni27LNRdxtbwlCpCQWvt4(4i(BNiI1L0T(nA4j64bQ8fE72y2jToc)fo72mES7nBVTy9YTdR0Q9Jd0vIAsrIAKBRY(wJY5eQ7FlZlCgdmC2tm09idfHUBJ2b3yDNyO5lL2qaV(BLpTVeAr0TN5qZBiPxuwoqO3(8tfS1ZEN7WgfXKBVwvbUkP8tmU6AwKIyZTXTgMDpdX5nlYrgg5dmnsv6RC39PKrfNi3hoAriE)3s9NQu8rKSC(2)TPZEsZDSht3VR92bHiB)THo(OqTi2Ezq1T5(IGAr9JMBItvbt)gSKl4BM17p29B4umL1H)2w2IewS3z)J27jb)3p]]
 )
 spec:RegisterPack(
     "Guardian (wowsims.com)",
-    20261219000,
-    [[Rekili:1:TZr7UnoUXNf)hx7U75yNSzVD3gVaT4WvSfThkUC9VwwrI2MiYsg6J4Mdg(zVZqrjtrrkkjR4KBRUd3bhrY5loCMrCgnlMT43wCF8Z7ilUFNTZJ2RHF4BVf())9e7qxQT)XLJ2hSpIUnAItW2X48E2lW2fx4djuV4V5V4Hf37Ahtw8lxp96po76zFE60PlUpAhXzX9)0V(F(2p9L1COT4(nuxxs6siroAXZxoUmEd54s(ZUAvqi5js4XLUKv2jEXhx(x)3)ZJlHhFCPaisOxHOn6k3WeQ7vRiH2EpqSdVYENx0v2U27IPprMa)1eaSEJFpGMqB)ipG8DHFhGOLgDCPTRBG)Fc(XJKNJMCC5pzhB)ffKZO)13(naiBIJ3f9LRUAnnEtYdihCL0uhdWeO6PFE1QzpCZTFYHCla2)MD4Jrpsbs32hW)phs8)Dksj)kznXhO(yAam4EBAmNz9c2dOJy7fVbw)VTH88XLrBWhg47b)E)gQhbx)Jup6XLoOyjKydG85GKWSLECjItGmFWo(VGlIa)jIdy((bXahLeryBbBpU8baSBa6dW332Ulimgel)mkzL2ZaMiIVT5G8QhnkocafXpMeImfN2Eiz1QjWmSagA7KKDtaLQWGvWylU32b54O5o2EEwP)HfcN3JALWtJFpD1CzaC8FWx27MFfUBZEooXrdytn)zWChpCqvlNPXy5SXoCn59GmWky1kR1oUZNXGxm(84jbjXruxYTga2wB)eeAHb7DT2LSDlXJeQaQPRyIYPp5r)G9(dhfhSEThzY2GNiBbb6qjk5a)V3dkGuFGWA6cmWkpWvuz0lx9lLY4)XoN47MhrIJP(RJMKnDR0rnaC1B2GwRdEA1coYt8JWFfhs9FKakvavujejEj(KiayR3eRxGloRwkNnWzPSFuCGVkTPcYXmIsyjvjHfMwMq2KQn34IvOGTLAUFQCT1BZfNeadRDbm8zqkOLxpbI6HwepNuCOXKTrTc3kGt9iarljwu0eyyYovkJCnkh7ieJMGQnjKsSwrdjSfNP1i8Co34syWrCGqYwBQF0DZN252hCjBda(L(74(uyGD47xf4Ken)AgvMlnr8hd)NvP5pC0a4F5eDPrfj9wq7gi(DH0TWE1dWURO5bHh)YyDWZ2bpkrkiRYWE2GCup4KTvpcCqKUDly8QfYIQjPO90Del0HzkXmqj1CyKsQzyiea5eVGVox5WwPahNuB2en5RnXt6WvbP6aDBQh0VD7ee45c)OWqCnXVoBYTJRyTJ4YIFi35EIheLuu84VoxXIyJ05cLNSdP2WwqQd1NS2sDxHo7y40IgzThIMBdlSS3VljKacTNS9siG8kxGLd6uPLm6gdKOhqPa3qGxcii8zlxAKdDhyXMmH4JO3D4Or5ZIXZRscFoFqmm0aW4oyAacKmje81elQcH06wWMHZoRh8ccCTyEJEgK(d6eOIY9QOVCrriDhxkWTtHpitFqbOHHT4dxKYnq6O0NpmDleA8tWrOOnG8nFgdQC9gwCD2W4ZjAdDvCQR39qSOzJYyEQBGhCAZcC0f4qJFMPmmkMUL8UuLmoRpwWBk8MkHGQdByabRrVOnv8kcdbjmtO2l3AMA5y2)akCPhR9a7(84qaQAigP36NLmOJqjDalX5JsFLarqzwLm3aoaWQyXWRS)48zMwBHZCwZ0dQVo)6MbRRrLTrQTWCBLOPAvmyRWeDaZoXbNj8pvzQFNn11cVGgxc8UV04il4fZZaYoWXMKb)bACPBYmQO)DgD6GVIDV)JE)hVvTd27)ODYTk8FmO3bsZG1Behidvsc3DADC)hO)cWqhqYkHoFwPJ929mI5t3vq3vJ08ZssJNESk)9iLg1nj9I0U7t1H4ERkwBUPhu53SIuowg(gLZRhxSjypE5LdnU)2R818TGwP8jg5mgk6CXKBy(gHZZTbgflpDAIGZ01(BgdLVBFviGwXLQxpCqLVtDz0uRlr3mU0Fh6YiSUxAEX7mVeuKUK8wFh5NU0q4qm)8uAqkPpb0aLXDnZ5x(Tcwrk)Qb2hA4(cB8fkkZoH2pzVovkQICKOMZfBxAHxbQ5SP(S3Qvz2jpBONA2lij6uEkAY7yZGnAS0koamatUdc)vD8NxF(7Jp4z78iwYaaXIfFq8gv5968WbcqDP17mbD1zpMlZ7GKhBElo7wDMu5D3)cG4gOB1z3BK6xDP0e5Vx3zZ0fJ1OHmT6iUqDDiC1tHfk6WnnoqRIlj7LMmgawRJo0C8F)Fw4FhuU9OEBXSKPFFPR2xAr6pLpsJ1UxSh4IJyRVQFeMKCWcgp2lO5mRffzLm9I15Gp1XkmX4lkKr9IljBOC6VeRD6T)ehk7U9WqCHGOSHiP(V)a7hEbJ)kWztNMfiFML7RNoTnvErjggE3PgXTzZ)pES6z5t1K3t0py6XhIVl66CunonFqq792BvguyogW74fVR3SZORIpFjcZ8dVQmM1qbIQBggt7YjrcbWP7HbCAaIpk9xmRwE2ptchNlKKmiYVA1dkXX5Z2GOuDPOyKPhPUOFmPDG7DP0etZOo3MSAd8JpudmbACGQoihXliEWOYkvFvO(VkRw9UzczptJNkHl4cFCQ4QWJybEnw9ep5U)DZMcN5hvyoyH38o(tW8EKwiocjyZen54zVVijXEImfjmnDeeBkAOhwwwespdlViviwVB(hNMPygh7AXWSQJ8s7MsN57c1F7hjDS(FUGaaTSKaEuRffvbLotueeVbIVmDMCZG1wGO6448PdLzov82hpBQp18Te578myW0YgIzDoAN7sXnZ(4WQpEk8QKLoUp8L3RXzlSrBbVDK1LLM52Qm9MRhuzsEG0gWq9Y)d6L(3D9qLzm(8L(PQ6nZy1zOpkClpglBN)Ge0dt)TqOE1xsAWZBvkJnssIPGVBR7P6ZJQJu5f(CHg0wHafwHkiDOVaV6lWRl1nd1yXBFbE1o5wFbE9DxbEvC6LSU37N3OxGE)81MxRJ5VE)89(57k)v9(5BNCR3pFVF(M6NN6dG)j7wKilEs5YbaVijsvryen93b(g1p45L7uwO8c2BHpCiBKDoGoVIr)ZZMo9QBU5dFE8W1oUcvWNy6AVzQANLIxNccmRmkw1Tix4yz2fjx4Hc7vvbTZDhbZ6sA3BzoRC2kNo1I16MMfZYiBKuXzDAUNqI22XYjyHivE)xbOE351IwkaiIp(rwRJ3nUCfFY4Nii23RTbAPIouY8NORPE2(oew1SUTM57wAv8rflQ2pmDyElciRsK5tJljZEiq8hex5ntfR75kODwHjGTJNqmCuy7g0KRj9xADk4GBViCqgbGoyTdTJb)M1KhuSYxnUiRJvzLQ0AzhfbN(S9vuwIk5fTRxbhD9uGSwC)tW2hSuPM5fRxoH98RcN5Hh8lSwiMa1Gp5ENqWrf8kAlUVODOSg8eRJpT3BX9C3Dl(BlIbmQcuzlanuvC(XypeJ1nWYPJtdlqcYhGpbtzZAP8PvAhqdwrorja3S1MBXsev1ZAgc2BQwSvJon1jsrSQ5LePFWaA46jNvRNs2tvZxrLCNsAtInVv3Me)qybE28hSG52xfI0pQvJRcUPsvUkmgGi8hR3MzBQm5gTJiIaPnIpzGevALs47DPQDLYFwmvtMcZxIk)Sg1fLT5QgQ70WwLfsoZM2ePMwzdv(Z5XO050kKeqZmyvVguK(p6NkjlfltM2u6MOSPt9nul1wop99gjJWB0PUC67gQab0(p4OU4yksXFqdfxQXAvGUfE1LlsB6Qe3OCVID7YOFyKX0zON)g247hRYKOWWDPfrKIK9cKrrzDmlLAgDvZ9Qoezrb4pQHCp14VksWdusXhUiDaS6WDip9jToIRQVFDwn(RlFN)QocJtB1AdJgPgMqtNpWSuRW(fpUKk)6JGdFjGbqejSEjdk11DbrVPYAWRyAdA(f0kN3G(ehu5fG32mh0N6GMRAYVa6oj1bVu5oOltEq3M9GksFWLl)bSl6yAJ8iymV7k8l0PjHVICt37MPTNL7DZ0Hgl7DZ0wj3lEkQ79Z8Q4NPPnCS(ooMoKkuHxkA6t9D9P4sF2)1QBD92VNJvl241UPJ1R)vs)lnk7y8QkLZEkhHDvwlfYp7Rw(lRk7rSQ2OH5P0urziDbxY5jUQeRPyxq3LNjvEgIu4fPCokvhbQ2G1MaD5AZWi539vZHsgqo9k6yG4YfMHrwqXAEzyc5mUOJj0wrggzLgwlhPk(oQnZKBeqr(XnNApfDaXf6kFJMa3Yj4TojZ1GLO6HwQCUtRzIsny3YmY1NM0MKt0BRMmkMr0gM(tDj4sx2p5QRnp5NNsvZPw2NCp7RgLbbhknU7a299wr5u2SOr10ICwTYwBAlzSO3rvSJe30CQnRqjUeI6cOUf0AJKSZ0DtNzbuuzKmTG6YROcvhJk0NGuN8Y6C9Mmm2zn4rLSGXcVOPa9KFOsnmsL1GXlcUrGQYM6md2257nDr1wjeCS(sRsBTpOxdQRAFKk1g06xOtuO7Sef01DvsLYcTvvrH3SSTYc(e7B2K)X7T(p03TjFBUX0MsU5uXgzUiCJRDxMSdAZK69NiqgYUtmeBNMBeOrDFYlEpzuVGqKYLKexBO8BvljAqNP8TKyiJSLLbVSHNAYVn6bo9aAt6NLV4n0svgaUw3fQYS31wbKQKrowrRE6S61tTUzpvwFIxOHZyseD1hniZBR841V1x24EF5LS5xw)UFzlB)LTQ)xw3gG5LRdyMP4(c3cm1E(GvZ1xRRA8X(bzxFaPf9gZ6jKQcmDHqs3B3wsivFzKQtW1SPhwJ2Lzz(rSFnMzBu)hj2LHr64oL5lG)N2iPL95M3zm5oDuTti)o6Vc7eLL11VpAQSrA2OoP5b97oNrR0u)MdYB1CVr3DDFwXuDg69nQ)s92nmnu0Q778GV7iizBGO1qWbvPN3irlRS162YgUbCPMaQEPpZPdXvivhRP)Dvvd8QViP5YHgxjQ9fjDQSPtk13(IKUTsU(IK(7ZIKE8z3mVQ((AUrB6V7djWex2hsqFib9He8c7yRpKG2k56djOpKGwfsGU0)L32oB7LW89vda9Y2bqvCFoSI62ojT23)vYJup6XLJ(5GqYtKqCc37IBwfBEF4MHDC28)cUJV4)b]]
+    20261222000,
+    [[Rekili:1:TZXFVTUTXpl(F8S3l1X25LxF9T4hWgk6WByRyOP7FTSIeTnrKLm0pIxkm8N9DhfLmfnPOKSStANArlCejVFXJ3DI3PB(K5)68hJFDlz(JBTDE2Ef8dF7nW))VNyh6sT9pSyWUGDr0nrJCc2meN3REb2U4cFkH6f)n)5pn)rx7yY8FE64PFAY0PthpE88hJ2sCM)4p(l)NV9JFzfhAZFCn11LKUesKJw88LdlIxtoSG)SBxgesEHeEyHlzPDIx8Hf)1)9)8Wc4XhwiaIe6TiAJU1nmH6E7ssOT3te7WBT36fDRTR92y6lKrWFncaR3WBa0eA7h5bKVl87aeT0OdlSDDd8)tWpEM8A0Odl(r7y7VOGCg8V(2VcazDC82OVC7TROXRtEc5GBLM6qaMav)X7(4NNE)NNm(7xUea7FZo85ONPaPB7d4)Ncj()gfPKFHSI4duFmnagCNnnMZSEb7a0rS9IxdR)xxtE9WIO14dd89GFVBn1JGR)zQh9WchuSesSbq(Aqsy2spSaXjqMpzh)xWfrG)eXbmF)GyGJsIiSTGnhw8ea21a9b47BB2gegdILFcLSs7zateX32CqE1JgfhbGI4htcrMItBpLa8omdlGH2mkz7iqPkmyjm28hTDqooAMJTNNv6FyHW5guReEA8n0LZKbWH)bFzFy2T4Un754eh0Jn18NbZDy)ELTCMgJLZA7WvKBazGvWYLwRCCNnHbVy85XJcsIJOUK7naSn2(ji0cd25ATnzZgIhjubutxXiLtF0Z(b787pioy1kpYOnbVq2ac0(suYE(FVduaP(aHv3fyGvEIROYOxU6xkLX)JToXpmlIeht9xfnkB6wPJAa4Q3SbTwh80QfCKN4hH)koK6)mbuQaQOuis8s8jraWwTowVaxCwnuoBGZsz)O4aFvAtfKJzeLWsktclmTmHSjvBUXfRqbBlvC)u5AR2MlojagwBdy4ZGuqlVEeevdTiEoQ4qJjBIAeUvaNQraIwsSOOjWWKTQug5Auo2rignbvBsiLyTKgsylotRr45CUXLWGJ4aHKn2u)OhMnU1Tp4s2ea8l93W9PWa7WBwg4KenBkJkZLMi(JH)Z6K53Fqp4F5e9jJks6nG2nq8BdPBG9QNGDxrZdcp(YyDWZ2bpkrkiRYWE2GCu37OTvpcCqKUzdy8QbYIYjPOD0Tel0HzkX0tj1SFGsQPFiea5iVGVot5WwPahNut2en5RnXt6WvbPApDBQ71VD7ee45c)OWqCnXVoz09dlzTd4YIVl35EIheLuu8WVotXIyJ06cLxSdP2WwqQd1xS2qDxIo7y40IgzTdIMBnlSSB2MesaH2l2EjeqELlWYbDQ0sgDdbs0dOuGBiWlbee(QLlnYHUfSytgr8r072FWG8zX45LjHVMpiggAayChmnabsMec(AIfvHqADdyZWzR1tEbbUwmVrVcs)ETcur5Ez0xUOiKULlf42PWhKPpOa0WWw8Hls5giDu6ZhMUbcn(f4iu0Aq(MpJELUEdlUkBy85eTMUmo117oiw0Srzmp1nWdoTzbo6cCOXVYugget3q(qQsgN1hk4nfEtLqq1HnmGGvOx06kEfHHGeMju7KB1tTCi7FafU0J1EGDFECiav1hJ0B1Rsg0rOKoGL48rPVsGiOmRsMBahayvSy4v2FE2etRTWzoRj6b1xNnTEWAkQSnqTfM7lfnLRIbBfMOdy2jo4mH)Pmt9BTPUw4f04sG39LghzbVyEgq2co2Km43tJlDtMrf9VZOth8vS78F05)49QDWo)hntUvI)JEDoqQhSEN4aPVss4HJRJ7)a9xag6aswj05ZkDS3VNrmF6Ue6UCKMFwsA80Jv5VhP0OUjPxK2dFUke37vXA9n9Gk)MvKYXs)3PCE14I1b7WlVSVX93oLV6Vf0iLpXiNXqrNjMCdZ3iCEUnWOy5PtteCMU2FZy4072xfcOLCP6vdhu57uxgnv6s0nJl93HUmcR6LMx8oZpbksxsEJVJ8JxAiCiMFEkniL0NaAGY4UI58l)wbljLFva79nCFH1(cfLzNq7xSxLkfvrosuZ5ITRTWRa1C2uF2B1Qm7KNn0tn7fKeDmpf15DSzWgnwAfhagGjpaH)Qo(ZPN)(4tE2opJLmaqSyXheVwvEVopCGauxA9otqxE2J5Y8wi5XM3IZUvNrLE39xaexdDRw7EJu)QlNmr(71D2mDXynQjtRoIluxhcxnlSW1urhUPXbAvCjzV0KXaWAC0HMJ)7)Zc)BVYTh1BlMLmD7lT1(sds)P8rAS29I9axCeB9v9JWKKdwW4XEbnNjnOiRKPxSoh8PowHjgFrHmQxCjzdLt)NWAhF7pXHYUBpmexiikBisQ)73X(HxWWVcC24XzbYNz5glPZwydYfE3PAXTzZ)3FS6z5t1K3t0py6XhIVl66CqfonVp3)6dZU)ELbfMJb8oEX76n7m6Y4ZxIWm)WRkJj1uGO6MHX0UCuKqaC6UVhNgG4Js)fZQLN9RKWH5cjjdI8RwDVsCC(Snikvxkkgz6bQl6htAh4ExknX0mQYTjR2a)W9vatGghOQdYr8cI7n4uLQVku)xNQw9HjczptJNkHl4cFCQ4QWJybEnu9epEjDFyYy4m)GcZbl8MpWFcM3J0cXribBMOjhp7Dfjj2tKPiHPPJGytrd9WYYIq6zy5fPeX6dZ(04mfZ4yxlgMvDKxA3u6mFBO(B)mPL1)ZfeaOLLeWJASOOmO0AIIG41q8LPZKBgSYcevhhNnUVmZPI3(0zt9PMVLiFNxbdMw2qmRZq7CxlUzYN6x(XtHxL8KJ79V8EnoBHnAl49JS(uPzUTktV56EvMK7jTb0xV8FVEP)dt7RmJXNV0pvvVEgRod9rHB5Xyz787KGEy6Vfc1R6ssdEEltzSwssmf8TBDpvDEuDKkx4ZfAqBjcuyfQG0(Uc8QRaVUw3muTfVDf4vZKBDf41F4kWRIt)eR7D(5n6fOZpFL51Qy(RZpFNF(2YFvNF(Mj368Z35NVU(5P(a4FXUbjYINuUCaWlsIuvegrt)nGVr9dEE5oMfkVGDw4d7ZgzRdOZRy0)8KXJV9U7(4pmS)khxHk47Om5Hz3nwTZsXRtbbMvgfR6wKlCSm7IKl8qH9QYG25UJGzDjT7TmJvoBNMo1I16MMfZYiBKuXzDCUhrI22XYryHivE)xbO(W51IwkaiIp(rwRJ3nUCfFY4hji23RTbAPKouYSxOROE2(oew1SUPI57wAv8rflQ2poUFElciRsK5tJljZEiq87fx5DJfR75sODwHjGTJNqmCuy7g0KRi9FY6uWb3Fv4GmcaDWAhAhd(nRipOyLVzCrwhRYkvP1Yokco9z7ROSevYlAxVcoA6yGSM)4lW2hSuPM5fRxoH98RcN5Hh8ZSwiMa1Gp5rNqWrf8kAZFSODOSg8eRJpTZB(JC3DZ)BZJbmQcuzlanuvC(XypeJ1nWYPJJdlqcYhGpctzZAP8PvAhqdwrorja3S1MBXsevvZAgc27kxSvHon1rsrSQ5LePF0aA46jNvRNs2tv9xrPCNsAtInVx3Me)qybE28hSG52xfI0pPvJReUPuvUsmgGi87R2MztQm5ATJiIaPnIpBGevALs47DPSDLt)SykNmfMVev(dAuxu2MRQPUtnBvwi5mzCDKAALnu5pNhJsNJRqsanXGv9kqr6)OFkLSuSmzAtPBItnDQVHAP2Y5XV3izeENo1LJF3qfiGM)bh1ghtrk(JAO4tASwfOBHxD5Q0MUoHBuUxXUDz0pmYy6m0ZFdB89Jvzsuy420IisrYEbYOOSoMLsnJ2Q5EvfISOa871qUhB8xfj4EkP49xLoawv4oKN(SwhXL13VoRg)11VZFvfHXXTATHrJudtOPZhywQvy)IhxsPF9rWHVeWaiIewVKbL66UGO3vzn4nmTb1)cALZBqxIdk9cWBAMd6sDq9vn5xaDRK6GlvUdAZKh0UzpOK0hC9YFa7IogxlpcgZ7Uc)cTAs4lj30DUzA6z5o3mTOXYo3mnvYDXtrDNFM3e)m1THJ11XX0HuHk8srtFQRRpfFYN9FL6wxV)75yvInERB6yD6FNO)LgLDmEvLYzpLJW2kRLc5N9nl)LLL9iwvBuZ8uAQOmKUGl58exwI1uSlO7YZKkpdrk8QuohNuhbQ2G1MaD5AZWi53(vZHsgqo9k6yG4tlmdJSGI1Czyc5mUOJj0wrggzLAwlhPk(oQnZKBeqr(XnNApfDaX56kFJ6a3ttWBvsMRblrvdTu5CNwXeLAWULzKRpnP1jNO3xozumJO1m9N6sWLUSFYvxRFYppMQMJTSp5E2xfkdcouQD3bS97TIYPSzETQPf5SALT20wYyrVJQyhjUP(uBwHsCne1fqDdO1AjzNO7MoZcOO0izAa1LxrfQogvOpbPo5Lv56nzyS1AWJkzbJfErDb6r)qN0WivwdgxeCJavLn1jgSTZ3BAJQTsi4y9LwL2AFqVguB1(ivQnO1VqROq3AjkOT7QKkLfARQIcVzztLf8j21Sj)93B9VVRBt((CJPjLCZXInYCr4gx5Umzl0Mj17prGmKDNyi2on3iqT6(Kx9EYOEbHiLljjMAO8BvljQrNP89KyiJSLLbx2Wtn53g9aNEaTo9ZYlEdTuLbGP6UqvM9UMkGuLmYHkA1tNvVEQXn7Pt1N4fA4eMerx9rdY8MkpE7B9L1U3xEnB(LvV7x2W2FzJ6)LvTbyE96aMzkUx4wGP2ZhSAUEQUQXh7hKT9bKg0BmRMqQmW0gcjDVD7jcPQlJuDcUIn9Wk0UmpLFe7xJz2g1)rIDDyKwUtzEb8)0ejTSp38oJj3PJQDc53r)nyN4uzD17JMkBKM1QtAUx)UZz0kn1V5G8wf3B0Dx3NvmvNHEFT6VuVFdtdfT6(op47ocs2AiAneCqz651s0YkBT2TSHRbxQjGQl9zoDiUeP6qn9VRYAGxDfjnxou7krTRiPtLnTsP(2vK0nvY1vK0)XSiPhE2nZRYVVM70M(7UqcmXLDHe0fsqxibxyhBDHe0ujxxibDHe0Oqc0L(V822ztVeM)y1aqVUDauf3NdROUTtsR99FH8m1JEyXGFkiK8cjeNWJU4MvXM3hUzyhNn)VG74Z)Fd]]
 )
 
 -- (1.0.0 settings) each priority's stable id: the store keeps its setting values under it, so a renamed pack keeps

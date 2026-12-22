@@ -146,6 +146,7 @@ function E.Copy(name)
     ns.CopyPack(name, newName, copy)
     Rekili:EmbedPackOptions()
     Rekili:LoadScripts()
+    Rekili:ReviewPacks()
     Rekili:OpenRotationEditor(newName, list, index)
     return newName
 end

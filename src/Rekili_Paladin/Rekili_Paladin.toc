@@ -1,6 +1,7 @@
 ## Interface: 16001
 ## Version: @project-version@
 ## Title: Rekili - Paladin
+## Title-zhCN: Rekili - 圣骑士
 ## Author: bondiano, defzach
 ## IconTexture: Interface\AddOns\Rekili\Textures\PALADIN
 ## Notes: Paladin abilities and priorities for Rekili on WoW Forever. Based on the original work by Hekili.

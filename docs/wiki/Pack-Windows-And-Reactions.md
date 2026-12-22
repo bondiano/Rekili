@@ -39,6 +39,7 @@ The name must be unique across the class's specs. The belief owns the real windo
 | `on_deviation` | string | What a cast other than the due step does: `"stay"` (the default), `"skip"` or `"end"` |
 | `strict` | boolean | A cast on the GCD that is not one of the window's steps ends the window; a cast of a later step follows `on_deviation` |
 | `reset_on_target_change` | boolean | A target change (re-selecting the same enemy and clearing the target included; a specialization change or reload counts as one too) closes the window; an evaluator that is still true opens it again at its first step. Off by default |
+| `unlisted` | boolean | The window is the class's own bookkeeping: the options' window list leaves it out, and a priority's `open_window` or `close_window` line that names it is refused like one naming an unknown window. A priority still cannot declare its own window with that name, but a condition can still read it (`window.<name>.up`, read-only). Off by default |
 
 A function `duration` and its `now_duration` are two functions for the same reason an ability has a `handler` and a `now`: one function cannot run in both layers ([Pack belief and simulation](Pack-Belief-And-Simulation)). A duration function that raises, returns a hidden value, or returns a value of 0 or less opens nothing. Combat ending closes every window and keeps the evaluator's last result, so the window opens again only when its test next turns from false to true. In the `now` context `combat` is 0 out of combat, so a test such as `combat > 0` opens the window again at every pull.
 
@@ -101,11 +102,11 @@ spec:RegisterReaction(name, data)
 | Field | Type | Meaning |
 |---|---|---|
 | `who` | string | `"player"`: an outcome of a hit on the player. `"target"`: an outcome of the player's own cast or white swing. |
-| `outcome` | string | `"dodge"`, `"parry"`, `"block"`, `"miss"`, `"deflect"`, `"evade"` or `"crit"`; and, with `who = "target"` only, `"swing"` or `"land"` |
-| `hand` | string | With `"swing"` or `"land"` only: `"main"` or `"off"`, the hand the belief paired the swing to |
+| `outcome` | string | `"dodge"`, `"parry"`, `"block"`, `"miss"`, `"deflect"`, `"evade"`, `"crit"` or `"land"`; and, with `who = "target"` only, `"swing"` |
+| `hand` | string | With `who = "target"` and `"swing"` or `"land"` only: `"main"` or `"off"`, the hand the belief paired the swing to |
 | `now` | function | What the outcome does, written with the belief's verbs |
 
-`"block"` covers both a full and a partial block. `"swing"` runs once per white swing of the player, whatever its outcome; `"land"` runs once per white swing that landed. A spell of the player's that the target blocks fires nothing.
+`"block"` covers both a full and a partial block. `"swing"` runs once per white swing of the player, whatever its outcome; `"land"` runs once per white swing that landed, or, with `who = "player"`, once per hit on the player that landed (a wound, a critical hit, or a partly or fully blocked hit). A spell of the player's that the target blocks fires nothing.
 
 The belief runs the `now` in its `now` context at the outcome's time, after the outcome is settled, so an aura read inside it answers as of that time. A reaction is not an ability: it has no cast history, no GCD, no ticket and no options row, and the simulation never sees it. A window it opens reaches the simulation at the next reset.
 

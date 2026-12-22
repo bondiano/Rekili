@@ -1,6 +1,7 @@
 ## Interface: 16001
 ## Version: @project-version@
 ## Title: Rekili - Warrior
+## Title-zhCN: Rekili - 战士
 ## Author: bondiano, defzach
 ## IconTexture: Interface\AddOns\Rekili\Textures\WARRIOR
 ## Notes: Warrior abilities and priorities for Rekili on WoW Forever. Based on the original work by Hekili.

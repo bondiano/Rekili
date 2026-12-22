@@ -455,7 +455,14 @@ M.READY = {
     -- row reads about 0.6-0.8 late: still real (count 6), median 0.70-0.80, so the ceiling does not rest on it); rip
     -- 152.00 late 0.80 (energy 9.1 under the truth: two 4-energy ticks of the Wildheart proc 27784 from 149.40, not
     -- modelled, owner L1397, the old 78.14 row's class)
-    druid_feral = { 0.80, 6 },
+    -- { 0.80, 6 } -> { 0.80, 7 } re-pin 09ff1b358c -> 4348258107 (DRU-120; pack and play unchanged, agreement 0.934 and
+    -- on-GCD 0.966 as the base): the 4348 log's energy comes in stretch lines (upstream e592b30a0e) that carry their
+    -- 0.1 s grid exactly (from -0.973135), where the 09ff log stamped each tick at centiseconds (-0.97): the replay's
+    -- ticks, so every truth crossing, are 3.135 ms earlier (stamp precision at least; whether the sim's tick moved too
+    -- is not read). The 124.75 Rake (shown 0.18 late in both) has lag 0.020 -> 0.023135, past the cost window (b + lag
+    -- <= G7 + TICK + EDGE = 0.201): in:cost -> late. Median unchanged then; since cf6c96f27 (the Faerie Fire mayT skip)
+    -- the median reads 0.790 and two Shifting Power rows (135.50, 169.25) moved (DRU-120 review M4); the ceiling holds
+    druid_feral = { 0.80, 7 },
     -- { 0.54, 41 } -> { 2.50, 10 } (lane 14, replay world fix): a GCD now ends at its cast's log time plus the GCD (a
     -- late line of its timestamp ended it after the next GCD's rise, clearing the client's flag), so the 11 early
     -- GCD-chain rows are in grain; the 10 left are the late ones, so the median rises by the metric alone
@@ -506,7 +513,11 @@ M.READY = {
     -- Strider Kick, so Wing Clip fills every melee GCD): the same walk class, all early, now on Wing Clip (17: aura 9,
     -- slack 8; strider_kick 5 -> 0): the move arm shows the strike when the weave fits, wowsims walks after its Auto Shot
     -- (log 109.12-111.73: stands at 13.19 yd, shoots 110.00-110.44, walks 110.61, Wing Clip at 111.73; ours 2.53 s early)
-    hunter_survival = { 0.96, 27 },
+    -- { 0.96, 27 } -> { 0.97, 26 } re-pin 09ff1b358c -> 4348258107 (HUN-120, R6; the pack as at 09ff1b358c, the log
+    -- moved with upstream's core changes): the same walk class, all early (wing_clip 15 max 2.38, immolation_trap 5,
+    -- mongoose_bite 5, hunters_mark 1 at 98.23 early 0.23; aura 13, slack 23), one row fewer and the median 0.01 up;
+    -- untraced per row
+    hunter_survival = { 0.97, 26 },
     -- wowsims's non-weave builds (owner 2026-11-12, ledger L661): first measurement (fixtures recorded once). Turrets:
     -- Serpent Sting early (the cast-anchored dot) and Arcane Shot cost rows; Survival Melee: wing_clip 2 (max 3.10),
     -- strider_kick 1
@@ -516,7 +527,15 @@ M.READY = {
     -- serpent_sting early 0.25 (the cast-anchored dot class above); the cost-class rows are now in grain
     -- { 0.25, 1 } -> { 0.07, 1 } (HUN-C, re-pin a4bb3482df -> 09ff1b358c, R6, set to the measurement on the new log):
     -- real 1, late 0.07 (the rank keys' list re-times the fight)
-    hunter_beast_mastery_turret = { 0.07, 1 },
+    -- { 0.07, 1 } -> { 0.17, 3 } (HUN-120, re-pin 09ff1b358c -> 4348258107, R6; the pack as before, the log's mana
+    -- path moved with upstream's consumable rolls, wowsims_hunter_spec's floor note): real 3 (early 1, late 2):
+    -- summon_hawk 125.20 late 0.07 (wowsims's first press after its queued Summon Hawk failed for mana at 123.68; the
+    -- old 122.01 row's 0.07, not traced to its term), serpent_sting 142.23 early 0.23 (the cast-anchored dot class
+    -- above), aimed_shot_rank1 179.31 late 0.17 (the fight's last cast at 75 mana, lo 3.7 under the truth: the cost class)
+    -- { 0.17, 3 } -> { 0.07, 1 } (ORACLE-PATCH: real 0, the failed queued casts gone; the base value restored)
+    -- { 0.07, 1 } -> { 0.18, 1 } (CORE-REGEN-120, L2349: the mana floor counts whole 0.1 s client steps): aimed_shot_rank1
+    -- 111.05 in:cost -> late 0.13 -> 0.18 (cost class, lo-truth -2.91 -> -4.02: one step lower, the icon a poll later)
+    hunter_beast_mastery_turret = { 0.18, 1 },
     -- { 0.42, 4 } -> { 0.43, 4 } (flicker-085 P1, L755 / L960: no tick pad on a mana pool with no tick seen): real
     -- 4 -> 3 (early 2, late 1), the median of the ones left 0.420 -> 0.430
     -- re-pin e5a9cd2a2d -> e4ef929e54 (R6, re-set to the measurement on the flipped logs, Pre-BiS gear): Marksmanship
@@ -556,9 +575,22 @@ M.READY = {
     -- re-times the fight): real 0, no late row
     -- { 0.00, 0 } -> { 0.23, 2 } (re-pin ab0f00e4fc -> a4bb3482df, lane rp-small, R6; cause: the new log re-times the fight, traced
     -- to the rows): arcane_wrath 105.20 late 1.33 (cost class, lo 38.6 under the truth, est exact) and arcane_blast 175.60
-    -- late 0.23 (cost class, gap BQ, lo 6.7 under); Sudden Insight (450554, 200 mana, unmodelled: owner L1396) fires at
+    -- late 0.23 (cost class, gap BQ, lo 6.7 under); Sudden Insight (450554, 200 mana, unmodelled: owner L1397) fires at
     -- 55.01 / 69.01 / 72.01 / 89.01 / 95.51, none within 9 s of either row
-    mage_arcane = { 0.23, 2 }, -- 0.230, 2
+    -- { 0.23, 2 } -> { 6.17, 1 } (MP-120 round 2, L2251: Sudden Insight's 200 declared on the top, `mayGain`, so the regen
+    -- pin windows holding a cast are skipped and lo/est learn a hair differently): fire_blast 108.50 late 0.21 -> in:cost
+    -- 0.14 (lo -6.6 -> -4.5), the row that left the real set; the one left is fire_blast 120.20 late 6.17 (lo -200.6: the
+    -- +200 at 120.11, Sudden Insight's roll on the channel's last Arcane Missiles missile at 120.10 (each missile rolls:
+    -- the pin's arcane_missiles.go tickSpell.Cast); the top takes it (MP-120 fix 1, `now_finish`), lo books none by owner
+    -- L1397). Median of one row; the count 2 -> 1 is an improvement, not a worse row
+    -- { 6.17, 1 } -> { 0.21, 2 } (CORE-REGEN-LOOPS, local LuaJIT, base integ a7ecee450 1 row 6.17; traced by tree:
+    -- the whole-step floor alone reads 1 row 6.27): fire_blast 108.50 in:cost 0.14 -> late 0.21 (lo -4.5 -> -6.6, est
+    -- -4.5 -> -5.0) is 0e020ec30's (a chance gain's regen window measures): with mp-120's Sudden Insight `mayGain` on
+    -- every Mage cast its windows are admitted, and the one at replay 111.0 (t 1145.9: 60 over 2.1 s against the
+    -- model's 61.37, pin jitter, no ranged gain in it) lowers regE 29.225 -> 29.029; 120.20 6.17 -> 6.38 (one floor
+    -- step and that est). Cost class, lo under the truth. Kept after CORE-REGEN-LOOPS r3 (windows measure either way,
+    -- none holding a ranged gain): that window is a fair reading, admitted either way; no Arcane row moved
+    mage_arcane = { 0.21, 2 }, -- 0.210, 2
     -- { 0.37, 31 } -> { 0.45, 10 } re-pin e2842f0a78: cost class, scorch 10; the median is gap BQ's size, but the
     -- max 2.23 s rows sit about 50 mana under the truth, past BQ's ~0.4 s (untraced: an unseen Master of Elements
     -- refund is the candidate)
@@ -581,7 +613,7 @@ M.READY = {
     -- { 0.25, 4 } -> { 0.23, 6 } (re-pin e4ef929e54 -> ab0f00e4fc, lane repin-ab0f-mage, R6): the new preraid gear
     -- (wowsims #1085/#1090) wears 6 pieces of Sorcerer's Regalia (set 1671, was 3), whose 4-piece Sudden Insight
     -- restores 200 mana (450554) at random on a cast (wowsims sim/common/forever/items_sets.go:155-165): not modelled
-    -- (random resource proc, owner L1396). scorch 115.80 3.52 late (lo -203.6: the proc at 115.71,
+    -- (random resource proc, owner L1397). scorch 115.80 3.52 late (lo -203.6: the proc at 115.71,
     -- 0.01 s after the Scorch crit before it) and 114.20 0.72 (lo -15.7: the belief ran ~247 under from the proc at
     -- 98.01 until the usable answer pulled lo up to Scorch's 150 at 105.70 against the truth's 161.8); 128.80, 160.70,
     -- 170.10, 174.80 0.21-0.28 the cost-crossing edge (gap BQ, lo 4.9-5.8 under). The ambiguous-crit rule (e0804ba84)
@@ -593,6 +625,12 @@ M.READY = {
     -- 139.61 (top 172, cost 364) after the 138.01 one, so their pin windows learn no regen from those gains
     -- (no-optimistic-proc-modelling); the dry-pool scorch crossings at
     -- 142.0-174.8 come 0.06-0.08 s later (lo 1-2 more under), two of them late: 7 real, median 0.260
+    -- CORE-REGEN-LOOPS (local LuaJIT; base integ a7ecee450 2 rows 0.21, floor kept): the whole-step floor and r3's
+    -- `mayGain` windows measured either way (Fire's raise at replay 118.4 / 139.0, lowered by jitter at 158.6-183.4
+    -- before): 2 rows, 132.20 late 0.21 -> 0.27 (lo -5.9 -> -7.7, est -5.8 -> -5.4) and 160.30 0.24; 176.60 in:cost.
+    -- The lower lo (traced, r4): the window admitted at 118.4 (65 over 3.2 s) raises regE 20.109 -> 20.170 and widens the
+    -- spread, regL 20.109 -> 19.768: about 0.34/s over 6-7 s is the 1.9-2.4 lower lo at 118.90-132.20 (lo not diffed
+    -- per poll against the old Resources). r4's lowering-only floor rate keeps it (a lowering); no Fire row moved
     mage_fire = { 0.26, 7 }, -- 0.260, 7
     -- { 0.38, 31 } -> { 0.42, 9 } re-pin e2842f0a78: cost class (gap BQ), scorch 6 (max 1.39)
     -- { 0.42, 9 } -> { 1.51, 3 }: three late cost rows on the new log's dry pool (lo under the truth at the cost):
@@ -612,18 +650,65 @@ M.READY = {
     -- the late rows are the cost class, lo under the truth, gap BQ): frostfire_bolt 100.80 / 114.20 / 171.80 and scorch
     -- 137.00 / 144.60 / 152.20 late 0.24-0.60 (lo 8-18 under, est within 1-8), frostfire_bolt 158.70 late 4.49 (lo 86.4
     -- under the truth, est 5.6: untraced past the band; Sudden Insight 450554 fires once, 74.01, 85 s earlier)
-    mage_frostfire = { 0.34, 8 }, -- 0.340, 8
+    -- { 0.34, 8 } -> { 0.79, 6 } (re-pin 09ff1b358c -> 4348258107, lane MP-120, L2339; cause traced to the log: the oracle's
+    -- mana timing moved and the pool is dry, 6 late cost rows, lo under the truth): frostfire_bolt 97.10 0.79 (lo -22.1,
+    -- est -20.7; Sudden Insight 450554 +200 at 92.21, unmodelled, owner L1397), 120.90 3.56 (lo -64.2, est -63.6; the +200
+    -- at 118.81, 2.1 s before) and 159.20 2.73 (lo -54.2, est -48.7; the +200 at 156.61), 133.50 2.57 (lo -42.9, est +1.5:
+    -- the Mana Citrine 813 at 130.50 credited, lo stays about 40 under until the usable answer, the old 141.10 row's
+    -- class), 109.00 0.34 and 154.10 0.31 (gap BQ, lo 10-11 under, est within 4). Median of 6 is 0.79 (rows: 0.31 0.34
+    -- 0.79 2.57 2.73 3.56); the old log had 8 rows (median 0.34) with Sudden Insight at 73.01 / 131.51 / 134.01 / 137.01.
+    -- { 0.79, 6 } -> { 0.73, 6 } (MP-120 round 2, the `mayGain` regen-window skip): 97.10 0.73, 109.00 0.31, 120.90 3.53,
+    -- 133.50 3.19 (lo -47.2: the Citrine's credit window), 154.10 0.36, 159.20 3.09 (the three +200 rows' lo/est under the
+    -- truth as before, only the regen learned differs by under 4 mana); the median 0.73 over the same six rows
+    -- { 0.73, 6 } -> { 0.84, 6 } (CORE-REGEN-LOOPS, local LuaJIT, base integ a7ecee450 6 rows 0.73; traced by tree):
+    -- the same six cost rows, each later: the whole-step floor one client step lower (97.10 0.73 -> 0.77, lo -20.2 ->
+    -- -21.6) plus 0e020ec30's admitted `mayGain` window at replay 97.4 (69.5 against the model's 70.89, pin jitter:
+    -- regE 15.41 -> 15.32; 0.77 -> 0.84, est -20.2 -> -20.7); 120.90 3.61 and the other +200 rows as before.
+    -- CORE-REGEN-LOOPS r3 (windows measure either way, none holding a ranged gain): 97.10 stays 0.84 (that window is
+    -- admitted either way); the later raises (109.0 / 135.0 / 147.6, 124.5 against 84-95: an unseen gain the size of
+    -- a Master of Elements refund, as in a plain window) lift est: 133.50 3.31 -> 2.66, 154.10 0.36 -> 0.31 (est -5.6
+    -- -> -1.9), 159.20 3.15 -> 2.78 (est -56.3 -> -48.7); 6 rows, median 0.84 kept
+    -- CORE-REGEN-LOOPS r4 (an admitted chance window lowers the floor's rate, never raises it; traced, PTRACE): the
+    -- raises at 135.0 / 147.6 no longer lift regL (14.92 -> 15.78 -> 16.00 before; now 14.92, then 15.06 from the plain
+    -- window at 142.0, at or under the seeded 15.41 to the end), est unchanged; lo lower: 130.50 -1.9, 133.50 2.66 ->
+    -- 2.91 (lo -44.4 -> -48.8), 154.10 0.31 -> 0.41 (lo -11.4 -> -14.3), 159.20 2.78 -> 2.85 (lo -55.6 -> -57.9);
+    -- 6 rows, median 0.84 kept
+    mage_frostfire = { 0.84, 6 }, -- 0.840, 6
     -- { 0.23, 3 } -> { 0.29, 3 }: frostbolt 132.00 / 157.30 late 0.29 (cost class, lo 8.3 / 8.1 under the truth),
     -- 179.20 0.16 (slack)
     -- { 0.29, 3 } -> { 0.23, 4 } (re-pin e4ef929e54 -> ab0f00e4fc, lane repin-ab0f-mage, R6: the new gear's log):
     -- frostbolt 119.90 / 152.70 / 163.70 / 174.70 late 0.21-0.27, the cost-crossing edge (gap BQ, lo 7.4-8.6 under)
     -- { 0.23, 4 } -> { 8.52, 3 } (re-pin ab0f00e4fc -> a4bb3482df, lane rp-small, R6; cause traced): frostbolt 140.20 (cost
-    -- class) and 177.10 (slack) both late 8.52 s: Sudden Insight (450554, +200 mana, owner L1396 unmodelled) fires in the
+    -- class) and 177.10 (slack) both late 8.52 s: Sudden Insight (450554, +200 mana, owner L1397 unmodelled) fires in the
     -- log at 140.11 and 177.01 (mana 72 -> 272 / 72 -> 272, Frostbolt costs 260+), lo 204 under the truth, the belief
     -- waiting for regen to the cost; the third row is the usual cost-edge 0.07-0.16
     -- { 8.52, 3 } -> { 8.52, 2 } (FLOOR-1, cause L2172: the replay parses the log's boosted regen lines, Evocation's):
     -- frostbolt 68.50 late 0.07 (aura) -> in:grain; real 2 (the 140.20 Sudden Insight row and one cost edge)
-    mage_frost = { 8.52, 2 }, -- 8.520, 2
+    -- { 8.52, 2 } -> { 8.52, 3 } (CORE-REGEN-120, L2349 whole-step mana floor, 57f5e18b2; traced): frostbolt 106.55
+    -- in:grain -> late 0.07 (gcd class, a cost edge): the running Frostbolt pays its 247 at 106.55, where wowsims starts
+    -- the next, so the press gate reads lo after that payment: truth 258.02, base lo 247.53 (ready), whole-step lo 245.98
+    -- (one 1.54 client step under est) waits 1.02 at 15.41/s; est unchanged (10.5 under truth on base too)
+    -- The rows above (140.20, 177.10, 106.55) are the a4bb3482df log's. On 4348258107 (MP-120) base integ a7ecee450
+    -- reads 1 row: frostbolt 121.95 late 8.10 (aura class).
+    -- { 8.52, 3 } -> { 0.18, 3 } (CORE-REGEN-LOOPS, local LuaJIT, traced by tree): frostbolt 119.15 and 129.95 in:cost ->
+    -- late 0.18 (cost class, lo -4.2 / -2.3 -> -5.6 / -5.2, est unchanged: the whole-step floor one step lower);
+    -- 121.95 8.10 -> 8.12. 170.45 stays in:cost (0.07 -> 0.14, lo -1.8 -> -4.3, est -0.6): r3's rule leaves out the
+    -- `mayGain` window holding a Mana Citrine booked at its mean (850, rolled 831), which under 0e020ec30's lowering-only
+    -- rule had lowered the out-of-rule rate 13.84 -> 11.85 (est 27.3/s against the truth's 29.2/s, the row late 0.44)
+    mage_frost = { 0.18, 3 }, -- 0.180, 3
+    -- (MAGE-AF, first measurement at 4348258107; timing_mage_arcane_fire.lua) real 2, both the cost-crossing edge on a dry
+    -- pool (gap BQ, lo under the truth at Scorch's 150): scorch 124.00 late 0.26 (lo-truth -9.7, est-truth -6.7) and
+    -- 158.10 late 0.23 (lo-truth -7.6, est-truth -3.6). Record: tick agreement 0.892 (on-GCD decisions 0.923)
+    mage_arcane_fire = { 0.23, 2 }, -- 0.230, 2
+    -- (MAGE-AF, the Frost Med build through the Frost pack, first measurement; timing_mage_frost_med.lua) real 6, median
+    -- 0.17: frostbolt 126.65 0.20 (lo-truth -6.5), 135.55 0.17 (-6.0), 144.45 0.17 (-6.1), 153.35 0.17 (-6.2), 162.25
+    -- 0.17 (-6.3): the cost-crossing edge (gap BQ); frostbolt 117.35 0.57 (aura class: Clearcasting 12536 lands at the
+    -- cast's own stamp from the 117.34 hit, mana 241.9 under the 260 cost; the poll before shows Frostbolt waiting on mana,
+    -- lo 242.6 at 117.30 reaching 259.5 at 117.90, the belief's Clearcasting up from the next poll, 117.50)
+    -- CORE-REGEN x MAGE-AF merge (L2349): the whole-step floor reaches the frostbolt cost one client step later (b
+    -- +0.05-0.10, lo -1.3); the chance-window rule (L2373) raises est toward the truth (+0.09-0.13); lo stays under the
+    -- truth on every poll (integ alone had +43.6 at 76.20); was { 0.17, 6 }
+    mage_frost_med = { 0.22, 6 }, -- 0.220, 6
     -- { 0.24, 5 } -> { 0.00, 0 } re-pin e5a9cd2a2d -> e4ef929e54 (the new log, the GCD-edge replay fix): real 0; the
     -- one late row left, judgement 154.44 (0.20 s, cost), is off the GCD
     -- { 0.00, 0 } -> { 0.27, 1 } (the harness models a full client frame per event time (L1793)): 14 rows moved, one on-GCD row late 0.27
@@ -637,7 +722,11 @@ M.READY = {
     -- phase at a near tie); holy_strike 107.00 late 0.14: Judgement (81.9) believed 0.14 s from its cost (est 79.6, truth
     -- 83.7) stays first under Core.lua's nearCost rule (gaps.md BT), so the first on-GCD icon, Holy Strike, comes after it;
     -- consecration 123.90 early 0.20: the replay flip row (HS_FLICKER's cause, the replay's per-line clock L2268, tests/Forever/wowsims_paladin_spec.lua)
-    paladin_holy_shock = { 0.14, 3 }, -- was { 0.24, 5 } (new pack 2026-11-12, R6 first measurement: cost and slack classes)
+    -- { 0.14, 3 } -> { 0.15, 3 } (CORE-REGEN-120, L2349 whole-step mana floor, on the 4348258107 log): holy_shock 100.21
+    -- late 0.14 -> 0.15 and 122.00 0.07 -> 0.13 (slack): Holy Shock waits on lo's crossing of its cost; lo is one 0.1 s
+    -- step lower (lo-truth -1.6 -> -3.6 at ~19.8/s), so the crossing lands up to a tick later; base lo sat 0.46-0.93 over
+    -- the truth after both casts (the L2349 breach). 123.90 early 0.20 unchanged
+    paladin_holy_shock = { 0.15, 3 }, -- was { 0.24, 5 } (new pack 2026-11-12, R6 first measurement: cost and slack classes)
     -- { 0.86, 7 } -> { 0.00, 0 } re-pin e2842f0a78: real 0 once Holy Shield's block hits are procs (PROT_REPLAY)
     -- { 0.00, 0 } -> { 0.43, 1 } pin move 2 on CN8 (rank 4 log, PROT_REPLAY's rank-4 procs, steady icons): one row, holy_strike
     -- late 0.43 s, cost class: lo under the truth at the cost (-208 mana, the unmodelled Shieldsworn return, gaps.md CU)
@@ -654,7 +743,30 @@ M.READY = {
     -- { 0.32, 2 } -> { 0.62, 3 } re-pin a4bb3482df (RP-PAL, the new log; pack unchanged): holy_strike 47.20 late 2.22
     -- (lo 116 under the truth), 64.91 0.51 (lo 8.8 under), 116.31 0.62 (lo 11.7 under), cost class: the unmodelled
     -- Shieldsworn return (gaps.md CU) and the cost-crossing edge (gap BQ)
-    paladin_protection = { 0.62, 3 }, -- 0.620, 3
+    -- { 0.62, 3 } -> { 1.21, 4 } re-pin 4348258107 (PAL-120, the new log): 39 decisions, 4 real, all holy_strike late, cost
+    -- class: 46.20 (2.22, lo 115.7 under the truth), 109.62 (0.41, lo 8.1 under), 116.82 (1.21, lo 107.5 under), 122.92
+    -- (5.42, lo 100.3 under). The truth holds Shieldsworn's 105.08 returns (log mana from 1328544 at 46.12, 109.62,
+    -- 116.76, 122.84) that the kit does not model (gaps.md CU, the cause of the old three rows too)
+    -- { 1.21, 4 } -> { 6.28, 1 } (PAL-120 round 2, traced): the move above was a harness defect, not the kit's: the
+    -- class file already returned the Shieldsworn mana at the landing (`onLand`), but paladin_world.lua's Protection
+    -- character wore no shield, so `equipped.shield` read false (the world now wears the request's 18168). The other
+    -- untagged 1310925 returns (46.12, 116.76, 122.84 before the rows above) are Shield Specialization's block return, now
+    -- the kit's `shield_specialization` reaction (4% a block, 3 s cooldown). Mana lo-truth at the cost rows -1.4 (was
+    -- -100.3). One real row left: holy_strike 154.22 late 6.28, the oracle's spell queue against our EARLY_EXIT edge.
+    -- wowsims queued Holy Strike from 153.82 ("Queueing up {SpellID: 10333} to cast at 2m34.22", 153.82-154.14, its
+    -- 400 ms queue), before Judgement's cooldown ended (154.13) and while Judgement (91 mana, higher in the list) was
+    -- short; the truth is 90.69 at 154.22 and would cross 91 at the 154.32 tick. The belief is accurate (it puts the crossing
+    -- near 154.29): Judgement believed 0.19 / 0.07 s from its cost (log 154.10 / 154.22) ends the walk (Core.lua
+    -- EARLY_EXIT 0.2 s) before Holy Strike (ready 0.12 s sooner), so ours shows Judgement and Holy Strike waits a cycle:
+    -- the designed edge of gaps.md BT (near a cost) and DB (the near-tie at EARLY_EXIT; Paladin Protection 154.2 in its
+    -- Seen list). The same edge is the replay's one flip, 0.33/min (holy_strike > judgement > holy_strike, its ceiling
+    -- in wowsims_paladin_spec.lua)
+    -- { 6.28, 1 } -> { 6.38, 1 } (CORE-REGEN-120, L2349 whole-step mana floor): the same 154.22 row and cause, one step
+    -- later. Base lo sat 0.57-0.90 over the truth from 153.30 to 154.10 (the L2349 breach), so Judgement (91) was believed
+    -- 0.19 s off at 154.10 and headed the queue for a poll (the flip below); the whole-step lo (-0.42 under the truth)
+    -- keeps Holy Strike first there, and at 154.22 believes Judgement 0.17 s off (was 0.07: lo 1.65 lower, one step at
+    -- 16.5/s; the truth crosses 91 at the 154.32 tick), so Holy Strike follows it at 6.38
+    paladin_protection = { 6.38, 1 }, -- 6.380, 1
     -- { 0.29, 10 } -> { 0.10, 7 } re-pin e2842f0a78 (fresh floor, Task 17: the Unsealed Wrath APL and the opener move):
     -- holy_strike 5 (max 0.10), seal_of_command 1 (0.23), seal_of_righteousness 1 (0.17)
     -- { 0.10, 7 } -> { 0.07, 2 } re-pin e5a9cd2a2d -> e4ef929e54 (the new log, the GCD-edge replay fix): real 2, cost
@@ -670,7 +782,13 @@ M.READY = {
     -- no read narrows it before 121.0 (belief-range-is-a-range: the lo holds the truth while the roll is unknown); est
     -- and hi are 75 under and 225 over (the roll spread in mana lo, accepted shared-belief cause L2269). The class seeds'
     -- a4bb refresh moves no row
-    paladin_retribution = { 1.50, 1 }, -- 1.500, 1
+    -- { 1.50, 1 } -> { 0.40, 4 } re-pin 4348258107 (PAL-120, the new log): 63 decisions, 4 real, all early, class slack:
+    -- holy_strike 66.01 (0.51) and 138.01 (0.31), consecration 97.90 (0.40), hammer_of_wrath 169.90 (0.40). The oracle
+    -- queues Judgement in its 400 ms spell queue (log "Queueing up {SpellID: 20271}" 65.50-65.80, 97.51-97.81, 137.51-137.81,
+    -- 169.51-169.81) and holds its rotation for it, casting the next ability 0.1 s after (the Seal of Fury row below,
+    -- same cause); ours shows it from the stamp Judgement is 0.40 s off. The old consecration 121.00 late 1.50 (the
+    -- Demonic Rune's roll in the mana lo) is gone: the new log's rune and potion rolls leave 124.11 in grain
+    paladin_retribution = { 0.40, 4 }, -- 0.400, 4
     -- new pack (RP-PAL, re-pin a4bb3482df, R6 first measurement): consecration 111.02 late 0.15 (cooldown)
     -- { 0.16, 1 } -> { 0.40, 2 } re-pin 09ff1b358c (PAL-B, L2234): both rows early, shown while the oracle holds its rotation
     -- for Judgement in its 400 ms spell queue (the log's "Queueing up {SpellID: 20271}" lines; wowsims spell_queueing.go):
@@ -678,7 +796,15 @@ M.READY = {
     -- 65.90, then Holy Strike after the 0.1 s input delay of the Judge realism protection; the reaction-off rerun casts
     -- the same up to 90.81, its log one queue line longer at 27.20, so not includeReactionTime) and consecration 97.90 early 0.40 (ours from 97.50; the oracle
     -- re-queues Judgement at 97.51 over the Consecration it had queued, and casts both at 97.90)
-    paladin_retribution_sof = { 0.40, 2 }, -- 0.400 (median), 2
+    -- { 0.40, 2 } -> { 3.07, 1 } re-pin 4348258107 (PAL-120, the new log): 64 decisions, 1 real, late: seal_of_fury 170.91
+    -- late 3.063 s (class gcd). The pack's line asks `mana.lo>=(seal_of_fury.cost+seal_of_righteousness.cost)` (360);
+    -- the truth is 409.7 and ours lo 316.4, est 316.6 (a probe at the decision): the lo carries the Major Mana Potion roll
+    -- at 123.52 (log 2237, the kit books 1350-2250, mid 1800) and the Demonic Runes at 30.50 and 151.02 (1095, 1007 in
+    -- 900-1500): the accepted roll-spread cause (L2269),. The two
+    -- old early rows (66.01, 97.90: Judgement queue hold) are in grain now
+    -- { 3.07, 1 } -> { 3.08, 1 } (CORE-REGEN-120, L2349 whole-step mana floor): seal_of_fury 170.91 late 3.063 -> 3.073,
+    -- the `mana.lo>=360` crossing one tick later (lo 1.4 lower, one step at 14.4/s; lo-truth -93.4 -> -93.5 at the decision)
+    paladin_retribution_sof = { 3.08, 1 }, -- 3.073 (median), 1
     -- 1.500, 36 (Priest lane, Task 14; first clean run on 30e92574+): Mind Flay's 3 s channel, the next icon ready at
     -- the GCD's end inside it (Arcane's Missiles likewise, about 0.9 s)
     -- { 1.50, 36 } -> { 0.20, 1 } (re-pin ab0f00e4fc -> a4bb3482df, lane rp-small, R6, a tighter floor; cause untraced: the
@@ -787,7 +913,12 @@ M.READY = {
     -- cast's rise
     -- 0.9 batch, floor unchanged: gap-as-09 4a24d1895 (the swing-avoid give-back, L1304; bisected: green at 55d027f98,
     -- red at its merge 8160d3d28) moves flame_shock at 28.31 never -> in:grain; real 3, median 1.230
-    shaman_enhancement = { 1.23, 3 },
+    -- { 1.23, 3 } -> { 1.23, 4 } (CORE-REGEN-120, L2349 whole-step mana floor): stormstrike 93.70 and 149.00 in:cost ->
+    -- late 0.14 -> 0.24 (cost class, lo-truth -7.03 -> -11.10 / -8.16 -> -12.20: one 0.1 s step at the 41/s Improved
+    -- Stormstrike rate); real 4 (all late), median 0.240
+    -- On SHA-120's 4348258107 log (CORE-REGEN x integ merge) the floor moves no verdict: real 3 (early 1, late 2), median
+    -- 0.950 (nine cost rows one 0.1 s step later); the 4 stays as slack until FLOORS
+    shaman_enhancement = { 1.23, 4 },
     -- { 0.48, 54 } -> { 2.20, 3 } re-pin 0.7 (lane shaman, R6): 91 decisions, 3 real (all late, cost class: the Major
     -- Mana Potion / Demonic Rune refills the belief cannot see leave lo ~2630 under the truth, gaps.md "Potion mana
     -- refill"; Lightning Bolt at its top rank's 198 where wowsims down-ranks, gap BL), median 2.20; the count falls from
@@ -912,13 +1043,23 @@ M.READY = {
     -- Whirlwind 2, Rend 1, Execute 1; cost waits on a gain wowsims casts on, and two GCD edges 0.10 / 0.16)
     -- -> { 0.20, 8 } (fury-weapons@2e7a56e8e, L2131): the a4bb log's off hand in the Fury world; 8 real still, median 0.19 -> 0.20;
     -- 14 fixture rows moved (Heroic Strike queue/landing, cost waits), fixture re-recorded
-    warrior_fury = { 0.20, 8 },
+    -- -> { 0.43, 12 } (re-pin 09ff1b358c -> 4348258107, WAR 1.2.0, L2339, R6): the new log (upstream's preset talents
+    -- with Spearing Strike, Execute under Whirlwind: casts 486 -> 529) is another fight; 103 decisions, 12 real, all
+    -- late, each a white swing's rage that lands 0.00-0.11 s before wowsims's cast (0.70 s for the Overpower swap, inside
+    -- the off hand's ticket) and is not yet in the belief's floor (lo 6.7-24.5 under the log): Bloodthirst 24.75 (0.24),
+    -- 89.74 (2.11), 105.56 (1.07), 137.13 (0.76), Whirlwind 30.75 (0.34), 127.32 (0.89), Sunder Armor 81.16 (0.12),
+    -- Death Wish 150.42 (0.44), Execute 179.23 (0.67); GCD ends on the same class: Overpower 77.88 (0.43), Execute
+    -- 148.82 (0.13), 157.92 (0.20). None is a Spearing Strike or Battle Stance row (the old class only; old median 0.19)
+    warrior_fury = { 0.43, 12 },
     -- new pack (RP-WAR, re-pin a4bb3482df, R6 first measurement): 2 real, both late: Overpower 10.00 (0.71, cost: lo 2.9
     -- under) and Execute 149.06 (0.12, GCD edge)
     -- -> { 0.71, 1 } (re-pin a4bb3482df -> 09ff1b358c, WAR 1.1.0, L2234): 90 decisions, 1 real: the same Overpower 10.00
     -- (0.71, cost: lo 2.9 under); the Execute 149.06 row is gone with the re-timed execute phase (upstream's Execute
     -- rework, EV-0272), so the median is that one row's. Fixture re-recorded
-    warrior_fury_2h = { 0.71, 1 },
+    -- -> { 0.71, 2 } (re-pin 09ff1b358c -> 4348258107, WAR 1.2.0, L2339, R6): 92 decisions, 2 real: the same Overpower
+    -- 10.00 (0.71) and Sunder Armor 164.86 (0.14, at a GCD end): the main hand's swing (+16.2, Unbridled Wrath +1, Reckless
+    -- Swings +5) lands 0.07 s before wowsims's cast, the old cost class; median 0.14, the floor keeps 0.71
+    warrior_fury_2h = { 0.71, 2 },
     -- { 0.38, 11 } -> { 0.37, 3 } re-pin e2842f0a78 (lane 14, R6; after 5049ede22's GCD fix): 98 decisions, 3 real, all
     -- early, class aura: Shield Slam 49.84 (0.24), Sunder Armor 71.77 / 143.44 (0.37 / 0.44): wowsims queues Shield Block
     -- (`Queueing up 2565 to cast at`) and casts the on-GCD ability at that instant, after ours shows it ready
@@ -939,7 +1080,16 @@ M.READY = {
     -- -> { 0.48, 6 } (hs-forecast@9e7f86749, L2199; Fable 1.0.2 review ruling B5): NOT a gain. The Shield Slam 103.74 row
     -- went late 0.48 -> never (the queued Heroic Strike is now paid at its swing; the same row as the replay floor's
     -- 0.97 -> 0.96), and a never row is not counted as real, so real 7 -> 6 and never 3 -> 4 by one missing icon
-    warrior_protection = { 0.48, 6 },
+    -- kept at the re-pin 09ff1b358c -> 4348258107 (WAR 1.2.0, L2339): 100 decisions, 6 real, median 0.40, all late cost
+    -- waits on a hit taken's rage (its block's, with the +5 of 1310318; one parry's +5) 0.06-0.09 s before
+    -- wowsims's cast: Demoralizing Shout 42.43, Sunder Armor 49.62 and 102.42 (0.40), Shield Slam 128.80, 140.80 and
+    -- 155.20 (0.43)
+    -- -> { 0.48, 7 } (re-pin 4348258107 -> d4c2819d1c, PROT-REPIN-121, R6; upstream's new Balanced talents re-time the
+    -- fight, pack and engine unchanged): 97 decisions, 7 real, median 0.41. 6 late cost waits on a boss swing's
+    -- damage-taken rage (with its block's +5 of 1310318 but at 73.82) 0.08 s before wowsims's cast: Revenge 42.70,
+    -- Shield Slam 45.10, 66.70, 73.90 (1.00) and 153.10, Sunder Armor 148.30 (0.41); 1 early (the e2842f0a78 class):
+    -- Shield Slam 170.30 (0.20), wowsims queues Shield Block to its cooldown's end (170.296) and casts Shield Slam then
+    warrior_protection = { 0.48, 7 },
 }
 
 --- The ready-time check of replay `R` (timing.lua) on spec `spec` after its run: prints "<label> wowsims timing:

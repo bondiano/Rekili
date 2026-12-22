@@ -20,6 +20,7 @@ end
 -- L["Frost"] = ""
 -- L["Only while you have 40% mana or more. {spell:1463} absorbs physical damage only."] = ""
 -- L["Arcane (wowsims.com)"] = ""
+-- L["Arcane Fire (wowsims.com)"] = ""
 -- L["Fire (wowsims.com)"] = ""
 -- L["Frostfire (wowsims.com)"] = ""
 -- L["Frost (wowsims.com)"] = ""

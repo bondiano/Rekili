@@ -3,10 +3,11 @@
 -- kit with Forever's spell data (ranks, costs, cooldowns, cast times and durations from the Forever DB2 at build
 -- 1.60.1.70338, wowdb), mana under the five-second rule (the Forever Hunter spends mana, never focus), Auto Shot as the
 -- ranged clock's anchor (`rangedSwing`, C7), Summon Hawk's guardians (two at most, 18 s each: RegisterPets `cap`, C1),
--- the shared cooldowns (Arcane Shot and Summon Hawk; Aimed Shot and Multi-Shot), Raptor Strike on the next swing,
--- Mongoose Bite's window from the plain usability read, Immolation Trap, Resourcefulness's cheaper strikes and traps,
--- the time to the next main-hand swing (`mainhand_remains`, the weave's Multi-Shot gap), and the default priorities
--- (the wowsims.com packs: the Turret lists are the default, the Melee Weave and Survival Melee are picked by hand; no in-game check yet).
+-- the shared cooldowns (Arcane Shot and Summon Hawk; Aimed Shot, Multi-Shot and Strider Kick), Raptor Strike on the
+-- next swing, Mongoose Bite's window from the plain usability read, Immolation Trap, Resourcefulness's cheaper strikes
+-- and traps, the time to the next main-hand swing (`mainhand_remains`, the weave's Multi-Shot gap), and the default
+-- priorities (the wowsims.com packs: the Turret lists are the default, the Melee Weave and Survival Melee are picked by
+-- hand; no in-game check yet).
 -- Research: docs/research/2026-10-15-forever-hunter/research.md and the class-completion research §5.
 -- Unmodelled: ranged haste on the auto-shot clock and Rapid Fire's +40% melee haste on the main-hand swing (Rapid Fire,
 -- Quick Shots; their haste on Aimed, Multi and Sniper Shot's casts is modelled; the core's aura field `swingHaste`
@@ -305,22 +306,28 @@ local function aspect(key, ids, costs)
     }
 end
 
--- Two abilities on one category cooldown (DB2: Arcane Shot and Summon Hawk category 1173, Aimed Shot and Multi-Shot
--- category 2; 6 s each): each sets the other's. `hawk`: the cast also summons a hawk for 18 s. `improved`: Improved
--- Arcane Shot's -0.3 s a rank shortens the recovery the cast puts on its partner too (wowsims's
--- hunter_beast_mastery_turret.log, 2/5: Summon Hawk 5.4 s after an Arcane Shot at the earliest, 8 pairs; Arcane Shot
--- 6.0 s after a Summon Hawk). `other`: a key, or a list of keys (a rank key shares its original's category: the
--- simulation's handlers set every member; the belief tracks no variant, so a `now` names the original alone). (A new
--- closure for each of `now` and `handler`: each runs in its own environment.)
-local function shares(other, hawk, improved)
+-- Abilities on one category cooldown (DB2: Arcane Shot and Summon Hawk category 1173, 6 s each; Aimed Shot, Multi-Shot
+-- and Strider Kick category 2, 6 s, 6 s and 8 s): each cast sets the others' to its own category length `cd` (6 when
+-- nil; wowsims resolve_spell.go:413-437 categoryTimer). `hawk`: the cast also summons a hawk for 18 s; `buff`: it also
+-- applies that buff (Strider Kick's speed). Improved Arcane Shot shortens Arcane Shot's own cooldown only: the live
+-- tooltip (ForeverProbe talent export, 19454) "Does not affect the cooldown of abilities which share a cooldown with
+-- Arcane Shot", so Summon Hawk keeps 6 s after an Arcane Shot (wowsims puts 5.4 at 2/5: its resolver shortens the
+-- category timer itself, resolve_spell.go:413-425; game accuracy over wowsims, L2357).
+-- `other`: a key, or a list of keys (a rank key shares its original's category: the simulation's handlers set every
+-- member; the belief tracks no variant, so a `now` names the original alone). (A new closure for each of `now` and
+-- `handler`: each runs in its own environment.)
+local function shares(other, hawk, cd, buff)
     local list = type(other) == "table" and other or { other } -- decided here: the returned function runs in a layer's
+    cd = cd or 6
     return function()
-        local cd = improved and 6 - 0.3 * talent.improved_arcane_shot.rank or 6
         for i = 1, #list do
             setCooldown(list[i], cd)
         end
         if hawk then
             summonPet("hawk", 18)
+        end
+        if buff then
+            applyBuff(buff)
         end
     end
 end
@@ -934,8 +941,8 @@ spec:RegisterAbilities({
         startsCombat = true,
         known = knows(ARCANE_SHOT),
 
-        now = shares("summon_hawk", false, true),
-        handler = shares("summon_hawk", false, true),
+        now = shares("summon_hawk"),
+        handler = shares("summon_hawk"),
     },
 
     -- The dive, then a hawk for 18 s (wowsims summon_hawk.go).
@@ -974,8 +981,8 @@ spec:RegisterAbilities({
         startsCombat = true,
         known = knows(AIMED_SHOT),
 
-        now = shares("multi_shot"),
-        handler = shares({ "multi_shot", "aimed_shot_rank1" }),
+        now = shares({ "multi_shot", "strider_kick" }),
+        handler = shares({ "multi_shot", "aimed_shot_rank1", "strider_kick" }),
     },
 
     -- Aimed Shot rank 1: a rank key (serpent_sting_rank4's note)
@@ -993,7 +1000,7 @@ spec:RegisterAbilities({
         startsCombat = true,
         known = above(AIMED_SHOT, 1),
 
-        handler = shares({ "aimed_shot", "multi_shot" }),
+        handler = shares({ "aimed_shot", "multi_shot", "strider_kick" }),
     },
 
     -- 13.9% of base mana (DB2 PowerCostPct): a fraction of the mana meta's `base`.
@@ -1013,8 +1020,8 @@ spec:RegisterAbilities({
         startsCombat = true,
         known = knows({ 2643 }),
 
-        now = shares("aimed_shot"),
-        handler = shares({ "aimed_shot", "aimed_shot_rank1" }),
+        now = shares({ "aimed_shot", "strider_kick" }),
+        handler = shares({ "aimed_shot", "aimed_shot_rank1", "strider_kick" }),
     },
 
     sniper_shot = {
@@ -1109,8 +1116,8 @@ spec:RegisterAbilities({
         startsCombat = true,
         known = knows({ 1317257 }),
 
-        now = applies("strider_kick"),
-        handler = applies("strider_kick"),
+        now = shares({ "aimed_shot", "multi_shot" }, false, 8, "strider_kick"), -- category 2 (shares's note)
+        handler = shares({ "aimed_shot", "aimed_shot_rank1", "multi_shot" }, false, 8, "strider_kick"),
     },
 
     wing_clip = {
@@ -1656,28 +1663,28 @@ spec:RegisterSetting("rapid_fire_at_pull", false, {
 -- wowsims recipe (`make wowsims-packs`, tools/wowsims/specs/hunter_*.lua).
 spec:RegisterPack(
     "Survival (wowsims.com)",
-    20261219000,
-    [[Rekili:1:TZvxtokUv0Fl9lo2vMGT7E8SZ016UQKkjv2ujtLA9KxbldYgTgqoiH7PRAk)BpxHnGqGaHnE2KqEzxAq6Cp6OVUxP7y752FXEf)Tdy7vhqU7r7GhIqHW)Dvs8rYruWP1JFL(kJeYSCPHteL7TakYtuXnjKa(pfzVXELhIJT)8JZE8dZFC(NMnBM9k2bSR9Q)Y)8ZF5p9ZpZUaN9kFINh(CDWmxTg65tR5(4tRV8UPBPX4J44tR9WBrjb8tR)9)J)2P1WRpTwcIeYuHDzt9tI444PEhytf00JnLD05vm6i2cWlyY7a8JrrSaG4EWZuH9iStRrEE0OFd8WE8BmRtR)Jio65A4X4)(p9faeFo)a75Pt3r4(jBeuFQsrNayc0D2N2UD(MNw8rx8clqgJPBjbGqJC5eAeZ6qmgQ8geFPlkiW5aM)oY2Lpa)FhAcFK4blpmYB0dCuaoIBfqJWoVsd2AHJqBcGwXFTcw)2LtboqoIZWldL6l7zrJ5eII3NADp8MKTBTKFVvYH6Rmsi8az36aDCo(Oxpdrkav)Mmm3ElU92jucpm0iIXrU43LWWaz26SZ1B5Cr59XOaUV1(i6RrJU8hhC5)4sgMZjr7ywf12583LHMXbQb93HMHvEXRdkFehSKJBsmdBiCYvPgip)MuJEnTCPQRbCOyohOI3CT4xGqnMqGjmThhXe9WeooKDn2PgyQXyXOdepNTK4A0kokEhmWcgDYiE4fJgNJDrTCqCNdjbbFJtcXVSCXezWXbjryMtazNpVv4LR4MakfWpj(TUvnywloEpqXUvTayZaFuKhZztmmlI73PQ7HdPrexN4K6gW1qfdr)cngwLjcPD4ud1wuwndoAOwLwZBl1nHT8rtw7t0B(1db00btWwjhevs8n4pXr4qcM9YYhhDXYVcBpqIkz4J0Ga8B1vRfkJh5GOW4XK9QQ5z6k3cRXoIA6bRoSN4UV5sc9A7OuWcBazS5IscdPWwNI5RzTD9f(vXSB3asAXg)W5pyjZRZtB)2yTFAKlLg4bpu(BX4qejI9YCRftM0GwhcEmqCy(uEJ9sxgF8XsYho(aS5d0biMfjP4zdqkvayeI5G5(MBam2jT4cqdrF1P87Es2GI5fIL0CcOVSy2OAn)fb5hxoRjAeJzWxH6G)xjP7hk85BPVpkTdACPvmzjqxDu6E2Jk9buSlc2rqiQtgbDXqVJfaHf4(eEs5gTQvcPE4LU0iaSK0bAxJjtxFD2ZsfU0ZsLT6kaL7ukQvZC5bTKrgofdRRokOjBNg4A5bYLqO4tJYNJvAXJltYYNjv(JI15FBst2gbcUNM2v(N6ozBACAt7ft3TlaBfspIdHX)Jglg4l2ZYjBoq(laNpXE)oX4fqzgNlosDgxKMA(ajYbctyhEYOXJtFOa)LZ(w538YYSIC2IL)RYLDYKjQ1UuPNbfysV7GXaqZm2RPHMw0KRGdnTWe)BhyAsloTpWudtIezGjjnfE1atkAnCIbMECfXinOvO7CGFdmTvjGlPqrJWFLlZ5HU0CnXIoWumZIz9wcW()lO1DiadmvPlNSXdJvjwzEPOmQk39)yeUzcETXS3VgUdbi3Vg(kIgTxjq3c9Rxn9veNvVA)oeutVA3UgbrVA8B3D97iD((6BCV2qUbhrVN8Oh86RxPNzEe0JUy9Ra7VRuWO7DwHa3M5vCDXOlK(UrGkxO9DZsvVq87MPQ7c1VBg772fY3ZTa7vhbN0acPKQHbegNjYiXljhi84NttTXl5jM9Filp7SxLLRzWtXqVAmbzVQl5CMnhmUgSlYbnz0ZWuuZNuQP00hbLZrQiBZKrQ9CCQswQjm671q380qRB2qn71eMyHotiNAAD0m1KvBct9bdLqP0wRBgUA(Ujm7p0bZsYZMTUBzIAMWjm(hn04I3RKIBDJb1aGen(KH0OiktzR3PSNlpSuHDNpZqdlh3AdMoft1fi0HzraPTHO6YcArmpsZ2q00LlQgczBiRUMG(fIkInSnmvxeqhMvc6RnGnDkFE0CTbO6KzPTcQpT)KMFl9b7vPo8i2qqGQ6S08rLL8xt2A143wPCylfw1zDzWEobcBcU06)O6KNkstMXYAnZBCMDHZFPORBFwz3cAWMci0TDAj3VAbd1zkzyO4xvlOOBNYChMKRFtooDZEovLB62ITiQdJgzLLNvPyQoXQ68G2YUrPoC5sknwsyh15BAQtP48th3vj6FHlusJtliCxpiGAud15VNdG358)GyGW4LD0RCcuwAyX1KmJQ5pzkFuN4xLpsw9km65mOumvfFGL7ZCEFtbg5(8Q5Bpj)njtOFzyHGZfZW9eA3LmbvECXfDvaU66x1rcJuc95VzQD0TsMMg01CSkvh09K2f)QDA9vDAjTDCj1WkDlNwKON6LIIIiqs3sQDR9vhhn1DdnEJEhUXPUFLt34Do1(Lo1bVSFYu3S06L9Wqst1ktdhut0ddiLY0yx1ev0asPmn86wI2B4OyV30ZfqBuSdiTY0Z7O5OZhqcMPhNt9N6WasO05SOXrMoG0kv3HnjI7bI8yYjj8ETx0WVENKWaP7rO(QriKP(AcrUlzaX)llB6o(RE8KfgqQPUJzVBNOWnDIjdi1w3Tp0n1EaPylmnOeZoxQBoZH6WjaTW0yem9eGUzYNYktDe3SZAPF4KX3mRrNQr)WjtVt3UD(b9d3m9WAnns9(HvMEINDkM4(HAMEaJgf9z)qPUTXB7X51pSsDdQRiIQBNiMe7Yh0Erw)htSl3UqiAND8I06suc9db1DNB3p)X7hE3TdA57HNV9t7QNUJW7c30DGdDkPE618GnLw6ZCJE2yxtsb9bT57HUKcQF5SGcA3SsBsf1)CqxStnLus9ol(bDB789pPM672gx87O6LFbsT)VMC(oRMLZKWQUTOMcIC9zYD1FFvlbO(FdwtfrG5OeUpn2E1pJ3tciNwp(pF5hVwXhR5h3xr6FdA(LY)SW)g7)9d]]
+    20261222000,
+    [[Rekili:1:TZvxtkoUv0Fl9leOYeGMUzMz7APRkPYUv2ujtLAzYR2iSfGc2welzy6QMIF77vgWww2YwcmZKeNx21TT05E0rFDVs3bNhD(SZC(B7WoZ3H82IwdpeHcH)78K49K9OGJl6FGEGrczd9OHdeL7TakYxuXLjKa(Ve5S0zUpIJD(0KXtE)JtMmz84XoZz7WEoZ)l)Zp95F6xFHDgoN5Bi((4t1bZ80AOxoUGVbFCX53nAfngVhhFCHpEfkjGFCXF8F83oUaE9XfsqKqgjSlB0MKiooEK)o2ibn9zJy7DpGr7Xdb8cg8oa)yuelaiUp8mvypc74cKVpn63bpSf)gB4Xf)zeh9sf8O)F)x(maYgoFh7LrJwt4BswkO(iLIoaWeO7Zp98hNm9Jpo(dRwneKXy6ksai0ipoHgXgUlgdvEjIpZdfe4UdZFhz1ShG)VlnH3t8WqFmYV3dCuaoIpmGgHDpqdwnehHwgaTI)AjS(9ZgbCGShFbVlOuDzpjAm3qu82uR7JxMa0v(9dt2vDLrcHhi7kxOJZDd6WjisbO83KH52BXn3oHs4JHgrmoYd)UeggiZk31E(ZEuu(nyuaFZWTr0dr9o)h784)4mgMZjrRzdZRT7PVldnJdud6VdndRSIxfuBqCWsUEjXmSHWjxLkG80Bsn610YLQUgWHI5UJkEZ1IFocvycbMW0ECet0dt44q21yNkGPcJfJ2r8DxrIRqR4O41Waly0jJ4JN2RFg251YfXD3Lee8voje)6SPdKbhhKeHzUbK1B4ncVCfxgqPa(jXVzx1GzT44TafTRAbWMbBqr(m3LXWSi(gRQUpoKgr8CJtQAaxnvme9VOXWQmriTdNQP2IYQzWrn1QWAEROEjSztmzTprV5x2fqthmbBLStujX3G)ehHdjy2RZM07SLpaBpqIky490Ga8BvvRPkJh5GOW4XKTQQ5j6k3cRWoIA6dRoSL4TT(sc9ARPuWclbzS(IscdPWwNI5RxA76l8bXSBVasAX6)WPpmuMxNM2(1(A)uppknWhEO43IXHise71hhoDWGA06qWJbIlBdLxBV05XhFSG8HJ3bB(aDaIzrsk(LbifkamcXCW8EZlag7KwCbOHOV4w8DpjBqX8cXsAUb0xNoUxLM)SG8JZgxhnIXm4RqDW)7K09df(8nBZguAhu)cRyYsGU6O09S7v4dOypeSJGquh0d6IHENHaedb3NWdk2OvTsi1hpZJgbGLKoq7Amz66RJFrQWfEwQSLxbOyNsETQNlpOLmYWPyyD1rbnz7udxloqUac5FQx2CSclECEsw2mPIFuSo)BdQZ2iqW910UY(K9KTUXP1TxmD96a8Wq6ECim(VxFXaFXEwUxMdK9cW5tS)FqmEbuM(zIJuNXzPPIpqICHWewJh0RF)0hYXF24Vw8nVo7srozXI)vXYoyWa1AxO0JHcmO1DWOdOzg71uxtlQZvWUMwyI)TDmnPbN27yQHjrI0XKK6cVQJjfngorhtpUIyK60k0DoWVoM2QeWLuOOr4VWL5CxxAUMyr7ykMzXSElby))f0QoeGoMQyZjB8qFvIvKxkkJQYD)pgHBMGxBm7TRHTia521Wxr0OTkbSl0Vw10xrCwTQ9TiOMw1U2gbrRA8B3D97iD(26BCR2qUbhrVN8Of86RvPNzEe0IUy9DG93vky09oRqGBZ8kUUy0fsF3iqPl0(UzPYxi(DZuvDH63nJ9n7c5B5wGZ89GtAaHus1WacJZezK45KdeE8tPP2458eZ5pDjp7CMFjxZGNIHE1ycYzUn5CMdhmUgSZZbnz0VGPOMpPutPPpckNHuE2MjJuZ54uPSuty0N1q3S0qZoBOM9ActmvNjKtnnlntfz1MWuV3qjukT1SZWLZ3nHz)GfMLKLnB2BzIAMWjm(hn04I3RKIB2XGkaqIg)GH0ipktzRBv2ZLfwQWUpo2qdlh3AnMoft1fi0HzEaPnHO6YcArmlsZMq00LlkhcztiRUMG(fIYJnSjmvxeqhMLc6RjGnDkFw0CnbO6KzPTcQoT)KMFl9bN5Po8i2qqGQ6S0SrLf8xt2Av43wHCylfw1zDxG9ucewhCP1FI6KNssZfJDP18yTZSZD(lfDD7Zk7wqn2uaHUTtl4(vdyOot5cgk(v1ak62PmZHj56xNJt3SNtL5MUTyZJ6WOrwxYZQumvNyvEEqtz3OuhUCjLgljSJ68nn1PqC(PJ7kf9VWfkPXP5e22dcOc1qD(7Pa4Dp9pigimEzh9kMaLfgwCnjZOA(tMYh1j(L5JKvVcJEkdkftvX7yz(mN13KJrMpVA(2tYFtYe6xgwi4CXmCFH2DotqLhxCwxfGRU(vvKWiLqF(BMAhDRKPPbDnhRs5bDpPDXVkNwFvNwsthxsfSs3YP5j6PEPiVicK0TKQDTVQ4OPUBOXB07Wnoz)voDJ35uZx6KfEz)KPUzP1l7UHKMQvMgoOMOh6qkLPXUQjQOoKszA41neTx3rXE20ZfqBuSDiTY0Z7O(OZ7qcMPhNt1N6qhsO05SOXrM2H0kv3HnjI7oI8yYjj8S2lA473jj0r6EeQVAecxuFnHiBtgq8)YYMUJ)QfpzHoKAQ7y2T7efUPtmPdP26U9b7u7oKIn10Gsm7CPU5mhYItaAQPXiy6jaDZKpLvM6iUzN1s7WjJVzwJovJ2HtMENU2D(bTd3m9WAnns92HvMEINwftC7qntpGrJI(SDOKDB82CCETdRu3G6kIO62jIjXU8ETxK1)Xe7YTleI2PLxKMnrj0oeu3DUD)8hVD4TDh0Y3cpFBN2vlDhH3fUP7ahSkPEA18GnLw6ZCJw2yxtsb9ET57HUKcQD5SGcA3SsBsf1(CqxSt1LusTol(GUTD(2NutTDBJl(Du98VaPo)xtoFFPMfZKWYUTOMcIC9zYD5FFvlaO(FdwtfrG5Oe(gASZ8FfVLeqoUO)pF(hVwXhR4h3xr6FdA(5Y)IW)gNF7d]]
 )
 spec:RegisterPack(
     "Beast Mastery Turret (wowsims.com)",
-    20261219000,
-    [[Rekili:1:vN1BVTTTt4pl(nE2RzY25p9xBqCbwX2pSwSwmuN9wrtlDkIZsIAKu1Zaf(Z(oszlr9hMi7H9IHaeRqE3ZZXJ8o(yf)f(p6VsTph8xLtd2sFcFiJMI)(9avQoS(t4VbX(dRFSqiaCGj747KSuPxapDQ2R9jCAOgMnfSe1hY834VkKQa)pF98RF9IRx825ZN7VsMdb(R(LF)Zp(ZF5(nAWjPLy7VkMfgcLocYGbY99hwRIHdRpo2SiUa(kioSoeIOfjO5)4V9RhwJdFyTtalyZ0bMCwCrgo1SWC5m96ie)i1dXnz6vipcAMmbxtH4ZCnVm5H10WqE23HpSf2l9oS(NOk699ept(0hEebjwPYL3pB2tmvCXg9sywltNIyIb183gfTyZn39Ma4opmdl4rSeChHgOy8mPxUaqN3qvldOjjKCqDflA5i8tcVqnw)GxiqdhpsrtGmLxcpdi74jrEqgDtcUk(yhSE1YzymW(kCcVtO0VTLPljUfk2Aype2uef5zpUxrE)ot1PCmyJi4gijMURecdaDNZjmYmwoiiYyUjGLGsXYEs6vibI1Cvo)ppD9Yjj0IqaZacilaUshj8OiYtbHlxOTpgOjQyVTz8DzJp(h5bQhQd(AVjLZBdTuHHgEyjDyyvzEFqftvitKGcHegiC2U0dKLJyi9sw5wU7aC0msoxpYLIFnc9qHgtS3bKj17WmfKkVeE6bMEidskYajjH9uSQllkwk8UL3z7WMeopKevi2pmZXQqqSfJOHzEc29pMMfkjBe4bAv8WCdKkgnHStqhOhcAodxgmrpNr6X8qiLNXciII(ou1JdP0)GlW2pzuNhv6XlTno2W7X6gn)I4bfYLxpKMGORFLNKa71gRhdpFazqkdKVB5Tnwf49xSQoBtAB71FBsJJB1MpEuJjOyWhAMy60gv)GihB1rKAtVkyFqcquuXtGsIR6u6FrAo2nhxMMmYXvzdm8eqkLLjFy5CN8qWBr3ERzbnQ0KwyykQ(2OEXViFAZ2Wsm2WjH)SW0QvlAzzCm1aFZSJSinvxWJ3LmUz2reqXMnM0Z4DSSq(opecp8ADOv6QnlP8qyzapdbRW0(8sO0C0A(9wg34zlBBem1M88epYjZ2WznEx4SMSfCwe1eUQtC9Gw1CJhnjs35JC8ydPSFQUSv3nLKWFyYKMMmBIoD9QgJnD6pm376PF)I5ZNo1ryyo1TOJaHAdAKBptjfDZFvNSRZphVSOSwYd1CizHWBo8r)vOMpjAClLYjmPsQfuFuil(4Nn60pkhX)9N0c6V6KKg8jb2atWO(RohPn(kKChyxl1Xg9tyQ98MwEA18uhYvivlQXgPx(Q0oIH0KERJWTsTZ5XrBrsAkUZff2kGotA6r8KMQxpWuOL6OZJ4UYQ00()odARfnD(m3rWLM83mqY7rj15fbULIPdJ3oWWWwQMn)hvgOHAX8bIvTkoxi1Us3jsvc8CHu76A3XuBTFUqCO17nKf6cS21XUaRwXOlKAxU6UnuTysxyn06Xo6mDb4qR0QKG6cO2vnwn87x3PvvS1e(Rms50T91O2Ui4KlLcvTzPTi0Bn3D0(GFv(PssQng9OK9sKYAy21vIn0nIKBlK1KX7iVvFr2PSYc7W9fu6Acdx3E2J03gzINtcSBnWgkBxgwkDLu(E7q1P2xH3uMCJi4sKS2wLSjEAxj3nESy9ciTuNS(gEixwPgQkrxJrLAghZDJ9Cwu4R)zLwtpgQhf1BVtEm5Pr3P0alMg0Y1T6CdpT7d1xu7KNHjB3Wt72tv8uvU9m08VREEt81URx34RuGVDu6iin45QFNL6ENqzBJ(0KREFo2Jg8xnO84y1R60))m6)7)(Mx(IQNrvF33hCdaD)oJ9FoD8N9MTzhHwOI5c)vFb2Ysyhwp5)F892RNSN)Lh6VvbU9D0(7xGM5)3]]
+    20261222000,
+    [[Rekili:1:vNv3UnUnt0NfFJRD3u5Fs2DZxq8c0fTFO7IUbfRtVvY0sJIyTKOkjvCnWc)S3HuYsu)Wezx0lkcqSc5mNZWHCgESI7c3hDxlpKbURZi(7ipHpKssWF)rGiKh38f83a)WXnpMZ5aoWK9S9cAIWXNLmv51HygjqbZ2CAS8tPUBDxhqKG7dlNV8DlwUC585ZDxlYaF31)YV)WJ)8xVBRcCVKcSDxhrdcGchbH)a5(UJBKrWXnLJnlKXHNb(Xnbqijpgn)h)TF94gC4JBScyoDMkWeZIYtXPMfKjMPwhb4hjoiUXtVc5HtsfX4AkaFMP4LkoUHeeWs)o8HDWbHZXn)ersURN4zYx(0JiirszM4UzZEIkJY3QwcZAz6uetmOU56BUD5BVDX83hg6GzyolKgJ7ieFjLLkCY4a68wICLpjo2ldKxrdxnc)0JLlhREWjaibJhjjXqQ0jMLcE7zXHoqkzBmUk(ChSEZQzymqFgoH3ju632I0La3c570ShaBZXW1CCN8S(DMOs5yWg6HBGErK9fqObO7CwHrKsZaUNiIPdybiL00Neo5cWZyUkN)NNUE9KeAraGzaoK6dxPIewyO3t(bRwOSpciXYiNDPS9PJl)JmF591bFT3EfZBcTqIHgEyjzyyvzEFqfrKitE(5Cbmq4mDPhilgrt6LSYnC3c4OzEzm1ixk(1i0dfkmXEhqQqTdtLqI4s4Phy6HmiopfeEX0NIKDzrstGpS6TMoSnMXc8cZ5hgM5yviW3Hr0Wmpg7(hrsdeEB54bAz0WCdeskj2BpNmqp4KmkUmO8EoJ0J5bqclL67XZ77qvpoKq(dghB)KsSEuPhVu2yzdVhRB08lK5NlwTCinbrxFMfhdhugRgdpFaPqcfeFy1nnwf49x0QoBtAB7YVnPXXTAZhpQXeem4d0tmDAJQFGNHT68ektVY)GFm4jj8NaPax1jK)YR5yxxUm1zKYvzdmC4qcHMkUF1CR84H3IU7g9cAuHjTWqxu9Tr9IFE20MTHfySHtc)zUUvRs0YQOiIg(MzhrEsIQGhVlzCZSd3NGnB0PNX7PPbS9oieo416qR0vBwsybWkFwkcwUU95LqP(O187mmUXZg22iyQn5LjEKvMnHZy8UWzmzl4miQjCvN46bTQ5gpAsOQZNx5XgVI(PQYwv3uVy29tM00KztuPR30ySPt)H5olN(9lMpF6ulHH(u3IoceQnOrU9mLu0n)vDYUo)uEzrrTKdQ5qqdGBp(z31OMpbAClLYXuHuOeuxkKfF8bTo9s5iUF8Kwq31NK0GpXXgyCkXD95iTXvIKBb7APoMOFctLNx3YtJMNQqUcPArnMi96xL2rmKI0BSeUvQDopoAlssrXBTrHPcOZKMEepPO6DdmfAOo68iURSkfTV)mOTw005ZChbxkYVDGK3JsQZlcSlftfg)VbggMs1m5VuzGcQfZhiw1Q4SHu7kDRivjWZgsTRRThtT1(zdXHwV3qwOnWAxhBdSAfJ2qQD5Q92q1IjTH1qRh7OZ0gGdTsRscQnGAx1y0WVFDNgvXgt4UwlLt12xHA7IGtUuiu1KL2IqVrF3r7d(v5NkjPMy0Js2lrkRMzBxj2q3isUPqwDgVJ8w1fzNYklmd3xrPRomSD7zpsFBKjEjjW21aRPSDzyH0vVI3BhQo18k8MYKBebxIK12QK1Xt7k5UXJbRxaPf6Kv3WdzIk1qvj6AmQuZyzURnNZGcx1pRvA6XqTuuV5ozzYtHUvPbgmnOLRD15AEA3hQVO2kpdt2UMN2TNQ4PQC7fO5Fx9864RDxVUXxHaFZO0sqQXZw)od19wHY0g1PjB9(SShn4VAqXXXQx1P7)z0)3)9nV(fvVGQ(UVp4gaA)Dg7(s64p7nB9ocjxgX4UR)kSJgtpUzY)V892RMSN)LhQVvbU9vA)DlqZC)7]]
 )
 spec:RegisterPack(
     "Marksmanship Turret (wowsims.com)",
-    20261219000,
-    [[Rekili:1:vJvBVTTnq4Fl(lE2RzYVKKUgJ6cSHTH1H1GH6SVkzAPtwSwsuJKkEgOW)23rAzjQxyISh2hgcqcd5DpphpY74dK7m3NCxjpKbURYi(7iBXbPKe83FIW3jsiPIiA2X1pLZ5G846r7z7f0eHJplzSYNdXmsGcKn50y5htD34UkGib3hNpD(BNnF2dtNo1DLid8Dx9R)5Jp9ZFErIb0URIObbWj)aHFViEXX1Yi446I5MeY4WZa)46aiKKhJM)d)XVFCno9X1wGlNorftIjr5PsGpjitmrTfcetssCquJhFdYchDmg3ob4yMIvQ44Asqal9BWb7GdcNJR)jIKSOJOz0N(4tiirszMyXKjBPYO8nQnWKgMogXedQPpegoBZT3)oF4Ehm5YzH0y8OG4lPSuHtghqN3qKl9jXXEzG8gA4Yb4F9y5YHQbobajy4ajjgsLoXSuWBplo0bsjBIXDXV1cR3SCcgd0NHZ4DgLUT9u6s4Pod1ShaBYddDmN3jpRBNjQuogSHE4XNxez)ji0a0EnRWisPza3teX0bSaKsA6wHtUa8mwR05)9PRxpjHweaygGdP(WnQiHfg6T1py5mL9rajwg5SlLTpDyX)K5lFFvWx5T3P1nHwiXqdVSK0pSknVlOIisKjp)CUa6jCMU0bKNMrt61SZnC3c4OzEzm1mxl(vi0bfkmXohqQqDctLqI4A4Pdy6GmiopfeEX0TrY2SiPjWhwEVPdBIzSaVWC(H(zowfc8Dye1pZJX2(rK0aH3goEHwg1l34KmkguuEhN4DyEaKWsP(E88UUI0HdjKVW4yZKuI1d(o8szJLJVoSUwRSqMFUy58(0sdD9zwCmCqzSAo80gsHeki(WY7QTlW3IOL9Pg1025FDuTlpvMpCqTfiyWhOxy84A1YapdBC5juMEJ)b)yWts4BbPa31jK)2R(C3wSn1zKIDznmC4qcHMkE)YPw5XdFtC3D6n0GtM0adDjYxh0j(5zJR3uvGXgUi8x56gNkThlJIiA4RNDe5jjQYx8LHH1ZoCFc26qNEgUNMgW27Gq4GpsdnsxnzjHfal9zPiy56MHxdL6RwtxyyCTXg2wlyQm5LjEGvMnHZy(2WzSyd4miQoCL346aTY1goyuOQpMxX1gVtDhvLTQEJEXS3pAuDtMmsLUEtT5gp(7M6mF83oB60XJTeg6BDZA9CFLb1YT9vGG7ku9La9QHC1yQqkuQAleuIdFulvUqyG7pEwvM7QZIlWrCS5dNsCxDjImCLi5wWUs0Hj6NXu55Tn80OXNkKlrQsEHjsV(JATKLOi9olHBPUJlJJMYvuuCVnkm1ICH00HmgfvVTNPqdDkxgXTf4OO97VaARKVC5m3s6JI831tY7qtZLfb2ffPcJh6zyykAYK)Ix1vqnBApXQspLnKAwPBfPsPw2qQzDT9yQPkmBi2369kbA2qQzrS9ohvA3SHvZQvBy1swNna7BnzPIpBa1SkZOhD3Y8mk8mwWDLw5KQtTc1MLpND5KUqtwAPpu7FZ79L5NsfGMy0HWXRr5O(HMMvjL9vnLPHKBQBuNXBPMu92Z5SYmZW9vewQddBpM2HsZAzIxsXPDjNAkBwlEsPO3PV2fkg08v36QsRfbxJcXMIs1XtZk52XJbRxbPNKLQEugYeLcykt0vyukaXYA3AUMbfUQFwPKqJHAHgAZtYIKNcDRcgmyQxBx7IH18yt1GzuBLN(PswZtZ2tL8uwU9c08FR8zD81SRx747KEAZO0sqQXZw)odX0wHY0g9nMYpLN7)Buv39tcV(BjVGw52FVZAaA)BI6(sQJVIZd0ssUmIXDx9zyhnMEC9OFP47sRwSJVMVsRoE8vy)IzOzU)Zd]]
+    20261222000,
+    [[Rekili:1:vJv3oUTnt0NfFJRDZw5F2njBnIdql(Artrtqr8(DRKPLgzXAjrvsQ4AGa)S3HuYsu)WDLDrVOyb2Ll5mNZWHCgEGCx4(K7g5PmWDtgX)azpoiLKG)(Je(brcjverZoV9PCohKN3o5i7OGMiC8zjtv(CkMrcuGSlNgl)qQ7o3nbej4(PLZx(MflxUC(85UBezGV7MF5))PN(PpVkXaA3nr0GaOWpq4piIxDERmcoVTCUzHmo8fGFEBaesYJrZ)HF)3oVfN(8wlWLtNPIjXSO8ujWNfKjMP2cbIzjjoiQXtVdzHJogJBNaCmtXkvCEljiGL(n4GdWjHZ5T)pIKSQNOzYh)WtiirszMy1Sz7PYO8DQnWSwMofXedQhU)Hhx(6hxm)THHoyYLZcPX4rbXxszPcNmoGoVJix7tIJ9Ya5D0W1JW)6XYLJvdCcasW4rssmKkDIzPG3rwCOdKs2fJ7IFTdwVA9mmgOFbUG3fu632I0LWtDgQzpa2LJHR58o5z97mrLYXGn0dp(8IihlGqdq31ScJiLMbCprethWcqkPP7fo5cWZyTkN)NNUE5KeAraGzaoK6d3PIewyO3E)G1lu2hbKyzKZHu2X0XL)tMV8D1bFT3EfRBcTqIHgEzjzyyvzEFqfrKitE(5Cbmq4mDPhilMrt6TSZnC3c4OzEzm1m3k(1i0dfkmXohqQqDctLqI4w4Phy6HmiopfeEX09rYUSiPjW7x)Ath2fZybEH58tdZCSke4hWiAyMhJT9JiPbcVDC8cTmAqUXjzumOO8EoX7X8aiHLs99459DfPhhsi)bJJntsjwp47XlLnwo(6X6gTYcz(5I1lhsln01VWIJHtkJvZHN2qkKqbX7x)qJDb(weTQp1K22U8RtAC5P28XJASabd(a9ctN2Owg4zyJlpHY078p5hdEscFpif4UoH8xEnN7(YTPoJuUlBGHdhsi0uX7wp3kpE4BIhEqVHgvyslm0LiFDuV4NNnTztvbgB4IWFMRBCQ0ESokIOHVz2rKNKOkFXxgg3m7W9jyRdD6z8rAAa7OdcHd(in0kD1MLewaS2NLIGLRBgEluQVAnFLHXngByBJGP2KNN4rwz2eoJ57cNXITGZGOMWvDJRh0QwB8OjHQ(yELxB8k6oQkBv9g9IzVBYKMMmBIkD9QgZnD63n3z50VDX85tNAjm036w055(AdAKBhQab3nO6lb6vl5QXuHuOu1wkOeh(jTu5sHbU)4fvzUBUiUahXXMpCkXDZ1iYWvIKBb7ArhMOFbtLN33YtJgFQqUcPA5fMi9YpQ1rwII0hSeUv6oUooAlxrrXRTrHPwKRKMEKXOO6ndmfAOt56iURahfTV9kOTw(Y1ZChPpkYFCGK3JMMRlcSlksfgF)addtrtM8x(QUcQfZhiw16PSHu7kDRivj1YgsTRRThtTvHzdXHwVxlqZgsTlIT35Ow7MnSAxTAdRoY6Sb4qRjRu8zdO2vzg9O7xMNrHNXcUB0kNuDQvO2U85Ilf6cnzPJ(qT)TV3xLFQuaAIrpchVfLJ6hAAxLu1x1uMgsUPUrDgVJAs1BpxYklmd3xqyPomS9yApknBKjEofN2LCQPSDTyHsrVIV2fkg08v3MQsBeb3IcX2Is1Xt7k5UXJbR3aPfYsvpkdzIkbmvj6AmQeGyzT7nxZGcx1pBusOXqTudT5jzzYtHUvbdgmnOTRDXWAESPAWmQTYZWujR5PD7PkEQk3EgA(3v(So(A31RB8vON2mkTeKA8S1VZqmTvOmTrFJP6t55(Fgv19)KWl)wYZOvU737SbG2)MOUpN64B48aTKKlJyC3nFgoqJPN3o5Nl)U0Qf75R5R0QJhFL2VAbAM7Fp]]
 )
 spec:RegisterPack(
     "Survival Turret (wowsims.com)",
-    20261219000,
-    [[Rekili:1:vJvxVTTnu0Fl(fp71m5pstxBqDb2W2W6WwXqv2RsMw6kloljQrszpdu4F77sAzjQpyISh2ddbirH8YZ5WR49YdK3cVN8CLhZbp3CsWoYw8Hmsk(B3c(E6EsYP1pvW5G806jhyhe0uHtalDQk(JjmsOcGnf0e5hZ8245gsKG3NwoF5BwSCX7MpFUNRihc8C)5)4tp9JF(rrjSEUX0Wq48AarWls4JNwlJHtRlhBweJd7b(P1HqePibd)7(9F90AC4tR7bQc6mLoeZIlYKaFwyUyMs2HIzI9oiIjtVdzGtYej4wieFMPyKkoTMegYY(k8HDWrHZP1)arsEShLm53(4tiiXszU4XzZ2sLXfBuIFwRqNIyIIA(7IIwS5(hEBa8GdMq5SiAcM6jbsklt4KZbCXBiYvbKKe)CqEhnA1i8V(Sc5y1doHajC8ijjbYKojSmW)aljYbYiBsWDXV0bRxTAgQb6E4cExqP)ypNUe(Pe(on7HWMIOihZXDkY7FXevkhfBKp(QZpMC4meAa6oNvyez0CG7lIzAblaPKMTv4uiaFJ5Qw8)(01lNKWicbmdWHSa4oLsyrr(BdcxTqfFmqsKXo7YyhYgx(p5bY3xl(6v7FEEtOfsuA4HL0HHvv49bvmrIm5huWfWaHZCj9a55r0KEl7CJLBbCmm)CMAKBf)Ae6HcfMyxditOEdtLqQ4w4Phy6HmiPide(j0TXYUSiPPWhw9G5c2KWyH(rf8JdlCSke47qfnSWtW28XKSqH)goEGwgpOLXj5uuuuEpVX7j8qiLLrd85f9DePNfKs(tghBMKrS(IVNvPIXYRVEIUrRSiwqHy1YH0sdx6EwscCufSAm8TnKbPuq8HvVUXUaVhIw1NAs7yx(Ljno8uh(4rnMGGIpupX0PnQLbEo24YxOc9UGJbjGVKW3csbURtj)TFZXUVCBQZiL7Ygy4WHucnt8(vZTYJpEN4UxR3qJohslm0LiFzuV4xKpTztvbQnCs4Vk0novEnwfht0W3m7ikstvLV4ndJBMD4beS1Ho9m(anlKDWbHWbVKgALUAZsklewfWYqWk0ndVfk1hTM)OrWnE2i2gIPoKNN4rwz2eoJX7cNXKTGZGOMWvDIRh0QMB8OjrQ(y(LhB8p3Duv2Q6n6NWE)Kjndz2ev66vngB60VzUZYPF9I5ZNo1Im0N6w056(6aAKBhQbbpx09LaxvllQjuHuOCYwAMeF8tARXLgd8((lUY8CVyUaFIJnF4uIN71yYWtIKBb7AthMOFbt1kVV1knA8PKCfs12lmr6LVuRJTefPV2ICR8DCDC02UIIIhSrHPxKRKMESXOO6ndmfA4t56iURbhfTF7vqBT9LRN5owFuK)2bsEpEAUofy3uKsgVBGYW00Kj)L3QRGAX8bIvTFkBi1Us3ksvwTSHu76A7AQTlmBio069AdA2qQDrS9oh1E3SHv7QvBy1XwNnahAnzLJpBa1UkZOhD)28mk8mMWZv7Cs1PwHA7YNll5SVqtw64puV(2N7RYpvoanXOhJJ3IZr9fnTRsQ6RAAtdj303OoJ3XnP6UNlzLfMY9fmwQLHTlt7XPzJmXZ540ULtnLTRfp7u0)8x3cndAERBtxPnuWT4qSTPuTEAxj3vpgSEdKE2wQ6szixuzGPkrxJrLbelZDV5Cgu4P(XvzHgLAPhAZ3KLjpf6wnmyW0G2U2ndR5XMRbtvBLNH5swZt72tv8uvU9m08FR9zT(A31RR(o7N2uLwePgpB97mmtBfkZy0NyQ(uEE)VXvD)xj8Y3L8mEL7(9oBaO9VjQ3Z5o(gEFGrskKXmUN7NHD0e6P1t(PYVlTAYE(c(kV64RVY4FCbgM3)m]]
+    20261222000,
+    [[Rekili:1:vJvBVTQnu4Fl5lzj72rEP9(YIAUsBABA3PTQPlDFfhhWu8cGz2MKvPRYV9DSdbmGDljt7dtvQLAF8ZZJp4ZXpIGfbpg4lFUGe4xGd3HFcEihNb)2VKVNUhNECZJLCorECZKdSdcAMWlKLnvf)ZPmCKcGTL0u5NYd2g4hHLKGhwoF57wSC5Y5ZNh4lkiHb()8F8WJ)4NxjQGnWpHgfroTgIi8vjC1XnYeYXnvJnlMXj7j8JBIiX4Yui8V73)1JBGHpUXcuL0zkDiMLuMlj8zrfIzkzhjMj27biMo9gGbooxKcBHi4zMIrQ44gCuel)RGh2rEw4DCZpGL4vwuYKF7tpcGKiLfIvZM9evMuUvj(zDcDkGjiQ7U9UpS8TFyX83hh7bjuolMMcPECOKYYfEfCcS4Ty56qCAkQGiVHgVEe8xeRuow9GxebhnEKeNsYLEPSCc6aln2JKJ3Mc7IFPhwVz9mqd09KZ4Dgf7XEkDjqzy(on7rKTLGCnh3RSW(IXQuoi2ye8QdLGpCccna9NZjmICAbHJejmTGfePKM)KWRuqqgZvV4)9PRxpjbrerGmaNKhsUrPewCm6PWO1luXNqWPYeVD5Sd5JR(NIq59nIVz1OtZBcTqcsdoSKnmSQd3gujyjWekSKlideoZLybYtJOj9A25gl3b4qyOcMAKRf)geSqHctORbjxOEdtLKmX1WJfySqgjTmNiqP0NsK9zrsZiFC9BnxW2uglcfxYFEyHdvHe(oqrdl8uOnFcopsG2YHd0YKbTmoUGcIIYT8g3s4rKmwoneXlTDeXYcYW)jJdntYXoFXBzvQyC86Zs0TALfZclfRxoKwAWs3ZstjpRcwng82MKtYOeXhxFxRDbCpeTUp1KUXU8ltAD4Pj8XJAnbgeFKEIPtBvlt4fqJlKqf6nHphMsqsm)jIua76m8FJAp2TvBtDgPAx2cdpojdtZf3VEUtEqWDI7UtVHgDkKoyOlr(YiR4xwmTDtvbOnysYFvQBCQ8ASojbRHVD2ruMLPkFHBgg3o7WdXqRdD6z8bAEe7GhaHhCjnPt6QllzSiY6qwoawPUz41qP(O18vgb36zJyBjMMqEzIh5Kzt4mgVpCgt2bodIAdx9jolOvp34rtIv9XqvhBqN6oQkBv9grPS7NmPDiZMOsxVP1ytN(nZ9wo9RxmF(0PoKH(u3IEx33eqRC7qnie4dUVeWQ6yrnLkKcLt2kZKWJpOTgxzmi47p7klW)S5c4jo08HtXb(xIjJajqUdSBmDyI(zmvR82oR0OXNsY1i1yVWePx)sTE2suKENd5w774Y4ORDfffV1ffMErUqASyJrr17gyk0WNYLrCFdokAF)fqBJ9LlN5EwFuK)HbsUfpnxMcCBksjJVDGYW00Kj)v3QRGAX8bIvJFkxi1Ts3js1wTCHu36A3AQRlmxio069gdAUqQBrS7ohnE3CHv3Qvxy1ZwNlahAnzTJpxa1TkZOhTDBEgfEgte4RDoP6uRqTB5Z5LCYxOjl98hQxF3Z915NAhGMyyX4414CuFrt3QK6(QM20aYn9nQZ49CtQU75CwzHPCFfJLAz46YulonBLjEjhNUTCQPSBT4jNIOtFDlWmO5TUTDL2sbxJdXUMs16PBLCF9yW6vq6jBPQlLjfIAdm1j6gmQnG4yUBnNZGIa1p(kl0GuR8qB(MSk5Pq3PHbdMg021TzynpUCnyQAN8mmxYAE62EQMN6YTxGM)BTpR1x3UE913j)0MQ0Hi145QFNHzANqzgJ(et9NYl4)nUQTFLWRFxYl4vU)37SfGU)MObVK74R49bejUuMW4b(FMSJMspUzYpv9DPvtA5l4R8QdV(QIF1ciSG)5p]]
 )
 spec:RegisterPack(
     "Survival Melee (wowsims.com)",
-    20261219000,
-    [[Rekili:1:LNvBVTTnq4Fl9lE2yDYoolBTb1bydBdRdRbdvzFvY0sNS5mLOGiLDdqH)TVJsYwuuK(T(PMIc0itE3Z9c5XJpsb3e8uGV85CiWpNeTMSeFiJKI)VFzXg6gcB38pama2nF4w(wbnv4fXthPe)zgNeR0FrjLjFFwWIa)yIecEC6KP)0ntV5TtMmjWxKdrb()5)(4t)(hVx0GAG)kACmuRdiIoL9UF3C5kCWMXgNWlGnqXU5XqcPKj3n)x(N)E3CC4DZ7JujDSYleJxvMjHIXX5IXkNowmwSjmvjLhclB0RrZuqYemmmIXN5kZsf7MtIJ5zFh(WA4zH3U5)grsU3I7m8dV)jeKvszU4(XJxsLRkxOIGXgIocXe96jVnj5Mf3E3BIG78WKAbpHYWSpjss5zcV8cavEbrolIWyH5G810KzVc)BiVuoq9GxmqIh8kjHbzspgpdc3YzjEqgzbdJI)QhwF)SXOpq3a7XBpk2LToPjctjfRRSEmSOmjXtFCVYC7ktujE0ztcX1VWfaruhbviyzsDG(YJ5thPOeXaggfqwe86sbGEts4YO4z3OKFfqyYvERZ4BZg08J8i57MjaPKMTu41QDy986qlKORHR4PNhwhe3guRis0sHrLfc4mHtxflqwpsLrVMixtDhGJIfMZvJCT43IGftOWeR)HmHAfMkHuX1yhlWyXyaRmdeHm6YvY(wrstHhMDNUclyCECyszXZNN4yPeuSg9OZs8csofrNwyzPZI4XqkpJgfwuABT2IcPK)JxGL2zeNRGw0sjJJ1blsdFkNXRs64HU5kHuZH)eYGukiEy20bssXsSMDlEqknRJ2B4mg8SnTmtusmseYc6AZqpHhvkACpN2PZXF1Am9CogevT68R6FIBCWt(uTwNTLWwhsZQSkF5sg4LY3aP4jzdgo8v1I7P83yS2DnnAD9M3pxzToJxMpAqRgqroIbgP4EOgv27JDNtPMALvvheY4pC7Krx8YIPJ3K)WdOfO)Dh6wTXcPiIGNriwXLn(LLjOzHyN3LagrdREioSasj0mX7Mn5ZDh5Hz7fbBGaX)q3F1v2rJgzQDhPNGcm6A2W8YndGhvSKZXaFbwl)cpw1RNEHhQBvntJy08x4X5Pp1TBOQRlnnLJx(xPQ6WVJxv4SLrVnvULSeniE3gY2kb7CNeT5CVmAhzVMODwNd(1p(YvNHEqOCYoGe9CedBnuzyfyPKpf2DSB1n0q9on3nzGv72UrzKnhqBBMTPtrcG0Mzd8rYvcuadwOQnccfz1g1WhFSI8BdLHGFnWpQaxzlOKaFxzN9eZqwT6Ze4xfWkeLODnG1HkDYzkv97LjdE8wnO18VlnPQCRBD4wAjxLy)OdXAtYbQ)53q82wECVk7PV1jZEb04owYSLwNo67X0w8Q1jVkBUhPwcC6iDAAd9i(DSS3bMDxMnmjeQmXDUmHoBVl0mwikQm1pDMPqnMGxMH7tHuz2F(cmBlbXl3Y9ixQm(BotJBH14L5bUPDQCJ3EMUHoTuD73q3sb1ntotSAzS6cjZkDNiDGmRlKmRRDHulpxxiD(15TuGDHLz5RlS6Xo2fGMfRhB3uV9q6azwkEy9VdznDTvsCmU0vWAwQTh2AY1hdUA9nRw0C(UgtRn2rwQBjEvHUzrq)g0gKV1oBqBIdgFAvhfZYbnF(sOJFn8XpFc5gDrR)r11zRVlty9BPF)TzuXLR2Wx0wKVmAbxoVGVqIbNMzqvQX80MJSK)1FaFnLAtDD7WoSEEHN4u5b3xGRTo)BG0GRlzEG853a5aZwU96TTp(UIZQD13149pujRzp2txA2Rp)uZoPNCBDpiU1ST5biAFnf6i46vzuHLRwv23Ez6ls1hkT5tm(1d)t73m50xP5iSkT89t7G4r(iRbn04jLYv8Ia)pcRPm6U5d)JMVpTAslFnFfzumR3i)9Qx4rW))d]]
+    20261222000,
+    [[Rekili:1:LN12oUTnq0VL8IRnAQSxVztsxeVaTOTOPOzrru6RsMwASnRPefePSZce4V9ouxSOOi9T8u2GaKvMCMZCHC4WJuWnbFkWx(uge4NrI2qwHpKssW)3ViFlDlHTF(haga7NpChFNGMi8I4jJuI)eJtIv6VOGYKVpnyrGFmrcbpoDY0xFZ0PtNmzsGVidIc8)Z)9Xp97F8ErnQb(RPXXqLoGi6u27(9ZLRXbRhB8sEoSfY3ppgwskyY9Z)L)5V3phhE)8(ivqhR8cX41fPsiFCCMySYPJfJfBdtus5HWYg9s0m5KubddJy8zUYSuX(5K4yE6pGpSbEs4TF(VrKK7T4od)W7)ecYAPmtC)4XROY1flurWydrhHyIE9RU9vVD6DV9MjVz5spmPMZxszy2NejP8uHxwoGkVGiNfrySWmq(s6YzVa)BiVqoq9GxmqIh8cjHbPspgpfc3Xzl9GuYcggf)vpS(XzJrFGUfAWRbf7YwL0eHjK8nLwpgwuGUR(4Efz2vMOs8OZUmex)cxaerveuIGLj1b6RpMpDKIsedyyKdPrWllea6nldxffp7gL8RbctU2BtkFx6G6FKfjF3mbiL00vcVwTdRMxhAHeDnCfp58W6G42GAnrIwkmQixaNjC6QybYQrkn61e5AQ7aCuSWmUAKRf)weSycfMy9pKkuRWujKiUg7ybglgdyfPGiKrxTw23ksAc8WS70vybJZJdxwK)05jowkb5Bqp6SepNKrr0P5ww6SiEmKWtPrH5f2wRTOqc5)45yPDkX5kOfTuY4yDWI0WNZy8YKoEOBMsi1C4pHuiHcIhMnDGKKVcRz3HhKst7O9woJbpztlZeLeJeHmNUXm0xYJke1UNt7054VknMEohdIQwE(v1pXno4jFQwRZ2ryBcPPLwLVAfd8s4BHe8KSbdh(IkX9u(Bmw7UHgTPAZ7xkTwNXlYgnOvdipdXaJuCpuTkn(y35uQPwzv1bHm(d3oz0fVSy6415p8aAb6F3HUvBSqYJi4zeI1CzTFzzcAAi25DfGr0WYhIdZHecnv8Uzt(s3rEywJiydei(N6(RUYoA0itT7i9euGrxZgMNVza8OIvCog4lWA5N5XQE90Z8qDNQzAeJM9mpop9PUDdvDDPjjC8Y)kvvh(D8QcNTm6TPYTKfObX72q2vkyN7KOnN7Lr7i7vhTZ6CWV(XxU6m0dcLt2bKONIyyRHsdRalH85WUJDRUHgQ3P5UjdSA32nkJS5aABZSnDcsaKwpBGpsUsGcyWcvTrqOiRwRg(4JLKFRPme8Rb(r54kBoLe47k70qmdz1QptGFzaRquI21awhQ0jNPu1VxMm4XB1GwZ)U0KQYTU1HBPLCvI9khI1MKdu)ZVM4TT8yJkn036KzVaAChlz2sRth9gmTfVADYlZMni1sGthPttBOhXVJL9oWS7YSHjHqLjUZLj0z7DHMXcrrLPE9zMc1ycEzgUpfsLzFZfy2wcIxUL7rUuz83EMg3cRXlZdCt7u5g)8z6g60s1TFnDlfu3m5mXQLXQlKmR0DI0bYSUqYSU2fsT8CDH05xN3sb2fwMLVUWQh7yxaAwSESDt92dPdKzP4H1)oK101wjXX4sxcRzPwdSvKRpgCv6BwTO58DnMwBSJSu3s8QeDZIG(nOniFRD2G2ehm(0YokMLdA(8Lqh)A4JF(eYn6Iw9JYRZwDxMWQ3sFZTzuXLR2Wx0wKVoAbxoVGVsIbNMzqzQX80MJSK)TFaFnLAtDD7WoSEEMN4u5b3xGRTo)7G0GRlzEG853b5aZwU96T1eFxXz1U67A8(hkL1Sh7Pln71NFQzN0tUTUhe3A228aeTVMcDeC9QmkXYvRk7BVm9fP6dLw)jg)2H)P9BMC6R0CewLw((PDq8iFK1GAA8Kc5AEEG)hHnugD)8H)r93NwnPLVMVImkM1RL)E1l8i4))d]]
 )
 
 -- (1.0.0 settings) each priority's stable id: the store keeps its setting values under it, so a renamed pack keeps

@@ -684,6 +684,69 @@ describe("the replay world", function()
     end)
 end)
 
+describe("the replay's swing intake: weapon damage and spell schools from the log (L2343)", function()
+    local HEAD = "# wowsims 0123456789abcdef0123456789abcdef01234567 test_spec seed 101 10 s target 63"
+    local function swing(t, tag, word, amount)
+        return ("[%.2f] [Tester (#1)] [Target 1] {OtherID: 3, Tag: %d} %s for %.3f damage (SpellSchool: 1)."):format(
+            t,
+            tag,
+            word,
+            amount
+        )
+    end
+
+    -- a single-wield log: `n` plain main-hand hits 275.4 .. 484.2 (from 1.00 s, 0.5 s apart), then a crit, a glance and
+    -- a block (not the weapon's plain range); `extra` lines after
+    local function hits(n, extra)
+        local out = { HEAD }
+        for k = 1, n do
+            out[#out + 1] = swing(0.5 + 0.5 * k, k % 2 == 0 and 1 or 14, "Hit", k == n and 484.2 or 275.4 + k)
+        end
+        out[#out + 1] = swing(0.6 + 0.5 * n, 14, "Crit", 900)
+        out[#out + 1] = swing(0.7 + 0.5 * n, 1, "Glance", 120)
+        out[#out + 1] = swing(0.8 + 0.5 * n, 14, "Block", 90)
+        for _, l in ipairs(extra or {}) do
+            out[#out + 1] = l
+        end
+        return table.concat(out, "\n")
+    end
+    local function weapons(text)
+        return replay.new(text, H, O).world(setmetatable({ tag = "-w" }, { __index = WO }), 1).ents[1].weapons
+    end
+
+    it("gives a single-wield world the log's main-hand plain hits as its weapon damage, rounded outward", function()
+        assert.are.equal(10, replay.MIN_HITS)
+        assert.are.same({ { 276, 485, 0.5 } }, weapons(hits(replay.MIN_HITS)))
+    end)
+
+    it("keeps the content's weapon damage for a dual-wield log (the off hand is not read: L2394)", function()
+        assert.are.same({ { 100, 150, 0.5 } }, weapons(hits(replay.MIN_HITS, { swing(9.9, 15, "Hit", 600) })))
+    end)
+
+    it("keeps the content's weapon damage for a thin log (fewer plain main-hand hits than replay.MIN_HITS)", function()
+        assert.are.same({ { 100, 150, 0.5 } }, weapons(hits(replay.MIN_HITS - 1)))
+    end)
+
+    it("gives a spell hit the log's school (a proc's too); a miss stays physical", function()
+        local text = table.concat({
+            HEAD,
+            "[1.00] [Tester (#1)] [Target 1] {SpellID: 27655} Hit for 166.000 damage (SpellSchool: 4). (Threat: 132.800)",
+            "[1.50] [Tester (#1)] [Target 1] {SpellID: 900001} Crit for 300.000 damage (SpellSchool: 2). (Threat: 300.000)",
+            "[2.00] [Tester (#1)] [Target 1] {SpellID: 900001} Miss (SpellSchool: 2). (Threat: 0.000)",
+        }, "\n")
+        assert.are.equal(4, replay.parse(text).ev[1].school)
+        local R = replay.new(text, H, O)
+        local W = at(R.world(setmetatable({ tag = "-sch" }, { __index = WO }), 1), R.pull + 3)
+        local got = {}
+        for _, ev in ipairs(W.truth) do
+            if ev.kind == "spell" and ev.src == W.ents[1] then
+                got[#got + 1] = { ev.act, ev.school }
+            end
+        end
+        assert.are.same({ { "WOUND", 4 }, { "WOUND", 2 }, { "MISS", 1 } }, got)
+    end)
+end)
+
 describe("the replay's move-only casts (an ability's `movesOnly`)", function()
     local LOG = table.concat({
         "# wowsims 0123456789abcdef0123456789abcdef01234567 test_spec seed 101 10 s target 63",
@@ -1298,6 +1361,19 @@ describe("the replay's pools (replay.pools)", function()
         assert.is_true(math.abs(maxOf[0] - 6069.7) < 1e-9)
     end)
 
+    it("follows a maximum that moves before the pull, not one that moves in the fight (WLK-120)", function()
+        local _, maxOf = pools({
+            "[-3.60] [Tester (#1)] Spent 370.000 mana from {SpellID: 11661} (6060.200 --> 5690.200) of 5690 total.",
+            GAIN,
+        })
+        assert.are.equal(6070, maxOf[0])
+        _, maxOf = pools({
+            "[-3.60] [Tester (#1)] Spent 370.000 mana from {SpellID: 11661} (6060.200 --> 5690.200) of 5690 total.",
+            "[9.00] [Tester (#1)] Gained 379.500 mana from {OtherID: 21} (5690.200 --> 6069.700) of 6070 total.",
+        })
+        assert.are.equal(5690, maxOf[0])
+    end)
+
     it("keeps the printed total with no capped line, or a capped one at a moved maximum", function()
         local _, maxOf = pools({ GAIN })
         assert.are.equal(6070, maxOf[0])
@@ -1373,10 +1449,10 @@ describe("the replay's credited regen ticks", function()
     -- lines, so the same-timestamp scans (timing's aura class, the on-next-swing landings) see the whole group
     it("keeps the events in time order around a credit line", function()
         local ev = parse(table.concat({
-            "[17.40] [Tester (#1)] Aura faded: {SpellID: 6774}",
+            "[17.40] [Tester (#1)] Aura faded: {SpellID: 900099}",
             "[17.40] [Tester (#1)] Gained 2.000 energy from {OtherID: 5} (27.000 --> 29.000) of 100 total, "
                 .. "regenerating from 17.126865s to 17.326865s in 2 ticks from 17.226865s.",
-            "[17.40] [Tester (#1)] Casting {SpellID: 6774, Tag: 2} (Cost = 25.000, Cast Time = 0s, GCD = 1s, "
+            "[17.40] [Tester (#1)] Casting {SpellID: 900099, Tag: 2} (Cost = 25.000, Cast Time = 0s, GCD = 1s, "
                 .. "Effective Time = 1s) APL: priority 21",
         }, "\n"))
         local got = {}
@@ -1384,6 +1460,78 @@ describe("the replay's credited regen ticks", function()
             got[#got + 1] = e.kind
         end
         assert.are.same({ "power", "power", "aura", "casting" }, got)
+        for i = 2, #ev do
+            assert.is_true(ev[i].t >= ev[i - 1].t, "event " .. i .. " at " .. ev[i].t .. " after " .. ev[i - 1].t)
+        end
+    end)
+
+    -- L2331 (RP0-120): real mana credit lines at wowsims 4348258107 (the scratch re-export's logs; only the unit's name
+    -- is Tester). Mana credits at any read and splits at the five-second rule's edge (sim/core/mana.go creditRegenUntil:
+    -- a casting line, Tag 1, then a not-casting line, Tag 2; no line spans the edge), so a stretch can start off the
+    -- 100 ms tick grid: F - S is then not the tick, and a partial tick's F can lie past the line's own time. Each tick
+    -- is at F + k x 100 ms, at most L, and carries the stretch's amount for the time it covers. (The expected values are
+    -- strings with a space: the boundary scan reads the digits after a bare decimal point as an ID.)
+    local function ticks(ev)
+        local got = {}
+        for _, e in ipairs(ev) do
+            got[#got + 1] = { ("at %.6f"):format(e.t), ("%.3f mana"):format(e.from), ("%.3f mana"):format(e.to), e.tag }
+        end
+        return got
+    end
+
+    it("puts a mana stretch's ticks on the 100 ms grid when it starts between ticks", function()
+        -- hunter_beast_mastery_turret.log [5.52]: 0.234282 s; the first tick covers 0.034282 s of it
+        local ev = parse(
+            "[5.52] [Tester (#1)] Gained 5.330 mana from {OtherID: 2, Tag: 1}, 1.874 of it from regen buffs "
+                .. "(2849.795 --> 2855.125) of 3765 total, regenerating from 5.265718s to 5.500000s in 3 ticks from 5.300000s."
+        )
+        local r = 5.330 / 0.234282
+        assert.are.same({
+            { "at 5.300000", "2849.795 mana", ("%.3f mana"):format(2849.795 + r * 0.034282), 1 },
+            {
+                "at 5.400000",
+                ("%.3f mana"):format(2849.795 + r * 0.034282),
+                ("%.3f mana"):format(2849.795 + r * 0.134282),
+                1,
+            },
+            { "at 5.500000", ("%.3f mana"):format(2849.795 + r * 0.134282), "2855.125 mana", 1 },
+        }, ticks(ev))
+    end)
+
+    it("keeps a partial tick at the stretch's end, not past the line's time", function()
+        -- hunter_beast_mastery_turret.log [5.27]: the tick that would come at 5.3 is credited at the read
+        local ev = parse(
+            "[5.27] [Tester (#1)] Gained 1.495 mana from {OtherID: 2, Tag: 1}, 0.526 of it from regen buffs "
+                .. "(2848.300 --> 2849.795) of 3765 total, regenerating from 5.200000s to 5.265718s in 1 ticks from 5.300000s."
+        )
+        assert.are.same({ { "at 5.265718", "2848.300 mana", "2849.795 mana", 1 } }, ticks(ev))
+        -- paladin_holy_shock.log [33.60]: 51 ticks over 5 s, the 51st (33.1) is the partial past L
+        ev = parse(
+            "[33.60] [Tester (#1)] Gained 99.188 mana from {OtherID: 2, Tag: 1}, 40.000 of it from regen buffs "
+                .. "(3147.306 --> 3246.494) of 4097 total, regenerating from 28.000000s to 33.000000s in 51 ticks from 28.100000s."
+        )
+        assert.are.equal(51, #ev)
+        assert.are.same({ "at 28.100000", "3147.306 mana", "3149.290 mana", 1 }, ticks(ev)[1])
+        assert.are.same({ "at 33.000000", "3244.510 mana", "3246.494 mana", 1 }, ticks(ev)[50])
+        assert.are.same({ "at 33.000000", "3246.494 mana", "3246.494 mana", 1 }, ticks(ev)[51])
+    end)
+
+    it("follows the five-second rule's edge: the casting ticks to it, the not-casting ticks from it", function()
+        -- mage_frost.log [19.55]: the rule ends at 18.05, between the 18.0 and 18.1 ticks
+        local ev = parse(table.concat({
+            "[19.55] [Tester (#1)] Gained 16.183 mana from {OtherID: 2, Tag: 1} (3803.825 --> 3820.008) of 6108 total, "
+                .. "regenerating from 17.000000s to 18.050000s in 11 ticks from 17.100000s.",
+            "[19.55] [Tester (#1)] Gained 42.376 mana from {OtherID: 2, Tag: 2} (3820.008 --> 3862.384) of 6108 total, "
+                .. "regenerating from 18.050000s to 19.500000s in 15 ticks from 18.100000s.",
+            "[19.55] [Tester (#1)] Gained 1.461 mana from {OtherID: 2, Tag: 2} (3862.384 --> 3863.846) of 6108 total, "
+                .. "regenerating from 19.500000s to 19.550000s in 1 ticks from 19.600000s.",
+        }, "\n"))
+        local got = ticks(ev)
+        assert.are.equal(27, #got)
+        assert.are.same({ "at 18.000000", "3817.696 mana", "3819.237 mana", 1 }, got[10])
+        assert.are.same({ "at 18.050000", "3819.237 mana", "3820.008 mana", 1 }, got[11]) -- 0.05 s of the 18.1 tick, casting
+        assert.are.same({ "at 18.100000", "3820.008 mana", "3821.469 mana", 2 }, got[12]) -- the rest of the 18.1 tick, not casting
+        assert.are.same({ "at 19.550000", "3862.384 mana", "3863.846 mana", 2 }, got[27])
         for i = 2, #ev do
             assert.is_true(ev[i].t >= ev[i - 1].t, "event " .. i .. " at " .. ev[i].t .. " after " .. ev[i - 1].t)
         end
@@ -1419,6 +1567,44 @@ describe("the replay's mana regen (wowsims's regen lines)", function()
         idle, casting = replay.manaRegen(replay.parse(log({ { 1, 0.3, 1 }, { 1.1, 0.3, 1 }, { 7, 2.5, 2 } })).ev)
         assert.is_true(math.abs(idle - 25) < 1e-9 and math.abs(casting - 3) < 1e-9) -- mp5 while casting
         assert.is_nil(replay.manaRegen(replay.parse(log({})).ev))
+    end)
+
+    it("reads the usual tick off an off-grid stretch whose equal middle ticks differ in the last float bits", function()
+        -- one 3-tick stretch starting between ticks (a partial first tick, two whole ones): the split shares the
+        -- amount by time, so the whole ticks are equal only to 1e-15 and the exact-float mode took the partial one
+        local ev = replay.parse(table.concat({
+            "# wowsims 0123456789abcdef0123456789abcdef01234567 test_spec seed 101 10 s target 63",
+            "[5.52] [Tester (#1)] Gained 5.330 mana from {OtherID: 2, Tag: 2} (100.000 --> 105.330) of 4000 total, "
+                .. "regenerating from 5.265718s to 5.500000s in 3 ticks from 5.300000s.",
+        }, "\n")).ev
+        assert.is_true(ev[2].amount ~= ev[3].amount, "the setup: the whole ticks differ in the last bits")
+        local idle = replay.manaRegen(ev)
+        assert.is_true(math.abs(idle - 22.75036) < 1e-4, idle) -- the whole tick a second, not the partial's 7.8
+    end)
+
+    -- MAGE-AF (mage_arcane_fire.log): a full casting share (Arcane Meditation 3/3 on Mage Armor) logs the same tick in
+    -- and out of the rule, but the split stretch's ticks and a one-tick line differ in the last float bits; the casting
+    -- rate read a hair above the idle one was a boost (casting 0), so the belief regenerated nothing while casting
+    it("reads a casting tick equal to the idle one up to the last float bits as the idle rate, not a boost", function()
+        local ev = replay.parse(table.concat({
+            "# wowsims 0123456789abcdef0123456789abcdef01234567 test_spec seed 101 10 s target 63",
+            "[0.00] [Tester (#1)] Gained 104.775 mana from {OtherID: 2, Tag: 1} (100.000 --> 204.775) of 4000 total, "
+                .. "regenerating from -3.300000s to 0.000000s in 33 ticks from -3.200000s.",
+            line(3, 3.175, 2),
+            line(3.1, 3.175, 2),
+        }, "\n")).ev
+        local tick, whole = nil, nil
+        for _, e in ipairs(ev) do
+            if e.kind == "power" and e.tag == 1 then
+                tick = tick or e.amount
+            elseif e.kind == "power" and e.tag == 2 then
+                whole = whole or e.amount
+            end
+        end
+        assert.is_true(tick > whole, "the setup: the casting tick reads above the idle one in the last bits")
+        local idle, casting = replay.manaRegen(ev)
+        assert.is_true(math.abs(idle - 31.75) < 1e-9, idle)
+        assert.are.equal(idle, casting) -- the idle rate, never above it
     end)
 
     it("seeds the casting rate from ticks with no declared casting-share aura up", function()
@@ -1582,6 +1768,34 @@ describe("the replay's mana regen (wowsims's regen lines)", function()
             assert.are.same({ 17, 0 }, { W.regenRate(us, 0, "idle"), W.regenRate(us, 0, "casting") }) -- without the aura
         end
     )
+
+    it("leaves an mp5 aura up for part of the fight in the part A only while it is up (L2345)", function()
+        -- aura 77 (5 a second) up 0.75-0.95 only: the usual casting tick 0.5 is without it, the two at 0.8 and 0.9 with
+        -- it (1.0); the part A is the usual tick's 5, not 5 - 5
+        local text = table.concat({
+            "# wowsims 0123456789abcdef0123456789abcdef01234567 test_spec seed 101 10 s target 63",
+            line(0.5, 0.5, 1),
+            line(0.6, 0.5, 1),
+            line(0.7, 0.5, 1),
+            "[0.75] [Tester (#1)] Aura gained: {SpellID: 77}",
+            line(0.8, 1.0, 1),
+            line(0.9, 1.0, 1),
+            "[0.95] [Tester (#1)] Aura faded: {SpellID: 77}",
+            line(1.0, 0.5, 1),
+            line(1.1, 2.2, 2),
+        }, "\n")
+        local R = replay.new(text, H, {})
+        local W = R.world(
+            setmetatable({ tag = "-p", fsr = { [0] = { 0, 0, auras = { [77] = { mp5 = 5 } } } } }, {
+                __index = WO,
+            }),
+            1
+        )
+        local us = W.ents[1]
+        assert.are.same({ 22, 5 }, { W.regenRate(us, 0, "idle"), W.regenRate(us, 0, "casting") }) -- the logged rates
+        us.auras[77] = { expires = 1e9 }
+        assert.are.same({ 27, 10 }, { W.regenRate(us, 0, "idle"), W.regenRate(us, 0, "casting") }) -- the read follows it
+    end)
 
     it("answers them to the client out of combat (W.fsr, the fake's GetManaRegen), secret in combat", function()
         local R = replay.new(log({ { 0.5, 2.2, 2 }, { 0.6, 2.2, 2 } }), H, {})

@@ -1,6 +1,8 @@
 -- tools/wowsims/specs/hunter_marksmanship_turret.lua (non-weave Hunter packs, owner 2026-11-12, ledger L661):
 -- Marksmanship Turret (wowsims.com)'s wowsims/forever request and translation.
--- Values from wowsims/forever (MIT, https://github.com/wowsims/forever) at 09ff1b358c (re-pin a4bb3482df -> 09ff1b358c, HUN
+-- Values from wowsims/forever (MIT, https://github.com/wowsims/forever) at 4348258107 (re-pin 09ff1b358c -> 4348258107,
+-- HUN-120: list and build as at 09ff1b358c but upstream's new missed_weaves 0.1, sent as 0 by Q3 ruling A); at 09ff1b358c
+-- (re-pin a4bb3482df -> 09ff1b358c, HUN
 -- 1.1.0: the turret list's multi-target lines, Serpent Sting rank 4 when not stung, Aimed Shot rank 6 unless mana is
 -- behind the fight (remainingTimePercent, TR-A) and rank 1 otherwise; talents 502-0053552501520051-5: Efficiency 5/5
 -- (was 4), Focused Fire 2/2 (pet damage only), no Lone Wolf (a raptor pet now, settings :12) nor Barrage; 1.400 mana a
@@ -26,6 +28,9 @@ return {
     defaults = "ui/specs/hunter/dps/defaults.siml",
     -- Hyjal Summit: at 09ff1b358c the build's Flask of Natural Aggression (274274) works only in its zones (owner L2234 Q2)
     zoneId = 16597,
+    -- every weave window taken (Q3 ruling A, L2339): the builds' missed_weaves 0.1 is a roll on player error, not game
+    -- state; only the weave lists read it (hunter_weave_window), so the turret and melee logs are the same at 0
+    classOptions = { missedWeaves = 0 },
     -- 09ff1b358c's turret list casts two lower ranks on purpose (owner L2234: Rekili recommends a lower rank): Serpent
     -- Sting rank 4 when the target is not stung, Aimed Shot rank 1 when mana is behind; each rank's own ID maps to its
     -- rank key (Hunter.lua), and a read of the rank 4 Sting's debuff stays the one shared debuff (rule 5)

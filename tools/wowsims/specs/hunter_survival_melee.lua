@@ -1,6 +1,8 @@
 -- tools/wowsims/specs/hunter_survival_melee.lua (non-weave Hunter packs, owner 2026-11-12, ledger L661): Survival
 -- Melee (wowsims.com)'s wowsims/forever request and translation.
--- Values from wowsims/forever (MIT, https://github.com/wowsims/forever) at 09ff1b358c (re-pin a4bb3482df -> 09ff1b358c, HUN
+-- Values from wowsims/forever (MIT, https://github.com/wowsims/forever) at 4348258107 (re-pin 09ff1b358c -> 4348258107,
+-- HUN-120: list and build as at 09ff1b358c but upstream's new missed_weaves 0.1, sent as 0 by Q3 ruling A); at 09ff1b358c
+-- (re-pin a4bb3482df -> 09ff1b358c, HUN
 -- 1.1.0: multi-target lines, Explosive Trap at 2+ in melee, Volley at 5+, the 3-target Serpent Sting above 50% mana;
 -- Natural Precision flask, dense sharpening stones; talents unchanged. Disagreements (P7; floor 1.00): none, 1.000 of 78,
 -- after REPLAY.procs read the trap's Tag 1 trigger as its effect): the request is the
@@ -32,6 +34,9 @@ return {
     defaults = "ui/specs/hunter/dps/defaults.siml",
     -- Hyjal Summit: at 09ff1b358c the build's Flask of Natural Aggression (274274) works only in its zones (owner L2234 Q2)
     zoneId = 16597,
+    -- every weave window taken (Q3 ruling A, L2339): the builds' missed_weaves 0.1 is a roll on player error, not game
+    -- state; only the weave lists read it (hunter_weave_window), so the turret and melee logs are the same at 0
+    classOptions = { missedWeaves = 0 },
     map = {},
     -- by role (docs/dev/wowsims-packs.md): the strikes rotational, the upkeep Mark at 2, Serpent Sting at 1, as the
     -- weave packs

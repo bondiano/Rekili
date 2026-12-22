@@ -577,7 +577,7 @@ row("aura", "aliasType", "enum", nil, "where the aliases are looked up", { enum 
 row("aura", "cdm", "bool", true, "false: the Cooldown Manager's entry is never read for it")
 row("aura", "family", "string", nil, "a set of auras the Cooldown Manager shows as one entry")
 row("aura", "consumedBy", "table", nil, "the row kinds that spend a charge of it")
-row("aura", "consumeIcd", "number", 0, "seconds between two spends by consumedBy", { min = 0 })
+row("aura", "consumeIcd", "number", 0, "seconds between two spends by consumedBy or consume", { min = 0 })
 row("aura", "icd", "number", nil, "seconds before it can proc again", { min = 0 })
 row("aura", "icdSpell", "number", nil, "the spell of that internal cooldown (no reader in the core today)")
 row("aura", "overlay", "number", nil, "the spell whose overlay glow shows the proc while the aura walk is secret")
@@ -603,7 +603,7 @@ row("meta", "regen", "number|fn", nil, "the declared base rate a second")
 row("meta", "decay", "number|fn", nil, "the loss a second out of combat")
 row("meta", "decayInterval", "number|fn", nil, "seconds per quantum of that loss (0: continuous)", { min = 0 })
 row("meta", "refundOnAvoid", "number", nil, "the share of an avoided cast's cost given back", { min = 0, max = 1 })
-row("meta", "fsr", "table", nil, "the five-second rule's parts (spirit, mp5, share)")
+row("meta", "fsr", "table", nil, "the five-second rule's parts (spirit, mp5, share, spiritRegen)")
 -- What the core once guessed from the resource's key name (lane 6, L1827 rows 1-3): the pack states it.
 row(
     "meta",
@@ -624,6 +624,14 @@ row("meta", "points", "bool", false, "true: a count, not a pool: a percentage ma
 row("fsr", "spirit", "number|fn", nil, "the spirit part a second, paused after our spend")
 row("fsr", "mp5", "number|fn", nil, "the part a second that never pauses")
 row("fsr", "share", "number|fn", nil, "the spirit part's share kept while casting", { min = 0, max = 1 })
+row(
+    "fsr",
+    "spiritRegen",
+    "number|fn",
+    nil,
+    "the whole spirit regen a second, when the share keeps all of it (a regen entry's spirit multiple boosts it alone)",
+    { min = 0 }
+)
 
 -- A regen entry (the second argument of RegisterResource).
 row("regen", "resource", "resource", "the registering resource", "the resource it fills")
@@ -651,9 +659,10 @@ row("regen", "pausesDecay", "bool", false, "true: the out-of-combat loss pauses 
 row("regen", "mult", "number", nil, "the whole rate times this while the aura is up (0 stops it)", { min = 0 })
 row("regen", "spirit", "number|fn", nil, "the spirit regen times this while the aura is up")
 row("regen", "share", "number|fn", nil, "the spirit regen kept while casting, added", { min = 0, max = 1 })
-row("regen", "mp5", "number|fn", nil, "a second's flat regen while the aura is up")
+row("regen", "mp5", "number|fn|table", nil, "a second's flat regen while the aura is up ({ [spell ID] = n }: by rank)")
 row("regen", "mp5Mult", "number", nil, "the gear and buff flat regen times this", { min = 0 })
 row("regen", "energize", "bool", false, "true: the mp5 is a periodic energize that ticks its own amount")
+row("regen", "mp5Top", "number", 1, "an energize mp5's most, times this (a caster's hidden talent)", { min = 1 })
 
 -- A totem element's slot (RegisterTotemSlots: `totem.<element>` and summonTotem's element; lane 6, L1827 row 5).
 row(

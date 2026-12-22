@@ -1,6 +1,7 @@
 ## Interface: 16001
 ## Version: @project-version@
 ## Title: Rekili - Warlock
+## Title-zhCN: Rekili - 术士
 ## Author: bondiano, defzach
 ## IconTexture: Interface\AddOns\Rekili\Textures\WARLOCK
 ## Notes: Warlock abilities and priorities for Rekili on WoW Forever. Based on the original work by Hekili.

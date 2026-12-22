@@ -396,6 +396,8 @@ describe("the row feed #slow", function()
             -- counted once as a duplicate and once as settled twice (unmodelled, Warrior.lua's weaponmaster_sword)
         }, { hidden = { [1282733] = true }, procs = {} }, { 3, 3 })
     end)
+    -- The baseline carries the log's schools (L2343): Ignite ticks (412538) and a same-frame Fireball DoT tick pay
+    -- Fireball's tick and impact tickets, a core attribution defect (L2395, 1.2.1); accepted under that cause.
     it("mage_fire (caster)", function()
         local mw = require("Forever.helpers.mage_world")
         wowsims(
@@ -448,6 +450,10 @@ describe("the row feed #slow", function()
             -- 2), Revenge / Shield Slam 64.03, 70.53, 119.23 (3 x 1), Heroic Strike 31.23, 50.43 (2 x 0): {11, 11}. The old
             -- log restores {1, 1} and the old baseline exactly (LuaJIT). A Heroic Strike pair also loses one own swing row
             -- (L2276, 1.1.1)
-        }, { 11, 11 })
+            -- 4348258107 (WAR-120, L2339; the flip's re-export): 2 pairs, white 88.42 (2), Revenge 24.03 (1):
+            -- {3, 3}. The old log restores {11, 11} and the old baseline exactly (PUC)
+            -- d4c2819d1c (PROT-REPIN-121; the new Balanced talents re-time the fight): 1 pair, Shield Slam 54.20 (1):
+            -- {1, 1} (baseline re-recorded, PUC)
+        }, { 1, 1 })
     end)
 end)

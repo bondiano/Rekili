@@ -71,6 +71,10 @@ local FURY2H_REPLAY = { hidden = hideQueue({ [1282733] = true }), procs = {} }
 -- sunder_armor 2, bloodthirst -> overpower 1
 -- Re-pin 09ff1b358c (WAR 1.1.0, L2234): measured 0.936 (88 of 94), floor kept; timing fixture re-recorded (89 -> 90
 -- on-GCD decisions: the re-timed log, upstream's Execute rework)
+-- Re-pin 09ff1b358c -> 4348258107 (WAR 1.2.0, L2339): measured 0.938 (90 of 96), floor kept (Execute under Whirlwind);
+-- top misses whirlwind -> reckless_swings 2, whirlwind -> sunder_armor 2, bloodthirst -> overpower 1
+-- L2320 (the queue-window term, as Fury's): measured 0.938, floor kept; timing fixture re-recorded: Battle Stance 87.60
+-- early 1.40 -> 0.40 s; replay flicker 0 -> 2.00/min (ungated): Fury's ENG-QW class
 local FURY2H_FLOOR = 0.93
 -- The pack's own worst idle per bracket (R7, R22a, R41 as Fury's; first measurement, traced seed 1): L10 10.4 (23.4-33.8
 -- s: Rend up and waiting to drop, rage 14-50 to the off-GCD Heroic Strike: nothing useful to cast, Fury's L10 class);
@@ -98,6 +102,8 @@ local PROT_REPLAY = { hidden = hideQueue({ [5302] = true, [25288] = true }), pro
 
 describe("the Warrior wowsims.com packs #slow #wowsims", function()
     it("Arms (wowsims.com) follows wowsims's casts", function()
+        -- carries L2343 (FLOORS 1.2.0: OPEN in the ledger; replay weapon range, REPLAY 92ca06cb4 reads the log's
+        -- main-hand range only for single-wield logs with >= 10 plain hits, else the content range; off hand L2394)
         ws.gate(
             "Arms (wowsims.com)",
             content("warrior_arms", ARMS_CHAR, "Arms (wowsims.com)", 60, ARMS),
@@ -237,6 +243,16 @@ describe("the Warrior wowsims.com packs #slow #wowsims", function()
             -- the pin's wowsimcli-sim-pin; the unchanged request reproduces the log byte for byte): wowsims casts Sunder
             -- Armor at 151.04. Then sunder_armor -> execute 154.04 (a swing's rage 0.03 s before the
             -- decision, rage 10.3 vs 17.5) and overpower -> execute 158.54 (no belief Overpower window)
+            -- Re-pin 09ff1b358c -> 4348258107 (WAR 1.2.0, L2339): measured 0.953 (102 of 107), floor kept: the new log
+            -- (upstream's preset talents with Spearing Strike, Execute under Whirlwind); one miss each, bloodthirst ->
+            -- overpower, execute -> sunder_armor, overpower -> whirlwind
+            -- L2320 (the translator's queue-window term on an off-GCD strictSequence first member): measured 0.953,
+            -- floor kept; timing fixture re-recorded: early Battle Stance rows 12 -> 7, each at most 0.40 s early (the
+            -- spell queue window, the ruling's exit criterion); 44.76 / 65.42 / 90.92 / 123.57 / 172.03 early -> in
+            -- grain; Heroic Strike 8.50 late -> never, 26.86 never -> in:queue; its landing rows 60.07, 62.19 and 87.00
+            -- moved (scope rows, no gate reads them). Replay flicker 0.67 -> 3.67/min
+            -- (ungated, L499): one-poll `<on-GCD pick> -> battle_stance -> <pick>` flips with gcd.remains in
+            -- (0.2, 0.4], the walk's EARLY_EXIT 0.2 against wowsims's 0.4 window (ENG-QW)
             0.91,
             FURY_REPLAY
         )
@@ -266,6 +282,8 @@ describe("the Warrior wowsims.com packs #slow #wowsims", function()
         end)
     end
     it("Fury 2H (wowsims.com) follows wowsims's casts", function()
+        -- carries L2343 (FLOORS 1.2.0: OPEN in the ledger; replay weapon range, REPLAY 92ca06cb4 reads the log's
+        -- main-hand range only for single-wield logs with >= 10 plain hits, else the content range; off hand L2394)
         ws.gate(
             "Fury 2H (wowsims.com)",
             content("warrior_fury_2h", ww.Fury2H, "Fury 2H (wowsims.com)", 60, FURY),
@@ -393,6 +411,8 @@ describe("the Warrior wowsims.com packs #slow #wowsims", function()
         assert.is_true(#a.decisions > 40)
     end)
     it("Protection (wowsims.com) follows wowsims's casts", function()
+        -- carries L2343 (FLOORS 1.2.0: OPEN in the ledger; replay weapon range, REPLAY 92ca06cb4 reads the log's
+        -- main-hand range only for single-wield logs with >= 10 plain hits, else the content range; off hand L2394)
         ws.gate(
             "Protection (wowsims.com)",
             content("warrior_protection", ww.Protection, "Protection (wowsims.com)", 60, PROT),
@@ -441,6 +461,14 @@ describe("the Warrior wowsims.com packs #slow #wowsims", function()
             -- deviation, L2274; rend / sunder_armor -> battle_shout, 1 -> 2 on the new log, 0.918 without the extra one);
             -- shield_slam -> revenge
             -- 160.33 (swing rage 0.01 s before the decision, the old class)
+            -- Re-pin 09ff1b358c -> 4348258107 (WAR 1.2.0, L2339): measured 0.951 (98 of 103), floor kept (the new log;
+            -- upstream's larger boss swing, about +11%); top misses sunder_armor -> battle_shout 2, shield_slam ->
+            -- thunder_clap 1, sunder_armor -> shield_slam 1
+            -- Re-pin 4348258107 -> d4c2819d1c (PROT-REPIN-121, the new Balanced talents re-time the fight; pack unchanged):
+            -- measured 0.950 (95 of 100), floor kept. Misses: shield_slam / sunder_armor -> revenge 69.10, 100.30, 160.30
+            -- (a boss swing's block 0.08 s before wowsims's cast pays +25-27 rage the belief has not read: ours waits for
+            -- Revenge's cooldown, the cost class of the ready-time rows); sunder_armor / rend -> battle_shout 174.80, 179.30
+            -- (the log's fight-end fade at 180.00, the old class)
             0.90,
             PROT_REPLAY
         )

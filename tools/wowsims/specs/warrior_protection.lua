@@ -46,6 +46,17 @@
 -- casts the trainer ranks (Revenge 11601, Heroic Strike 11567), Sunder Armor after Thunder Clap and as the filler
 -- (41db2c3fa6 / 69b290bbf4), and a new `execute` group behind two hidden ON/OFF switches (Execute Swap, Recklessness:
 -- settings off). Floors: tests/Forever/wowsims_warrior_spec.lua.
+-- Re-pin 09ff1b358c -> 4348258107 (WAR 1.2.0, L2304, L2339): talents, gear and healing 770 kept (upstream's Dense
+-- Weightstone, healing model and Onyxia preset are presets this request does not read; Iron Will 5 -> 3 ranks is a
+-- talent the build does not take); the autocastOtherCooldowns row is shown (its `hide` dropped): `use_items`, the
+-- worn on-use items (rule 13); upstream's larger boss swing (5e2eadd504, about +11%) is accepted (L2339 Q2).
+-- Re-pin 4348258107 -> d4c2819d1c (1.2.1 PROT-REPIN-121; owner 1.2.0 tag decision A): talents 05-05050005-150531120300001351
+-- -> 04-05050005-050530120301021351, upstream's new Balanced preset (presets.ts BalancedTalents, 2ba0ebcd65: Deflection
+-- 5 -> 4, Improved Bloodrage and Improved Thunder Clap out, Vanguard 1 and Improved Shield Wall 2 in), the talents of
+-- its "Pre-BiS - Balanced" build, which still wears prebis_balanced. Kept: that gear, healing 770 and the 2601 target
+-- (upstream's new defaults, BiS Balanced gear, BiS consumables and the Umbrinoth encounter, are presets this request does
+-- not read; the test world's armor, block and swing come from this gear). The APL did not change and the pack's lines
+-- are unchanged; at d4c2819d1c the old talents give a log identical to 4348258107's, so the log moves by the talents only.
 return {
     class = "WARRIOR",
     pack = "Protection (wowsims.com)",
@@ -57,7 +68,7 @@ return {
         race = "RaceOrc",
         class = "ClassWarrior",
         gear = "ui/specs/warrior/protection/gear_sets/prebis_balanced.gear.json",
-        talentsString = "05-05050005-150531120300001351",
+        talentsString = "04-05050005-050530120301021351",
         specKey = "protectionWarrior",
         options = {
             classOptions = {

@@ -435,7 +435,9 @@ local RekiliSpecMixin = {
     -- `loop`, `on_deviation` ("stay", "skip", "end"; default "stay") and `strict` (any other on-GCD cast ends it) make
     -- it a stepped window; steps need an `evaluator` (a cast never opens a window, L773). `reset_on_target_change`
     -- (default false): a target change closes it and forgets the evaluator's last value, so a still-true evaluator
-    -- opens it again at step 1 in the same update. A plain record (Engine/Schema/Tracked.lua hands it to the belief).
+    -- opens it again at step 1 in the same update. `unlisted` (default false; the ability field's meaning): the class's
+    -- own bookkeeping, kept out of the options' window list and unknown to a priority's open_window / close_window lines.
+    -- A plain record (Engine/Schema/Tracked.lua hands it to the belief).
     RegisterWindow = function( self, name, data )
         assert( type( name ) == "string" and type( data ) == "table", "RegisterWindow: needs a name and a table" )
         assert( self.windows[ name ] == nil, "RegisterWindow: " .. name .. " is already registered" )
@@ -462,6 +464,7 @@ local RekiliSpecMixin = {
         assert( rtc == nil or type( rtc ) == "boolean", "RegisterWindow: " .. name .. "'s reset_on_target_change is not a boolean" )
         assert( data.reopen == nil or data.reopen == false or ev ~= nil and data.reopen == true,
             "RegisterWindow: " .. name .. "'s reopen is not a boolean, or has no evaluator" )
+        assert( data.unlisted == nil or type( data.unlisted ) == "boolean", "RegisterWindow: " .. name .. "'s unlisted is not a boolean" )
         local steps
         if data.steps ~= nil then
             assert( type( data.steps ) == "table" and #data.steps > 0, "RegisterWindow: " .. name .. "'s steps" )
@@ -488,6 +491,7 @@ local RekiliSpecMixin = {
             strict = data.strict == true,
             reset_on_target_change = rtc == true,
             reopen = data.reopen == true,
+            unlisted = data.unlisted == true,
         }
     end,
 
@@ -497,7 +501,9 @@ local RekiliSpecMixin = {
     -- BLOCKED), "miss", "deflect", "evade" or "crit"; a spell of ours blocked fires nothing (Game/Events/Rows.lua stages
     -- DODGE, PARRY, MISS, DEFLECT and EVADE only; docs/dev/gaps.md). Outcome "swing" (who "target" only: a hit on us
     -- tells no white swing from a special) runs once per white swing of ours at its settled outcome, whatever it is;
-    -- optional `hand` "main" or "off" (the hand the belief paired the swing to) filters it. Outcome "kill" (who
+    -- optional `hand` "main" or "off" (the hand the belief paired the swing to) filters it. Outcome "land" with who
+    -- "player" (SHA-120 r3) runs at a hit that landed on us (a wound, a crit, a partly or fully blocked hit: wowsims's
+    -- OutcomeLanded), at its row; no hand. Outcome "kill" (who
     -- "target" only) runs at our killing blow on a victim that yields XP (the client's grey line: a plain UnitIsTrivial
     -- false), never under the Map restriction (the GUIDs are secret); its `now` reads `victim_channel`, the key of our
     -- channel on the victim (our target) or false. Not an ability: no index,
@@ -513,9 +519,10 @@ local RekiliSpecMixin = {
         assert( data.who == "player" or data.who == "target", "RegisterReaction: " .. name .. "'s who" )
         local o = data.outcome
         assert( o == "dodge" or o == "parry" or o == "block" or o == "miss" or o == "deflect" or o == "evade" or o == "crit"
-            or ( ( o == "swing" or o == "land" or o == "kill" ) and data.who == "target" ),
+            or o == "land" or ( ( o == "swing" or o == "kill" ) and data.who == "target" ),
             "RegisterReaction: " .. name .. "'s outcome" )
-        assert( data.hand == nil or ( o == "swing" or o == "land" ) and ( data.hand == "main" or data.hand == "off" ),
+        assert( data.hand == nil or data.who == "target" and ( o == "swing" or o == "land" )
+            and ( data.hand == "main" or data.hand == "off" ),
             "RegisterReaction: " .. name .. "'s hand (a target swing's: main or off)" )
         assert( type( data.now ) == "function", "RegisterReaction: " .. name .. "'s now is not a function" )
         self.reactions[ name ] = { key = name, who = data.who, outcome = o, hand = data.hand, now = data.now }
@@ -864,6 +871,52 @@ local RekiliSpecMixin = {
         option.set = option.set or function( _, val )
             ns.SetSpecSetting( self.id, key, val )
         end
+    end,
+
+    -- (1.2.0 presets, L2328) A built-in preset of the spec: `name` (English, the key; the pack's string table labels
+    -- it, as a priority's name) and `preset` { settings = { [key] = value }, packSettings = { [priority id] = { [key] =
+    -- value } }, potion = key, desc = one line for the picker's tooltip (the pack's L[...]) }, the store's shape (Engine/Settings.lua). Never saved: the code declares it each version, under the
+    -- core's Default (everything unset). On the kit: every supported spec, or the specs whose keys follow `preset`.
+    RegisterPreset = function( self, name, preset, ... )
+        local trees = rawget( self, "trees" )
+        if trees then
+            local only = select( "#", ... ) > 0 and { ... } or nil
+            for _, s in ipairs( trees ) do
+                local wanted = not only and not s.unsupported
+                for _, k in ipairs( only or {} ) do if k == s.key then wanted = true end end
+                -- the kit's own priorities carry their ids before class.packs is merged (a pack file's load)
+                if wanted then rawset( s, "kitPacks", self.packs ); s:RegisterPreset( name, preset ) end
+            end
+            return
+        end
+        if type( name ) ~= "string" or name == "" or name:lower() == ns.PRESET_DEFAULT:lower() then
+            error( "RegisterPreset: " .. tostring( name ) .. " is not a preset name", 2 )
+        end
+        if type( preset ) ~= "table" or ( Rekili.Engine and not Rekili.Engine.ValidPreset( { settings = preset.settings, packSettings = preset.packSettings, potion = preset.potion, store = 0 } ) ) then -- (the schema-only test loader has no Settings.lua)
+            error( "RegisterPreset " .. name .. ": not { settings, packSettings, potion } of plain values", 2 )
+        end
+        -- (review M6) an author's mistake fails at load: a name taken (any case), a setting or priority not registered
+        for _, p in ipairs( rawget( self, "presets" ) or {} ) do
+            if p.name:lower() == name:lower() then error( "RegisterPreset: " .. name .. " is registered already", 2 ) end
+        end
+        local function known( t, depth )
+            for k, v in pairs( t or {} ) do
+                if depth > 1 then
+                    local id = false
+                    for _, pk in pairs( class.packs ) do id = id or pk.id == k end
+                    for _, pk in pairs( rawget( self, "kitPacks" ) or {} ) do id = id or pk.id == k end
+                    if not id then error( "RegisterPreset " .. name .. ": no priority has the id " .. tostring( k ), 3 ) end
+                    known( v, 1 )
+                elseif not ns.SettingEntry( nil, k, self ) then
+                    error( "RegisterPreset " .. name .. ": " .. tostring( k ) .. " is not a registered setting", 3 )
+                end
+            end
+        end
+        known( preset.settings, 1 )
+        known( preset.packSettings, 2 )
+        local list = rawget( self, "presets" ) or {}
+        rawset( self, "presets", list )
+        list[ #list + 1 ] = { name = name, settings = preset.settings, packSettings = preset.packSettings, potion = preset.potion, desc = preset.desc }
     end,
 
     -- (L1808, owner "Setting per line") The option of a defensive line's player-health threshold, for RegisterSetting:

@@ -1,10 +1,12 @@
 ## Interface: 16001
 ## Version: @project-version@
 ## Title: Rekili
+## Title-zhCN: Rekili
 ## Author: bondiano, defzach
 ## IconTexture: Interface\AddOns\Rekili\Textures\Rekili
 ## Category: Combat
 ## Notes: A priority helper for WoW Forever, forked from Hekili Forever and based on the original work by Hekili.
+## Notes-zhCN: Rekili：WoW Forever 的输出优先级助手，基于 Hekili 原作，由 Hekili Forever 分支开发。
 ## X-Website: https://github.com/bondiano/Rekili
 ## SavedVariables: RekiliDB
 ## SavedVariablesPerCharacter: RekiliCDMProof, RekiliCDMLayout

@@ -298,8 +298,11 @@ read. A file's `state.knownRank` local is the facade's function, safe in a helpe
 
 **Rotation windows** (re-pin design §3a, decision 11: only for a span the client shows no aura for).
 `spec:RegisterWindow(name, { evaluator, duration, now_duration?, refresh, max_duration?, max_refresh?, close_on_false?,
-steps?, loop?, on_deviation?, strict?, reset_on_target_change? })` (`Engine/Schema/Spec.lua`) crosses `Build(def)` as
-`def.windows` (plain records, `steps` as ability indexes). `steps` need an `evaluator` (a cast never opens a window,
+steps?, loop?, on_deviation?, strict?, reset_on_target_change?, unlisted? })` (`Engine/Schema/Spec.lua`) crosses `Build(def)` as
+`def.windows` (plain records, `steps` as ability indexes; `unlisted` stripped: the belief does not read it). `unlisted`
+(a boolean, default false; the ability field's meaning) marks a class's own bookkeeping window: the options' window list
+skips it, and a priority's `open_window`/`close_window` line naming it fails as an unknown window's does (E1, the
+parse warning); its name stays taken (a priority's own window of that name is E3). `steps` need an `evaluator` (a cast never opens a window,
 L773: RegisterWindow raises). `reset_on_target_change` (a boolean, default false): a target change (`Obs.TargetSwap`:
 a re-selection, a Map swap by stable ID, clearing the target, and the belief's own swap at `Start` and every
 `Build` included) closes the window and forgets the evaluator's last value, so a
@@ -371,8 +374,10 @@ forecast: its window reaches the core in the next copy. `kill` (who `target` onl
 victim that yields XP (the client's grey line: a plain `UnitIsTrivial` false, read from a token still bound to it,
 `Sources/Units.lua` -> `Obs.Kill`; a nil or secret answer runs nothing), its `now` reading `victim_channel` (the key of
 our channel in progress on the victim, our target, a stop at the kill's own instant included; else false); under the Map restriction the GUIDs are secret and nothing runs. `swing` (who `target` only; a hit on us tells no white swing
-from a special) runs once per white swing of ours whatever its outcome, `hand` (swing and land only) filtering by the
-hand the belief paired it to; a swing closing with no row runs only `land`, and a spell of ours blocked fires nothing
+from a special) runs once per white swing of ours whatever its outcome, `hand` (who `target`, swing and land only)
+filtering by the hand the belief paired it to; `land` with who `player` runs at a hit on us that landed (`WOUND`,
+`BLOCKED` or `BLOCK`: wowsims's OutcomeLanded), ahead of every other applier of that row (`I.On`'s `first`: its own
+outcome reactions, the stack a `consumedBy` aura loses to it), so it reads the auras as of the hit; a swing closing with no row runs only `land`, and a spell of ours blocked fires nothing
 (`docs/dev/gaps.md` CO). `land` (who `target` only; aura audit C3) runs once per white swing of ours that landed: a
 settled wound, or a swing that closed with no row at all, at the swing's own time (live, a non-crit hit's amount is
 secret, so its row is background and only avoids are plain: a swing with no avoid seen is presumed landed; it is
@@ -563,7 +568,13 @@ kept through target swaps and re-points.
 `WOUND`, `BLOCK`, `BLOCKED`, ...) makes each such hit on us spend one stack in the belief (`Families/Auras.lua`), and
 `consumeIcd = <seconds>` limits it to one stack a window from the last spend (wowsims's ICD timer: a recast keeps it
 running; aura audit C2). A `now` function spends our own stacks with `removeStack(aura, stacks)` (Rekili's verb: the
-expiry kept, down at 0; aura audit C4).
+expiry kept, down at 0; aura audit C4). The belief's verb `consume(aura)` (an `onCrit`'s or a reaction's: a proc on an
+outcome; SHA-120 r6) spends one stack as such a hit does: only while the aura is up as its context reads it and its
+`consumeIcd` window is open, that window shared with the `consumedBy` hits (`I.ConsumeWindow`: one timer per aura, as
+wowsims's one ICD for Water Shield's two triggers); it answers whether it spent and, second (SHA-120 r7), whether the
+window may be open: the aura up and the window run out to within the hit rows' lag (`I.TAKEN_ROW_LAG`; a row on us
+trails its hit, so a spend stamped at a row starts the window late). The second answer spends nothing; a reaction
+takes a chance gain on the top on either, so the top keeps a charge's gain the game may pay.
 
 **A haste aura on the swing clocks.** `RegisterAura{ swingHaste = <multiplier> }` (aura audit C5): while the belief
 holds the player aura up in combat, every hand swings `multiplier` times faster; at its gain the swing in flight lands
@@ -642,8 +653,15 @@ short). Band crossings measured 10 a second on the bands arm without it. The swi
 yet (no pack declares one on a swing-paid slot). On a swing-paid slot a chance gain is declared as a range instead (a
 `now`'s `gain(mean, resource, mean)`, a swing entry's `width`): floor none, estimate the mean, top a whole proc
 (Warrior's Unbridled Wrath, Druid's Primal Fury at 1/2); `mayGain` is for pin-measured slots.
-Shortcut: a chance gain declared on a cast every 1 s (`I.PIN_GAP`) or less would skip every window, so that slot's regen
-would stop learning and keep its last value; no pack does (Assassination skips 25% of its windows).
+A window holding such a cast still measures (L2349) when no whole gain fits in it: the most the truth could have gained
+(the measured gain plus the end flip's late yes) is under the least amount declared since the window's start
+(`R.mayD`) and the window holds no ranged gain booked at its mean (`R.rollT`, I.ResourceGainSpread, its own frame
+included: the roll's distance from the mean would read as regen). It then teaches the estimate either way (kept only
+when lowering, pin jitter drove the Mage rate under the truth), and the floor's rate only downward: a gain no pack
+books (Frostfire's Master of Elements refund) reads as regen. Without it a gain declared on nearly every cast
+(Wildheart, Sudden Insight) stopped that slot's regen learning. On the replays (CORE-REGEN-LOOPS r4): Feral voids all 4
+of its 7 mana windows that hold one (622-684 over Wildheart's 200); Balance, Guardian and the Paladins have none; 12
+of Assassination's 48 energy windows hold one and 4 are admitted (2 s, 20.00 read against 20.00-20.035, no row moved).
 
 **What only a landing gains.** A refundable cast's `now` gain to its own cost slot (Rogue's Relentless Strikes on a
 finisher, counted only when certain: 100%, never its expected value) goes back out on its avoid, as no spend
@@ -666,9 +684,24 @@ entry with a `spirit` multiple (Evocation) still makes the pair no news.
 **The static share c** (the `fsr` meta's `share`, a number or a function: a talent's rank, an armor believed up) is
 read at the build, at each combat start and after each of our casts' `now` (`I.ShareRead`). The stored pair is the
 game's as read, so a combat start's re-read moves no part; a change our cast makes in combat (an armor swap) moves
-(c' - c)S from the spirit part to the casting one (S = spE / (1 - c), or the mp5 part at c = 1), and the interval
-across it measures nothing. Calibration also skips an `fsr` slot's interval that holds a regen entry's edge: the
-game lands the new rate on its tick grid, off by up to a tick of it (Evocation's first, 55 mana).
+(c' - c)S from the spirit part to the casting one (S = spE / (1 - c), or at c = 1 the pack's `spiritRegen`, else the
+mp5 part), and the interval across it measures nothing. At c = 1 both reads hold M + S, so the `fsr` meta's
+`spiritRegen` (S a second, a number or a function read as `share` is: the class's formula on the belief's Spirit,
+L2382) is what a `spirit` entry boosts: the estimate takes S, the floor S less `I.REGEN_SPREAD`, the top all of the
+learned rate (the true ceiling), S never above the learned rate; off c = 1 each band's two parts take the S end that
+keeps them on their side. Absent, the learned rate is all S. Calibration also skips an `fsr` slot's interval that holds a regen entry's edge: the
+game lands the new rate on its tick grid, off by up to a tick of it (Evocation's first, 55 mana); and one where a
+`spirit` entry acts on a declared `spiritRegen` (the sample would carry that S's error into M + S).
+
+**A ranged periodic energize** (L2350). An `energize` entry's `mp5` may be by rank (`{ [spell ID] = amount }`, the
+aura's rank as the last player walk found it, as a `stats` part; unknown: the estimate takes the largest, the low end
+the smallest) and its amount up to x `mp5Top` (the caster's hidden talent: Blessing of Wisdom's Improved Blessing of
+Wisdom, x 1.2). Such a ranged entry up at the out-of-combat read stays in the stored rate (`readAt` nets none of it)
+and is marked held (`M.held`), so outside an `mp5Mult` entry nothing moves. Each bound then takes the end of the range
+that keeps it on its side, as offsets from the estimate's known rate (`coefAt`'s and `spans`' fourth and fifth
+returns): the estimate takes its amount E out x p (the `mp5Mult` product: Innervate's 5) and adds E back while up, the
+floor the top H the same way, the top nothing (l2350-ruling.md: until a probe shows the client's regen pair holds a
+periodic energize); one up but not held adds its low end to the floor, E to the estimate and H to the top.
 
 **Addons and load order.** `Rekili` (core, the only addon the client loads by itself), `Rekili_Shared`
 (`## Dependencies: Rekili`, `## LoadOnDemand: 1`; Shared auras, consumables, items, and the race packs), then one pack
@@ -708,8 +741,12 @@ current dominant tree (a pre-table scalar choice moves onto it once).
 **Selectors** (after the Rekili classic branch's pack selectors; no user toggle). A class kit registers
 `spec:RegisterSelector(key, { spec = "<spec key>", pack = "<built-in pack>" }, function(tab1, tab2, tab3) ... end)`
 (Spec.lua stores them in order; specific before general). The condition gets the points per tree and runs in one reused
-environment: `talent.<name>.rank` (the kit's talents, the talent walk's ranks), `level`, `max`, `min`. They run on
-login, a talent change and a spec change (SpecializationChanged's pick and SettleSpecChoice), never per poll, each
+environment: `talent.<name>.rank` (the kit's talents, the talent walk's ranks), `level`, `max`, `min`, `weapon.size`
+(the core gear scan's main hand size, `state.weapon.size`; 0 before the scan; L2128). They run on
+login, a talent change and a spec change (SpecializationChanged's pick and SettleSpecChoice), and again when the gear
+scan (`ns.updateGear`, PLAYER_EQUIPMENT_CHANGED) reads a new main hand size (`ns.HandSizeRead` calls SettleSpecChoice:
+a pack switch, in combat too; a spec rebuild only when the pick's spec differs); until that first read at login no
+selector's pack goes back to the default. Never per poll, each
 under `pcall`: one that raises counts as false and on `kit.selectorErrors` (the snapshot's `spec:` line shows the count
 and the last message; a selector pick shows as `(selector <key>)`). A selector whose spec is unsupported is skipped. The
 first that holds picks its spec, unless the player activated a pack for the tree, and, in SettleSpecChoice and again
@@ -907,8 +944,10 @@ the library.
 `Engine/Schema/Spec/Regen.lua`) carries three streams moved by the same forecast slices: the estimate (`current`,
 `pct`, `timeTo`), the floor (`lo`, `pct_lo`, `timeToLo`) and the ceiling (`hi`, `pct_hi`, `timeToHi`), each with
 its own cache of reach times. Press gates and costs read the floor, and so does every shipped priority line, on both
-sides: translator rule 29 (X3) reads the ceiling for an "at most N" comparison only of a pool `M.CEILING`
-(`tools/wowsims/apl.lua`) names, and it names none (ledger L2171); a custom line may read `.hi`/`.pct_hi` itself.
+sides, with one exception: translator rule 29 (X3, L2316) reads the ceiling for an "at most N" comparison of a pool
+against a number or a setting on a line whose own action `M.CEILING` (`tools/wowsims/apl.lua`) names under that pool:
+the energy refills Shank, Thistle Tea, Adrenaline Rush and Shifting Power (Rogue x3, Feral); a custom line may read
+`.hi`/`.pct_hi` itself.
 `Engine/Sim/Scripts.lua` gives a bound's "at least" comparison its reach on that bound's stream (`timeToLo`,
 `timeToHi`) and leaves an "at most" one on the generic fallback, as an at-most read turns true only at a spend; a plain
 pool line's end (the comparison negated) reaches on the same stream. `Engine/Sim/AplThresholds.lua` watches the same

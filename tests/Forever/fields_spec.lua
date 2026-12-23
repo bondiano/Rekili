@@ -298,6 +298,19 @@ describe("the pack field registry", function()
         passes("RegisterResource", { 3, nil, nil, { decayInterval = 0 } })
     end)
 
+    it("validates the stack tracking flag and the mirrored debuff spell ID at registration", function()
+        local kit = druid().class.kit
+        local function reject(field, value)
+            local ok, err = pcall(kit.RegisterAura, kit, "bad_tracker", { id = 990710, [field] = value })
+            assert.is_false(ok, field)
+            assert.is_truthy(tostring(err):find("V2: DRUID aura bad_tracker: " .. field, 1, true), err)
+        end
+        reject("track_stacks", 1)
+        reject("debuffMirror", "990710")
+        reject("debuffMirror", 0)
+        reject("debuffMirror", 1.5)
+    end)
+
     -- lane 6 (L1827 rows 1-3, 5): the facts the core guessed from key names are meta fields and a totem slot
     -- declaration, checked like any other
     it("r6: a resource meta declares onTarget, rest and points; a totem slot is a whole number 1 to 4", function()

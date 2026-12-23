@@ -25,6 +25,7 @@ describe("the /rekili command table", function()
             "enable",
             "fix",
             "lock",
+            "log",
             "move",
             "priority",
             "profile",

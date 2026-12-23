@@ -558,6 +558,8 @@ row("aura", "copy", "key|list:key", nil, "other IDs or keys that name this aura"
 row("aura", "name", "string", "the spell's name", "the display name")
 row("aura", "duration", "number|fn", 30, "seconds it lasts", { min = 0 })
 row("aura", "max_stack", "number|fn", 1, "its most stacks", { min = 1 })
+row("aura", "track_stacks", "bool", false, "watch every stack count even if the priority checks only some of them")
+row("aura", "debuffMirror", "number", nil, "the player debuff ID that also reports this buff", { min = 1, int = true })
 row("aura", "tick_time", "number|fn", nil, "seconds between ticks, haste-scaled unless tick_fixed", { gt = 0 })
 row("aura", "tick_fixed", "bool", false, "true: the tick ignores haste")
 row(

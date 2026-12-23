@@ -274,6 +274,22 @@ end
 -- Resources [W PR16]
 
 local realUnitPower = resolve("UnitPower")
+local realUnitPowerMax = resolve("UnitPowerMax")
+
+-- A journal entry must distinguish a readable player sample from UnitPower's estimate.
+-- Leave restricted fields empty, even when the belief has a precise-looking value.
+function Facade.ObservedMana()
+    local amount = realUnitPower and realUnitPower("player", 0)
+    local capacity = realUnitPowerMax and realUnitPowerMax("player", 0)
+    if issecretvalue(amount) or type(amount) ~= "number" then
+        amount = nil
+    end
+    if issecretvalue(capacity) or type(capacity) ~= "number" then
+        capacity = nil
+    end
+    return amount, capacity
+end
+
 kept(
     "UnitPower",
     "hybrid",
@@ -1535,6 +1551,16 @@ end
 --- releases its hold). Allocates nothing.
 function Facade.FactCount()
     return I.facts
+end
+
+--- HUD only. Presence, applications, expiry and native instance ID from the client, without cast predictions.
+function Facade.ObservedAura(unit, spellID, harmful, now)
+    return I.ObservedAura(unit, spellID, harmful, now)
+end
+
+-- The spell book's castable rank of a base ability. An explicit rank variant already has its own ID.
+function Facade.KnownSpellID(id)
+    return VS.KnownID(id)
 end
 
 Facade.Display = {}

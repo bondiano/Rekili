@@ -64,6 +64,10 @@ L["Recommend %s in the Defensives display when your health falls below this perc
 L["Recommend %s in the Defensives display when your health falls below this percent."] = "Recomienda %s en la pantalla Defensivas cuando tu salud baja de este porcentaje."
 L["Rekili reads your health in whole percents, and only while the game shows it in combat."] = "Rekili lee tu salud en porcentajes enteros, y solo mientras el juego la muestra en combate."
 
+-- Rekili/UI/Trackers/Model.lua
+L["Automatic"] = "Automático"
+-- L["Moonlight"] = ""
+
 -- Rekili/Engine/Sim/Targets.lua
 L["Enemy nameplates are off, so in this instance Rekili counts only your target. Turn on Show Enemy Nameplates and Show All Nameplates."] = "Las placas de nombre de enemigos están desactivadas, así que en esta instancia Rekili solo cuenta tu objetivo. Activa Mostrar placas de nombre de enemigos y Mostrar todas las placas de nombre."
 
@@ -119,6 +123,7 @@ L["\nExample command for setting numeric values:\n - Set to a value within range
 L["\nExample command for setting numeric values:\n - Set to a value within range: |cFFFFD100/rek set spec %s #|r ( %.1f-%.1f)\n"] = "\nEjemplo de comando para valores numéricos:\n - Fijar un valor dentro del rango: |cFFFFD100/rek set spec %s #|r ( %.1f-%.1f)\n"
 L["Other available commands:\n - |cFFFFD100/rekili priority|r - View or change priority settings\n - |cFFFFD100/rekili profile|r - View or change profiles\n - |cFFFFD100/rekili move|r - Unlock or lock the UI for positioning\n - |cFFFFD100/rekili enable|r or |cFFFFD100/rekili disable|r - Enable or disable the addon\n"] = "Otros comandos disponibles:\n - |cFFFFD100/rekili priority|r - Ver o cambiar los ajustes de prioridad\n - |cFFFFD100/rekili profile|r - Ver o cambiar perfiles\n - |cFFFFD100/rekili move|r - Desbloquear o bloquear la interfaz para moverla\n - |cFFFFD100/rekili enable|r o |cFFFFD100/rekili disable|r - Activar o desactivar el addon\n"
 L["Presets: |cFFFFD100/rek set preset name|r applies one of your specialization's presets (unsaved changes are discarded)."] = "Preajustes: |cFFFFD100/rek set preset nombre|r aplica uno de los preajustes de tu especialización (los cambios sin guardar se descartan)."
+-- L["Use /rek log, /rek log on, /rek log off or /rek log clear."] = ""
 L["Addon will now gather specialization information. Select all talents and use all abilities for best results."] = "El addon va a recopilar información de la especialización. Elige todos los talentos y usa todas las habilidades para obtener el mejor resultado."
 L["Use |cFFFFD100/rekili profile name|r to swap profiles. Valid profile names are:"] = "Usa |cFFFFD100/rekili profile nombre|r para cambiar de perfil. Los nombres de perfil válidos son:"
 L["|cFF00FF00(current)|r"] = "|cFF00FF00(actual)|r"
@@ -817,7 +822,6 @@ L["Display Mode"] = "Modo de panel"
 L["Pressing this binding will cycle your Display Mode through the options checked below."] = "Al pulsar este atajo, el modo de panel pasa por las opciones marcadas abajo."
 L["Select Display Mode"] = "Elegir modo de panel"
 L["Select your Display Mode."] = "Elige tu modo de panel."
-L["Automatic"] = "Automático"
 L["Single-Target"] = "Objetivo único"
 L["AOE (Multi-Target)"] = "AoE (varios objetivos)"
 L["Fixed Dual Display"] = "Doble fijo"
@@ -1295,15 +1299,33 @@ L["No aura matches."] = "Ninguna aura coincide."
 -- L["Min. resource"] = ""
 -- L["Trackers only"] = ""
 -- L["Active specialization"] = ""
+-- L["HUD theme"] = ""
 -- L["Edit trackers after combat."] = ""
+
+-- Rekili/Options/EllesmereUI.lua
+-- L["Position and scale"] = ""
+-- L["Buffs"] = ""
+-- L["Cooldown timeline"] = ""
+-- L["Move trackers"] = ""
+-- L["Move displays"] = ""
+-- L["Tracker workshop"] = ""
+-- L["Scale (%)"] = ""
+-- L["Adjust the HUD scale on the Class trackers tab."] = ""
+-- L["No class trackers for this specialization"] = ""
+-- L["Automatic uses the EllesmereUI accent and font when available and Rekili orbs otherwise."] = ""
+-- L["HUD scale (%)"] = ""
+-- L["Current spell size"] = ""
+-- L["Next spell size"] = ""
+-- L["Reattach row"] = ""
+-- L["Reattach effects"] = ""
+-- L["Combat displays"] = ""
+-- L["Choose a theme, adjust the spell icons and move your displays in Unlock Mode."] = ""
 
 -- Rekili/Options/BlizzardSettings.lua
 -- L["Open Rotation Editor"] = ""
 
 -- Rekili/Options/BlizzardEditMode.lua
 -- L["Row scale"] = ""
--- L["Buffs"] = ""
--- L["Cooldown timeline"] = ""
 -- L["Mana bar"] = ""
 -- L["Current icon"] = ""
 -- L["Next icon"] = ""
@@ -1311,6 +1333,10 @@ L["No aura matches."] = "Ninguna aura coincide."
 
 -- Rekili/Integrations/Recommendations.lua
 L["A recommendation listener for the %s display was not registered: %d listeners with a display are registered already."] = "Un oyente de recomendaciones para la pantalla %s no se registró: ya hay %d oyentes con una pantalla registrados."
+
+-- Rekili/Integrations/RotationLog.lua
+-- L["Rotation log on. %d events saved on reload or logout."] = ""
+-- L["Rotation log off. %d events retained."] = ""
 
 -- Rekili/Engine/Sim/Scripts.lua
 L["This priority compares %s with %d exact values; Rekili can watch %d. Those conditions use the nearest 1%% instead."] = "Esta prioridad compara %s con %d valores exactos; Rekili puede vigilar %d. Esas condiciones usan en su lugar el paso del 1 %% más cercano."

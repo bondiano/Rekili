@@ -524,7 +524,7 @@ local function bindPreview(d, index)
             }
         end
         T.ConfigurePanel(preview.sample, session.spec, {
-            effects = d.tracker.effects, custom = d.tracker.custom, timeline = d.timeline,
+            effects = d.tracker.effects, custom = d.tracker.custom, theme = d.tracker.theme, timeline = d.timeline,
             mainSize = d.mainSize, nextSize = d.nextSize, rows = rows,
         }, "edit")
         if d.companion then
@@ -756,6 +756,7 @@ local function buildPanel(manager)
 end
 
 local function enter()
+    if ns.EllesmereUI and ns.EllesmereUI.active then return end
     local manager = _G.EditModeManagerFrame
     if session or not manager or not UI.Notification or Rekili.Config or F.InCombatLockdown() then return end
     if not panel then buildPanel(manager) end
@@ -764,6 +765,10 @@ end
 
 registry:RegisterCallback("EditMode.Enter", enter, UI)
 registry:RegisterCallback("EditMode.Exit", close, UI)
+-- The optional host may finish loading after the player has entered Edit Mode.
+ns.RegisterEvent("ADDON_LOADED", function(_, name)
+    if name == "EllesmereUI" and ns.EllesmereUI.active then close() end
+end)
 ns.RegisterEvent("PLAYER_REGEN_DISABLED", close)
 hooksecurefunc(ns, "StartConfiguration", close)
 hooksecurefunc(T, "Command", close)

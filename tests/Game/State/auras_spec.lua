@@ -150,6 +150,22 @@ describe("auras", function()
         assert.is_nil(gainAndLose(20)) -- the first walk saw it readable in combat: the miss is a fact
     end)
 
+    it("retains only readable client fields for HUD tooltips and invalidates samples per unit", function()
+        local row = { spellId = fs.SPENDER_A, applications = 2, expirationTime = 20, auraInstanceID = 737 }
+        ctl.auras.player.HELPFUL[1] = row
+        ctl.Fire("UNIT_AURA", "player")
+        ctl.Fire("UNIT_AURA", "target")
+        assert.same({ true, 2, 20, 737 }, { I.ObservedAura("player", fs.SPENDER_A, false, 10) })
+        assert.is_false(I.ObservedAura("player", fs.SPENDER_A, true, 10))
+        assert.is_false(I.ObservedAura("player", fs.SPENDER_A, false, 20))
+        row.applications, row.expirationTime, row.auraInstanceID = fake.SECRET, fake.SECRET, fake.SECRET
+        ctl.Fire("UNIT_AURA", "player")
+        assert.same({ true }, { I.ObservedAura("player", fs.SPENDER_A, false, 10) })
+        ctl.auras.player.HELPFUL[1] = fake.SECRET
+        ctl.Fire("UNIT_AURA", "player")
+        assert.is_nil(I.ObservedAura("player", fs.SPENDER_A, false, 10))
+    end)
+
     it("stops at a walk that raises or answers a secret, and logs nothing for it", function()
         ctl.now = 10
         I.AuraModel(2, REND, 10, 25, 1, 10, Obs.CastSuccess, true)
@@ -696,6 +712,23 @@ describe("auras", function()
         end)
     end)
 
+    it("uses a lit viewer in combat before the first player walk", function()
+        ctl.viewer.sets[2] = { 501 }
+        ctl.viewer.infos[501] = { spellID = fs.SPENDER_A }
+        local item = ctl.ViewerItem("BuffIconCooldownViewer", 1, 501)
+        item.unit = "player"
+        local def = fs.def(fs.new(9))
+        def.providers = { presence = "router", viewer = true }
+        I.Build(def, 1)
+        ctl.now = 10
+        ctl.Fire("PLAYER_REGEN_DISABLED")
+        ctl.ViewerAura(item, "player")
+        S.RunPolls(10)
+        fold(10)
+        assert.is_not_nil(VS.Aura("player", fs.SPENDER_A, 10))
+        assert.same({ true }, { I.ObservedAura("player", fs.SPENDER_A, false, 10) })
+    end)
+
     describe("presence from the router and the viewer leaf (providers decision 80, 90)", function()
         local item
 
@@ -724,6 +757,79 @@ describe("auras", function()
             I.Fold(t, false)
             I.Settle(t)
         end
+
+        it("shows a restricted proc only while confirmed, with no guessed timer or ambiguous count", function()
+            local function observed()
+                return I.ObservedAura("player", fs.SPENDER_A, false, ctl.now)
+            end
+            local ch = I.STACK_BAND - SHOUT
+            I.bandT[ch], I.bandShows[ch] = 10, 1 / 6
+            ctl.ViewerAura(item, "player")
+            S.Direct(Obs.Band, 10, ch, 1, 3)
+            poll(10)
+            assert.same({ true }, { observed() })
+            S.Direct(Obs.Band, 10.5, ch, 0, 1)
+            poll(10.5)
+            assert.same({ true, 1 }, { observed() }) -- the viewer rules out zero
+            S.Direct(Obs.Band, 11, ch, 2, 2)
+            poll(11)
+            assert.same({ true, 2 }, { observed() })
+            ctl.ViewerClear(item)
+            poll(12)
+            assert.is_not_true(observed())
+            ctl.ViewerAura(item, "player")
+            poll(13)
+            assert.same({ true }, { observed() }) -- the previous proc's two charges no longer apply
+            local _, count = VS.Aura("player", fs.SPENDER_A, 13)
+            assert.equals(1, count)
+            I.bandT[ch] = 14
+            S.Direct(Obs.Band, 14, ch, 1, 1)
+            poll(14)
+            assert.same({ true, 1 }, { observed() })
+            S.Direct(Obs.Band, 15, ch, 1, 0)
+            poll(15)
+            assert.same({ true }, { observed() })
+        end)
+
+        it("lets a fresh light supersede a walk removal but ignores the previous light", function()
+            local buffs, ch = ctl.auras.player.HELPFUL, I.STACK_BAND - SHOUT
+            ctl.ViewerAura(item, "player")
+            poll(10)
+            ctl.now = 11
+            buffs[1] = { spellId = fs.SPENDER_A, expirationTime = 31, applications = 3, auraInstanceID = 5 }
+            ctl.Fire("UNIT_AURA", "player")
+            poll(11)
+            assert.same({ true, 3, 31, 5 }, { I.ObservedAura("player", fs.SPENDER_A, false, 11) })
+            ctl.now = 12
+            buffs[1] = nil
+            ctl.Fire("UNIT_AURA", "player")
+            poll(12)
+            assert.is_false(I.ObservedAura("player", fs.SPENDER_A, false, 12))
+            poll(12.5)
+            assert.is_nil(VS.Aura("player", fs.SPENDER_A, 12.5))
+            ctl.ViewerClear(item)
+            poll(13)
+            ctl.ViewerAura(item, "player")
+            I.bandT[ch], I.bandShows[ch] = 14, 1 / 6
+            S.Direct(Obs.Band, 14, ch, 2, 2)
+            poll(14)
+            assert.same({ true, 2 }, { I.ObservedAura("player", fs.SPENDER_A, false, 14) })
+            local _, count = VS.Aura("player", fs.SPENDER_A, 14)
+            assert.equals(2, count)
+        end)
+
+        it("uses the viewer's count when the combat walk omits an aura it has never revealed", function()
+            ctl.auras.player.HELPFUL[1] = nil
+            ctl.Fire("UNIT_AURA", "player")
+            local ch = I.STACK_BAND - SHOUT
+            I.bandT[ch], I.bandShows[ch] = 10, 1 / 6
+            ctl.ViewerAura(item, "player")
+            S.Direct(Obs.Band, 10, ch, 4, 4)
+            poll(10)
+            assert.same({ true, 4 }, { I.ObservedAura("player", fs.SPENDER_A, false, 10) })
+            local _, count = VS.Aura("player", fs.SPENDER_A, 10)
+            assert.equals(4, count)
+        end)
 
         it("a viewer UP for an aura believed down stages one Read up and counts one disagreement", function()
             ctl.ViewerAura(item, "player")
@@ -3489,6 +3595,42 @@ describe("auras: the stack band", function()
         band(14, 4, 5)
         assert.are.equal(4, stacks(14))
         assert.are.equal(130, VS.Aura("player", fs.SPENDER_A, 14).est) -- the expiry untouched
+    end)
+
+    it("rejects stale counts after a walk removal or a change of aura instance", function()
+        ctl.auraError.player = nil
+        local buffs = ctl.auras.player.HELPFUL
+        local function read(t, id, n, stamp, expected)
+            ctl.now = t
+            buffs[1] = { spellId = fs.SPENDER_A, expirationTime = 130, applications = fake.SECRET, auraInstanceID = id }
+            ctl.Fire("UNIT_AURA", "player")
+            band(t, n, n, stamp)
+            assert.equals(expected or 1, stacks(t))
+            assert.same({ true, expected, 130, id }, { I.ObservedAura("player", fs.SPENDER_A, false, t) })
+        end
+        read(12, 1, 3, 12, 3)
+        ctl.now, buffs[1] = 13, nil
+        ctl.Fire("UNIT_AURA", "player")
+        fold(13)
+        read(14, 2, 3, 12, nil)
+        read(15, 2, 2, 15, 2)
+        read(16, 3, 2, 15, nil) -- removal and gain in one update
+        read(17, 3, 1, 17, 1)
+    end)
+
+    it("uses the stack band only when the aura's own count is hidden", function()
+        ctl.auraError.player = nil
+        local buffs = ctl.auras.player.HELPFUL
+        buffs[1].applications = fake.SECRET
+        ctl.Fire("UNIT_AURA", "player")
+        band(12, 3, 3)
+        assert.equals(3, stacks(12))
+        assert.same({ true, 3, 130 }, { I.ObservedAura("player", fs.SPENDER_A, false, 12) })
+        buffs[1].applications, buffs[2] = 4, fake.SECRET
+        ctl.Fire("UNIT_AURA", "player")
+        band(13, 3, 3)
+        assert.equals(4, stacks(13))
+        assert.same({ true, 4, 130 }, { I.ObservedAura("player", fs.SPENDER_A, false, 13) })
     end)
 
     it("0 vs 1 stays a range: an up record reads at least 1, a band of none moves nothing", function()

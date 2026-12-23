@@ -6,6 +6,7 @@ local L = ns.L
 local F, gui = ns.Facade, LibStub("AceGUI-3.0")
 local create, ink = F.CreateFrame, theme.colors
 local width, height, rail = 980, 658, 264
+local pageSize = 8
 local window, selectSpec, refresh
 local kinds =
     { buff = L["Buff"], debuff = L["Debuff"], cooldown = L["Cooldown"], proc = L["Proc"], resource = L["Resource"] }
@@ -243,7 +244,8 @@ local function buildRail(f)
     f.page = text(f, "small", "", 137, 154, 49, 22, "CENTER")
     for sign = -1, 1, 2 do
         local b = button(f, nil, sign < 0 and 192 or 222, 152, 26, 24, function()
-            f.index = f.index > 8 and 1 or 9
+            local page = math.floor((f.index - 1) / pageSize)
+            f.index = (page + sign) * pageSize + 1
             refresh(f)
         end)
         local arrow = image(b, ns.MenuIcon("WhiteRight"), 6, 5, 14)
@@ -256,7 +258,7 @@ local function buildRail(f)
             f.next = b
         end
     end
-    for i = 1, 8 do
+    for i = 1, pageSize do
         local b = button(f, nil, 12, 185 + (i - 1) * 39, 240, 38, function(self)
             f.index = self.index
             refresh(f)
@@ -276,7 +278,7 @@ local function buildRail(f)
             local _, _, c = current(f)
             changed(f, "hidden", not (c and c.hidden))
         end)
-        tip(b, "")
+        ns.UI.Tooltips.Attach(b)
         f.rows[i] = b
     end
     line(f, 15, 509, 234)
@@ -418,14 +420,15 @@ refresh = function(f)
     local p, e, c = current(f)
     c = c or {}
     local total = #f.spec.effects + #p.custom
-    local offset = f.index > 8 and 8 or 0
-    f.page:SetText(total > 8 and (offset == 0 and "1 / 2" or "2 / 2") or "")
-    f.prev:SetShown(total > 8)
-    f.next:SetShown(total > 8)
-    f.prev:SetEnabled(offset > 0)
-    f.next:SetEnabled(offset == 0)
-    f.prev:SetAlpha(offset > 0 and 1 or 0.35)
-    f.next:SetAlpha(offset == 0 and 1 or 0.35)
+    local page, pages = math.ceil(f.index / pageSize), math.ceil(total / pageSize)
+    local offset = (page - 1) * pageSize
+    f.page:SetText(pages > 1 and (page .. " / " .. pages) or "")
+    f.prev:SetShown(pages > 1)
+    f.next:SetShown(pages > 1)
+    f.prev:SetEnabled(page > 1)
+    f.next:SetEnabled(page < pages)
+    f.prev:SetAlpha(page > 1 and 1 or 0.35)
+    f.next:SetAlpha(page < pages and 1 or 0.35)
     for i, b in ipairs(f.rows) do
         local row = T.Effect(f.spec, p, offset + i)
         b:SetShown(row ~= nil)
@@ -438,12 +441,13 @@ refresh = function(f)
             b.icon:SetTexture(T.Icon(row))
             b.icon:SetDesaturated(hidden == true)
             b.eye:SetAlpha(hidden and 0.12 or 0.64)
-            b.tip = title .. "  ·  " .. kinds[row.kind] .. "  ·  " .. row.id
+            ns.UI.Tooltips.Effect(b, row, title)
             theme.Panel(b, row == e and "selected" or nil)
             b.nameText:SetTextColor(unpack(row == e and ink.teal or hidden and ink.muted or ink.text))
         end
     end
     local enabled = T.On(f.db, f.spec)
+    f.theme:SetValue(p.theme or "auto")
     f.toggle.label:SetText(enabled and L["Class HUD on"] or L["Class HUD off"])
     f.timeline.label:SetText(p.timeline == false and L["Timeline off"] or L["Timeline on"])
     f.visible.label:SetText(c.hidden and L["Hidden"] or L["Visible"])
@@ -531,6 +535,11 @@ local function createEditor()
     image(header, ns.MenuIcon("Rekili"), 12, 8, 30)
     text(header, "title", "Rekili", 51, 0, 64, 46) -- l10n: verbatim
     text(header, "body", L["Class trackers"], 116, 0, 420, 46)
+    text(header, "label", L["HUD theme"], 552, 0, 170, 46, "RIGHT")
+    f.theme = dropdown(header, 732, 10, 186, function(key)
+        changed(f, "theme", key, true)
+    end)
+    f.theme:SetList(T.themeNames, T.themeOrder)
     local close = create("Button", nil, header, "UIPanelCloseButton")
     close:SetSize(28, 28)
     close:SetPoint("RIGHT", -8, 0)

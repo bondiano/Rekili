@@ -4767,6 +4767,39 @@ options.abilities.fireball.toggle	values.interrupts	Interrupts
 options.abilities.fireball.toggle	values.minor_cooldowns	Minor CDs
 options.abilities.fireball.toggle	values.none	None
 options.abilities.fireball.toggle	values.potions	Potions
+options.abilities.fireball_rank1	name	Spell 133 (R1)
+options.abilities.fireball_rank1.boss	desc	If checked, the addon will not recommend |T136000:0|t Spell 133 (R1) unless you are in a boss fight (or encounter).  If left unchecked, |T136000:0|t Spell 133 (R1) can be recommended in any type of fight.
+options.abilities.fireball_rank1.boss	name	Boss Encounter Only
+options.abilities.fireball_rank1.clash	desc	If set above zero, the addon will pretend |T136000:0|t Spell 133 (R1) has come off cooldown this much sooner than it actually has.  This can be helpful when an ability is very high priority and you want the addon to prefer it over abilities that are available sooner.
+options.abilities.fireball_rank1.clash	name	Clash
+options.abilities.fireball_rank1.disabled	desc	If checked, this ability will |cffff0000NEVER|r be recommended by the addon.  This can cause issues for some specializations, if other abilities depend on you using |T136000:0|t Spell 133 (R1).
+options.abilities.fireball_rank1.disabled	name	Disable |T136000:0|t Spell 133 (R1)
+options.abilities.fireball_rank1.dotCap	desc	If set above zero, this ability will not be recommended when it has been applied to this number of targets (or more). If the aura is refreshable on your current target, this limit is ignored.\n\nSet to zero to ignore this limit.
+options.abilities.fireball_rank1.dotCap	name	Maximum Applications
+options.abilities.fireball_rank1.hasIcon	desc	If specified, the addon will attempt to load this texture instead of the default icon.  This can be a texture ID or a path to a texture file.\n\nLeave blank and press Enter to reset to the default icon.
+options.abilities.fireball_rank1.hasIcon	name	Icon Replacement
+options.abilities.fireball_rank1.keybind	desc	If specified, the addon will show this text in place of the auto-detected keybind text when recommending this ability.  This can be helpful if your keybinds are detected incorrectly or is found on multiple action bars.\n|cFFFFD100No keybind detected for this ability.|r
+options.abilities.fireball_rank1.keybind	name	Override Keybind Text
+options.abilities.fireball_rank1.lineBreak1	name	\032
+options.abilities.fireball_rank1.noFeignedCooldown	desc	If checked |cFFFFD100and|r Cooldowns are Shown Separately |cFFFFD100and|r Cooldowns are enabled, the addon will |cFFFF0000NOT|r pretend your cooldown abilities are fully on cooldown.\n\nThis may help resolve scenarios where abilities become desynchronized due to behavior differences between the Cooldowns display and your other displays.\n\nSee |cFFFFD100Toggles|r > |cFFFFD100Cooldowns|r for the |cFFFFD100Cooldown: Show Separately|r feature.
+options.abilities.fireball_rank1.noFeignedCooldown	name	|cFFFFD100(GLOBAL)|r When Cooldowns Shown Separately, Use Actual Cooldown
+options.abilities.fireball_rank1.noIcon	desc	If specified, the addon will attempt to load this texture instead of the default icon.  This can be a texture ID or a path to a texture file.\n\nLeave blank and press Enter to reset to the default icon.
+options.abilities.fireball_rank1.noIcon	name	Icon Replacement
+options.abilities.fireball_rank1.targetMax	desc	If set above zero, the addon will only allow |T136000:0|t Spell 133 (R1) to be recommended if there are this many detected enemies (or fewer).  All other action list conditions must also be met.\nSet to zero to ignore.
+options.abilities.fireball_rank1.targetMax	name	Maximum Targets
+options.abilities.fireball_rank1.targetMin	desc	If set above zero, the addon will only allow |T136000:0|t Spell 133 (R1) to be recommended, if there are at least this many detected enemies.  All other action list conditions must also be met.\nSet to zero to ignore.
+options.abilities.fireball_rank1.targetMin	name	Minimum Targets
+options.abilities.fireball_rank1.toggle	desc	Specify a required toggle for this action to be used in the addon action list.  When toggled off, abilities are treated as unusable and the addon will pretend they are on cooldown (unless specified otherwise).
+options.abilities.fireball_rank1.toggle	name	Require Toggle
+options.abilities.fireball_rank1.toggle	values.cooldowns	Cooldowns
+options.abilities.fireball_rank1.toggle	values.custom1	Custom 1
+options.abilities.fireball_rank1.toggle	values.custom2	Custom 2
+options.abilities.fireball_rank1.toggle	values.default	Default |cffffd100(none)|r
+options.abilities.fireball_rank1.toggle	values.defensives	Defensives
+options.abilities.fireball_rank1.toggle	values.interrupts	Interrupts
+options.abilities.fireball_rank1.toggle	values.minor_cooldowns	Minor CDs
+options.abilities.fireball_rank1.toggle	values.none	None
+options.abilities.fireball_rank1.toggle	values.potions	Potions
 options.abilities.flame_shock	name	Spell 8050
 options.abilities.flame_shock.boss	desc	If checked, the addon will not recommend |T136000:0|t Spell 8050 unless you are in a boss fight (or encounter).  If left unchecked, |T136000:0|t Spell 8050 can be recommended in any type of fight.
 options.abilities.flame_shock.boss	name	Boss Encounter Only
@@ -22977,6 +23010,7 @@ options.packs.arcane.Arcane (wowsims.com).lists.action	values.fetish_of_chitinou
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.fire_blast	|T136000:0|t Spell 2136
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.fire_ward	|T136000:0|t Spell 543
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.fireball	|T136000:0|t Spell 133
+options.packs.arcane.Arcane (wowsims.com).lists.action	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.flamestrike	|T136000:0|t Spell 2120
@@ -23179,6 +23213,7 @@ options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.fetish_of_chi
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.fire_blast	|T136000:0|t Spell 2136
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.fire_ward	|T136000:0|t Spell 543
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.fireball	|T136000:0|t Spell 133
+options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.flamestrike	|T136000:0|t Spell 2120
@@ -23507,6 +23542,7 @@ options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.fetish_of_chi
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.fire_blast	|T136000:0|t Spell 2136
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.fire_ward	|T136000:0|t Spell 543
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.fireball	|T136000:0|t Spell 133
+options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.flamestrike	|T136000:0|t Spell 2120
@@ -23712,6 +23748,7 @@ options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.fetish_o
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.fire_blast	|T136000:0|t Spell 2136
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.fire_ward	|T136000:0|t Spell 543
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.fireball	|T136000:0|t Spell 133
+options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.flamestrike	|T136000:0|t Spell 2120
@@ -31251,6 +31288,7 @@ options.packs.fire.Fire (wowsims.com).lists.action	values.fetish_of_chitinous_sp
 options.packs.fire.Fire (wowsims.com).lists.action	values.fire_blast	|T136000:0|t Spell 2136
 options.packs.fire.Fire (wowsims.com).lists.action	values.fire_ward	|T136000:0|t Spell 543
 options.packs.fire.Fire (wowsims.com).lists.action	values.fireball	|T136000:0|t Spell 133
+options.packs.fire.Fire (wowsims.com).lists.action	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
 options.packs.fire.Fire (wowsims.com).lists.action	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.fire.Fire (wowsims.com).lists.action	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.fire.Fire (wowsims.com).lists.action	values.flamestrike	|T136000:0|t Spell 2120
@@ -31453,6 +31491,7 @@ options.packs.fire.Fire (wowsims.com).lists.action_name	values.fetish_of_chitino
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.fire_blast	|T136000:0|t Spell 2136
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.fire_ward	|T136000:0|t Spell 543
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.fireball	|T136000:0|t Spell 133
+options.packs.fire.Fire (wowsims.com).lists.action_name	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.flamestrike	|T136000:0|t Spell 2120
@@ -31781,6 +31820,7 @@ options.packs.fire.Frostfire (wowsims.com).lists.action	values.fetish_of_chitino
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.fire_blast	|T136000:0|t Spell 2136
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.fire_ward	|T136000:0|t Spell 543
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.fireball	|T136000:0|t Spell 133
+options.packs.fire.Frostfire (wowsims.com).lists.action	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.flamestrike	|T136000:0|t Spell 2120
@@ -31980,6 +32020,7 @@ options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.fetish_of_ch
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.fire_blast	|T136000:0|t Spell 2136
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.fire_ward	|T136000:0|t Spell 543
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.fireball	|T136000:0|t Spell 133
+options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.flamestrike	|T136000:0|t Spell 2120
@@ -32386,6 +32427,7 @@ options.packs.frost.Frost (wowsims.com).lists.action	values.fetish_of_chitinous_
 options.packs.frost.Frost (wowsims.com).lists.action	values.fire_blast	|T136000:0|t Spell 2136
 options.packs.frost.Frost (wowsims.com).lists.action	values.fire_ward	|T136000:0|t Spell 543
 options.packs.frost.Frost (wowsims.com).lists.action	values.fireball	|T136000:0|t Spell 133
+options.packs.frost.Frost (wowsims.com).lists.action	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
 options.packs.frost.Frost (wowsims.com).lists.action	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.frost.Frost (wowsims.com).lists.action	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.frost.Frost (wowsims.com).lists.action	values.flamestrike	|T136000:0|t Spell 2120
@@ -32586,6 +32628,7 @@ options.packs.frost.Frost (wowsims.com).lists.action_name	values.fetish_of_chiti
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.fire_blast	|T136000:0|t Spell 2136
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.fire_ward	|T136000:0|t Spell 543
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.fireball	|T136000:0|t Spell 133
+options.packs.frost.Frost (wowsims.com).lists.action_name	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.flamestrike	|T136000:0|t Spell 2120
@@ -42071,6 +42114,7 @@ options.toggles.troubleshooting.snapshot.key	name	Snapshot
 ~message	/rekili help	Specialization Settings for Shadow:\n - |cFFFFD100healthstone_health|r = |cFF00FF0030.00|r, min: 1.00, max: 100.00\n - |cFFFFD100healing_potion_health|r = |cFF00FF0025.00|r, min: 1.00, max: 100.00\n - |cFFFFD100use_defensive_items_health|r = |cFF00FF0050.00|r, min: 1.00, max: 100.00\n - |cFFFFD100prefer_starshards|r = |cFFFF0000OFF|r (Prefer Spell 10797)\n - |cFFFFD100use_vampiric_embrace|r = |cFFFF0000OFF|r (Use Spell 15286)\n - |cFFFFD100inner_focus_starshards|r = |cFFFF0000OFF|r (Spell 14751 on Spell 10797)\n - |cFFFFD100power_word_shield_health|r = |cFF00FF0050.00|r, min: 1.00, max: 100.00\n\nExample commands for toggling specialization settings:\n - Toggle On/Off: |cFFFFD100/rek set spec inner_focus_starshards|r\n - Enable: |cFFFFD100/rek set spec inner_focus_starshards on|r\n - Disable: |cFFFFD100/rek set spec inner_focus_starshards off|r\n\nExample command for setting numeric values:\n - Set to a value within range: |cFFFFD100/rek set spec power_word_shield_health #|r ( 1-100)\n\n
 ~message	/rekili help	Target Swap Setting:\n - Toggle Target Swap: |cFFFFD100/rek set cycle|r\n - Set minimum time to die for target swaps: |cFFFFD100/rek set cycle #|r (0-20)\n - Enable: |cFFFFD100/rek set cycle on|r\n - Disable: |cFFFFD100/rek set cycle off|r\n\n
 ~message	/rekili help	Toggle Options:\n - |cFFFFD100cooldowns|r, |cFFFFD100potions|r, |cFFFFD100interrupts|r, |cFFFFD100movement|r, etc.\n - Example commands:\n   - Enable Cooldowns: |cFFFFD100/rek set cooldowns on|r\n   - Disable Interrupts: |cFFFFD100/rek set interrupts off|r\n   - Toggle Defensives: |cFFFFD100/rek set defensives|r\n\n
+~message	/rekili help	Use /rek log, /rek log on, /rek log off or /rek log clear.
 ~message	/rekili help	Use |cFFFFD100/rekili set|r to adjust toggles, display modes, and specialization settings via chat commands or macros.\n\n
 ~message	/rekili lock	UI locked.
 ~message	/rekili priority	Use |cFFFFD100/rekili priority name|r to change your current specialization's priority via command-line or macro.\nValid priority |cFFFFD100name|rs are:\n - |cFFFFD100Affliction (wowsims.com)|r |cFF00FF00(current)|r\n - |cFFFFD100SM Ruin (wowsims.com)|r \n\nTo create a new priority, see |cFFFFD100/rekili|r > |cFFFFD100Priorities|r.
@@ -42102,6 +42146,7 @@ options.toggles.troubleshooting.snapshot.key	name	Snapshot
 ~message	/rekili set	Specialization Settings for Shadow:\n - |cFFFFD100healthstone_health|r = |cFF00FF0030.00|r, min: 1.00, max: 100.00\n - |cFFFFD100healing_potion_health|r = |cFF00FF0025.00|r, min: 1.00, max: 100.00\n - |cFFFFD100use_defensive_items_health|r = |cFF00FF0050.00|r, min: 1.00, max: 100.00\n - |cFFFFD100prefer_starshards|r = |cFFFF0000OFF|r (Prefer Spell 10797)\n - |cFFFFD100use_vampiric_embrace|r = |cFFFF0000OFF|r (Use Spell 15286)\n - |cFFFFD100inner_focus_starshards|r = |cFFFF0000OFF|r (Spell 14751 on Spell 10797)\n - |cFFFFD100power_word_shield_health|r = |cFF00FF0050.00|r, min: 1.00, max: 100.00\n\nExample commands for toggling specialization settings:\n - Toggle On/Off: |cFFFFD100/rek set spec inner_focus_starshards|r\n - Enable: |cFFFFD100/rek set spec inner_focus_starshards on|r\n - Disable: |cFFFFD100/rek set spec inner_focus_starshards off|r\n\nExample command for setting numeric values:\n - Set to a value within range: |cFFFFD100/rek set spec power_word_shield_health #|r ( 1-100)\n\n
 ~message	/rekili set	Target Swap Setting:\n - Toggle Target Swap: |cFFFFD100/rek set cycle|r\n - Set minimum time to die for target swaps: |cFFFFD100/rek set cycle #|r (0-20)\n - Enable: |cFFFFD100/rek set cycle on|r\n - Disable: |cFFFFD100/rek set cycle off|r\n\n
 ~message	/rekili set	Toggle Options:\n - |cFFFFD100cooldowns|r, |cFFFFD100potions|r, |cFFFFD100interrupts|r, |cFFFFD100movement|r, etc.\n - Example commands:\n   - Enable Cooldowns: |cFFFFD100/rek set cooldowns on|r\n   - Disable Interrupts: |cFFFFD100/rek set interrupts off|r\n   - Toggle Defensives: |cFFFFD100/rek set defensives|r\n\n
+~message	/rekili set	Use /rek log, /rek log on, /rek log off or /rek log clear.
 ~message	/rekili set	Use |cFFFFD100/rekili set|r to adjust toggles, display modes, and specialization settings via chat commands or macros.\n\n
 ~message	/rekili set cooldowns	Major Cooldowns: OFF
 ~message	/rekili set cooldowns	|cFFFFD100cooldowns|r is now |cFFFF0000OFF|r.

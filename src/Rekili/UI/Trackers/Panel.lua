@@ -2,7 +2,7 @@
 -- Only this module owns its frames. Preview values never enter Rekili's simulation.
 local _, ns = ...
 local T, F = ns.Trackers, ns.Facade
-local L = ns.L
+local L, Tips = ns.L, ns.UI.Tooltips
 local CreateFrame = F.CreateFrame
 local floor, max, min, ceil = math.floor, math.max, math.min, math.ceil
 local atlas = "Interface\\AddOns\\Rekili\\Media\\Orbs.tga"
@@ -13,6 +13,8 @@ local indicators = {
 local circle = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local white, gold, red = { 1, 0.98, 0.91 }, { 1, 0.84, 0.27 }, { 1, 0.38, 0.22 }
 local ice = { 0.76, 0.88, 1 }
+local teal, silver = { 0.05, 0.82, 0.62 }, { 0.64, 0.75, 0.86 }
+local bronze, brass = { 0.81, 0.75, 0.61 }, { 0.95, 0.87, 0.66 }
 T.iconSizes = {
     mainSize = { default = 72, min = 40, max = 112 },
     nextSize = { default = 50, min = 32, max = 96 },
@@ -43,14 +45,35 @@ local function place(obj, parent, x, y)
     obj:SetPoint("CENTER", parent, "CENTER", x, y)
 end
 
-local function label(f, size)
-    local text = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+local function standardFont(text, size)
     text:SetFont(_G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", size, "OUTLINE")
-    text:SetWordWrap(false)
-    text:SetTextColor(unpack(white))
     text:SetShadowColor(0, 0, 0, 1)
     text:SetShadowOffset(1, -1)
+end
+
+local function label(f, size)
+    local text = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.labels = f.labels or {}
+    f.labels[text] = size
+    standardFont(text, size)
+    text:SetWordWrap(false)
+    text:SetTextColor(unpack(white))
     return text
+end
+
+local function fonts(f, api)
+    local apply = api and api.ApplyModuleFont
+    if not apply and not f.hostFont then
+        return
+    end
+    for text, size in pairs(f.labels) do
+        if apply then
+            apply(text, nil, size)
+        else
+            standardFont(text, size)
+        end
+    end
+    f.hostFont = apply
 end
 
 local function flat(f, layer, w, h, x, y, r, g, b, a)
@@ -67,7 +90,7 @@ local function tile(texture, index)
 end
 
 local function sprite(f, index)
-    if f.sprite == index then
+    if not f.round or f.sprite == index then
         return
     end
     tile(f.rim, index)
@@ -76,7 +99,8 @@ end
 
 local function orb(parent, role)
     local f = CreateFrame("Frame", nil, parent)
-    f:EnableMouse(false)
+    Tips.Attach(f)
+    f:SetMouseClickEnabled(false)
     f.round = true
     local icon = f:CreateTexture(nil, "ARTWORK")
     icon:SetTexCoord(0.06, 0.94, 0.06, 0.94)
@@ -130,12 +154,91 @@ local function orb(parent, role)
     return f
 end
 
+-- Only change the mask and layers when a pooled icon actually changes shape.
+-- A square uses the same rim and proc textures behind the spell artwork.
+local function skin(b, theme, api, hover)
+    b:SetMouseMotionEnabled(hover)
+    fonts(b, api)
+    b.theme = theme
+    local round = theme ~= "ellesmere"
+    if b.round == round then
+        return
+    end
+    b.round, b.diameter, b.sprite = round, nil, nil
+    if round then
+        b.Texture:AddMaskTexture(b.mask)
+        b.rim:SetTexture(atlas)
+        b.light:SetTexture(atlas)
+        tile(b.light, 10)
+        b.edge:Hide()
+    else
+        b.Texture:RemoveMaskTexture(b.mask)
+        b.rim:SetColorTexture(1, 1, 1)
+        b.light:SetColorTexture(1, 1, 1)
+        if not b.edge then
+            b.edge = b:CreateTexture(nil, "BACKGROUND")
+            b.edge:SetColorTexture(0.02, 0.025, 0.035)
+            b.edge:SetPoint("TOPLEFT", -1, 1)
+            b.edge:SetPoint("BOTTOMRIGHT", 1, -1)
+        end
+        b.edge:Show()
+    end
+    b.rim:SetDrawLayer(round and "OVERLAY" or "BORDER", 0)
+    b.light:SetDrawLayer(round and "OVERLAY" or "BORDER", 1)
+end
+
+local function appearance(f, choice, hover)
+    local host = ns.EllesmereUI
+    local api = host and host.active and host.api
+    if not choice or choice == "auto" then
+        choice = api and "ellesmere" or "rekili"
+    end
+    f.theme = choice
+    local accent
+    if choice == "ellesmere" then
+        accent = api and api.GetAccentColor and { api.GetAccentColor() } or teal
+    else
+        api = nil
+        accent = choice == "lunar" and ice or nil
+    end
+    skin(f.main, choice, api, hover)
+    skin(f.next, choice, api, hover)
+    for _, b in ipairs(f.orbs) do
+        skin(b, choice, api, hover)
+    end
+    for _, b in ipairs(f.timers) do
+        skin(b, choice, api, hover)
+    end
+    f.resource:SetMouseMotionEnabled(hover)
+    fonts(f.resource, api)
+    fonts(f, api)
+    sprite(f.main, 11)
+    sprite(f.next, 9)
+    f.main.rim:SetDesaturated(accent ~= nil)
+    if accent then
+        f.main.rim:SetVertexColor(unpack(accent))
+    else
+        f.main.rim:SetVertexColor(1, 1, 1)
+    end
+    f.next.rim:SetVertexColor(unpack(accent and silver or ice))
+    local line, tick = accent or bronze, accent and ice or brass
+    f.rail.line:SetColorTexture(line[1], line[2], line[3], 0.88)
+    for i = 0, 6 do
+        f.rail.ticks[i]:SetColorTexture(tick[1], tick[2], tick[3], 0.86)
+    end
+end
+
 local function resize(f, size, inset)
     if f.diameter == size and f.ratio == inset then
         return
     end
     f.diameter, f.ratio = size, inset
     f:SetSize(size, size)
+    if not f.round then
+        f.Texture:SetSize(size - 4, size - 4)
+        f.light:SetSize(size + 2, size + 2)
+        return
+    end
     f.Texture:SetSize(size * inset, size * inset)
     f.light:SetSize(size * 1.13, size * 1.13)
     local gap = size * (1 - inset) * 0.5
@@ -149,16 +252,14 @@ function T.NewPanel(parent)
     f:SetPoint("CENTER")
     f:EnableMouse(false)
     f.main = orb(f, "main")
+    f.main.hoverOnly = true
     f.main.display, f.main.index = "Primary", 1
-    sprite(f.main, 11)
     f.main:SetPoint("LEFT", f, "LEFT", 4, 0)
     -- Only the current action participates in button handling and proc glow.
     f.buttons = { f.main }
     local nextIcon = orb(f, "next")
     f.next = nextIcon
-    sprite(nextIcon, 9)
     nextIcon.rim:SetDesaturated(true)
-    nextIcon.rim:SetVertexColor(unpack(ice))
     nextIcon:SetPoint("LEFT", f.main, "RIGHT", 8, 0)
     f.cells, f.orbs, f.timers, f.scratch = {}, {}, {}, {}
     local effects = CreateFrame("Frame", nil, f)
@@ -174,6 +275,8 @@ function T.NewPanel(parent)
         rail.ticks[i] = flat(rail, "BORDER", 2, i % 2 == 0 and 8 or 5, 0, 0, 0.95, 0.87, 0.66, 0.86)
     end
     local resource = CreateFrame("Frame", nil, f.rows.resource)
+    Tips.Attach(resource)
+    resource:SetMouseClickEnabled(false)
     resource.bg = resource:CreateTexture(nil, "BACKGROUND")
     resource.bg:SetColorTexture(0.025, 0.025, 0.04, 0.94)
     resource.bg:SetAllPoints(resource)
@@ -243,6 +346,7 @@ function T.ConfigurePanel(f, spec, p, mode)
         local c = p.effects[e.key] or empty
         local row = f.cells[i] or {}
         row.e, row.c, row.texture = e, c, T.Icon(e)
+        row.spell, row.title = e.kind ~= "resource" and e.id or nil, T.Title(e)
         row.color = c.color or T.Color(e)
         row.size = c.size or T.Size(e)
         row.meter = e.kind == "resource" and e.power ~= 4
@@ -256,8 +360,6 @@ function T.ConfigurePanel(f, spec, p, mode)
             orbHeight = max(orbHeight, row.size)
         end
     end
-    layout(f, nOrbs, nTimers, orbHeight, timerHeight, mode)
-    T.ConfigureMage(f)
     for i = #f.orbs + 1, nOrbs do
         f.orbs[i] = orb(f.rows.buffs)
     end
@@ -267,6 +369,9 @@ function T.ConfigurePanel(f, spec, p, mode)
         b.time:SetPoint("BOTTOM", b, "TOP", 0, -3)
         f.timers[i] = b
     end
+    appearance(f, p.theme, mode ~= "edit")
+    layout(f, nOrbs, nTimers, orbHeight, timerHeight, mode)
+    T.ConfigureMage(f)
     f.rail:SetShown(p.timeline ~= false)
 end
 
@@ -292,12 +397,13 @@ local function drawEffect(b, r, x, size)
         b.file = r.texture
     end
     local color = r.urgent and red or r.color
-    b.rim:SetDesaturated(c.color ~= nil)
-    b.rim:SetVertexColor(unpack(c.color or white))
+    b.rim:SetDesaturated(c.color ~= nil or b.theme == "lunar")
+    b.rim:SetVertexColor(unpack(c.color or (b.theme == "rekili" and white or silver)))
     b.value:SetText(amount and (amount > 1 or e.max) and floor(amount) or "")
     b.time:SetText(clock(r.left))
     b.time:SetTextColor(unpack(color))
     b.light:SetShown(r.spend or false)
+    Tips.Effect(b, e, r.title, r.instance, amount)
     b:Show()
 end
 
@@ -311,6 +417,7 @@ local function meter(f, r)
     b.fill:SetSize(max(0.1, min(1, r.amount / (r.e.max or 100)) * (f.stripWidth - 4)), height)
     b.fill:SetShown(amount > 0)
     b.value:SetText(r.e.power == 0 and (amount .. "%") or amount)
+    Tips.Effect(b, r.e, r.title)
     b:Show()
 end
 
@@ -371,17 +478,17 @@ local function sample(r, i, elapsed)
 end
 
 local demoIcons = {
-    arcane_missiles = 136096,
-    pyroblast = 135808,
-    ice_lance = 135844,
-    arcane_blast = 135735,
-    shadow_bolt = 136197,
-    starfire = 135753,
-    shred = 136231,
-    eviscerate = 132292,
-    garrote = 132297,
-    soul_fire = 135808,
-    maul = 132136,
+    arcane_missiles = { texture = 136096, spell = 5143 },
+    pyroblast = { texture = 135808, spell = 11366 },
+    ice_lance = { texture = 135844, spell = 1312002 },
+    arcane_blast = { texture = 135735, spell = 400574 },
+    shadow_bolt = { texture = 136197, spell = 686 },
+    starfire = { texture = 135753, spell = 2912 },
+    shred = { texture = 136231, spell = 5221 },
+    eviscerate = { texture = 132292, spell = 2098 },
+    garrote = { texture = 132297, spell = 703 },
+    soul_fire = { texture = 135808, spell = 6353 },
+    maul = { texture = 132136, spell = 6807 },
 }
 
 local function demoAction(f, elapsed)
@@ -399,7 +506,7 @@ local function demoAction(f, elapsed)
             end
         end
     end
-    local first = f.cells[1].texture
+    local first, second, press = f.cells[1], f.cells[2], nil
     if chosen then
         local action = chosen.e.action
         if chosen.e.key == "clearcasting" and f.spec.spec == "balance" then
@@ -408,13 +515,16 @@ local function demoAction(f, elapsed)
         if chosen.e.key == "clearcasting" and f.spec.spec == "guardian" then
             action = "maul"
         end
-        local second = demoIcons[action] or chosen.texture
+        second = demoIcons[action] or chosen
         if elapsed >= 2.5 then
-            return action, second, first
+            press, first, second = action, second, first
         end
-        return nil, first, second
     end
-    return nil, first, f.cells[2] and f.cells[2].texture
+    Tips.Bind(f.main, first.spell, nil, first.title, first.e)
+    if second then
+        Tips.Bind(f.next, second.spell, nil, second.title, second.e)
+    end
+    return press, first.texture, second and second.texture
 end
 
 function T.ClearActions(f)
@@ -449,6 +559,9 @@ local function drawAction(b, rec, texture)
         b.Texture:SetTexture(texture)
     end
     b.key:SetText(rec and rec.keybind or "")
+    if rec then
+        Tips.Recommendation(b, rec)
+    end
     b:Show()
 end
 
@@ -496,18 +609,18 @@ function T.Paint(f, now, out, elapsed, resolved)
     for i = 1, f.n do
         local r = f.cells[i]
         local e, c = r.e, r.c
-        local up, count, left
+        local up, count, left, instance
         if not c.hidden then
             if preview then
                 up, count, left = sample(r, i, elapsed)
             else
-                up, count, left = T.Read(e, now)
+                up, count, left, instance = T.Read(e, now)
             end
         end
         r.visible = T.Visible(c, up, count, left, preview and (c.target or "enemy") or target)
         if r.visible then
-            r.amount, r.left = count, left
-            r.spend = T.Spend(e, up, press)
+            r.amount, r.left, r.instance = count, left, instance
+            r.spend = T.Spend(e, up, press, not preview and now or nil)
             r.urgent = left and left <= (c.urgent or 3)
             if r.spend and (not spend or (left or math.huge) < (spend.left or math.huge)) then
                 spend = r

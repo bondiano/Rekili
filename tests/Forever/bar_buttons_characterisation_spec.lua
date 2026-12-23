@@ -316,6 +316,64 @@ describe("Bartender4", function()
     end)
 end)
 
+describe("EllesmereUI Action Bars", function()
+    local function button(slot, command)
+        return {
+            slot = slot,
+            commandName = command,
+            IsVisible = function(self)
+                return not self.hidden
+            end,
+            GetAttribute = function(self, name)
+                if name == "action" then
+                    return self.slot
+                end
+            end,
+        }
+    end
+
+    it("follows the live slot through modifier paging for both the glow and the key", function()
+        local H = boot()
+        world.loaded.EllesmereUIActionBars = true
+        world.actions[1], world.actions[73] = spell(H, "slam"), spell(H, "overpower")
+        world.keys.ACTIONBUTTON1 = "F1"
+        local b = button(1, "ACTIONBUTTON1")
+        H.env.EABButton1 = b
+        local BG, g, put = glowing(H)
+        BG.Rescan()
+        put("slam")
+        assert.is_true(g.on(b))
+        assert.are.equal("F1", H.Rekili.KeybindInfo.slam.upper[0])
+        b.slot = 73
+        H.Fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+        H.RunTimers(H.ctl.now + 1)
+        assert.is_false(g.on(b))
+        put("overpower")
+        assert.is_true(g.on(b))
+        assert.are.equal("F1", H.Rekili.KeybindInfo.overpower.upper[0])
+        assert.is_nil(H.Rekili.KeybindInfo.slam.upper[0])
+        assert.are.same({}, H.errors)
+    end)
+
+    it("uses the custom bars' own bindings and leaves absent or disabled bars to Blizzard", function()
+        local H = boot()
+        world.actions[13], world.actions[120] = spell(H, "slam"), spell(H, "overpower")
+        world.keys.ACTIONBUTTON1, world.keys.ACTIONBUTTON12 = "1", "F12"
+        world.keys.EUI_BAR9_BUTTON1, world.keys.EUI_BAR10_BUTTON12 = "SHIFT-1", "CTRL-2"
+        H.env.EABButton13 = button(13, "EUI_BAR9_BUTTON1")
+        H.env.EABButton120 = button(120, "EUI_BAR10_BUTTON12")
+        assert.are.same({ [2] = "1" }, info(H).slam.upper)
+        world.loaded.EllesmereUIActionBars = true
+        assert.are.same({ [0] = "S1" }, info(H).slam.upper)
+        assert.are.same({ [0] = "C2" }, H.Rekili.KeybindInfo.overpower.upper)
+        H.env.EABButton13.hidden = true
+        H.env.EABButton120 = nil
+        assert.are.same({ [2] = "1" }, info(H).slam.upper)
+        assert.are.same({ [10] = "F12" }, H.Rekili.KeybindInfo.overpower.upper)
+        assert.are.same({}, H.errors)
+    end)
+end)
+
 describe("ElvUI", function()
     local function elv(H, bar, b, fields)
         local name = "ElvUI_Bar" .. bar .. "Button" .. b

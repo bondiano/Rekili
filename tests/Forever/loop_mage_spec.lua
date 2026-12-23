@@ -9,6 +9,27 @@ local pack_gate = require("Forever.helpers.pack_gate")
 local mw = require("Forever.helpers.mage_world")
 
 describe("the Mage loop worlds", function()
+    it("resolves the Arcane Fire fallback as spell 133 alongside trained Fireball", function()
+        local C = mw.ArcaneFire
+        local H = headless.new({ character = C.character() })
+        local low, top = C.resolve("fireball_rank1", H), C.resolve("fireball", H)
+        assert.are.same({ 133, 30, 1.3 }, { low.spell, low.cost, low.cast })
+        assert.are.same({ 10151, 395, 3.3 }, { top.spell, top.cost, top.cast })
+        local W = scenarios.world(C.WORLD, 1)
+        local us = W.ents[1]
+        local usable = {}
+        for _, row in ipairs(C.usable(H)) do
+            usable[row[1]] = row[2]
+        end
+        assert.is_false((usable[133](W, us, 29)))
+        assert.is_true((usable[133](W, us, 30)))
+        assert.is_false((usable[10151](W, us, 30)))
+        assert.are.equal(30, low.price(W, us))
+        W.applyAura(us, 12536, 15, 1, 1)
+        assert.are.equal(0, low.price(W, us))
+        assert.are.same({}, H.errors)
+    end)
+
     for _, name in ipairs({ "Arcane", "ArcaneFire", "Fire", "Frostfire", "Frost" }) do
         it(name .. ": boots on its spec, and maps every ability the character knows", function()
             local C = mw[name]

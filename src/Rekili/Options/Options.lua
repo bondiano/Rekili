@@ -9423,7 +9423,7 @@ function Rekili:TogglePause( ... )
     for _, group in pairs( ns.UI.Buttons ) do
         for _, button in pairs( group ) do
             if button:IsShown() then
-                button:EnableMouse( MouseInteract )
+                ns.UI.Tooltips.SetButtonMouse( button, MouseInteract )
             end
         end
     end

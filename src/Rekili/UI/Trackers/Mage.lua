@@ -30,6 +30,7 @@ local function socket(parent)
     local rim = gem:CreateTexture(nil, "OVERLAY")
     rim:SetTexture(art .. "GoldRing")
     rim:SetAllPoints()
+    gem.rim = rim
     return gem
 end
 
@@ -75,7 +76,7 @@ function T.ConfigureMage(f)
     f.mage = m
     m.row, m.count = nil, nil
     for _, t in ipairs(m.trim) do
-        t:SetShown(not not school)
+        t:SetShown(f.theme == "rekili" and not not school)
     end
     for _, gem in ipairs(m.gems) do
         gem:Hide()
@@ -103,10 +104,17 @@ function T.ConfigureMage(f)
     if m.row then
         for i = 1, m.row.e.max do
             local gem = m.gems[i]
-            local angle = math.rad(195 + (i - (m.row.e.max + 1) / 2) * 30)
-            gem:SetSize(size * 0.225, size * 0.225)
             gem:ClearAllPoints()
-            gem:SetPoint("CENTER", f.main, "CENTER", math.cos(angle) * size * 0.45, math.sin(angle) * size * 0.45)
+            gem.rim:SetDesaturated(f.theme ~= "rekili")
+            local offset = i - (m.row.e.max + 1) / 2
+            if f.main.round then
+                local angle = math.rad(195 + offset * 30)
+                gem:SetSize(size * 0.225, size * 0.225)
+                gem:SetPoint("CENTER", f.main, "CENTER", math.cos(angle) * size * 0.45, math.sin(angle) * size * 0.45)
+            else
+                gem:SetSize(size * 0.17, size * 0.17)
+                gem:SetPoint("CENTER", f.main, "LEFT", 1, -offset * size * 0.19)
+            end
             gem.tint:SetColorTexture(color[1], color[2], color[3], 0.68)
             gem:Show()
         end

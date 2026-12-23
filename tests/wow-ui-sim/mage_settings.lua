@@ -63,6 +63,8 @@ test("Edit Mode previews and saves several Rekili displays independently of the 
     local second = assert(RekiliDisplayAOE.editModeMover)
     local notice = assert(RekiliNotification.editModeMover)
     assertTrue(first.sample:IsVisible())
+    assertEquals(false, first.sample.main:IsMouseMotionEnabled())
+    assertEquals(false, first.sample.orbs[1]:IsMouseMotionEnabled())
     assertTrue(first.outline:IsMouseEnabled())
     assertTrue(second.outline:IsVisible())
     assertTrue(notice.outline:IsVisible())

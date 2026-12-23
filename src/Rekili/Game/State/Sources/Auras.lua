@@ -31,13 +31,15 @@ local WALK = {}
 -- yet: an aura gained and spent in one frame).
 local found, seen, upD = {}, {}, {}
 local serial = 0
+-- The HUD needs the client's last sample, independent of writes from cast models. Only the player and
+-- target have trackers. A new walk invalidates every old sample on that unit, even if it stops early.
+local observed = { {}, {} }
 -- Set when combat ends: the belief's in-combat down-states stand until a plain walk, and no UNIT_AURA comes while the
 -- buffs stay unchanged.
 local pending = false
 -- Whether the last player walk completed (plain): then it wins over the overlay reads, except that a permanent aura with
 -- `overlay` still goes down while its glow is off.
 local playerPlain = true
-I.playerWalkPlain = true -- its copy for Families/Auras.lua (the stack band)
 local targetPlain = true -- its twin for the target's walk (presence, providers decision 80)
 -- The player auras with a numeric `overlay`: their aura indices and overlay spell IDs (built at OnBuild).
 local OVL_J, OVL_ID, OVL_N = {}, {}, 0
@@ -240,8 +242,15 @@ I.OnBuild(function(def)
     for u = 1, U.n do
         WALK[u] = "aura walk " .. tostring(def.units[u])
         local f, s, ud = {}, {}, {}
+        local samples = observed[u]
+        if samples then
+            samples.serial = 0
+        end
         for j = 1, U.nAura do
             f[j], s[j], ud[j] = 0, false, 0
+            if samples then
+                samples[j] = { serial = -1, harmful = false, instance = 0, expires = 0, count = 0, since = 0 }
+            end
         end
         found[u], seen[u], upD[u] = f, s, ud
     end
@@ -254,7 +263,6 @@ I.OnBuild(function(def)
         end
     end
     playerPlain, targetPlain = true, true
-    I.playerWalkPlain = true
     for j = 1, U.nAura do
         KEY[j] = tostring(def.auras[j].key)
         FAM[j] = type(def.auras[j].family) == "string" and def.auras[j].family
@@ -299,6 +307,10 @@ end
 local function walk(api, u, unit, t)
     local U = I.auras
     serial = serial + 1
+    local samples = observed[u]
+    if samples then
+        samples.serial = serial
+    end
     local d = foldD or drains + 1
     local complete = true
     local count = exiting and u <= 2 and not I.inCombat
@@ -329,8 +341,29 @@ local function walk(api, u, unit, t)
             if j and u == 1 and TALENT_COPY[id] and Plain(api, data.expirationTime) == 0 then
                 j = nil -- the talent's passive aura (no expiry), not the buff that copies its ID
             end
+            -- HELPFUL runs first. A mirrored player debuff can supply a missing buff, but must
+            -- never overwrite the buff's charges, expiry or native tooltip instance.
+            local harmful = filter == "HARMFUL"
+            if j and u == 1 and harmful and U.obj[j].debuffMirror == id then
+                if found[u][j] == serial then
+                    j = nil
+                end
+                harmful = false
+            end
             if j then
                 local exp, apps = Plain(api, data.expirationTime), Plain(api, data.applications)
+                if samples then
+                    local row = samples[j]
+                    local instance = Plain(api, data.auraInstanceID)
+                    instance = type(instance) == "number" and instance > 0 and instance or nil
+                    if instance and row.instance and row.instance > 0 and row.instance ~= instance then
+                        row.since = t -- a removal and a new application can arrive in one update
+                    end
+                    row.serial, row.harmful = serial, harmful
+                    row.instance = instance
+                    row.expires = type(exp) == "number" and exp or nil
+                    row.count = type(apps) == "number" and apps or nil
+                end
                 if type(exp) ~= "number" then
                     complete = false
                     Note(WALK[u], "secret")
@@ -366,7 +399,7 @@ local function walk(api, u, unit, t)
                     if u == 1 then
                         U.sid[j] = id -- its rank, for a `stats` part by spell ID (Families/Player.lua)
                     end
-                    U.harm[u][j] = filter == "HARMFUL"
+                    U.harm[u][j] = harmful
                 end
             end
         end
@@ -390,6 +423,9 @@ local function walk(api, u, unit, t)
                 if u <= 2 then
                     flip((u - 1) * I.AURA_UNIT + j, false, d) -- (L451) gone, the record down or up
                 end
+                if u == 1 then
+                    samples[j].since, samples[j].instance = t, nil
+                end
                 if e[j] > 0 or upD[u][j] == d then
                     upD[u][j] = 0
                     if count and exitFix[(u - 1) * I.AURA_UNIT + j] == 0 and e[j] > t then -- lapsed by time: no change
@@ -402,13 +438,68 @@ local function walk(api, u, unit, t)
     end
     if u == 1 then
         playerPlain = complete
-        I.playerWalkPlain = complete -- Families/Auras.lua's stack band waits while it is
     elseif u == 2 then
         targetPlain = complete
     end
     return complete
 end
 I.WalkAuras = walk
+
+-- A readable stack count wins even if a later aura stops the walk. Conversely, the
+-- client can reveal an aura and its expiry while hiding just its applications.
+function I.PlayerStacksPlain(j)
+    local samples = observed[1]
+    local row = samples[j]
+    if row.serial == samples.serial then
+        return row.count ~= nil
+    end
+    -- A missing entry in combat is conclusive only after seeing this aura in the
+    -- fight, and only until the viewer reports another gain.
+    local fact = I.presence.fact
+    return playerPlain and (not I.inCombat or seen[1][j] and (not fact or (fact.t[j] or 0) <= row.since))
+end
+
+-- The viewer and the walk can each tell us the previous application ended.
+function I.StackBandCurrent(j)
+    local fact = I.presence.fact
+    local stamp = I.bandT[I.STACK_BAND - j] or 0
+    return stamp >= observed[1][j].since and stamp >= (fact and fact.dark[j] or 0)
+end
+
+-- A real aura instance is suitable for a native tooltip. U.inst is a separate, synthetic ID.
+function I.ObservedAura(unit, spellID, harmful, now)
+    local U = I.auras
+    local u, j = U.index[unit], U.bySpell[spellID]
+    local samples = observed[u]
+    if not I.built or not samples or not j then
+        return nil
+    end
+    local row = samples[j]
+    if row.serial == samples.serial then
+        if row.harmful ~= harmful or (row.expires and row.expires > 0 and row.expires <= now) then
+            return false
+        end
+        local count = row.count
+        if count == nil and u == 1 and not harmful and U.obj[j].cdm ~= false then
+            count = I.ObservedStacks(j)
+        end
+        return true, count, row.expires, row.instance
+    end
+    -- In restricted combat a missing entry may be hidden. A lit Cooldown Manager item can still
+    -- confirm presence, but neither a cast nor a sample duration tells us its stacks or time left.
+    if u == 1 and not harmful and not I.PlayerStacksPlain(j) then
+        local state = I.presence.Presence(j, u)
+        if state == I.UP then
+            return true, I.ObservedStacks(j)
+        elseif state ~= I.DOWN then
+            return nil
+        end
+    end
+    if samples.serial == 0 then
+        return nil
+    end
+    return false
+end
 
 S.On("UNIT_AURA", nil, function(api, t, unit)
     local u = unit and I.built and I.auras.index[unit]

@@ -443,21 +443,9 @@ local function CreateButton( dispID, id )
     b:SetScript( "OnMouseDown", Button_OnMouseDown )
     b:SetScript( "OnMouseUp", Button_OnMouseUp )
 
-    b:SetScript( "OnEnter", function( self )
-        local H = Rekili
-
-        if ( H.Pause and st.HasRecommendations and b.Recommendation ) then
-            H:ShowDiagnosticTooltip( b.Recommendation )
-        end
-    end )
-
-    b:SetScript( "OnLeave", function(self)
-        RekiliTooltip:Hide()
-    end )
-
+    ns.UI.Tooltips.AttachRecommendation( b )
     Rekili:ProfileFrame( bName, b )
 
-    b:EnableMouse( false )
     b:SetMovable( false )
 
     return b
@@ -634,6 +622,7 @@ function Classic.Draw( d, conf, out, status )
                 if ability and ability.actionID < 0 and ability.actionID > -100 and action ~= "cancel_buff" or exact_time == nil then ability = nil end
 
                 if ability then
+                    ns.UI.Tooltips.Recommendation( b, ability )
                     b:Show()
 
                     local image = ability.iconOverride or ability.texture -- the APL line's icon= first (a style may ignore it)

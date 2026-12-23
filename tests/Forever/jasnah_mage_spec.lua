@@ -222,7 +222,7 @@ describe("Jasnah Mage", function()
     it("prioritizes the Arcane Fire procs, four Arcane Blast stacks and a rank 1 fallback", function()
         local H = boot(mage.Arcane.character(), ARCANE_FIRE)
         local state, scripts = H.Rekili.State, H.Rekili.Scripts
-        local casts = { "pyroblast", "fire_blast", "arcane_missiles", "arcane_blast", "arcane_wrath", "fireball" }
+        local casts = { "pyroblast", "fire_blast", "arcane_missiles", "arcane_blast", "arcane_wrath", "fireball_rank1" }
         local lines, previous = {}, 0
         for _, cast in ipairs(casts) do
             local id, index = line(H, ARCANE_FIRE, cast, function(entry)
@@ -245,7 +245,7 @@ describe("Jasnah Mage", function()
         assert.is_true(scripts:CheckScript(lines.arcane_blast))
         state.applyBuff("arcane_blast", 10, 4)
         assert.is_false(scripts:CheckScript(lines.arcane_blast))
-        assert.are.equal("Rank 1", scripts.DB[lines.fireball].Modifiers.label())
+        assert.are.equal("Rank 1", scripts.DB[lines.fireball_rank1].Modifiers.label())
     end)
 
     it("keeps the first burn at four charges and allows the next burn at Tangleclaw's 40% mana", function()
@@ -381,12 +381,25 @@ describe("Jasnah Mage", function()
         assert(headless.cycle(H, H.ctl.now + 0.2))
         state.reset("Primary", true)
         assert.is_true(state.debuff.power_overwhelming.up)
+        local I = H.ns.VirtualStateInternal
+        state.applyBuff("arcane_blast", 8, 4)
+        assert.are.equal(0, I.CostOf(I.ab.bySpell[400574]))
+        assert.are.equal(0, state.action.arcane_blast.cost)
+        assert.are.equal(0, state.action.fire_blast.cost)
+        assert.are.equal(0, state.action.fireball_rank1.cost)
         state.mana.current, state.mana.lo = 900, 900
         assert.is_false(passes("mana_gem"))
         assert.is_false(passes("evocation"))
         assert.is_true(passes("arcane_blast", function(entry)
             return entry.criteria:find("power_overwhelming", 1, true)
         end))
+        H.ctl.auras.player.HARMFUL = {}
+        H.Fire("UNIT_AURA", "player")
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        state.reset("Primary", true)
+        assert.are.equal(182, I.CostOf(I.ab.bySpell[400574]))
+        assert.are.equal(182, state.action.arcane_blast.cost)
+        assert.are.equal(30, state.action.fireball_rank1.cost)
         assert.are.same({}, H.errors)
     end)
 end)

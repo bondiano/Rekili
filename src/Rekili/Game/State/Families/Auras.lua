@@ -207,7 +207,7 @@ local function push(list, n, u, v)
     end
 end
 
--- Player aura j's stacks n inside its live stack band at t (lane aura-stacks): [lo, hi], unless the walk is plain (exact
+-- Player aura j's stacks n inside its live stack band at t (lane aura-stacks): [lo, hi], unless its count is plain (exact
 -- and newer), the band shows none (hi < 1: presence is the router's), the aura is switched off for the Cooldown Manager,
 -- or the hold (owner L1673, as Resources' holdsBack) applies while the band's delay (I.bandShows) after our write runs:
 -- the band was stamped at or before our own last write, or (a firing can trail its push) its low end still shows the
@@ -218,8 +218,9 @@ local function banded(j, n, t)
     local shows = I.bandShows[ch]
     if
         hi < 1
-        or I.playerWalkPlain
+        or I.PlayerStacksPlain(j)
         or U.obj[j].cdm == false
+        or not I.StackBandCurrent(j)
         or I.bandT[ch] <= mt and t - mt < shows
         or stackLo[j] >= paidSt[j] and t - paidT[j] < shows
     then
@@ -227,6 +228,13 @@ local function banded(j, n, t)
     end
     local lo = stackLo[j]
     return n < lo and lo or n > hi and hi or n
+end
+
+-- Presence is confirmed, so [0, 1] means one. A band from before the last disappearance belongs to the previous proc.
+function I.ObservedStacks(j)
+    if math.max(1, stackLo[j]) == stackHi[j] and I.StackBandCurrent(j) then
+        return stackHi[j]
+    end
 end
 
 -- Writes one aura state on unit u (expiry 0: down). A newly up aura gets a fresh instance ID and walk order, and an
@@ -424,9 +432,9 @@ end
 --- and the modelled change is dropped (counted), so the cast is not applied twice. `closes` (a charge spend taking the
 --- last stack, Families/Modifiers.lua): an up-read before the cast, even in its frame, cannot include a close, so only
 --- a read at the cast's time or later wins (one at its time: a proc the cast itself raised) (L576).
-function I.AuraModel(u, j, applied, expires, stacks, t, event, harmful, closes)
+function I.AuraModel(u, j, applied, expires, stacks, t, event, harmful, closes, castTime)
     local seen = U.rec[u][j].last.observed
-    local from = closes and t or t - I.SAME_FRAME
+    local from = closes and t or (castTime or t) - I.SAME_FRAME
     if seen.event == Obs.Read and seen.v > 0 and seen.t >= from then
         I.auraReadsWon = I.auraReadsWon + 1
         return

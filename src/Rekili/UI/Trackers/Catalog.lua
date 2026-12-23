@@ -49,26 +49,54 @@ local missiles = effect(
     "Missile Barrage",
     "Заградительные стрелы",
     {
+        observed = true,
         action = "arcane_missiles",
     }
 )
 local heat = effect("heating_up", "proc", 400625, 135809, 20, "Heating Up", "Разогрев", {
+    observed = true,
     action = "pyroblast",
+    preserve = { pyroblast = 12043 }, -- Presence of Mind
     max = 3,
 })
 local fingers =
     effect("fingers_of_frost", "proc", 400669, 236227, 15, "Fingers of Frost", "Ледяные пальцы", {
+        observed = true,
         action = "ice_lance",
         max = 2,
         ranks = { 400670 },
-        also = { frostbolt = true, frostfire_bolt = true, fire_blast = true, cone_of_cold = true },
+        also = {
+            frostbolt = true,
+            frostfire_bolt = true,
+            frost_blast = true,
+            fire_blast = true,
+            cone_of_cold = true,
+            arcane_blast = true,
+            arcane_wrath = true,
+            arcane_explosion = true,
+            fireball = true,
+            fireball_rank1 = true,
+            pyroblast = true,
+            scorch = true,
+            flamestrike = true,
+            blast_wave = true,
+        },
     })
+-- The weapon enchant uses a separate aura for each class. Only show the Mage's own charge.
+local revelation = effect("revelation_1248808", "proc", 1248808, 135932, 15, "Revelation", "Откровение", {
+    observed = true,
+})
+local ignite = effect("ignite", "debuff", 412538, 135818, 4, "Ignite", "Воспламенение", { observed = true })
 local freeMage = effect("clearcasting", "proc", 12536, 136170, 15, "Clearcasting", "Ясность мысли", {
+    observed = true,
     action = "arcane_blast",
+    preserve = { arcane_missiles = 400589 }, -- Missile Barrage pays first
     also = {
+        arcane_missiles = true,
         arcane_wrath = true,
         fire_blast = true,
         fireball = true,
+        fireball_rank1 = true,
         frostbolt = true,
         frostfire_bolt = true,
         pyroblast = true,
@@ -76,6 +104,11 @@ local freeMage = effect("clearcasting", "proc", 12536, 136170, 15, "Clearcasting
         ice_lance = true,
         cone_of_cold = true,
         arcane_explosion = true,
+        blizzard = true,
+        frost_nova = true,
+        flamestrike = true,
+        blast_wave = true,
+        frost_blast = true,
     },
 })
 local blast = effect("fire_blast", "cooldown", 2136, 135807, 8, "Fire Blast", "Огненный взрыв", {
@@ -172,15 +205,17 @@ T.catalog = {
             18,
             "Arcane Blast",
             "Чародейская вспышка",
-            { max = 4 }
+            { max = 4, observed = true, ranks = { 1337226 } }
         ),
         missiles,
         heat,
         freeMage,
         mana,
         effect("arcane_power", "cooldown", 12042, 136048, 180, "Arcane Power", "Мощь тайной магии"),
-        effect("presence_of_mind", "cooldown", 12043, 136031, 180, "Presence of Mind", "Величие разума"),
+        effect("presence_of_mind", "cooldown", 12043, 136031, 180, "Presence of Mind", "Присутствие разума"),
         blast,
+        revelation,
+        ignite,
     }),
     profile("MAGE", "fire", "Fire", "Огонь", {
         heat,
@@ -196,16 +231,18 @@ T.catalog = {
             "Уязвимость к огню",
             { max = 5 }
         ),
-        effect("ignite", "debuff", 412538, 135818, 4, "Ignite", "Воспламенение"),
+        ignite,
         mana,
         blast,
         effect("combustion", "cooldown", 11129, 135824, 180, "Combustion", "Возгорание"),
+        freeMage,
+        revelation,
     }),
     profile("MAGE", "frost", "Frost", "Лёд", {
         fingers,
         freeMage,
         effect("winters_chill", "debuff", 12579, 135836, 15, "Winter's Chill", "Зимняя стужа", { max = 5 }),
-        effect("frigid_power", "buff", 1326891, 132097, 60, "Frigid Power", "Ледяная мощь"),
+        effect("frigid_power", "buff", 1326891, 132097, 60, "Frigid Power", "Ледяная мощь", { observed = true }),
         mana,
         effect(
             "ice_barrier",
@@ -218,6 +255,7 @@ T.catalog = {
             { ranks = { 13031, 13032, 13033 } }
         ),
         effect("ice_block", "cooldown", 11958, 135841, 300, "Ice Block", "Ледяная глыба"),
+        revelation,
     }),
 
     profile("PRIEST", "discipline", "Discipline", "Послушание", {
@@ -582,3 +620,92 @@ T.catalog = {
         ),
     }),
 }
+
+-- Some Forever aura IDs only have a name, even when the corresponding talent
+-- has a tooltip. These describe the effect, not the action that consumes it.
+-- Resources use their keys because their spell IDs only supply artwork.
+local descriptions = {
+    mana = { "Mana available for spells, as a percentage of maximum mana.", "Запас маны для заклинаний в процентах от максимума." },
+    energy = { "Energy regenerates over time and fuels special attacks.", "Энергия восстанавливается со временем и расходуется на особые атаки." },
+    rage = { "Dealing and taking damage generates rage for special attacks.", "Ярость накапливается при нанесении и получении урона и расходуется на особые атаки." },
+    combo_points = { "Build up to 5 combo points on the target to strengthen finishing moves.", "Накапливайте до 5 очков серии на цели, чтобы усилить завершающие приёмы." },
+
+    -- Mage
+    [400573] = {
+        "Each charge increases the damage of your other spells and adds 100% of Arcane Blast’s base mana cost to its next cast. Up to 4 charges expire together 18 sec after the first.",
+        "Каждый заряд усиливает другие заклинания и повышает затраты маны на следующую «Чародейскую вспышку» на 100% от её базовой стоимости. Можно накопить до 4 зарядов. Все они исчезают через 18 сек. после первого.",
+    },
+    [400589] = {
+        "For 15 sec, your next Arcane Missiles costs no mana and fires missiles twice as fast, halving the channel time.",
+        "В течение 15 сек. следующие «Чародейские снаряды» не требуют маны. Снаряды вылетают вдвое чаще, а время поддержания заклинания сокращается вдвое.",
+    },
+    [400625] = {
+        "Direct critical hits with Fireball, Frostfire Bolt, Fire Blast or Scorch reduce the cast time of your next Pyroblast by 25% per stack. Stacks up to 3 times and lasts 20 sec.",
+        "Критический удар «Огненным шаром», «Стрелой ледяного огня», «Огненным взрывом» или «Ожогом» сокращает время произнесения следующей «Огненной глыбы» на 25%. Эффект суммируется до 3 раз и длится 20 сек.",
+    },
+    [400669] = {
+        "For 15 sec, each charge lets a damaging spell treat its target as frozen. You can have up to 2 charges.",
+        "В течение 15 сек. каждый заряд позволяет нанести урон заклинанием так, будто цель заморожена. Можно накопить до 2 зарядов.",
+    },
+    [12536] = { "Your next damaging spell within 15 sec costs no mana.", "Следующее атакующее заклинание в течение 15 сек. не требует маны." },
+    [1248808] = {
+        "Your weapon enchant grants one charge of Revelation for up to 15 sec. The effect ends when the charge is spent.",
+        "Чары на оружии дают один заряд «Откровения» на 15 сек. При расходовании заряда эффект исчезает.",
+    },
+    [22959] = { "Each stack increases your Fire damage to the target by 3% for 30 sec. Stacks up to 5 times.", "Каждый заряд на 30 сек. повышает наносимый вами цели урон от огня на 3%. Эффект суммируется до 5 раз." },
+    [412538] = { "A critical Fire hit burns the target for additional Fire damage over 4 sec.", "После критического удара огнём цель получает дополнительный урон от огня в течение 4 сек." },
+    [12579] = {
+        "Each stack increases the critical strike chance of Frostbolt and Ice Lance against the target by 2%. Cone of Cold consumes all stacks.",
+        "Каждый заряд повышает вероятность критического удара «Ледяной стрелой» и «Ледяным копьём» по цели на 2%. «Конус холода» расходует все заряды.",
+    },
+    [1326891] = { "Ice Barrier grants this effect for 60 sec. It persists even if the barrier breaks.", "«Ледяная преграда» даёт этот эффект на 60 сек. Он сохраняется даже после разрушения преграды." },
+
+    -- Priest
+    [17] = { "A shield absorbs incoming damage and prevents damage from delaying spellcasts.", "Щит поглощает урон и не даёт ему замедлить произнесение заклинаний." },
+    [139] = { "Restores health to the target over time.", "Постепенно восстанавливает здоровье цели." },
+    [431624] = { "Critical heals create a shield that absorbs incoming damage.", "Критическое исцеление создаёт щит, поглощающий входящий урон." },
+    [1284536] = { "Your next Holy Nova within 10 sec costs no mana.", "Следующее заклинание «Кольцо света» в течение 10 сек. не требует маны." },
+    [401877] = { "Heals the bearer when they take damage, then jumps to a nearby ally.", "При получении урона исцеляет носителя и переходит к ближайшему союзнику." },
+    [589] = { "Deals Shadow damage to the target over time.", "Цель периодически получает урон от тёмной магии." },
+    [2944] = { "A disease deals Shadow damage over time and heals the caster.", "Болезнь периодически наносит урон от тёмной магии и исцеляет заклинателя." },
+    [1326168] = { "Mind Blast and a fully channeled Mind Flay increase your Spirit by 15% for 10 sec.", "«Взрыв разума» и полностью прочитанная «Пытка разума» повышают дух на 15% на 10 сек." },
+    [15258] = { "Increases Shadow damage taken by the target. Stacks up to 5 times.", "Повышает получаемый целью урон от тёмной магии. Эффект суммируется до 5 раз." },
+    [15271] = { "Doubles Spirit for 15 sec and allows 50% of mana regeneration to continue while casting.", "На 15 сек. удваивает дух и сохраняет 50% скорости восстановления маны во время произнесения заклинаний." },
+
+    -- Druid
+    [16870] = { "Your next eligible ability costs no mana, energy or rage.", "Следующая способность, на которую действует эффект, не требует маны, энергии или ярости." },
+    [408255] = { "Wrath shortens the cast time of your next two Starfire spells. Holds up to 4 charges for 15 sec.", "«Гнев» ускоряет произнесение двух следующих заклинаний «Звёздный огонь». Можно накопить до 4 зарядов на 15 сек." },
+    [8921] = { "Deals Arcane damage immediately and over time.", "Наносит урон от тайной магии сразу и затем периодически." },
+    [5570] = { "Deals Nature damage over time and reduces the target’s chance to hit.", "Периодически наносит урон от сил природы и снижает вероятность попадания атаками цели." },
+    [16886] = { "A critical spell hit increases casting speed by 10% and shortens the global cooldown for 3 sec.", "Критический удар заклинанием на 3 сек. повышает скорость произнесения заклинаний на 10% и сокращает общее время восстановления." },
+    [1822] = { "Claws the target and causes it to bleed over time.", "Удар когтями ранит цель и вызывает кровотечение." },
+    [1079] = { "Finishing move that causes bleeding. More combo points increase the damage.", "Завершающий приём вызывает кровотечение. Чем больше очков в серии, тем выше урон." },
+    [1328617] = { "Causes the target to bleed for 15 sec. Stacks up to 5 times.", "Вызывает кровотечение на 15 сек. Эффект суммируется до 5 раз." },
+    [99] = { "Reduces the melee attack power of nearby enemies for 30 sec.", "На 30 сек. снижает силу атаки ближайших противников в ближнем бою." },
+    [408120] = { "Restores health to nearby allies over 7 sec.", "Восстанавливает здоровье ближайших союзников в течение 7 сек." },
+    [17116] = { "Your next eligible Nature spell is instant.", "Следующее заклинание сил природы, на которое действует эффект, применяется мгновенно." },
+
+    -- Rogue
+    [5171] = { "Increases melee attack speed. More combo points extend the duration.", "Повышает скорость атак в ближнем бою. Чем больше очков в серии, тем дольше действует эффект." },
+    [1943] = { "Finishing move that causes bleeding. More combo points extend the duration.", "Завершающий приём вызывает кровотечение. Чем больше очков в серии, тем дольше оно длится." },
+    [1329285] = { "Your next finishing move within 10 sec costs 10 less energy.", "Следующий завершающий приём в течение 10 сек. требует на 10 ед. энергии меньше." },
+    [1325758] = { "Marks the target for 6 sec and deals damage when the mark expires.", "Помечает цель на 6 сек. Когда метка исчезает, цель получает урон." },
+    [1329326] = { "For 7 sec, you can use Ambush or Garrote once without Stealth.", "В течение 7 сек. можно один раз применить «Внезапный удар» или «Гарроту» без незаметности." },
+
+    -- Warlock
+    [17941] = { "Your next Shadow Bolt within 10 sec is instant.", "Следующая «Стрела Тьмы» в течение 10 сек. произносится мгновенно." },
+    [440873] = { "For 10 sec, Soul Fire casts faster and requires no Soul Shard.", "В течение 10 сек. «Ожог души» произносится быстрее и не требует осколка души." },
+    [172] = { "Corrupts the target, dealing Shadow damage over time.", "Накладывает на цель порчу, которая периодически наносит урон от тёмной магии." },
+    [348] = { "Deals Fire damage immediately and burns the target for additional damage over time.", "Наносит урон от огня и поджигает цель, причиняя дополнительный периодический урон." },
+    [980] = { "Deals periodic Shadow damage that increases over the duration.", "Периодически наносит урон от тёмной магии, который со временем усиливается." },
+    [18265] = { "Periodically transfers health from the target to the caster.", "Периодически похищает здоровье цели и передаёт его заклинателю." },
+    [1316697] = { "Deals Shadow damage every second for 6 sec and increases damage from your other periodic Shadow effects by 10%.", "В течение 6 сек. ежесекундно наносит урон от тёмной магии и усиливает остальные ваши периодические эффекты тёмной магии на 10%." },
+    [1293696] = { "Your demon’s attacks consume charges to deal extra Fire or Shadow damage. Holds up to 6 charges for 10 sec.", "Атаки вашего демона расходуют заряды и наносят дополнительный урон от огня или тёмной магии. Можно накопить до 6 зарядов на 10 сек." },
+    [1293816] = { "Conflagrate increases your Shadow damage for 20 sec.", "«Поджигание» повышает ваш урон от тёмной магии на 20 сек." },
+    [426311] = { "Shadowburn increases your Fire damage for 20 sec.", "«Ожог Тьмы» повышает ваш урон от огня на 20 сек." },
+}
+
+function T.EffectDescription(effect, russian)
+    local text = descriptions[effect.kind == "resource" and effect.key or effect.id]
+    return text and text[russian and 2 or 1]
+end

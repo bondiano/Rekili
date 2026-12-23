@@ -46,7 +46,7 @@ describe("Class tracker catalog", function()
     it(
         "uses registered IDs, ranks and consumers, with local previews and no synthetic healer recommendations",
         function()
-            local kits = {}
+            local kits, shared = {}, nil
             local kinds = { buff = true, debuff = true, proc = true, resource = true, cooldown = true }
             for _, p in ipairs(catalog) do
                 local name = p.class:sub(1, 1) .. p.class:sub(2):lower()
@@ -54,7 +54,7 @@ describe("Class tracker catalog", function()
                     or loader.load(nil, "src/Rekili_" .. name .. "/" .. name .. ".lua", p.class)
                 local kit = kits[p.class]
                 local keys, ids = {}, {}
-                assert.is_true(#p.effects >= 4 and #p.effects <= 8, p.key)
+                assert.is_true(#p.effects >= 4 and #p.effects <= (p.class == "MAGE" and 10 or 8), p.key)
                 assert.is_true(#p.ru > 0)
                 for _, e in ipairs(p.effects) do
                     local context = p.key .. "/" .. e.key
@@ -68,6 +68,12 @@ describe("Class tracker catalog", function()
                         assert.is_true(e.max > 0, context)
                     else
                         local rows = e.kind == "cooldown" and kit.abilities or kit.auras
+                        if e.key == "revelation_1248808" then
+                            local mage = require("Forever.helpers.mage_world")
+                            shared = shared
+                                or require("Game.harness.headless").new({ character = mage.Fire.character() })
+                            rows = shared.Rekili.Class.auras
+                        end
                         local registered = assert(rows[e.key], context)
                         assert.are.equal(registered.id, e.id, context)
                         assert.are.same(registered.copy or {}, e.ranks or {}, context)
@@ -88,6 +94,12 @@ describe("Class tracker catalog", function()
     )
 
     it("separates tracked stacks and timers from the buttons that use procs", function()
+        for _, spec in ipairs({ "MAGE:arcane", "MAGE:fire", "MAGE:frost" }) do
+            assert.is_true(find(spec, "clearcasting").observed)
+            assert.is_true(find(spec, "revelation_1248808").observed)
+        end
+        assert.is_true(find("MAGE:arcane", "ignite").observed)
+        assert.is_true(find("MAGE:fire", "ignite").observed)
         assert.are.equal(4, find("MAGE:arcane", "arcane_blast").max)
         assert.is_nil(find("MAGE:arcane", "arcane_blast").action)
         assert.are.equal("arcane_missiles", find("MAGE:arcane", "missile_barrage").action)

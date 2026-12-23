@@ -48,6 +48,11 @@ function Style.Build(d)
     if not f then
         f = T.NewPanel(d)
         d.styleFrames.trackers = f
+        -- Repaint on the next frame after the client's aura walk, even between recommendations.
+        f:RegisterUnitEvent("UNIT_AURA", "player", "target")
+        f:SetScript("OnEvent", function()
+            d.trackerNext = 0
+        end)
     end
     local p = setup(f, T.Current(), "world")
     positionEffects(f, d, p)
@@ -223,7 +228,7 @@ function T.Command(args)
     end
     stopDemo()
     if not arg then
-        T.Open(spec)
+        if not ns.EllesmereUI.Open() then T.Open(spec) end
     elseif arg == "demo" then
         if args[3] then
             local key = args[3]:upper() .. ":" .. (args[4] or ""):lower()

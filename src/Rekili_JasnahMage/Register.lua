@@ -59,6 +59,7 @@ local function registerPacks()
 
     -- Well of Sorrow puts the free-cast debuff on individual players.
     kit:RegisterAura("power_overwhelming", { id = 1293537, shared = "player", dot = "debuff" })
+    kit:RegisterCostMod({ aura = "power_overwhelming", playerDebuff = true, pct = -1 })
 
     for index, pack in ipairs(addon.packs) do
         local version = pack.version or DEFAULT_VERSION

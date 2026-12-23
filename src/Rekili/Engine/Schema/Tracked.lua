@@ -603,8 +603,18 @@ resolveBands = function()
             out[r.type] = { points = e.points, deficit = e.deficit, pct = e.pct }
         end
     end
-    for j = 1, #def.auras do
-        tracked[def.auras[j].key] = true
+    for _, aura in ipairs(def.auras) do
+        -- The HUD needs every charge even when the priority only checks for the last one.
+        -- The stack watcher already includes the first edge (presence).
+        if aura.track_stacks then
+            local edges = {}
+            for n = 2, aura.max_stack do
+                edges[#edges + 1] = n
+            end
+            stacks[aura.key] = edges
+        else
+            tracked[aura.key] = true
+        end
     end
     for key, edges in pairs(stackSource) do
         local a = class.auras[key]

@@ -514,8 +514,8 @@ local function costOf(key, ids, H, up, stacks)
 end
 
 -- The cast time of `key`: Presence of Mind instant, Heating Up's -25% a stack on Pyroblast, the talents' cuts.
-local function castOf(key, H, up, stacks)
-    local c = CAST[key]
+local function castOf(key, H, up, stacks, rank)
+    local c = key == "fireball" and rank == 1 and 1.5 or CAST[key]
     if not c or up("presence_of_mind") then
         return 0
     end
@@ -750,6 +750,7 @@ M.MAP = {
 }
 -- (L1808) the defensive key casts the same spell
 M.MAP.ice_barrier_defensive = M.MAP.ice_barrier
+M.MAP.fireball_rank1 = M.MAP.fireball
 
 -- The book ranks (Fireball 12, Frostbolt 11, Arcane Missiles 8, DB2 level 56-60) no trainer teaches: wowsims/forever's
 -- Mage registers the last trainer rank (sim/mage/fireball.go:11-12, frostbolt.go:11-12, arcane_missiles.go:11-12; its
@@ -883,14 +884,15 @@ local function content(name)
                 ids[#ids + 1] = id
             end
         end
+        local base = a.rank and a.variantOf or key
         local up, stacks = inBelief(H, X)
         if e then -- the press is priced on the world's own auras (HARNESS-2, T3): the oracle's belief may lag them
             up, stacks = onEntity(e, X)
         end
         local p = {
-            spell = VS.KnownID(a.id),
+            spell = a.rank and a.id or VS.KnownID(a.id),
             ids = ids,
-            cost = costOf(key, ids, H, up, stacks),
+            cost = costOf(base, ids, H, up, stacks),
             pt = MANA,
             cooldown = key == "fire_blast" and 8 - WAKE_OF_FIRE[talentRank(H, T.wake_of_fire)]
                 or tonumber(a.cooldown)
@@ -898,7 +900,7 @@ local function content(name)
                 or 0,
             gcd = GCD[a.gcd or "spell"],
             offGcd = a.gcd == "off",
-            cast = castOf(key, H, up, stacks),
+            cast = castOf(base, H, up, stacks, a.rank),
             refund = world.refundOf(H.Rekili.Class, key),
             outcomes = m.outcomes,
         }
@@ -907,7 +909,7 @@ local function content(name)
         end
         if p.cast > 0 then -- a cast bar pays at its landing with the world's auras then (owner, L1383); checked at `cost`
             p.price = function(W, e)
-                return costOf(key, ids, H, onEntity(e, X))
+                return costOf(base, ids, H, onEntity(e, X))
             end
         end
         if m.requires then
@@ -931,14 +933,15 @@ local function content(name)
         for key, m in pairs(M.MAP) do
             if H.Rekili.Class.abilities[key] and C.IDS[key] then
                 local ids = C.IDS[key]
-                local function answer(W, e, power)
-                    if m.requires and not m.requires(W, e, X) then
-                        return false, false
-                    end
-                    local cost = costOf(key, ids, H, onEntity(e, X))
-                    return power >= cost, power < cost
-                end
                 for _, id in ipairs(ids) do
+                    local ranks = id == 133 and { id } or ids
+                    local function answer(W, e, power)
+                        if m.requires and not m.requires(W, e, X) then
+                            return false, false
+                        end
+                        local cost = costOf(key, ranks, H, onEntity(e, X))
+                        return power >= cost, power < cost
+                    end
                     out[#out + 1] = { id, answer }
                 end
             end

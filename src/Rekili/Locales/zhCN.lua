@@ -63,6 +63,10 @@ L["Recommend %s in the Defensives display when your health falls below this perc
 L["Recommend %s in the Defensives display when your health falls below this percent."] = "当你的生命值低于此百分比时，在防御显示中推荐%s。"
 L["Rekili reads your health in whole percents, and only while the game shows it in combat."] = "Rekili 以整数百分比读取你的生命值，且仅在游戏于战斗中显示它时读取。"
 
+-- Rekili/UI/Trackers/Model.lua
+L["Automatic"] = "自动"
+-- L["Moonlight"] = ""
+
 -- Rekili/Engine/Sim/Targets.lua
 L["Enemy nameplates are off, so in this instance Rekili counts only your target. Turn on Show Enemy Nameplates and Show All Nameplates."] = "敌方姓名板已关闭，因此在此副本中 Rekili 只统计你的目标。请开启“显示敌方姓名板”和“显示所有姓名板”。"
 
@@ -118,6 +122,7 @@ L["\nExample command for setting numeric values:\n - Set to a value within range
 L["\nExample command for setting numeric values:\n - Set to a value within range: |cFFFFD100/rek set spec %s #|r ( %.1f-%.1f)\n"] = "\n设置数值的命令示例：\n - 设为范围内的值：|cFFFFD100/rek set spec %s #|r ( %.1f-%.1f)\n"
 L["Other available commands:\n - |cFFFFD100/rekili priority|r - View or change priority settings\n - |cFFFFD100/rekili profile|r - View or change profiles\n - |cFFFFD100/rekili move|r - Unlock or lock the UI for positioning\n - |cFFFFD100/rekili enable|r or |cFFFFD100/rekili disable|r - Enable or disable the addon\n"] = "其他可用命令：\n - |cFFFFD100/rekili priority|r - 查看或更改优先级设置\n - |cFFFFD100/rekili profile|r - 查看或切换配置文件\n - |cFFFFD100/rekili move|r - 解锁或锁定界面以调整位置\n - |cFFFFD100/rekili enable|r 或 |cFFFFD100/rekili disable|r - 启用或禁用插件\n"
 L["Presets: |cFFFFD100/rek set preset name|r applies one of your specialization's presets (unsaved changes are discarded)."] = "预设：|cFFFFD100/rek set preset 名称|r 应用你专精的一个预设（未保存的更改会被丢弃）。"
+-- L["Use /rek log, /rek log on, /rek log off or /rek log clear."] = ""
 L["Addon will now gather specialization information. Select all talents and use all abilities for best results."] = "插件现在将收集专精信息。请选择所有天赋并使用所有技能，以获得最佳效果。"
 L["Use |cFFFFD100/rekili profile name|r to swap profiles. Valid profile names are:"] = "使用 |cFFFFD100/rekili profile 名称|r 切换配置文件。有效的配置文件名称："
 L["|cFF00FF00(current)|r"] = "|cFF00FF00（当前）|r"
@@ -816,7 +821,6 @@ L["Display Mode"] = "显示模式"
 L["Pressing this binding will cycle your Display Mode through the options checked below."] = "按下此按键绑定，会在下方勾选的选项之间循环切换显示模式。"
 L["Select Display Mode"] = "选择显示模式"
 L["Select your Display Mode."] = "选择你的显示模式。"
-L["Automatic"] = "自动"
 L["Single-Target"] = "单体"
 L["AOE (Multi-Target)"] = "AOE（多目标）"
 L["Fixed Dual Display"] = "固定双显示框"
@@ -1294,15 +1298,33 @@ L["No aura matches."] = "没有匹配的光环。"
 -- L["Min. resource"] = ""
 -- L["Trackers only"] = ""
 -- L["Active specialization"] = ""
+-- L["HUD theme"] = ""
 -- L["Edit trackers after combat."] = ""
+
+-- Rekili/Options/EllesmereUI.lua
+-- L["Position and scale"] = ""
+-- L["Buffs"] = ""
+-- L["Cooldown timeline"] = ""
+-- L["Move trackers"] = ""
+-- L["Move displays"] = ""
+-- L["Tracker workshop"] = ""
+-- L["Scale (%)"] = ""
+-- L["Adjust the HUD scale on the Class trackers tab."] = ""
+-- L["No class trackers for this specialization"] = ""
+-- L["Automatic uses the EllesmereUI accent and font when available and Rekili orbs otherwise."] = ""
+-- L["HUD scale (%)"] = ""
+-- L["Current spell size"] = ""
+-- L["Next spell size"] = ""
+-- L["Reattach row"] = ""
+-- L["Reattach effects"] = ""
+-- L["Combat displays"] = ""
+-- L["Choose a theme, adjust the spell icons and move your displays in Unlock Mode."] = ""
 
 -- Rekili/Options/BlizzardSettings.lua
 -- L["Open Rotation Editor"] = ""
 
 -- Rekili/Options/BlizzardEditMode.lua
 -- L["Row scale"] = ""
--- L["Buffs"] = ""
--- L["Cooldown timeline"] = ""
 -- L["Mana bar"] = ""
 -- L["Current icon"] = ""
 -- L["Next icon"] = ""
@@ -1310,6 +1332,10 @@ L["No aura matches."] = "没有匹配的光环。"
 
 -- Rekili/Integrations/Recommendations.lua
 L["A recommendation listener for the %s display was not registered: %d listeners with a display are registered already."] = "未注册 %s 显示的推荐监听器：已注册 %d 个指定显示的监听器。"
+
+-- Rekili/Integrations/RotationLog.lua
+-- L["Rotation log on. %d events saved on reload or logout."] = ""
+-- L["Rotation log off. %d events retained."] = ""
 
 -- Rekili/Engine/Sim/Scripts.lua
 L["This priority compares %s with %d exact values; Rekili can watch %d. Those conditions use the nearest 1%% instead."] = "此优先级将%s与 %d 个精确数值作比较，而 Rekili 只能监视 %d 个。这些条件会改用最接近的 1%%。"

@@ -11,6 +11,34 @@ describe("class tracker profiles", function()
         db = H.Rekili.DB.profile.trackers
     end)
 
+    it("only highlights the Mage proc the current spell will actually consume", function()
+        local barrage, heat, free = arc.effects[2], arc.effects[3], arc.effects[4]
+        local buffs = H.ctl.auras.player.HELPFUL
+        local now = H.ctl.now + 1
+        H.ctl.now = now
+        buffs[1] = { spellId = 400589, expirationTime = now + 15, applications = 0 }
+        buffs[2] = { spellId = 12043, expirationTime = 0, applications = 0 }
+        H.Fire("UNIT_AURA", "player")
+        assert.is_true(T.Spend(barrage, true, "arcane_missiles", now))
+        assert.is_false(T.Spend(free, true, "arcane_missiles", now))
+        assert.is_true(T.Spend(free, true, "fire_blast", now))
+        assert.is_false(T.Spend(heat, true, "pyroblast", now))
+        buffs[1], buffs[2] = nil, nil
+        H.Fire("UNIT_AURA", "player")
+        assert.is_true(T.Spend(heat, true, "pyroblast", now))
+        for _, name in ipairs({
+            "arcane_missiles",
+            "blizzard",
+            "frost_nova",
+            "flamestrike",
+            "blast_wave",
+            "frost_blast",
+        }) do
+            assert.is_true(T.Spend(free, true, name, now), name)
+        end
+        assert.is_false(T.Spend(free, true, "ice_barrier", now))
+    end)
+
     it("signals spending only on a matching current press, including a secondary spender", function()
         local e = arc.effects[2]
         assert.is_false(T.Spend(e, true, "arcane_blast"))

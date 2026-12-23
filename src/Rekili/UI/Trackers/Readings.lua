@@ -35,6 +35,16 @@ local function aura(effect, now)
             return nil
         end
     end
+    -- Keep native instance IDs for tooltips. Mage procs must never fall through to a cast-modelled
+    -- aura, even when the game cannot report whether the effect is active.
+    if effect.observed then
+        local up, count, expires, instance = F.ObservedAura(unit, effect.id, harmful, now)
+        if up and count == 0 then
+            -- An active aura with no stack number is one application. A hidden count stays nil.
+            count = 1
+        end
+        return up, count, expires and expires > 0 and expires - now or nil, instance
+    end
     local auras = Registry.Auras()
     local family = auras[effect.id]
     local read = harmful and F.C_UnitAuras.GetDebuffDataByIndex or F.C_UnitAuras.GetBuffDataByIndex
@@ -57,7 +67,8 @@ local function aura(effect, now)
                 return false
             end
             local count = number(row.applications)
-            return true, count and math.max(1, count), expires and expires > 0 and expires - now or nil
+            local _, _, _, instance = F.ObservedAura(unit, id, harmful, now)
+            return true, count and math.max(1, count), expires and expires > 0 and expires - now or nil, instance
         end
     end
     -- An arbitrary spell ID may have no observation source in this class kit.
@@ -102,7 +113,7 @@ local function cooldown(id, now)
     return true, nil, remaining
 end
 
---- Active (nil when unknown), amount, seconds left. Untimed effects do not acquire a demo duration.
+--- Active (nil when unknown), amount, seconds left, native aura instance if readable.
 function T.Read(effect, now)
     if effect.kind == "resource" then
         if effect.power == nil or not F.Known(F.KNOWN_POWER, effect.power) then

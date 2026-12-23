@@ -93,6 +93,34 @@ test("Pure Arcane opens with Arcane Blast before the pull", function()
     end)
 end)
 
+test("the visible rank and cast request reach the character journal before a proc changes the button", function()
+    withRotation("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 133, 10151 }, function(expect)
+        local log = assert(RekiliRotationLog)
+        local start = log.seq
+        A_Admin.AddBuff(400573, "Arcane Blast", 135735, 18, 4)
+        expect(133, "fireball_rank1")
+        A_Admin.FireEvent("UNIT_SPELLCAST_SENT", "player", "Dummy", "Cast-Journal", 133)
+        A_Admin.AddDebuff(1293537, "Power Overwhelming", 136048, 20, 1)
+        expect(400574, "arcane_blast")
+        A_Admin.FireEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-Journal", 133)
+        local events = {}
+        for i = start + 1, log.seq do
+            local line = log.rows[(i - 1) % 24000 + 1]
+            assertEquals(nil, line:find("Cast-Journal", 1, true))
+            if line:find("|SHOW|Primary||133|fireball_rank1|30|", 1, true) then
+                events.rank = i
+            elseif line:find("|SENT||%d+|133|") then
+                events.sent = i
+            elseif line:find("|SHOW|Primary||400574|arcane_blast|0|", 1, true) then
+                events.proc = i
+            elseif line:find("|SUCCESS||%d+|133|") then
+                events.success = i
+            end
+        end
+        assertTrue(events.rank < events.sent and events.sent < events.proc and events.proc < events.success)
+    end)
+end)
+
 test("Arcane/Pyroblast falls back to Blast without Arcane Wrath", function()
     withMage("Jasnah Arcane/Pyroblast 32/16/3", { 400574 }, function(expect)
         expect(400574, "arcane_blast", "precombat")
@@ -134,6 +162,54 @@ test("The compact HUD shows the actual second spell beside the glowing current p
     end)
 end)
 
+test("HUD icons show tooltips in combat and let clicks through", function()
+    withRotation("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 1326079, 12043, 11366, 2136 }, function()
+        A_Admin.AddBuff(400625, "Heating Up", 135824, 20, 3)
+        A_Admin.SetSpellCooldown(2136, 8)
+        advanceFrames(10)
+        local panel = RekiliDisplayPrimary.styleFrames.trackers
+        for _, icon in ipairs({ panel.main, panel.next, panel.orbs[1], panel.timers[1], panel.resource }) do
+            assertTrue(icon:IsVisible() and icon:IsMouseMotionEnabled())
+            assertEquals(false, icon:IsMouseClickEnabled())
+            icon:GetScript("OnEnter")(icon)
+            assertEquals(icon, GameTooltip:GetOwner())
+            assertTrue(GameTooltip:IsVisible() and GameTooltip:NumLines() > 0)
+            if icon == panel.orbs[1] then
+                assertTrue(GameTooltip:NumLines() > 1)
+                assertTrue(_G.GameTooltipTextLeft2:GetText():find("25%%") ~= nil)
+            end
+            icon:GetScript("OnLeave")(icon)
+            assertEquals(false, GameTooltip:IsVisible())
+        end
+    end)
+end)
+
+test("Classic and Timeline use Blizzard tooltips without taking clicks", function()
+    withMage("Jasnah Pure Arcane 38/10/3", { 400574 }, function()
+        local conf = Rekili.DB.profile.displays.Primary
+        local style, fallback = conf.style, conf.timeline.nowFallback
+        Rekili:CmdLine("trackers off")
+        local ok, err = pcall(function()
+            for _, layout in ipairs({ "classic", "timeline" }) do
+                conf.style, conf.timeline.nowFallback = layout, "press"
+                Rekili:BuildUI()
+                advanceFrames(10)
+                local button = RekiliDisplayPrimary.Buttons[1]
+                assertTrue(button:IsVisible() and button:IsMouseMotionEnabled())
+                assertEquals(false, button:IsMouseClickEnabled())
+                button:GetScript("OnEnter")(button)
+                assertEquals(button, GameTooltip:GetOwner())
+                assertTrue(GameTooltip:IsVisible() and GameTooltip:NumLines() > 0)
+                button:GetScript("OnLeave")(button)
+                assertEquals(false, GameTooltip:IsVisible())
+            end
+        end)
+        conf.style, conf.timeline.nowFallback = style, fallback
+        Rekili:CmdLine("trackers on")
+        assert(ok, err)
+    end)
+end)
+
 test("Arcane/Pyroblast spends Presence of Mind on Wrath even with a Pyroblast proc", function()
     withRotation("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 1326079, 12043, 11366, 2136 }, function(expect)
         A_Admin.AddBuff(400625, "Heating Up", 135824, 20, 3)
@@ -170,6 +246,31 @@ test("The active proc highlights the Blizzard action slot in combat and releases
     end)
 end)
 
+test("Arcane/Pyroblast follows the live Arcane Blast buff and its debuff mirror once", function()
+    withRotation("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 1326079, 12043 }, function(expect)
+        local panel = RekiliDisplayPrimary.styleFrames.trackers
+        A_Admin.AddBuff(1337226, "Arcane Blast", 135735, 18, 3)
+        A_Admin.AddDebuff(400573, "Arcane Blast", 135735, 18, 3)
+        expect(400574, "arcane_blast")
+        assertEquals(3, panel.mage.count)
+        A_Admin.RemoveBuff(1337226)
+        A_Admin.AddBuff(1337226, "Arcane Blast", 135735, 16, 4)
+        expect(12043, "presence_of_mind")
+        assertEquals(4, panel.mage.count)
+        A_Admin.RemoveBuff(1337226)
+        expect(400574, "arcane_blast")
+        assertEquals(3, panel.mage.count)
+        A_Admin.RemoveBuff(400573)
+        A_Admin.AddBuff(1337226, "Arcane Blast", 135735, 14, 4)
+        A_Admin.SetSpellCooldown(12043, 180)
+        expect(1326079, "arcane_wrath")
+        assertEquals(4, panel.mage.count)
+        A_Admin.RemoveBuff(1337226)
+        expect(400574, "arcane_blast")
+        assertEquals(0, panel.mage.count)
+    end)
+end)
+
 test("Arcane/Pyroblast can burn at 40 percent mana late in the fight", function()
     withRotation("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 1326079, 12042 }, function(expect)
         A_Admin.AdvanceTime(15)
@@ -188,13 +289,15 @@ test("Arcane/Pyroblast can burn at 40 percent mana late in the fight", function(
 end)
 
 test("Arcane/Pyroblast fills with Blast while Well of Sorrow grants free casts", function()
-    withRotation("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 133 }, function(expect)
+    withRotation("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 133, 10151 }, function(expect)
         A_Admin.AddBuff(400573, "Arcane Blast", 135735, 18, 4)
-        expect(133, "fireball")
+        A_Admin.SetPlayerPower(50, 7293, 0)
+        expect(133, "fireball_rank1")
         A_Admin.AddDebuff(1293537, "Power Overwhelming", 136048, 20, 1)
         expect(400574, "arcane_blast")
+        assertEquals(0, Rekili.Engine.Output.Primary.recs[1].cost)
         A_Admin.RemoveBuff(1293537)
-        expect(133, "fireball")
+        expect(133, "fireball_rank1")
     end)
 end)
 
@@ -292,13 +395,54 @@ end)
 test("Fire recommends Pyroblast at three Heating Up stacks", function()
     withRotation("Jasnah Fireball/Arcane 16/32/3", { 133, 11366 }, function(expect)
         expect(133, "fireball")
+        local panel = RekiliDisplayPrimary.styleFrames.trackers
         A_Admin.AddBuff(400625, "Heating Up", 135824, 20, 2)
+        advanceFrames(1)
+        assertEquals(2, panel.mage.count)
         expect(133, "fireball")
         A_Admin.RemoveBuff(400625)
         A_Admin.AddBuff(400625, "Heating Up", 135824, 20, 3)
         expect(11366, "pyroblast")
+        assertEquals(3, panel.mage.count)
+        assertTrue(panel.main.light:IsShown())
         A_Admin.RemoveBuff(400625)
+        advanceFrames(1)
+        assertEquals(0, panel.mage.count)
+        assertEquals(false, panel.main.light:IsShown())
         expect(133, "fireball")
+    end)
+end)
+
+test("Arcane/Pyroblast handles overlapping procs and only spends Clearcasting without Barrage", function()
+    withRotation("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 5143, 11366 }, function(expect)
+        local panel = RekiliDisplayPrimary.styleFrames.trackers
+        local barrage, heat, free = panel.cells[2], panel.cells[3], panel.cells[4]
+        A_Admin.AddBuff(400625, "Heating Up", 135824, 20, 2)
+        A_Admin.AddBuff(400589, "Missile Barrage", 136096, 15, 1)
+        A_Admin.AddBuff(12536, "Clearcasting", 136170, 15, 1)
+        A_Admin.AddBuff(1248808, "Revelation", 135932, 15, 1)
+        expect(5143, "arcane_missiles")
+        assertTrue(barrage.visible and barrage.spend and free.visible)
+        assertEquals(false, free.spend)
+        assertEquals(2, heat.amount)
+        assertEquals(false, heat.spend)
+        assertTrue(panel.cells[9].visible)
+        A_Admin.RemoveBuff(400589)
+        A_Admin.RemoveBuff(1248808)
+        expect(400574, "arcane_blast")
+        assertTrue(free.visible and free.spend)
+        assertEquals(false, barrage.visible)
+        assertEquals(false, panel.cells[9].visible)
+        A_Admin.RemoveBuff(400625)
+        A_Admin.AddBuff(400625, "Heating Up", 135824, 20, 3)
+        expect(11366, "pyroblast")
+        assertTrue(heat.spend and free.spend)
+        A_Admin.RemoveBuff(12536)
+        A_Admin.RemoveBuff(400625)
+        expect(400574, "arcane_blast")
+        assertEquals(false, heat.visible)
+        assertEquals(false, free.visible)
+        assertEquals(false, panel.main.light:IsShown())
     end)
 end)
 
@@ -321,11 +465,20 @@ test("Frost switches from Frostbolt to Ice Lance while moving with Fingers of Fr
         expect(116, "frostbolt")
         A_Admin.AddBuff(400669, "Fingers of Frost", 236227, 15, 1)
         expect(116, "frostbolt")
+        local panel = RekiliDisplayPrimary.styleFrames.trackers
+        assertEquals(1, panel.mage.count)
         A_Admin.SetMoving(true)
         A_Admin.FireEvent("PLAYER_STARTED_MOVING")
         expect(1312002, "ice_lance")
         A_Admin.SetMoving(false)
         A_Admin.FireEvent("PLAYER_STOPPED_MOVING")
         expect(116, "frostbolt")
+        A_Admin.RemoveBuff(400669)
+        A_Admin.AddBuff(400670, "Fingers of Frost", 236227, 15, 2)
+        advanceFrames(1)
+        assertEquals(2, panel.mage.count)
+        A_Admin.RemoveBuff(400670)
+        advanceFrames(1)
+        assertEquals(0, panel.mage.count)
     end)
 end)

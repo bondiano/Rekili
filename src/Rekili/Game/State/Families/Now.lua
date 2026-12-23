@@ -655,7 +655,9 @@ local function aura(u, key, duration, stacks)
             I.undoFull = I.undoFull + 1
         end
     end
-    I.AuraModel(u, j, u == 2 and T + flight or T, after, stacks or 1, T, CAST, u == 2)
+    -- A staged success can fold late. Only the cast owning the journal has its original time in C.t.
+    local castTime = journal and C.t or nil
+    I.AuraModel(u, j, u == 2 and T + flight or T, after, stacks or 1, T, CAST, u == 2, nil, castTime)
     -- cdm-default rule 2.5.1: this application is ours (Sources/Auras.lua); a projectile's travel widens the
     -- verdict's window (cdm-verdict §2.3; velocity > 0 only: the client raises on x/0); with no range read, 40 yd
     -- (every spell range, as Events/Tickets.lua's flight): a window too short would close a landed cast. A target

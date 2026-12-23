@@ -16,6 +16,7 @@ describe("class tracker readings", function()
         timers = {}
         observations = { target = true, powerKnown = true, power = 0 }
         local F = {
+            ObservedAura = function() end,
             issecretvalue = function(value)
                 return value == SECRET
             end,
@@ -180,6 +181,156 @@ describe("class tracker readings", function()
 end)
 
 describe("tracker observations in the Mage class kit", function()
+    it("keeps Revelation on the Mage and Ignite on the current target across refreshes and target changes", function()
+        local headless = require("Game.harness.headless")
+        local mage = require("Forever.helpers.mage_world")
+        local map = require("Forever.helpers.map_world")
+        local H = headless.new({ character = mage.ArcaneFire.character() })
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        local VS, T, S = H.ns.VirtualState, H.ns.Trackers, H.Rekili.State
+        local panel = H.ns.UI.Displays.Primary.styleFrames.trackers
+        local rows = {}
+        for i = 1, panel.n do
+            rows[panel.cells[i].e.id] = panel.cells[i]
+        end
+        local t = H.ctl.now + 1
+        H.ctl.now = t
+        local buffs, burns = H.ctl.auras.player.HELPFUL, H.ctl.auras.target.HARMFUL
+        buffs[1] = { spellId = 1248808, expirationTime = t + 15, applications = 0, auraInstanceID = 31 }
+        burns[1] =
+            { spellId = 412538, expirationTime = t + 4, applications = 0, auraInstanceID = 47, sourceUnit = "player" }
+        H.Fire("UNIT_AURA", "player")
+        map.target(H, 1)
+        local function check(revelation, ignite)
+            VS.Drain(H.ctl.now)
+            S.reset("Primary", true)
+            T.Paint(panel, H.ctl.now)
+            assert.equals(revelation, S.buff.revelation_1248808.up)
+            assert.equals(revelation, rows[1248808].visible)
+            assert.equals(ignite, S.debuff.ignite.up)
+            assert.equals(ignite, rows[412538].visible)
+        end
+        check(true, true)
+        assert.equals(31, rows[1248808].instance)
+        assert.equals(47, rows[412538].instance)
+        H.ctl.now, burns[1].expirationTime = t + 2, t + 6
+        H.Fire("UNIT_AURA", "target")
+        check(true, true)
+        assert.equals(4, rows[412538].left)
+        H.ctl.now, burns[1] = t + 3, nil
+        map.target(H, 2)
+        check(true, false)
+        buffs[1] = nil
+        H.Fire("UNIT_AURA", "player")
+        check(false, false)
+        assert.same({}, H.errors)
+    end)
+
+    it("uses one Arcane Blast charge state for the crystals, tooltip and rotation across both player auras", function()
+        local headless = require("Game.harness.headless")
+        local mage = require("Forever.helpers.mage_world")
+        local H = headless.new({ character = mage.ArcaneFire.character() })
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        local VS, T, S = H.ns.VirtualState, H.ns.Trackers, H.Rekili.State
+        local panel = H.ns.UI.Displays.Primary.styleFrames.trackers
+        local player, expires = H.ctl.auras.player, H.ctl.now + 18
+        local buff = { spellId = 1337226, expirationTime = expires, auraInstanceID = 723 }
+        local mirror = { spellId = 400573, expirationTime = expires, auraInstanceID = 724 }
+        local function check(charges, instance)
+            local t = H.ctl.now + 1
+            H.ctl.now = t
+            H.Fire("UNIT_AURA", "player")
+            assert(headless.cycle(H, t + 0.1))
+            VS.Drain(t + 0.1)
+            S.reset("Primary", true)
+            T.Paint(panel, t + 0.1)
+            assert.equals(charges, panel.mage.count)
+            assert.equals(charges, S.buff.arcane_blast.stack)
+            if instance then
+                assert.equals(instance, panel.orbs[1].tipInstance)
+                assert.near(expires - t - 0.1, panel.cells[1].left, 0.001)
+            end
+        end
+
+        player.HELPFUL[1], player.HARMFUL[1] = buff, mirror
+        for n = 1, 4 do
+            buff.applications, mirror.applications = n == 1 and 0 or n, n
+            check(n, 723)
+        end
+        mirror.applications = 3 -- the second row can lag by one update
+        check(4, 723)
+        player.HELPFUL[1] = nil
+        check(3, 724)
+        player.HELPFUL[1], player.HARMFUL[1] = buff, nil
+        check(4, 723)
+        player.HELPFUL[1] = nil
+        check(0)
+        assert.same({}, H.errors)
+    end)
+
+    it("keeps proc icons and crystals on the last game sample across predicted gains and spends", function()
+        local headless = require("Game.harness.headless")
+        local mage = require("Forever.helpers.mage_world")
+        local H = headless.new({ character = mage.ArcaneFire.character() })
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        local I, VS, T = H.ns.VirtualStateInternal, H.ns.VirtualState, H.ns.Trackers
+        local panel = H.ns.UI.Displays.Primary.styleFrames.trackers
+        local t, buffs = H.ctl.now + 1, H.ctl.auras.player.HELPFUL
+        H.ctl.now = t
+        local j = I.auras.bySpell[400573]
+        I.AuraModel(1, j, t, t + 18, 4, t, VS.Obs.CastSuccess, false)
+        assert.equals(4, select(2, VS.Aura("player", 400573, t)))
+        T.Paint(panel, t)
+        assert.is_false(panel.cells[1].visible)
+        assert.equals(0, panel.mage.count)
+
+        buffs[1] = { spellId = 400573, applications = 2, expirationTime = t + 12, auraInstanceID = 723 }
+        H.Fire("UNIT_AURA", "player")
+        T.Paint(panel, t)
+        assert.equals(2, panel.mage.count)
+        assert.equals(12, panel.cells[1].left)
+        assert.equals(723, panel.orbs[1].tipInstance)
+        I.AuraModel(1, j, 0, 0, 0, t + 1, VS.Obs.CastSuccess, false, true)
+        assert.is_nil(VS.Aura("player", 400573, t + 1))
+        T.Paint(panel, t + 1)
+        assert.equals(2, panel.mage.count)
+        buffs[1].applications = 1
+        H.Fire("UNIT_AURA", "player")
+        T.Paint(panel, t + 1)
+        assert.equals(1, panel.mage.count)
+        buffs[1] = nil
+        H.Fire("UNIT_AURA", "player")
+        T.Paint(panel, t + 1)
+        assert.equals(0, panel.mage.count)
+        assert.same({}, H.errors)
+    end)
+
+    it("observes each mage proc, including the alternate Fingers of Frost ID and every stack threshold", function()
+        local headless = require("Game.harness.headless")
+        local mage = require("Forever.helpers.mage_world")
+        local H = headless.new({ character = mage.ArcaneFire.character() })
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        local I, T = H.ns.VirtualStateInternal, H.ns.Trackers
+        local t = H.ctl.now + 1
+        H.ctl.now = t
+        assert.same({ 2, 3, 4 }, I.def.bandStacks.arcane_blast)
+        assert.same({ 2, 3 }, I.def.bandStacks.heating_up)
+        assert.same({ 2 }, I.def.bandStacks.fingers_of_frost)
+        local arcane = T.byKey["MAGE:arcane"].effects
+        for _, e in ipairs({ arcane[2], arcane[3], arcane[4], T.byKey["MAGE:frost"].effects[1] }) do
+            local id = e.key == "fingers_of_frost" and 400670 or e.id
+            local aura = { spellId = id, expirationTime = t + 7, applications = e.max or 0, auraInstanceID = 350 }
+            H.ctl.auras.player.HELPFUL[1] = aura
+            H.Fire("UNIT_AURA", "player")
+            assert.same({ true, e.max or 1, 7, 350 }, { T.Read(e, t) })
+            assert.is_false(T.Read(e, t + 7))
+            H.ctl.auras.player.HELPFUL[1] = nil
+            H.Fire("UNIT_AURA", "player")
+            assert.is_false(T.Read(e, t))
+        end
+        assert.same({}, H.errors)
+    end)
+
     it("reads a real Missile Barrage observation from the facade, then clears it on removal", function()
         local headless = require("Game.harness.headless")
         local mage = require("Forever.helpers.mage_world")

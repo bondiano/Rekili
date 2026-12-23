@@ -18,6 +18,7 @@ local KIT = {
     arcane_wrath = { { 1326079, 1326080, 1326081, 1326082 }, 395, 6, "spell" },
     frostbolt = { { 116, 205, 837, 7322, 8406, 8407, 8408, 10179, 10180, 10181, 25304 }, 290, 0, "spell" },
     fireball = { { 133, 143, 145, 3140, 8400, 8401, 8402, 10148, 10149, 10150, 10151, 25306 }, 410, 0, "spell" },
+    fireball_rank1 = { { 133 }, 30, 0, "spell" },
     scorch = { { 2948, 8444, 8445, 8446, 10205, 10206, 10207 }, 150, 0, "spell" },
     pyroblast = { { 11366, 12505, 12522, 12523, 12524, 12525, 12526, 18809 }, 440, 0, "spell" },
     fire_blast = { { 2136, 2137, 2138, 8412, 8413, 10197, 10199 }, 340, 8, "spell" },
@@ -220,7 +221,7 @@ describe("Forever Mage", function()
             )
             assert.are.equal("function", type(a.known), key)
         end
-        assert.are.equal(37, n)
+        assert.are.equal(38, n)
         for _, key in ipairs({ "arcane_power", "presence_of_mind", "combustion", "cold_snap" }) do
             assert.are.equal("cooldowns", w.abilities[key].toggle, key)
         end
@@ -422,6 +423,7 @@ describe("Forever Mage", function()
     it("refunds Master of Elements' share of the base cost at a Fire or Frost cast's own crit", function()
         local top = {
             fireball = 410,
+            fireball_rank1 = 30,
             scorch = 150,
             pyroblast = 440,
             fire_blast = 340,
@@ -604,6 +606,7 @@ describe("Forever Mage", function()
             counterspell = "arcane",
             frostbolt = "frost",
             fireball = "fire",
+            fireball_rank1 = "fire",
             scorch = "fire",
             pyroblast = "fire",
             fire_blast = "fire",
@@ -662,6 +665,52 @@ describe("Forever Mage through the engine", function()
             w
     end
 
+    it("leaves Fireball's original key on the bar when rank 1 is the only rank trained", function()
+        local char = character()
+        char.known = { 133 }
+        local H = headless.new({ character = char })
+        local S = H.Rekili.State
+        S.reset("Primary", true)
+        assert.is_false((S:IsKnown("fireball_rank1")))
+        assert.is_true((S:IsKnown("fireball")))
+        assert.are.same({ 30, 1.5 }, { S.action.fireball.cost, S.action.fireball.cast })
+        assert.are.same({}, H.errors)
+    end)
+
+    it("prices rank 1 Fireball separately from the trained rank in both the forecast and cast successes", function()
+        local C = require("Forever.helpers.mage_world").ArcaneFire
+        local char = C.character()
+        char.known = { 133, 10151 }
+        local H = headless.new({ character = char })
+        assert.are.same({}, H.loadErrors)
+        local I, S = H.ns.VirtualStateInternal, H.Rekili.State
+        local t = H.ctl.now + 0.1
+        assert.is_true(headless.cycle(H, t))
+        H.ns.VirtualState.Drain(t)
+        S.reset("Primary", true)
+        local A = H.Rekili.Class.abilities
+        assert.are.same(
+            { "fireball", 1, 133 },
+            { A.fireball_rank1.variantOf, A.fireball_rank1.rank, A.fireball_rank1.id }
+        )
+        assert.is_true((S:IsKnown("fireball_rank1")))
+        local low, top = S.action.fireball_rank1, S.action.fireball
+        assert.are.same({ 30, 1.3, 395, 3.3 }, { low.cost, low.cast, top.cost, top.cast })
+        local a = I.ab.bySpell[133]
+        assert.are.equal(a, I.ab.bySpell[10151])
+        assert.are.same({ 30, 395, 395 }, { I.CostAtCast(a, 133), I.CostAtCast(a, 10151), I.CostOf(a) })
+        I.AuraModel(1, I.auras.bySpell[12536], t, t + 15, 1, t, nil, false)
+        assert.are.equal(0, I.CostAtCast(a, 133))
+        S.applyBuff("arcane_power")
+        assert.are.same({ 39, 395 * 1.3 }, { low.cost, top.cost })
+        S.applyBuff("clearcasting")
+        S.applyBuff("presence_of_mind")
+        assert.are.same({ 0, 0, 0, 0 }, { low.cost, low.cast, top.cost, top.cast })
+        H.ns.spendResources("fireball_rank1")
+        assert.is_false(S.buff.clearcasting.up)
+        assert.are.same({}, H.errors)
+    end)
+
     it(
         "loads the kit on our spec ids and runs every declared `now` in VirtualState's context without an error",
         function()
@@ -706,6 +755,27 @@ describe("Forever Mage through the engine", function()
 
     -- The belief's charges and their price at the cast, in both layers: `spendBase` prices every declared fraction of
     -- base, the 1.2 at 4 charges included (central fix 22, gap BB).
+    it("does not add the same Arcane Blast twice when its success is flushed after the aura", function()
+        local H = headless.new({ character = character() })
+        local I, VS, S = H.ns.VirtualStateInternal, H.ns.VirtualState, H.Rekili.State
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        local t = H.ctl.now + 1
+        H.ctl.now = t
+        H.ctl.auras.player.HELPFUL[1] = { spellId = 1337226, applications = 1, expirationTime = t + 18 }
+        H.Fire("UNIT_AURA", "player")
+        H.ctl.now = t + 0.027
+        H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-Blast", 1239700)
+        -- The aura goes straight into the log. Another drain advances the clock before the staged cast is flushed.
+        I.Fold(t + 0.12)
+        I.Settle(t + 0.12)
+        assert(headless.cycle(H, t + 0.13))
+        VS.Drain(t + 0.13)
+        S.reset("Primary", true)
+        assert.equals(1, S.buff.arcane_blast.stack)
+        assert.equals(364, S.action.arcane_blast.cost)
+        assert.same({}, H.errors)
+    end)
+
     it("counts Arcane Blast's charges in the belief and the simulation, four at most, each pricing the next", function()
         local H = headless.new({ character = character() })
         local I, VS, S = H.ns.VirtualStateInternal, H.ns.VirtualState, H.Rekili.State
@@ -737,6 +807,40 @@ describe("Forever Mage through the engine", function()
             assert.is_truthy(by[pair[1]], pair[1])
             assert.are.equal(by[pair[1]], by[pair[2]], pair[2])
         end
+    end)
+
+    it("keeps Clearcasting when the client removes Missile Barrage just before the channel success", function()
+        local H = headless.new({ character = character() })
+        local VS, S = H.ns.VirtualState, H.Rekili.State
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        local buffs = H.ctl.auras.player.HELPFUL
+        local function check(delay, drain, expired, keep)
+            local t = H.ctl.now + 2
+            H.ctl.now = t
+            buffs[1] = { spellId = 12536, expirationTime = t + 15, applications = 0 }
+            buffs[2] = { spellId = 400589, expirationTime = expired and t + 1 or t + 12, applications = 0 }
+            H.Fire("UNIT_AURA", "player")
+            VS.Drain(t)
+            H.ctl.now, buffs[2] = t + 1, nil
+            H.Fire("UNIT_AURA", "player")
+            if drain then
+                VS.Drain(t + 1)
+            end
+            H.ctl.now = t + 1 + delay
+            H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-" .. t, 10212)
+            headless.frame(H, H.ctl.now + 0.1)
+            VS.Drain(H.ctl.now)
+            S.reset("Primary", true)
+            assert.is_false(S.buff.missile_barrage.up)
+            assert.equals(keep, S.buff.clearcasting.up)
+            assert.equals(keep, S.action.arcane_blast.cost == 0)
+        end
+
+        check(0.027, true, false, true)
+        check(0.09, false, false, true)
+        check(0.027, true, true, false)
+        check(1.5, true, false, false)
+        assert.same({}, H.errors)
     end)
 
     -- CN11 parity: the cost modifier's `unless`, in the belief and the simulation alike (the kit's split Clearcasting).

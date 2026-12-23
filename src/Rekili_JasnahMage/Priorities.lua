@@ -162,7 +162,8 @@ local arcanePyro = {
         line("arcane_blast", arcaneStacks .. "<4||buff.arcane_blast.remains<action.arcane_blast.cast"),
         line("arcane_wrath"),
         line("arcane_blast", freeCasts),
-        line("fireball", nil, { label = "Rank 1" }), -- l10n: verbatim
+        line("fireball_rank1", nil, { label = "Rank 1" }), -- l10n: verbatim
+        line("fireball", "!action.fireball_rank1.known"), -- Rank 1 is the only rank learned.
     },
     aoe = { line("arcane_explosion", arcaneTargets .. "&" .. near) },
 }
@@ -248,7 +249,7 @@ addon.packs = {
     },
     {
         name = addon.arcaneFireName,
-        version = 20261216001,
+        version = 20261223001,
         id = "jasnah-mage-arcane-pyroblast-32-16-3",
         spec = "arcane",
         description = "Arcane Fire. Precast Arcane Wrath. Pair Presence of Mind with Wrath and Read Ley Line with Evocation. Let the amber bar disappear before the next cast after Arcane Missiles.",

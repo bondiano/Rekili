@@ -8,10 +8,15 @@
 
 ### New
 
+- Compare the first visible recommendation at cast request time with actual casts, Mage procs and mana. The character's local history retains up to 24,000 events. Use `/rek log` for status or `/rek log off` to pause recording. The repository includes a CSV export and combat log comparison tool.
+- With EllesmereUI, open `/rek trackers` to preview and tune the HUD inside EllesmereUI. Use Unlock Mode to position Rekili displays and tracker rows. Blizzard Edit Mode remains available when the integration is unavailable.
+- Choose Automatic, Rekili, EllesmereUI or Moonlight for each specialization. Visible EllesmereUI action buttons now show the current recommendation and supply its key binding.
 - Drag Rekili displays and notifications directly in Blizzard Edit Mode. Click a display to adjust its scale, position and visibility. Save the changes together in your Rekili profile.
 - Size the current and next spells separately and drag **Effects** to its own position in Edit Mode. Mage crystals show the current specialization’s active stacks.
 - Move and resize buffs, the cooldown timeline and the resource bar independently in Edit Mode. Existing layouts keep their positions until you move a row.
 - The compact class HUD shows the current spell and the next recommendation alongside effects, resources and cooldowns. Only the current spell can trigger the proc highlight on the action bar.
+- Hover over recommendations, effects, resources and cooldowns to see standard Blizzard tooltips in the class HUD, Classic, Timeline, the workshop and the demo.
+- Mage proc icons, crystals and highlights follow confirmed auras. Predicted casts no longer add or spend charges on the HUD.
 - `/rek trackers` opens the class tracker editor with live previews, filters, custom spell IDs and layout copying. Use `/rek trackers off` to return to your saved display.
 - Jasnah Arcane/Pyroblast shows the remaining Missiles channel and a private boss review. Use `/jasnah boss` to reopen the last result.
 
@@ -23,6 +28,9 @@
 
 ### Fixed
 
+- Jasnah Arcane/Pyroblast now recommends and prices rank 1 Fireball when higher ranks are trained. Power Overwhelming on the player makes Mage spells free in both current and predicted resource calculations.
+- Arcane Blast crystals and recommendations now use the same charges. The paired buff and debuff count once, even when the cast event arrives late.
+- Mage proc highlights now respect Missile Barrage and Presence of Mind. A new proc no longer inherits the previous proc's stack count. Mage trackers include Revelation, Arcane also shows Ignite, and Fire also shows Clearcasting.
 - Shadow (Wowhead) now switches to the regular priority if Devouring Plague is still on cooldown after Shadow Word: Pain. Previously, recommendations could disappear until 15 seconds into the fight.
 - Fixed a client stack overflow when selecting a rule in the Rotation Editor. The editor now leaves the font of search and condition inputs unchanged.
 

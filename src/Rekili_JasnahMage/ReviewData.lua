@@ -84,6 +84,7 @@ local attacks = {
     arcane_wrath = true,
     arcane_missiles = true,
     fireball = true,
+    fireball_rank1 = true,
     pyroblast = true,
     fire_blast = true,
     arcane_explosion = true,

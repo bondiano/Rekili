@@ -237,12 +237,8 @@ local function newCell( d, T, i )
 
     b:SetScript( "OnMouseDown", Button_OnMouseDown )
     b:SetScript( "OnMouseUp", Button_OnMouseUp )
-    b:SetScript( "OnEnter", function()
-        if Rekili.Pause and T.has and b.Recommendation then Rekili:ShowDiagnosticTooltip( b.Recommendation ) end
-    end )
-    b:SetScript( "OnLeave", function() RekiliTooltip:Hide() end )
+    ns.UI.Tooltips.AttachRecommendation( b )
     Rekili:ProfileFrame( name, b )
-    b:EnableMouse( false )
     b:SetMovable( false )
     return b
 end
@@ -682,6 +678,7 @@ local function assign( d, T, tl, conf, out, now, combat )
         if ability and ability.actionID < 0 and ability.actionID > -100 and action ~= "cancel_buff" or exact == nil then ability = nil end
 
         if ability then
+            ns.UI.Tooltips.Recommendation( b, ability )
             local queued = i > 1
             ns.UI.SetRecTexture( b.Texture, r ) -- the APL line's icon= first (a style may ignore it)
             b.Label:SetText( r.label )

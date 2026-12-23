@@ -9,8 +9,8 @@
 ## Notes-zhCN: Rekili：WoW Forever 的输出优先级助手，基于 Hekili 原作，由 Hekili Forever 分支开发。
 ## X-Website: https://github.com/bondiano/Rekili
 ## SavedVariables: RekiliDB
-## SavedVariablesPerCharacter: RekiliCDMProof, RekiliCDMLayout
-## OptionalDeps: ConsolePort, ElvUI, LibDualSpec-1.0, LibHiddenValues, LibTimeToDie, Masque, WeakAuras
+## SavedVariablesPerCharacter: RekiliCDMProof, RekiliCDMLayout, RekiliRotationLog
+## OptionalDeps: ConsolePort, EllesmereUI, ElvUI, LibDualSpec-1.0, LibHiddenValues, LibTimeToDie, Masque, WeakAuras
 
 embeds.xml
 
@@ -124,12 +124,14 @@ Engine\Content.lua
 UI\UI.lua
 UI\Resolve.lua
 UI\Styles.lua
+UI\Tooltips.lua
 Integrations\Buttons.lua
 Integrations\Buttons\Blizzard.lua
 Integrations\Buttons\Gamepad.lua
 Integrations\Buttons\Bartender4.lua
 Integrations\Buttons\Dominos.lua
 Integrations\Buttons\ElvUI.lua
+Integrations\Buttons\EllesmereUI.lua
 Integrations\Buttons\ConsolePort.lua
 UI\BarGlow.lua
 UI\Styles\Classic.lua
@@ -152,9 +154,12 @@ Options\RotationEditorTheme.lua
 Options\RotationEditorView.lua
 Options\RotationEditorWindow.lua
 Options\TrackerEditor.lua
+Options\EllesmereUI.lua
+Integrations\EllesmereUI.lua
 Options\BlizzardSettings.lua
 Options\BlizzardEditMode.lua
 Integrations\Recommendations.lua
+Integrations\RotationLog.lua
 Engine\Sim\AplThresholds.lua
 Engine\Sim\Scripts.lua
 Engine\Sim\Core.lua

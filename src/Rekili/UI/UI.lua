@@ -198,10 +198,7 @@ function ns.UI.SetKeybindingText( fs, b, text, anchor, x, y, g )
     fs:SetText( text )
 end
 
-function ns.StartConfiguration( external )
-    Rekili.Config = true
-
-    local scaleFactor = Rekili:GetScale()
+local function showConfigurationMovers()
     local ccolor = RAID_CLASS_COLORS[ select( 2, UnitClass( "player" ) ) ]
 
     -- Notification Panel
@@ -349,6 +346,12 @@ function ns.StartConfiguration( external )
             v:Hide()
         end
     end
+end
+
+function ns.StartConfiguration( external )
+    Rekili.Config = true
+    -- Keep the full options dialog available with a single owner for dragging.
+    if not ( ns.EllesmereUI and ns.EllesmereUI.active ) then showConfigurationMovers() end
 
     if not external then
         if not Rekili.OptionsReady then Rekili:RefreshOptions() end
@@ -413,7 +416,7 @@ function ns.StopConfiguration()
 
         if display.Buttons then -- nil after a failed style Build (bindStyle)
             for i, btn in ipairs( display.Buttons ) do
-                btn:EnableMouse( mouseInteract )
+                ns.UI.Tooltips.SetButtonMouse( btn, mouseInteract )
                 btn:SetMovable( false )
             end
         end
@@ -954,6 +957,7 @@ do
     -- Unsubscribed: hide the icons and draw nothing until the next publish, so a re-shown display starts blank
     -- (stock cleared every queue each cycle) instead of showing the set it last drew.
     local function unsubscribe( d )
+        ns.RotationLog.Hide( d.id )
         local out = Published[ d.id ]
         if out then Rekili.Engine.Unsubscribe( d.id, d.OnPublish ) end
         d.blankVersion = ( out or noOutput ).version
@@ -1133,6 +1137,7 @@ do
             numDisplays = numDisplays + 1
             dPool[ id ] = CreateFrame( "Frame", "RekiliDisplay" .. id, UIParent )
             dPool[ id ].index = numDisplays
+            dPool[ id ]:SetScript( "OnHide", function( frame ) ns.RotationLog.Hide( frame.id ) end )
 
             Rekili:ProfileFrame( "RekiliDisplay" .. id, dPool[ id ] )
         end
@@ -1184,6 +1189,7 @@ do
                 self.timer = pulseDisplay
                 style.Draw( self, conf, out, Status )
                 if self.truthOn then ns.UI.Truth.Draw( self, conf, out ) end
+                ns.RotationLog.Display( self, out, now )
             end
         end
 
@@ -1296,6 +1302,7 @@ do
 
         function d:Deactivate()
             self.Active = false
+            ns.RotationLog.Hide( self.id )
 
             self:SetScript( "OnUpdate", nil )
             self:SetScript( "OnEvent", nil )

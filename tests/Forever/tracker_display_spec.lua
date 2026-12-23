@@ -70,6 +70,196 @@ describe("class tracker HUD", function()
         T.Style.Draw(d, nil, out)
     end
 
+    local function watchTooltip()
+        local tip = H.env.GameTooltip
+        tip.calls, tip.auraCalls = 0, 0
+        H.env.GameTooltip_SetDefaultAnchor = function(tooltip, owner)
+            assert.equals(tip, tooltip)
+            tooltip:SetOwner(owner)
+        end
+        H.env.GameTooltip_SetTitle = function(tooltip, text)
+            tooltip.content = text
+        end
+        H.env.GameTooltip_AddNormalLine = function(tooltip, text, wrap)
+            assert.is_true(wrap)
+            tooltip.body = text
+        end
+        function tip:SetOwner(owner)
+            self.owner, self.content, self.body = owner, nil, nil
+        end
+        function tip:GetOwner()
+            return self.owner
+        end
+        function tip:Hide()
+            self.owner = nil
+        end
+        function tip:SetSpellByID(id)
+            self.calls = self.calls + 1
+            if id == self.missing then
+                self:Hide()
+                return false
+            end
+            self.content = "spell:" .. id
+            return true
+        end
+        function tip:SetItemByID(id)
+            self.content = "item:" .. id
+            return true
+        end
+        function tip:SetUnitAuraByAuraInstanceID(unit, id)
+            self.auraCalls = self.auraCalls + 1
+            self.content = unit .. ":" .. id
+            return true
+        end
+        function tip:NumLines()
+            return self.content == self.empty and 0 or self.content == self.titleOnly and 1 or 2
+        end
+        return tip
+    end
+
+    local function hover(icon, event)
+        icon:GetScript(event or "OnEnter")(icon)
+    end
+
+    it("follows the hovered recommendation through in-place updates and releases only its own tooltip", function()
+        local tip = watchTooltip()
+        draw("arcane_blast", 0, 5)
+        assert.equals(0, tip.calls)
+        hover(panel.main)
+        assert.equals(panel.main, tip.owner)
+        assert.equals("spell:400574", tip.content)
+        draw("arcane_blast", 0, 4)
+        assert.equals(1, tip.calls)
+        draw("arcane_missiles", 0, 3)
+        assert.equals("spell:5143", tip.content)
+        hover(panel.main, "OnLeave")
+        assert.is_nil(tip.owner)
+        out.recs[2].iconOverride = 135808
+        T.Style.Draw(d, nil, out)
+        hover(panel.next)
+        assert.equals("spell:5143", tip.content)
+        out.recs[2].item = 6948
+        T.Style.Draw(d, nil, out)
+        assert.equals("item:6948", tip.content)
+        tip:SetOwner(d)
+        draw("arcane_blast", 0, 1)
+        hover(panel.next, "OnLeave")
+        assert.equals(d, tip.owner)
+    end)
+
+    it("updates pooled effects and cooldowns, including when the client has no tooltip for an aura", function()
+        local tip = watchTooltip()
+        tip.missing = 400589
+        draw("arcane_blast", 0, 5)
+        local icon = panel.orbs[1]
+        hover(icon)
+        assert.equals(icon, tip.owner)
+        assert.equals("Missile Barrage", tip.content)
+        assert.matches("Arcane Missiles", tip.body)
+        T.Read = function(e)
+            if e.key == "arcane_blast" or e.key == "fire_blast" then
+                return true, 1, 3
+            end
+        end
+        T.Style.Draw(d, nil, out)
+        assert.equals("spell:400573", tip.content)
+        hover(icon, "OnHide")
+        assert.is_nil(tip.owner)
+        hover(panel.timers[1])
+        assert.equals("spell:10199", tip.content) -- highest learned Fire Blast rank
+        tip.empty = tip.content
+        hover(panel.timers[1])
+        assert.equals("Fire Blast", tip.content)
+    end)
+
+    it("uses the target's Blizzard aura tooltip and falls back to the spell if the aura is already gone", function()
+        local tip = watchTooltip()
+        local spec = T.byKey["MAGE:fire"]
+        T.ConfigurePanel(panel, spec, T.Settings(H.Rekili.DB.profile.trackers, spec))
+        T.Read = function(e)
+            if e.key == "ignite" then
+                return true, 1, 3, 715
+            end
+        end
+        T.Paint(panel, now)
+        hover(panel.orbs[1])
+        assert.equals("target:715", tip.content)
+        tip.SetUnitAuraByAuraInstanceID = function()
+            error("aura no longer available")
+        end
+        hover(panel.orbs[1])
+        assert.equals("spell:412538", tip.content)
+    end)
+
+    it("uses the native live aura, refreshes on a changed stack or instance and never uses it for previews", function()
+        local tip = watchTooltip()
+        local count, instance = 3, 812
+        T.Read = function(e)
+            if e.key == "heating_up" then
+                return true, count, 10, instance
+            end
+        end
+        T.Paint(panel, now)
+        hover(panel.orbs[1])
+        assert.equals("player:812", tip.content)
+        T.Paint(panel, now + 0.1)
+        assert.equals(1, tip.auraCalls)
+        count = 1
+        T.Paint(panel, now + 0.2)
+        assert.equals(2, tip.auraCalls)
+        instance = 891
+        T.Paint(panel, now + 0.3)
+        assert.equals("player:891", tip.content)
+        tip.titleOnly = "spell:400625"
+        T.Paint(panel, 0, nil, 0)
+        hover(panel.orbs[3])
+        assert.equals(3, tip.auraCalls)
+        assert.equals("spell:400625", tip.content)
+        assert.matches("Pyroblast", tip.body)
+        assert.matches("25%%", tip.body)
+    end)
+
+    it("keeps the native spell title and adds the client's description when the body is missing", function()
+        local tip = watchTooltip()
+        tip.titleOnly = "spell:400589"
+        H.ns.Facade.C_Spell.GetSpellDescription = function(id)
+            assert.equals(400589, id)
+            return "Localized client description"
+        end
+        draw("arcane_blast", 0, 5)
+        hover(panel.orbs[1])
+        assert.equals("Localized client description", tip.body)
+    end)
+
+    it("uses the same Blizzard spell tooltip for the workshop effect list and its preview", function()
+        local tip = watchTooltip()
+        T.Open(T.byKey["MAGE:arcane"])
+        local editor = H.env.RekiliTrackerEditor
+        hover(editor.rows[3])
+        assert.equals("spell:400625", tip.content)
+        hover(editor.rows[3], "OnLeave")
+        assert.is_nil(tip.owner)
+        hover(editor.preview.trackerPreview.orbs[3])
+        assert.equals("spell:400625", tip.content)
+    end)
+
+    it("tracks the demo spell swap and names combo points without showing Eviscerate", function()
+        local tip = watchTooltip()
+        T.Paint(panel, 0, nil, 0)
+        hover(panel.next)
+        assert.equals("spell:5143", tip.content)
+        T.Paint(panel, 0, nil, 3)
+        assert.equals("spell:400573", tip.content)
+        hover(panel.main)
+        assert.equals("spell:5143", tip.content)
+        local spec = T.byKey["ROGUE:combat"]
+        T.ConfigurePanel(panel, spec, T.Settings(H.Rekili.DB.profile.trackers, spec))
+        T.Paint(panel, 0, nil, 0)
+        hover(panel.orbs[4])
+        assert.equals("Combo points", tip.content)
+        assert.matches("finishing moves", tip.body)
+    end)
+
     it("shows the second press including repeats, binding and icon overrides without making it actionable", function()
         draw("arcane_blast", 0, 5)
         assert.is_true(panel.next:IsShown())
@@ -84,6 +274,81 @@ describe("class tracker HUD", function()
         T.Style.Draw(d, nil, out)
         assert.equals(135808, panel.next.Image)
         assert.equals("", panel.next.key:GetText())
+    end)
+
+    it("follows the host only for automatic or EllesmereUI themes and restores pooled icons and fonts", function()
+        local p, main = panel.settings, panel.main
+        local accent, timer, font, calls = nil, nil, nil, 0
+        function main.rim:SetVertexColor(...)
+            accent = { ... }
+        end
+        function main.key:SetFont(...)
+            font = { ... }
+        end
+        function main.time:SetTextColor(...)
+            timer = { ... }
+        end
+        watch(panel.mage.ring)
+        local api = {
+            GetAccentColor = function()
+                calls = calls + 1
+                return 0.1, 0.8, 0.4
+            end,
+            ApplyModuleFont = function(text, _, size)
+                text:SetFont("Host", size, "")
+            end,
+        }
+        H.ns.EllesmereUI = { active = true, api = api }
+        T.ConfigurePanel(panel, panel.spec, p)
+        assert.equals("ellesmere", panel.theme)
+        assert.is_nil(p.theme)
+        assert.same({ 0.1, 0.8, 0.4 }, accent)
+        assert.same({ "Host", 15, "" }, font)
+        assert.is_false(panel.mage.ring:IsShown())
+        for _, b in ipairs({ main, panel.next, panel.orbs[1], panel.timers[1] }) do
+            assert.is_false(b.round)
+        end
+        T.Paint(panel, 0, nil, 3)
+        assert.is_true(panel.mage.count > 0)
+        draw("arcane_missiles", 0, 2.5)
+        assert.equals(1, calls)
+        assert.is_true(main.light:IsShown())
+        assert.equals("RekiliTrackerSpend", lit)
+        assert.same({ 1, 0.38, 0.22 }, timer)
+
+        p.theme = "lunar"
+        T.ConfigurePanel(panel, panel.spec, p)
+        assert.same({ 0.76, 0.88, 1 }, accent)
+        assert.is_false(panel.mage.ring:IsShown())
+        assert.are_not.equal("Host", font[1])
+        assert.equals("OUTLINE", font[3])
+        for _, b in ipairs({ main, panel.next, panel.orbs[1], panel.timers[1] }) do
+            assert.is_true(b.round)
+        end
+        p.theme = "rekili"
+        T.ConfigurePanel(panel, panel.spec, p)
+        assert.is_true(panel.mage.ring:IsShown())
+        assert.same({ 1, 1, 1 }, accent)
+        assert.same({ 11, 9 }, { main.sprite, panel.next.sprite })
+        assert.same({ 328, 120 }, { panel.width, panel.height })
+        assert.equals(1, calls)
+        assert.same({}, H.errors)
+    end)
+
+    it("keeps an explicit square look available when the optional host is disabled", function()
+        local p = panel.settings
+        p.theme = "ellesmere"
+        T.ConfigurePanel(panel, panel.spec, p)
+        assert.is_false(panel.main.round)
+        local edge = panel.main.edge
+        p.theme = "auto"
+        T.ConfigurePanel(panel, panel.spec, p)
+        assert.is_true(panel.main.round)
+        assert.equals("rekili", panel.theme)
+        p.theme = "ellesmere"
+        T.ConfigurePanel(panel, panel.spec, p)
+        assert.equals(edge, panel.main.edge)
+        assert.same({}, H.errors)
     end)
 
     it("uses known tracker art for a missing spell texture only on an exact ID match", function()

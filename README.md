@@ -12,11 +12,21 @@ Mage, Priest, Druid, Rogue and Warlock start with a compact Primary display. The
 
 The effects strip shows active effects and stacks. Cooldowns move toward the left end of a 30-second scale. A gold ring and the matching action bar button light up together when the current recommendation can spend an observed proc. The countdown turns red at the warning threshold. A proc can stay visible while the rotation calls for a different spell.
 
-On a Mage, the crystals around the current spell count Arcane Blast stacks for Arcane, Heating Up for Fire and Fingers of Frost for Frost. Hiding that effect also hides its crystals.
+Hover over a recommendation, effect, resource or cooldown to see the standard Blizzard tooltip. Active effects use the player or target aura description. If the icon changes under the pointer, the tooltip updates with it. Clicks pass through the icons. Classic and Timeline also use Blizzard tooltips during play and keep their recommendation diagnostics while paused.
 
-Open `/rek trackers` out of combat to choose a class, specialization and effect. The preview updates as you edit. Click the eye to hide an effect. Adjust its size, offsets, color, minimum stacks or resource, remaining time and target filter. All enabled filters must match. A zero threshold disables that filter. Add up to eight custom player buffs, target debuffs or cooldowns per specialization by spell ID. Custom effects only display observed data. Copying a layout replaces custom entries and transfers settings for shared effects without changing the rotation or the destination HUD switch.
+On a Mage, the crystals around the current spell show Arcane Blast stacks for Arcane, Heating Up for Fire and Fingers of Frost for Frost. Hiding that effect also hides its crystals. Mage proc icons follow the game's aura updates. If combat restrictions hide a value, a confirmed effect can appear without a stack count or timer.
+
+Open `/rek trackers` out of combat. If EllesmereUI opens, select **Tracker workshop** for the full editor. Choose a class, specialization and effect. The preview updates as you edit. Click the eye to hide an effect. Adjust its size, offsets, color, minimum stacks or resource, remaining time and target filter. All enabled filters must match. A zero threshold disables that filter. Add up to eight custom player buffs, target debuffs or cooldowns per specialization by spell ID. Custom effects only display observed data. Copying a layout replaces custom entries and transfers settings for shared effects without changing the rotation or the destination HUD switch.
+
+Choose a **HUD theme** for each specialization. **Automatic** follows EllesmereUI’s accent and font when the integration is active and uses **Rekili**’s gold orbs otherwise. You can also choose **EllesmereUI** for square icons or **Moonlight** for silver rings and a cool blue timeline.
 
 Use `/rek trackers demo` to see a ten-second example, or specify another specialization, e.g. `/rek trackers demo warlock affliction`. Combat ends the demo. Use `/rek trackers off` to restore the previous Classic or Timeline layout for this specialization and `/rek trackers on` to return.
+
+## Compare recommendations with casts
+
+Rekili keeps the latest 24,000 events for each character locally. Recording is on by default. Use `/rek log` to see the status, `/rek log off` to pause recording, `/rek log on` to resume and `/rek log clear` to erase the history.
+
+After a fight, use `/reload` or log out. The [comparison tool](docs/rotation-log.md) reads the character's SavedVariables and can attach matching mana samples from an advanced WoW combat log. It compares the first visible recommendation on a display when you sent a spell, even if the icon changed during the cast. Restricted readings stay separate from Rekili's estimates. The journal stores no character names, targets or game GUIDs.
 
 ## Mage and Priest rotations
 
@@ -53,6 +63,16 @@ Action Packs are shareable instructions that direct the addon how to make recomm
 
 ## Displays
 
+### With EllesmereUI
+
+Open `/rek trackers` or select **Rekili** in EllesmereUI. **Class trackers** shows a live example of your specialization. Change the theme, spell sizes and row scales there. **Effects** controls individual icons. **Displays** controls the queues and notification area. The full addon settings remain available through `/rek`.
+
+Use **Move trackers** or `/rek move` to open Unlock Mode. Drag the spell pair, the **Effects** group or a single row. Choose **Save & Exit** to keep the new positions, or exit without saving to restore them. Use **Reattach row** or **Reattach effects** on the Class trackers tab to reconnect them. **Move displays** opens the other set of handles. Type `Rekili` in the element filter to find them.
+
+The integration uses the [EllesmereUI plugin API](https://github.com/EllesmereGaming/EllesmereUI/blob/main/PLUGINS_API.md). Rekili keeps the positions in its own profile. When the plugin is active, only EllesmereUI shows Rekili's editing controls. With EllesmereUI Action Bars, Rekili also reads bindings and highlights the current action on visible buttons.
+
+### Without a compatible EllesmereUI
+
 Out of combat, open **Esc → Edit Mode**. Drag any highlighted Rekili display or the notification area to move it. Click a display to open its settings. You can adjust X and Y, change the scale, enable or disable the display, and reset its position. Class trackers also have a timeline switch. If two displays overlap, use the list at the top of the settings window to select either one.
 
 Click the spell pair to adjust **Current icon** (40–112) and **Next icon** (32–96) separately. The defaults are 72 and 50 before scaling.
@@ -61,7 +81,9 @@ Drag **Buffs**, **Cooldown timeline** or **Mana bar** to place that row separate
 
 Click **Save** in the Rekili window to apply all your edits to the current profile. If you only dragged displays, the Rekili buttons appear beside the Blizzard window. Closing the settings window keeps the edits until you save or cancel. Leaving Edit Mode or entering combat discards unsaved edits. Icon sizes, row positions and scales, effects position, tracker scale and timeline settings belong to the current specialization. Blizzard layouts are independent.
 
-Each display can use the classic Rekili look, a row of icons for the next recommendations, or the new Timeline style:
+### Display styles
+
+Each display can use the classic Rekili look, a row of icons for the next recommendations, or the new Timeline style.
 
 - A round Focus circle for the ability that deserves your attention, with a countdown until it is ready and a gold ring when it is time to press it.
 - A Next box for the ability to press right now, with its keybind.

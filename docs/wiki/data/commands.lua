@@ -8,6 +8,7 @@ return {
         "help",
         "set",
         "trackers",
+        "log",
         "priority",
         "spec",
         "profile",
@@ -19,6 +20,10 @@ return {
         "snapshot",
     },
     public = {
+        log = {
+            usage = "log [status | on | off | clear]",
+            does = "Checks, enables, pauses or clears this character's local recommendation and cast history.",
+        },
         trackers = {
             usage = "trackers [on / off / demo]",
             does = "Opens class trackers. Turn the current spec's panel on or off, or preview it out of combat.",

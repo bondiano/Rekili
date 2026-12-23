@@ -32,7 +32,7 @@ ignore = {
 
 -- Rekili's own globals (written and read)
 globals = {
-    "Rekili", "RekiliDB", "RekiliCDMLayout", "RekiliEngine", "RekiliDisplayPrimary", "RekiliDisplayAOE", "RekiliDisplayCooldowns",
+    "Rekili", "RekiliDB", "RekiliCDMLayout", "RekiliRotationLog", "RekiliEngine", "RekiliDisplayPrimary", "RekiliDisplayAOE", "RekiliDisplayCooldowns",
     "RekiliDisplayDefensives", "RekiliDisplayInterrupts", "RekiliNotification", "RekiliNotificationMover",
     "RekiliNotificationText", "RekiliTooltip", "RekiliCustomEditorInsertLink", "Rekili_Keyhandler",
     "Rekili_OnAddonCompartmentClick", "Rekili_OnAddonCompartmentEnter",
@@ -181,6 +181,7 @@ end
 files["src/Rekili_Hunter/Hunter.lua"] = { globals = hunterEnv }
 -- The Mage's further `state` names.
 local mageEnv = {
+    "cast_id",
     "addStack", "removeStack", "interrupt", "min", "locked_out_arcane", "locked_out_fire", "locked_out_frost",
     "mayGain", -- the belief's verb (Families/Now.lua): read in the casts' `now` only (Sudden Insight)
 }

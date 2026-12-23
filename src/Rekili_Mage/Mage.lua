@@ -333,13 +333,28 @@ spec:RegisterCostMod({
 spec:RegisterAuras({
     -- Arcane Blast's charges: +100% to its own cost a stack, 4 at most, 18 s from the first (hotfix 113554, wowsims
     -- 5508974417; the DB2 70707 base file: +175%, 15 s). Nothing else spends them (wowsims arcane_charge.go).
-    arcane_blast = { id = 400573, duration = 18, max_stack = 4 },
+    -- Forever reports the same charges twice on the player: buff 1337226 and debuff 400573 (the CDM link).
+    arcane_blast = {
+        id = 400573,
+        copy = { 1337226 },
+        debuffMirror = 400573,
+        duration = 18,
+        max_stack = 4,
+        track_stacks = true,
+    },
     -- The procs (unseen; the player aura walk reads them where plain): the next Arcane Missiles free in half the time;
     -- Pyroblast's cast -25% a stack; the next 2 spells as if the target were Frozen; the next spell free.
     missile_barrage = { id = 400589, duration = 15, max_stack = 1, reapplies = true },
-    heating_up = { id = 400625, duration = 20, max_stack = 3, reapplies = true },
+    heating_up = { id = 400625, duration = 20, max_stack = 3, reapplies = true, track_stacks = true },
     -- 400670: the id the client's Cooldown Manager links for the talent's item (audit A1; the pin registers 400669 only)
-    fingers_of_frost = { id = 400669, copy = { 400670 }, duration = 15, max_stack = 2, reapplies = true },
+    fingers_of_frost = {
+        id = 400669,
+        copy = { 400670 },
+        duration = 15,
+        max_stack = 2,
+        reapplies = true,
+        track_stacks = true,
+    },
     clearcasting = { id = 12536, duration = 15, max_stack = 1, reapplies = true },
     arcane_power = { id = 12042, duration = 15, max_stack = 1 },
     presence_of_mind = { id = 12043, duration = 3600, max_stack = 1 }, -- until the next cast (DB2 -1)
@@ -450,6 +465,49 @@ local function shares(other, aura)
     end
 end
 
+-- Both keys share one belief record. During a cast success the belief supplies the actual spell ID
+-- (Families/Now.lua), while the forecast chooses the rank by key.
+spec:RegisterStateExpr("cast_id", function()
+    return 0
+end)
+
+local function fireball(ids, rank)
+    return {
+        variantOf = rank and "fireball",
+        rank = rank,
+        id = ids[1],
+        expects = "travel",
+        velocity = 24,
+        school = "fire",
+        copy = not rank and rest(ids) or nil,
+        cast = function()
+            local base = FIREBALL_CAST[knownRank(ids)] or FIREBALL_CAST[1]
+            return buff.presence_of_mind.up and 0 or (base - 0.1 * talent.improved_fireball.rank) * haste
+        end,
+        cooldown = 0,
+        gcd = "spell",
+
+        spend = function()
+            if cast_id == FIREBALL[1] then
+                return FIREBALL_COST[1]
+            end
+            return FIREBALL_COST[knownRank(ids)] or FIREBALL_COST[1]
+        end,
+        spendType = "mana",
+
+        startsCombat = true,
+        known = function()
+            -- With only rank 1 trained the original already owns its action-bar slot.
+            return knownRank(FIREBALL) > (rank or 0)
+        end,
+        usable = unlocked("fire"),
+
+        now = casts(nil, true),
+        handler = casts(true),
+        onCrit = mastered(FIREBALL_COST, ids),
+    }
+end
+
 spec:RegisterAbilities({
     -- 15% of base mana, +100% a charge (0.15, 0.3, 0.45, 0.6, 0.75 of base at 0-4 charges; hotfix 113554):
     -- `spendBase` prices each a fraction of base (Spec.lua).
@@ -558,30 +616,8 @@ spec:RegisterAbilities({
         onCrit = mastered(FROSTBOLT_COST, FROSTBOLT),
     },
 
-    fireball = {
-        id = 133,
-        expects = "travel",
-        velocity = 24,
-        school = "fire",
-        copy = rest(FIREBALL),
-        cast = function()
-            local base = FIREBALL_CAST[knownRank(FIREBALL)] or FIREBALL_CAST[1]
-            return buff.presence_of_mind.up and 0 or (base - 0.1 * talent.improved_fireball.rank) * haste
-        end,
-        cooldown = 0,
-        gcd = "spell",
-
-        spend = byRank(FIREBALL_COST, FIREBALL),
-        spendType = "mana",
-
-        startsCombat = true,
-        known = knows(FIREBALL),
-        usable = unlocked("fire"),
-
-        now = casts(nil, true),
-        handler = casts(true),
-        onCrit = mastered(FIREBALL_COST, FIREBALL),
-    },
+    fireball = fireball(FIREBALL),
+    fireball_rank1 = fireball({ FIREBALL[1] }, 1),
 
     scorch = {
         id = 2948,

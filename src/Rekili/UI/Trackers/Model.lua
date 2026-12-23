@@ -1,6 +1,14 @@
 -- Per-spec display settings live beside, and never modify, the rotation packs.
 local _, ns = ...
 local T = ns.Trackers
+local L = ns.L
+T.themeOrder = { "auto", "rekili", "ellesmere", "lunar" }
+T.themeNames = {
+    auto = L["Automatic"],
+    rekili = "Rekili",
+    ellesmere = "EllesmereUI",
+    lunar = L["Moonlight"],
+}
 local registry, status = Rekili.Engine.Registry, Rekili.Engine.Output.status
 T.byKey, T.first, T.limit = {}, {}, 8
 for _, spec in ipairs(T.catalog) do
@@ -113,8 +121,12 @@ function T.Copy(db, src, dest)
     db.profiles[dest.key] = copy
 end
 
-function T.Spend(e, active, press)
-    return active == true and press ~= nil and (e.action == press or (e.also and e.also[press]) == true)
+function T.Spend(e, active, press, now)
+    if active ~= true or not press or (e.action ~= press and not (e.also and e.also[press])) then
+        return false
+    end
+    local other = e.preserve and e.preserve[press]
+    return not (other and now and ns.Facade.ObservedAura("player", other, false, now))
 end
 
 function T.Visible(c, active, amount, remaining, target)

@@ -78,7 +78,7 @@ describe("the button-provider registry", function()
         for _, name in ipairs(H.ns.Buttons.Providers()) do
             names[name] = true
         end
-        for _, name in ipairs({ "Blizzard", "Gamepad", "Bartender4", "Dominos", "ElvUI", "ConsolePort" }) do
+        for _, name in ipairs({ "Blizzard", "Gamepad", "Bartender4", "Dominos", "EllesmereUI", "ElvUI", "ConsolePort" }) do
             assert.is_true(names[name], name)
         end
     end)

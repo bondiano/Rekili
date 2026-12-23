@@ -106,6 +106,22 @@ local function held(r, k, now)
     return u > 0 and I.AuraUpAt(1, u, now) -- unit 1: "player"
 end
 
+-- The client can remove Missile Barrage before the channel success is delivered. That
+-- application still paid for Missiles if we claimed it at staging or saw it disappear
+-- in the cast's frame. A naturally expired Barrage cannot protect Clearcasting.
+local function heldAtSpend(r, k, t)
+    local u = M.modUnless[r][k]
+    if u == 0 or I.AuraUpAt(1, u, t) then
+        return u > 0
+    end
+    local U = I.auras
+    local fell, from = U.fellAt[1][u], U.fellFrom[1][u]
+    if from > t or U.fellExp[1][u] <= t or U.rec[1][u].last.observed.t ~= fell then
+        return false
+    end
+    return fell >= t - I.SAME_FRAME or (claimOf[u] or 0) > 0 and claimAp[u] == from
+end
+
 -- Modifier k of slot r's believed talent rank: 1 without `talent`, 0 for a key the class did not register.
 local function rankOf(r, k)
     local t = M.modTalent[r][k]
@@ -286,7 +302,7 @@ function I.SpendCostCharges(a, r, t, event)
     end
     local ja, js, hk = M.modAura[r], M.modSpell[r], M.modHeld[r]
     for k = 1, #mods do
-        hk[k] = held(r, k, t)
+        hk[k] = heldAtSpend(r, k, t)
     end
     for k = 1, #mods do
         if mods[k].charges and ja[k] > 0 and not hk[k] and rankOf(r, k) > 0 and inScope(r, k, a) then

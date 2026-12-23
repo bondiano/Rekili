@@ -72,6 +72,7 @@ local commandHandlers = {
     snapshot = function ( self ) self:MakeSnapshot() end,
     skeleton = function ( self, args, input ) self:HandleSkeletonCommand( input ) end,
     trackers = function ( _, args ) ns.Trackers.Command( args ) end,
+    log      = function ( _, args ) ns.RotationLog.Command( args[2] ) end,
     uikit    = function () ns.UIKit.OpenGallery() end -- the UI kit's developer gallery (unlisted)
 }
 
@@ -574,6 +575,7 @@ function Rekili:DisplayChatCommandList( list )
         self:Print( getSpecializationChunk() )
         self:Print( L["Presets: |cFFFFD100/rek set preset name|r applies one of your specialization's presets (unsaved changes are discarded)."] )
         self:Print( getOtherCommandsChunk() )
+        self:Print( L["Use /rek log, /rek log on, /rek log off or /rek log clear."] )
     elseif list == "toggles" then
         self:Print( getTogglesChunk() )
     elseif list == "modes" then
@@ -637,9 +639,15 @@ function Rekili:HandleMoveCommand( args )
     end
 
     if args[1] == "lock" then
+        local api = ns.EllesmereUI.active and ns.EllesmereUI.api
+        if api and api.IsUnlockModeActive and api:IsUnlockModeActive() and api.ToggleUnlockMode then
+            api:ToggleUnlockMode()
+            return
+        end
         ns.StopConfiguration()
         self:Print( L["UI locked."] )
     else
+        if ns.EllesmereUI.Unlock() then return end
         ns.StartConfiguration()
         self:Print( L["UI unlocked for movement."] )
     end

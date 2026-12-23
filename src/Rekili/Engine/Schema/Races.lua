@@ -179,7 +179,7 @@ local function rankOf(state, m)
     return t and t.rank or 0
 end
 
---- A declared cost of ability `a` after the modifiers in scope whose buff is up in the simulated state. A fraction
+--- A declared cost of ability `a` after the modifiers in scope whose player aura is up in the simulated state. A fraction
 --- (ns.SpendPoints: below 1, or any magnitude under `spendBase`) is returned as declared: ns.SpendPoints prices it whole
 --- first and then calls this with `points` true, so a modifier cuts the whole price, unrounded, as the belief's
 --- I.CostOf and wowsims (e4ef929e54 mana.go:372 then spell.go:1055 ApplyCostModifiers) do: 11% of 1720 is 189, halved
@@ -200,9 +200,11 @@ function M.Apply(cost, a, points)
         -- shortcut: modifiers apply in list order, so a flat listed after a pct lands after it; wowsims adds every flat
         -- to the base before any percent (spell.go:1055). Upgrade when a pack gives one ability both kinds.
         local rank = rankOf(state, m)
+        -- A persistent player debuff can change prices without spending charges (Well of Sorrow).
+        local auras = m.playerDebuff and state.debuff or buff
         if
             rank > 0
-            and (m.aura and buff[m.aura].up or not m.aura and m.talent)
+            and (m.aura and auras[m.aura].up or not m.aura and m.talent)
             and not (m.unless and buff[m.unless].up)
             and inScope(m, a)
         then
@@ -210,7 +212,7 @@ function M.Apply(cost, a, points)
             p, f = type(p) == "table" and p[rank] or p, type(f) == "table" and f[rank] or f
             if type(p) == "number" then
                 if m.perStack then
-                    local n = m.aura and buff[m.aura].stack or 1
+                    local n = m.aura and auras[m.aura].stack or 1
                     p = p * (n and n > 0 and n or 1)
                 end
                 cost = cost * (1 + p)

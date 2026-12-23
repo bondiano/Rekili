@@ -20,6 +20,28 @@
 
 ### Upgrade notes
 
+## v1.2.2
+
+_Released 2026-12-22_
+
+This update makes Warrior and Druid rage tracking more accurate, fixes two settings issues and adds a missing Chinese translation.
+
+### Druid
+- In the Druid settings, the tooltip on a card's reset button now shows the spell's name instead of a code.
+- Just after you shift from Cat Form to Bear Form, a late critical hit from Cat Form usually no longer counts as rage for a moment.
+
+### Warrior
+- Fury: a rage ability now only rarely shows as ready for a moment when it is counting on rage from a melee swing that then misses or is dodged.
+- Protection: your rage is counted too low less often on a Bloodrage tick.
+
+### Core and display
+- Settings: a number you type in a slider's box now takes effect when you click away, not only when you press Enter. Escape restores the old number.
+- Chinese (zhCN): the short spell rank label (such as R3) is now translated. Thanks to dodoels (#26).
+
+### Known issues
+- Warrior, and Druid in Bear Form (mostly when tanking): just after an enemy hits you, your rage can briefly be counted too low by about the rage that hit gave you. An ability you can just afford may then show slightly late, or the first icon may change once and change back.
+- Warrior: the same can happen after you dodge or parry (about 5 rage) and on a Bloodrage tick (about 1 rage).
+
 ## v1.2.1
 
 _Released 2026-12-22_

@@ -1,4 +1,4 @@
--- tests/Forever/dominos_bindings_spec.lua: the Dominos branch of the keybinding reader (Engine/Sim/Events.lua,
+-- tests/Forever/dominos_bindings_spec.lua: the Dominos branch of the keybinding reader (Engine/Sim/Bindings.lua,
 -- ns.ReadKeybindings) with some of DominosFrame1..14 missing (a Dominos setup may not create every bar). A missing
 -- frame or frame without buttons is skipped; slots Dominos does not claim fall back to the default UI bars.
 local headless = require("Game.harness.headless")

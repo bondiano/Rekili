@@ -2,7 +2,7 @@
 -- (Rekili:ForceUpdate with a layer-named reason) now come from Rekili's own handlers of client-shaped events: the
 -- SPELL_UPDATE_USABLE / SPELL_UPDATE_COOLDOWN with the belief's edge flag as their eighth slot (a tracked ability's
 -- flag flipped, Game/Events/EventFacade.lua), PLAYER_SWING, and the combat log's SPELL_MISSED of our refused cast and
--- SWING_DAMAGE of our landed swing (Engine/Sim/Events.lua).
+-- SWING_DAMAGE of our landed swing (Engine/Sim/CombatLogEvents.lua).
 local headless = require("Game.harness.headless")
 local ww = require("Forever.helpers.warrior_world")
 

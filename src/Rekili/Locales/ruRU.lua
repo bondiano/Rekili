@@ -23,7 +23,7 @@ end
 -- L["%s placed on hold."] = ""
 -- L["%s hold removed."] = ""
 
--- Rekili/Engine/Sim/Events.lua
+-- Rekili/Engine/Sim/CastEvents.lua
 -- L["%s does not have any Rekili modules loaded (yet).\nWatch for updates."] = ""
 -- L["Rekili is designed for level %s content.\nIt may not work as expected below level %s."] = ""
 

@@ -5,6 +5,8 @@ return {
     ["src/Rekili/Engine/Sim/Bindings.lua"] = {
         ["healthstone"] = 1,
     },
+    ["src/Rekili/Engine/Sim/CastEvents.lua"] = {},
+    ["src/Rekili/Engine/Sim/CombatLogEvents.lua"] = {},
     ["src/Rekili/Engine/Sim/Constants.lua"] = {
         ["25297"] = 1,
         ["5740"] = 1,
@@ -44,19 +46,17 @@ return {
         ["trinket2"] = 1,
         ["use_items"] = 5,
     },
-    ["src/Rekili/Engine/Sim/Events.lua"] = {
-        ["132"] = 2, -- an action-bar slot number, which a Detect Invisibility aura id now matches
-        ["72"] = 6,
+    ["src/Rekili/Engine/Sim/Events.lua"] = {},
+    ["src/Rekili/Engine/Sim/GearEvents.lua"] = {
         ["UpdateUseItems"] = 2,
         ["actual_main_hand"] = 3,
-        ["actual_trinket1"] = 2,
-        ["actual_trinket2"] = 2,
+        ["actual_trinket1"] = 1,
+        ["actual_trinket2"] = 1,
         ["buildUseItemsList"] = 3,
-        ["main_hand"] = 25,
-        ["null_cooldown"] = 9,
-        ["travel"] = 18,
-        ["trinket1"] = 6,
-        ["trinket2"] = 6,
+        ["main_hand"] = 15,
+        ["null_cooldown"] = 4,
+        ["trinket1"] = 1,
+        ["trinket2"] = 1,
     },
     ["src/Rekili/Engine/Sim/Scripts.lua"] = {
         ["UpdateUseItems"] = 1,
@@ -92,5 +92,6 @@ return {
         ["HUNTER"] = 1,
         ["WARLOCK"] = 1,
     },
+    ["src/Rekili/Engine/Sim/UnitEvents.lua"] = {},
     ["src/Rekili/Engine/Sim/Utils.lua"] = {},
 }

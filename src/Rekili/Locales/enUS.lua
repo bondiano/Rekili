@@ -14,7 +14,7 @@ L["%s placed on hold until end of combat."] = true
 L["%s placed on hold."] = true
 L["%s hold removed."] = true
 
--- Rekili/Engine/Sim/Events.lua
+-- Rekili/Engine/Sim/CastEvents.lua
 L["%s does not have any Rekili modules loaded (yet).\nWatch for updates."] = true
 L["Rekili is designed for level %s content.\nIt may not work as expected below level %s."] = true
 

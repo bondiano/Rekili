@@ -23,7 +23,7 @@ L["%s placed on hold until end of combat."] = "%s bis zum Kampfende zurückgeste
 L["%s placed on hold."] = "%s zurückgestellt."
 L["%s hold removed."] = "%s nicht mehr zurückgestellt."
 
--- Rekili/Engine/Sim/Events.lua
+-- Rekili/Engine/Sim/CastEvents.lua
 L["%s does not have any Rekili modules loaded (yet).\nWatch for updates."] = "%s hat (noch) keine Module von Rekili geladen.\nAchte auf Updates."
 L["Rekili is designed for level %s content.\nIt may not work as expected below level %s."] = "Rekili ist für Inhalte der Stufe %s ausgelegt.\nUnterhalb von Stufe %s funktioniert es eventuell nicht wie erwartet."
 

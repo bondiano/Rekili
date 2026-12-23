@@ -116,7 +116,7 @@ local acts = 0
 local Facade = ns.Facade
 
 --- Our own cast started or succeeded, our channel ended or a swing queue changed: the next publish of every display
---- shows its new icons at once (Engine/Sim/Events.lua's cast and CURRENT_SPELL_CAST_CHANGED handlers).
+--- shows its new icons at once (Engine/Sim/CastEvents.lua's cast and CURRENT_SPELL_CAST_CHANGED handlers).
 function Output.Acted()
     acts = acts + 1
 end

@@ -650,7 +650,7 @@ describe("Engine.Output (headless Arms)", function()
         assert(headless.cycle(H, t))
         assert.is_true(H.ns.Output.steady)
         assert.are.equal(1, H.ns.Output.hold)
-        -- our cast reaches Output.Acted through Rekili's own cast handler (Engine/Sim/Events.lua), not the belief
+        -- our cast reaches Output.Acted through Rekili's own cast handler (Engine/Sim/CastEvents.lua), not the belief
         local acts, acted = 0, H.ns.Output.Acted
         H.ns.Output.Acted = function()
             acts = acts + 1

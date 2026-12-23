@@ -59,7 +59,7 @@ local function attach(rec, ns)
     local E, S, T, L = I.Events, I.Sources, I.Tickets, I.Log
     local MELEE = I.Expect.MELEE
     local via, seen, settledKey = "-", {}, {}
-    -- R24: the core's main-hand swing clock as Engine/Sim/Events.lua's swing branch keeps it from the rows (mh_actual,
+    -- R24: the core's main-hand swing clock as Engine/Sim/CombatLogEvents.lua's swing branch keeps it from the rows (mh_actual,
     -- the speed the hand's PLAYER_SWING carries)
     local mhActual, mhSpeed = 0, 0
     local f = E.frame

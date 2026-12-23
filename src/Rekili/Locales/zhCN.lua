@@ -23,7 +23,7 @@ L["%s placed on hold until end of combat."] = "%s已暂缓，直至战斗结束�
 L["%s placed on hold."] = "%s已暂缓。"
 L["%s hold removed."] = "%s已解除暂缓。"
 
--- Rekili/Engine/Sim/Events.lua
+-- Rekili/Engine/Sim/CastEvents.lua
 L["%s does not have any Rekili modules loaded (yet).\nWatch for updates."] = "%s尚未加载任何 Rekili 模块。\n请留意后续更新。"
 L["Rekili is designed for level %s content.\nIt may not work as expected below level %s."] = "Rekili 专为 %s 级内容设计。\n低于 %s 级时可能无法正常工作。"
 

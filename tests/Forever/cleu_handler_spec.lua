@@ -60,6 +60,69 @@ local function fight(H, on)
 end
 
 describe("the combat-log handler", function()
+    describe("cast events from the log and the player's cast bar #pin", function()
+        local H, me, ability, queued
+
+        before_each(function()
+            H = boot()
+            fight(H, true)
+            me = H.ctl.guid.player
+            ability = { id = 990701, key = "test_bolt", isProjectile = true, velocity = 20 }
+            local abilities = H.Rekili.Class.abilities
+            abilities[ability.id], abilities[ability.key] = ability, ability
+            queued = {}
+            function H.Rekili.State:QueueEvent(...)
+                queued[#queued + 1] = { ... }
+            end
+        end)
+
+        after_each(function()
+            assert.same({}, H.errors)
+        end)
+
+        it("adds the delay margin only when a projectile is requeued after pushback", function()
+            ability.flightTime, ability.impactSpell = 0.75, "impact"
+            H.ctl.casting = { 12000, 14000 }
+            row(H, "SPELL_CAST_START", me, FOE, ability.id)
+            function H.Rekili.State:GetEventInfo()
+                return nil, nil, nil, nil, FOE
+            end
+            H.ctl.casting[2] = 14500
+            H.Fire("UNIT_SPELLCAST_DELAYED", "player", "Cast-1", ability.id)
+            assert.same({
+                { "test_bolt", 12, 14, "CAST_FINISH", FOE, true },
+                { "impact", 14, 0.75, "PROJECTILE_IMPACT", FOE, true },
+                { "test_bolt", 12, 14.5, "CAST_FINISH", FOE, true },
+                { "impact", 14.5, 0.8, "PROJECTILE_IMPACT", FOE, true },
+            }, queued)
+        end)
+
+        it("uses the current range on success, then records the target in cast history", function()
+            function H.ns.Facade.LibRangeCheck:GetRange()
+                return 10, 25
+            end
+            row(H, "SPELL_CAST_SUCCESS", me, FOE, ability.id)
+            assert.same({ { "test_bolt", H.ctl.now, 1.25, "PROJECTILE_IMPACT", FOE, true } }, queued)
+            assert.are.equal(FOE, ability.realUnit)
+            assert.are.equal(ability.key, H.Rekili.State.player.lastcast)
+        end)
+
+        it("uses the macro target for a channel and stops its ticks before the finish", function()
+            ability.isProjectile, ability.channeled, ability.tick_time = false, true, 1
+            H.ctl.channel = { 15000, 18000 }
+            function H.Rekili:GetMacroCastTarget()
+                return FOE
+            end
+            row(H, "SPELL_CAST_SUCCESS", me, "", ability.id)
+            assert.same({
+                { "test_bolt", 15, 18, "CHANNEL_FINISH", FOE, true },
+                { "test_bolt", 15, 16, "CHANNEL_TICK", FOE, true },
+                { "test_bolt", 15, 17, "CHANNEL_TICK", FOE, true },
+            }, queued)
+            assert.are.equal(FOE, ability.realUnit)
+        end)
+    end)
+
     it("does the same with each kind of row (identity table)", function()
         local H = boot()
         local me, st = H.ctl.guid.player, H.Rekili.State

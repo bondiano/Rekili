@@ -225,7 +225,7 @@ end
 
 -- Deaths (audit A14): UNIT_DIED for each death the unit registry learns (Sources/Units.lua: the client's UNIT_DIED and
 -- PLAYER_TARGET_DIED, a plain UnitIsDead), PARTY_KILL for our own kill, both in the client's shape, so Rekili's own
--- enemy count drops the victim at once (Engine/Sim/Events.lua's death_events, ns.eliminateUnit) instead of at the
+-- enemy count drops the victim at once (Engine/Sim/CombatLogEvents.lua's death_events, ns.eliminateUnit) instead of at the
 -- damage grace. Units.lua loads first (Rekili.toc).
 I.Units.OnGone(function(_, guid, why, t)
     if why == I.Units.DEAD and guid ~= "" then

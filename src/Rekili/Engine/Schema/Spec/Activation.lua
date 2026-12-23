@@ -358,7 +358,7 @@ function Rekili:SpecializationChanged()
     ns.updateTalents()
     ns.TtdHintsChanged() -- the time-to-die hints read the talent ranks too (Engine/Sim/Targets.lua)
     ns.TrackedStatics() -- the records' static values, under `state` with this spec's talent ranks (Tracked.lua)
-    -- the core's gear read 1 s later (Engine/Sim/Events.lua): a set-bonus aura reads the belief's records, which this
+    -- the core's gear read 1 s later (Engine/Sim/GearEvents.lua): a set-bonus aura reads the belief's records, which this
     -- build cleared (gear-aware spec §7, Q2); the belief's own full read is at the same time (Sources/Gear.lua)
     ns.queueGearUpdate() -- Events.lua (before this file in the TOC) sets it at load
     if kit then self:SettleSpecChoice( clientID ) end
@@ -451,7 +451,7 @@ function Rekili:SettleSpecChoice( clientID )
     if tree then settledID = pick.id end
 end
 
---- (L2128) The core's gear scan (Engine/Sim/Events.lua ns.updateGear) hands over the main hand's size, the selectors'
+--- (L2128) The core's gear scan (Engine/Sim/GearEvents.lua ns.updateGear) hands over the main hand's size, the selectors'
 --- `weapon.size`; a change settles the pick again (a weapon swap, in combat too: a pack switch, a spec switch only
 --- when a selector's spec differs, as after a talent change).
 function ns.HandSizeRead( size )

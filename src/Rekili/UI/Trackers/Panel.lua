@@ -2,6 +2,7 @@
 -- Only this module owns its frames. Preview values never enter Rekili's simulation.
 local _, ns = ...
 local T, F = ns.Trackers, ns.Facade
+local L = ns.L
 local CreateFrame = F.CreateFrame
 local floor, max, min, ceil = math.floor, math.max, math.min, math.ceil
 local atlas = "Interface\\AddOns\\Rekili\\Media\\Orbs.tga"
@@ -11,6 +12,7 @@ local indicators = {
 }
 local circle = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local white, gold, red = { 1, 0.98, 0.91 }, { 1, 0.84, 0.27 }, { 1, 0.38, 0.22 }
+local ice = { 0.76, 0.88, 1 }
 local empty = {}
 local tenths = {}
 for i = 0, 100 do
@@ -62,7 +64,7 @@ local function sprite(f, index)
     f.sprite = index
 end
 
-local function orb(parent, main)
+local function orb(parent, role)
     local f = CreateFrame("Frame", nil, parent)
     f:EnableMouse(false)
     f.round = true
@@ -82,16 +84,31 @@ local function orb(parent, main)
     f.light:SetVertexColor(1, 0.9, 0.33)
     f.light:SetPoint("CENTER")
     f.light:Hide()
+    if role == "next" then
+        f.key = label(f, 13)
+        f.key:SetWidth(56)
+        f.key:SetJustifyH("RIGHT")
+        f.key:SetPoint("TOPRIGHT", f, "TOPRIGHT", 1, 0)
+        f.caption = label(f, 13)
+        f.caption:SetText(L["Next"])
+        f.caption:SetTextColor(unpack(ice))
+        f.caption:SetPoint("TOP", f, "BOTTOM")
+        f:Hide()
+        return f
+    end
+    local main = role == "main"
     f.value = label(f, main and 22 or 15)
     f.value:SetPoint("CENTER")
     f.time = label(f, main and 17 or 13)
     if main then
         f.Icon = f:CreateTexture(nil, "OVERLAY", nil, 2)
-        f.Icon:SetSize(22, 22)
+        f.Icon:SetSize(19, 19)
         f.Icon:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
         f.Icon:Hide()
         f.time:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 3)
-        f.key = label(f, 16)
+        f.key = label(f, 15)
+        f.key:SetWidth(70)
+        f.key:SetJustifyH("RIGHT")
         f.key:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -3)
         f.key:SetTextColor(unpack(gold))
         f.caption = label(f, 11)
@@ -119,28 +136,35 @@ end
 
 function T.NewPanel(parent)
     local f = CreateFrame("Frame", nil, parent)
-    f:SetSize(400, 154)
     f:SetPoint("CENTER")
     f:EnableMouse(false)
-    f.main = orb(f, true)
+    f.main = orb(f, "main")
     f.main.display, f.main.index = "Primary", 1
-    resize(f.main, 80, 0.85)
+    resize(f.main, 72, 0.85)
     sprite(f.main, 11)
-    place(f.main, f, -151, -27)
+    f.main:SetPoint("LEFT", f, "LEFT", 4, 0)
+    -- Only the current action participates in button handling and proc glow.
     f.buttons = { f.main }
+    local nextIcon = orb(f, "next")
+    f.next = nextIcon
+    resize(nextIcon, 50, 0.82)
+    sprite(nextIcon, 9)
+    nextIcon.rim:SetDesaturated(true)
+    nextIcon.rim:SetVertexColor(unpack(ice))
+    nextIcon:SetPoint("LEFT", f.main, "RIGHT", 8, 0)
     f.cells, f.orbs, f.timers, f.scratch = {}, {}, {}, {}
     local rail = CreateFrame("Frame", nil, f)
-    rail:SetSize(276, 24)
-    place(rail, f, 43, -30)
     f.rail = rail
-    flat(rail, "BACKGROUND", 276, 4, 0, 0, 0.02, 0.02, 0.04, 0.88)
-    flat(rail, "BORDER", 276, 1, 0, 0, 0.81, 0.75, 0.61, 0.88)
+    rail.bg = flat(rail, "BACKGROUND", 1, 4, 0, 0, 0.02, 0.02, 0.04, 0.88)
+    rail.line = flat(rail, "BORDER", 1, 1, 0, 0, 0.81, 0.75, 0.61, 0.88)
+    rail.ticks = {}
     for i = 0, 6 do
-        flat(rail, "BORDER", 2, i % 2 == 0 and 8 or 5, i * 46 - 138, 0, 0.95, 0.87, 0.66, 0.86)
+        rail.ticks[i] = flat(rail, "BORDER", 2, i % 2 == 0 and 8 or 5, 0, 0, 0.95, 0.87, 0.66, 0.86)
     end
     local resource = CreateFrame("Frame", nil, f)
-    resource:SetSize(270, 10)
-    resource.bg = flat(resource, "BACKGROUND", 270, 10, 0, 0, 0.025, 0.025, 0.04, 0.94)
+    resource.bg = resource:CreateTexture(nil, "BACKGROUND")
+    resource.bg:SetColorTexture(0.025, 0.025, 0.04, 0.94)
+    resource.bg:SetAllPoints(resource)
     resource.fill = resource:CreateTexture(nil, "ARTWORK")
     resource.fill:SetPoint("LEFT", resource, "LEFT", 2, 0)
     resource.value = label(resource, 13)
@@ -148,10 +172,37 @@ function T.NewPanel(parent)
     resource:Hide()
     f.resource = resource
     f.demoLabel = label(f, 11)
-    f.demoLabel:SetPoint("BOTTOM", f.main, "TOP", 0, 1)
     f.demoLabel:SetTextColor(unpack(gold))
     f.demoLabel:Hide()
     return f
+end
+
+-- Size for the configured kit, not the currently active auras. Proc changes
+-- must never move the two actions. Leave space for clocks on crowded kits.
+local function layout(f, orbs, timers, orbHeight, timerHeight)
+    local actions = f.spec.trackerOnly and 0 or 136
+    local width = max(184, orbs * 30 - 4, timers * 32 - 4)
+    f.width, f.height = actions + width + 8, max(96, 48 + orbHeight + timerHeight)
+    f:SetSize(f.width, f.height)
+    f.demoLabel:ClearAllPoints()
+    if f.spec.trackerOnly then
+        f.demoLabel:SetPoint("BOTTOM", f, "TOP")
+    else
+        f.demoLabel:SetPoint("BOTTOM", f.main, "TOP", 0, 6)
+    end
+    f.stripX, f.stripWidth = actions / 2, width
+    f.orbY = f.height / 2 - 2 - orbHeight / 2
+    f.timerY = -f.height / 2 + 23 + timerHeight / 2
+    f.meterY = -f.height / 2 + 11
+    local rail = f.rail
+    rail:SetSize(width, 24)
+    place(rail, f, f.stripX, f.timerY)
+    rail.bg:SetWidth(width)
+    rail.line:SetWidth(width)
+    for i = 0, 6 do
+        place(rail.ticks[i], rail, (i - 3) * width / 6, 0)
+    end
+    f.resource:SetWidth(width)
 end
 
 local function clearExtra(pool, n)
@@ -165,6 +216,7 @@ function T.ConfigurePanel(f, spec, p)
     f.spec, f.settings = spec, p
     f.n = #spec.effects + #p.custom
     local nOrbs, nTimers = 0, 0
+    local orbHeight, timerHeight = 44, 0
     for i = 1, f.n do
         local e = T.Effect(spec, p, i)
         local c = p.effects[e.key] or empty
@@ -175,12 +227,15 @@ function T.ConfigurePanel(f, spec, p)
         row.meter = e.kind == "resource" and e.power ~= 4
         row.lane = e.kind == "cooldown"
         f.cells[i] = row
-        if row.lane then
+        if row.lane and not c.hidden and p.timeline ~= false then
             nTimers = nTimers + 1
-        elseif not row.meter then
+            timerHeight = max(timerHeight, row.size)
+        elseif not row.lane and not row.meter and not c.hidden then
             nOrbs = nOrbs + 1
+            orbHeight = max(orbHeight, row.size)
         end
     end
+    layout(f, nOrbs, nTimers, orbHeight, timerHeight)
     for i = #f.orbs + 1, nOrbs do
         f.orbs[i] = orb(f)
     end
@@ -227,11 +282,10 @@ local function meter(f, r)
     local b = f.resource
     local height = max(4, floor(r.size * 0.24))
     local amount = floor(r.amount)
-    place(b, f, 43 + (r.c.x or 0), -62 + (r.c.y or 0))
+    place(b, f, f.stripX + (r.c.x or 0), f.meterY + (r.c.y or 0))
     b:SetHeight(height + 4)
-    b.bg:SetHeight(height + 4)
     b.fill:SetColorTexture(unpack(r.color))
-    b.fill:SetSize(max(0.1, min(1, r.amount / (r.e.max or 100)) * 266), height)
+    b.fill:SetSize(max(0.1, min(1, r.amount / (r.e.max or 100)) * (f.stripWidth - 4)), height)
     b.fill:SetShown(amount > 0)
     b.value:SetText(r.e.power == 0 and (amount .. "%") or amount)
     b:Show()
@@ -241,19 +295,19 @@ end
 -- markers horizontally keeps their clocks readable even at the 30s boundary.
 local function timers(f, n)
     local rows = f.scratch
-    local right = 181
+    local width = f.stripWidth
+    local left, right = f.stripX - width / 2, f.stripX + width / 2
     for i = n, 1, -1 do
         local r = rows[i]
-        local w = min(r.size, 270 / n - 4)
+        local w = min(r.size, (width + 4) / n - 4)
         r.drawSize = w
-        r.x = min(right - w / 2, -95 + min(30, r.left or 30) * 9.2)
+        r.x = min(right - w / 2, left + min(30, r.left or 30) * width / 30)
         right = r.x - w / 2 - 4
     end
-    local left = -95
     for i = 1, n do
         local r = rows[i]
         local x = max(r.x, left + r.drawSize / 2)
-        drawEffect(f.timers[i], r, x, -30, r.drawSize)
+        drawEffect(f.timers[i], r, x, f.timerY, r.drawSize)
         left = x + r.drawSize / 2 + 4
     end
     clearExtra(f.timers, n)
@@ -272,8 +326,8 @@ local function targetType()
     return hostile and "enemy" or "ally"
 end
 
--- Synthetic facts for a ten-second demonstration. The main action changes
--- halfway through while the same proc stays visible, so the two cues are distinct.
+-- Synthetic facts for a ten-second demonstration. The forecast becomes
+-- the current action while the same proc stays visible.
 local demoCD = { 26, 16, 7.3 }
 local function sample(r, i, elapsed)
     local e = r.e
@@ -322,7 +376,8 @@ local function demoAction(f, elapsed)
             end
         end
     end
-    if chosen and elapsed >= 2.5 then
+    local first = f.cells[1].texture
+    if chosen then
         local action = chosen.e.action
         if chosen.e.key == "clearcasting" and f.spec.spec == "balance" then
             action = "starfire"
@@ -330,24 +385,55 @@ local function demoAction(f, elapsed)
         if chosen.e.key == "clearcasting" and f.spec.spec == "guardian" then
             action = "maul"
         end
-        return action, demoIcons[action] or chosen.texture
+        local second = demoIcons[action] or chosen.texture
+        if elapsed >= 2.5 then
+            return action, second, first
+        end
+        return nil, first, second
     end
-    return nil, f.cells[1].texture
+    return nil, first, f.cells[2] and f.cells[2].texture
 end
 
-local function drawPress(f, rec, texture, spend, now, resolved)
+function T.ClearActions(f)
     local b = f.main
-    if not texture or f.spec.trackerOnly then
-        b.Action, b.lastAction, b.recIndex, b.Recommendation = nil, nil, 0, nil
-        b:Hide()
+    b.Action, b.lastAction, b.recIndex, b.Recommendation = nil, nil, 0, nil
+    b:Hide()
+    f.next:Hide()
+end
+
+local function actionTexture(f, rec)
+    if not rec then
         return
     end
-    b.Action, b.lastAction = rec and rec.actionName, rec and rec.actionName
-    b.Recommendation, b.recIndex = rec, rec and 1 or 0
+    local icon = rec.iconOverride or rec.texture
+    if icon and icon ~= 0 and icon ~= 134400 then
+        return icon
+    end
+    -- Some Forever spell ranks lack artwork. Only reuse a known exact match.
+    if rec.actionID then
+        for i = 1, f.n do
+            local row = f.cells[i]
+            if row.e.kind ~= "resource" and row.e.id == rec.actionID and row.texture ~= 134400 then
+                return row.texture
+            end
+        end
+    end
+end
+
+local function drawAction(b, rec, texture)
     if b.Image ~= texture then
         b.Image = texture
         b.Texture:SetTexture(texture)
     end
+    b.key:SetText(rec and rec.keybind or "")
+    b:Show()
+end
+
+local function drawPress(f, rec, texture, spend, now, resolved)
+    local b = f.main
+    b.Action, b.lastAction = rec and rec.actionName, rec and rec.actionName
+    b.Recommendation, b.recIndex = rec, rec and 1 or 0
+    drawAction(b, rec, texture)
     local wait = rec and rec.exact_time and rec.exact_time - now
     local range = resolved and resolved.inRange == false
     b.Texture:SetDesaturated((wait and wait > Rekili.Engine.READY) or Rekili.Pause or false)
@@ -361,24 +447,24 @@ local function drawPress(f, rec, texture, spend, now, resolved)
         b.Icon:SetTexture(marker)
     end
     b.Icon:SetShown(marker ~= nil)
-    b.key:SetText(rec and rec.keybind or "")
     b.time:SetText(spend and clock(spend.left) or "")
     b.time:SetTextColor(unpack(spend and spend.urgent and red or gold))
     b.value:SetText(wait and wait > Rekili.Engine.READY and clock(wait) or "")
     b.caption:SetText(rec and rec.caption or "")
     b.light:SetShown(spend ~= nil)
-    b:Show()
 end
 
 function T.Paint(f, now, out, elapsed, resolved)
     local preview = elapsed ~= nil
-    local rec = out and out.count > 0 and out.recs[1] or nil
-    local press, texture
+    local rec = out and out.wanted ~= 0 and out.count > 0 and out.recs[1] or nil
+    local press, texture, following, nextTexture
     if preview then
-        press, texture = demoAction(f, elapsed)
+        press, texture, nextTexture = demoAction(f, elapsed)
     elseif rec then
-        texture = rec.iconOverride or rec.texture
-        if not resolved or (resolved.inRange ~= false and resolved.usable ~= false) then
+        texture = actionTexture(f, rec)
+        following = out.count >= 2 and out.recs[2] or nil
+        nextTexture = actionTexture(f, following)
+        if texture and (not resolved or (resolved.inRange ~= false and resolved.usable ~= false)) then
             press = T.Recommended(now)
         end
     end
@@ -416,19 +502,19 @@ function T.Paint(f, now, out, elapsed, resolved)
                     f.scratch[pos] = r
                 end
             else
-                total = total + r.size + 5
+                total = total + r.size + 4
             end
         end
     end
-    local ratio = min(1, 384 / max(1, total))
-    local x, seen = (5 - total) * 0.5 * ratio, 0
+    local ratio = min(1, (f.stripWidth + 4) / max(1, total))
+    local x, seen = f.stripX + (4 - total) * 0.5 * ratio, 0
     for i = 1, f.n do
         local r = f.cells[i]
         if r.visible and not r.lane and not r.meter then
             seen = seen + 1
             local size = r.size * ratio
-            drawEffect(f.orbs[seen], r, x + size / 2, 40, size)
-            x = x + size + 5 * ratio
+            drawEffect(f.orbs[seen], r, x + size / 2, f.orbY, size)
+            x = x + size + 4 * ratio
         end
     end
     clearExtra(f.orbs, seen)
@@ -438,7 +524,16 @@ function T.Paint(f, now, out, elapsed, resolved)
     else
         f.resource:Hide()
     end
-    drawPress(f, rec, texture, spend, now, resolved)
+    if not texture or f.spec.trackerOnly then
+        T.ClearActions(f)
+    else
+        drawPress(f, rec, texture, spend, now, resolved)
+        if nextTexture then
+            drawAction(f.next, following, nextTexture)
+        else
+            f.next:Hide()
+        end
+    end
     f:Show()
     return spend and press
 end

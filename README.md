@@ -8,7 +8,9 @@ Rekili recommends abilities in WoW Forever and lets you edit rotations in game. 
 
 ## Class trackers
 
-Mage, Priest, Druid, Rogue and Warlock start with one Primary recommendation. The spheres show current effects and stacks. Cooldowns move toward the left end of a 30-second scale. A gold ring and the matching action bar button light up together when the current recommendation can spend an observed proc. The countdown turns red at the warning threshold. A proc can stay visible while the rotation calls for a different spell. Discipline, Holy Priest and Restoration Druid show trackers only.
+Mage, Priest, Druid, Rogue and Warlock start with a compact Primary display. The large icon is the current action. The smaller **Next** icon shows the second recommendation and its key binding, even when the same spell comes up twice. It disappears when the rotation has no second action. Discipline, Holy Priest and Restoration Druid show trackers only.
+
+The spheres on the right show active effects and stacks. Cooldowns move toward the left end of a 30-second scale. A gold ring and the matching action bar button light up together when the current recommendation can spend an observed proc. The countdown turns red at the warning threshold. A proc can stay visible while the rotation calls for a different spell.
 
 Open `/rek trackers` out of combat to choose a class, specialization and effect. The preview updates as you edit. Click the eye to hide an effect. Adjust its size, offsets, color, minimum stacks or resource, remaining time and target filter. All enabled filters must match. A zero threshold disables that filter. Add up to eight custom player buffs, target debuffs or cooldowns per specialization by spell ID. Custom effects only display observed data. Copying a layout replaces custom entries and transfers settings for shared effects without changing the rotation or the destination HUD switch.
 

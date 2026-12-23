@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T09:46:04Z",
+  "title": "Rekili class trackers",
+  "extensions": {
+    "typographyMeta": {
+      "binding": { "displayName": "Binding", "purpose": "Current binding and stack counts." },
+      "timer": { "displayName": "Timer", "purpose": "Effect clocks, resource values, next binding and caption." },
+      "caption": { "displayName": "Caption", "purpose": "Current action caption and demo label." }
+    }
+  },
+  "components": [],
+  "narrative": {
+    "northStar": "Current action first",
+    "overview": "The largest spell tells the player what to press. The smaller spell beside it shows what comes next. A separate strip explains which effects are active and how much time remains.",
+    "keyCharacteristics": [
+      "Stable spell positions as effects appear and expire.",
+      "One shared layout for combat, demos and previews."
+    ],
+    "rules": [
+      {
+        "name": "The Proc Rule",
+        "body": "Only a current action that can spend an active proc lights both the spell and the matching action bar button.",
+        "section": "colors"
+      }
+    ],
+    "dos": [],
+    "donts": []
+  }
+}

@@ -109,6 +109,25 @@ test("Arcane/Pyroblast precasts Wrath on one target or Flamestrike on three targ
     end)
 end)
 
+test("The compact HUD shows the actual second spell beside the glowing current press", function()
+    withRotation("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 1326079, 12043, 11366, 2136 }, function(expect)
+        A_Admin.AddBuff(400625, "Heating Up", 135824, 20, 3)
+        A_Admin.AddBuff(400573, "Arcane Blast", 135735, 18, 3)
+        A_Admin.SetSpellCooldown(2136, 8)
+        expect(11366, "pyroblast")
+        local panel = RekiliDisplayPrimary.styleFrames.trackers
+        local out = Rekili.Engine.Output.Primary
+        assertTrue(out.count >= 2)
+        assertTrue(panel.main.light:IsShown())
+        assertTrue(panel.next:IsVisible())
+        assertEquals(out.recs[2].iconOverride or out.recs[2].texture, panel.next.Image)
+        assertEquals(false, panel.next.light:IsShown())
+        assertTrue(panel.main:GetRight() < panel.next:GetLeft())
+        assertTrue(panel.next:GetRight() < panel.rail:GetLeft())
+        assertTrue(panel:GetWidth() < 400 and panel:GetHeight() < 154)
+    end)
+end)
+
 test("Arcane/Pyroblast spends Presence of Mind on Wrath even with a Pyroblast proc", function()
     withRotation("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 1326079, 12043, 11366, 2136 }, function(expect)
         A_Admin.AddBuff(400625, "Heating Up", 135824, 20, 3)

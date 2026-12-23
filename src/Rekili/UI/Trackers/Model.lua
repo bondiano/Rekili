@@ -177,13 +177,13 @@ end
 
 function T.Size(effect)
     if effect.kind == "cooldown" then
-        return 30
+        return 28
     end
     if effect.kind == "resource" and effect.power ~= 4 then
         return 32
     end
     if effect.key == "arcane_blast" or effect.key == "heating_up" then
-        return 64
+        return 44
     end
-    return effect.kind == "proc" and 48 or 46
+    return effect.kind == "proc" and 38 or 36
 end

@@ -5,7 +5,6 @@ local T, F = ns.Trackers, ns.Facade
 local L = ns.L
 local Style = {}
 T.Style = Style
-local W, H = 400, 154
 local demo
 local function noOp() end
 Style.OnGameEvent = noOp
@@ -26,7 +25,7 @@ function Style.Build(d)
         d.styleFrames.trackers = f
     end
     local p = setup(f, T.Current())
-    d:SetSize(W * (p.scale or 1), H * (p.scale or 1))
+    d:SetSize(f.width * (p.scale or 1), f.height * (p.scale or 1))
     d.NewRecommendations = true
     d.trackerNext = 0
     return f.buttons
@@ -36,7 +35,7 @@ function Style.Clear(d)
     local f = d.styleFrames.trackers
     if f then
         f:Hide()
-        f.main.lastAction, f.main.Action, f.main.recIndex, f.main.Recommendation = nil, nil, 0, nil
+        T.ClearActions(f)
     end
     ns.UI.BarGlow.Tracker(nil)
 end
@@ -144,14 +143,14 @@ function T.Preview(parent, spec, selectedKey)
     f.selected, f.nextPaint = selectedKey, 0
     local p = setup(f, spec)
     -- Keep shifted effects in view without changing their saved world offsets.
-    local top, bottom, extent = H / 2, -H / 2, W / 2
+    local top, bottom, extent = f.height / 2, -f.height / 2, f.width / 2
     for i = 1, f.n do
         local row = f.cells[i]
         if not row.c.hidden and (not row.lane or p.timeline ~= false) then
-            local y = (row.meter and -62 or row.lane and -30 or 40) + (row.c.y or 0)
+            local y = (row.meter and f.meterY or row.lane and f.timerY or f.orbY) + (row.c.y or 0)
             local radius = row.meter and 13 or (row.size / 2 + 10)
             top, bottom = math.max(top, y + radius), math.min(bottom, y - radius)
-            extent = math.max(extent, W / 2 + math.abs(row.c.x or 0))
+            extent = math.max(extent, math.abs(f.stripX + (row.c.x or 0)) + f.stripWidth / 2)
         end
     end
     local fit = math.min((parent:GetWidth() - 12) / (extent * 2), (parent:GetHeight() - 12) / (top - bottom))

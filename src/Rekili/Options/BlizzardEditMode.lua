@@ -139,9 +139,12 @@ local function refresh(d)
     local width, height = d.frame:GetSize()
     if d.tracker then
         local sample = preview.sample
+        if sample.settings.timeline ~= d.timeline then
+            sample.settings.timeline = d.timeline
+            T.ConfigurePanel(sample, session.spec, sample.settings)
+        end
         width, height = sample:GetSize()
         sample:SetScale(scale)
-        sample.settings.timeline = d.timeline
         T.Paint(sample, 0, nil, 0)
     else
         d.frame:SetScale(scale)
@@ -151,10 +154,27 @@ local function refresh(d)
     local minX, maxX, minY, maxY = limits(preview, d.frame, width, height)
     local x = math.max(minX, math.min(maxX, d.x))
     local y = math.max(minY, math.min(maxY, d.y))
-    if d.dirty.scale and x ~= d.x then d.dirty.x = true end
-    if d.dirty.scale and y ~= d.y then d.dirty.y = true end
+    if d.dirty.scale or d.dirty.timeline then
+        if x ~= d.x then d.dirty.x = true end
+        if y ~= d.y then d.dirty.y = true end
+    end
     d.x, d.y = x, y
     position(preview, d.x, d.y)
+    -- Keep Blizzard's selection instructions clear of both spell icons.
+    local title = preview.outline.Label
+    if title and preview.sample then
+        title:ClearAllPoints()
+        if d.tracker then
+            title:SetWidth(width)
+            if y > maxY - 24 then
+                title:SetPoint("TOP", preview, "BOTTOM", 0, -5)
+            else
+                title:SetPoint("BOTTOM", preview, "TOP", 0, 5)
+            end
+        else
+            title:SetAllPoints(preview.outline)
+        end
+    end
     if session.selected ~= d then return end
     panel.loading = true
     setSlider(panel.scale, d.scale, nil, nil, "%")
@@ -296,7 +316,9 @@ local function bindPreview(d, index)
         frame.editModePreview = true
         T.Style.Clear(frame)
         preview.sample = preview.sample or T.NewPanel(preview)
-        T.ConfigurePanel(preview.sample, session.spec, { effects = d.tracker.effects, custom = d.tracker.custom })
+        T.ConfigurePanel(preview.sample, session.spec, {
+            effects = d.tracker.effects, custom = d.tracker.custom, timeline = d.timeline,
+        })
         outline:SetAllPoints(preview)
     else
         if d.id == notifications then
@@ -310,6 +332,10 @@ local function bindPreview(d, index)
     end
     refresh(d)
     if session.selected == d then outline:ShowSelected() else outline:ShowHighlighted() end
+    -- Preserve the native border and make the sample underneath readable.
+    if outline.Center and preview.sample then
+        outline.Center:SetAlpha(d.tracker and 0.3 or 1)
+    end
     preview:Show()
 end
 
@@ -380,23 +406,25 @@ end
 local function checkbox(key, title, x)
     local check = create("CheckButton", nil, panel, "UICheckButtonTemplate")
     check:SetSize(26, 26)
-    check:SetPoint("TOPLEFT", x, -84)
-    check:SetHitRectInsets(0, -102, 0, 0)
+    check:SetPoint("TOPLEFT", x, -71)
+    check:SetHitRectInsets(0, -94, 0, 0)
     check:RegisterForClicks("LeftButtonUp")
     label(check, title):SetPoint("LEFT", check, "RIGHT", 1, 0)
     check:SetScript("OnClick", function(self) change(key, self:GetChecked()) end)
     panel[key] = check
 end
 
-local function slider(key, title, top, step)
+local function slider(key, title, y, step)
     local s = create("Slider", nil, panel, "MinimalSliderTemplate")
-    s:SetPoint("TOPLEFT", 23, -top - 17)
-    s:SetWidth(262)
+    local scale = key == "scale"
+    s:SetPoint("LEFT", panel, "TOPLEFT", scale and 23 or 42, -y)
+    s:SetWidth(scale and 246 or 181)
     s:SetValueStep(step)
     s:SetObeyStepOnDrag(true)
-    label(panel, title):SetPoint("TOPLEFT", 23, -top)
+    local labelY = scale and 18 - y or -y
+    label(panel, title):SetPoint("LEFT", panel, "TOPLEFT", 23, labelY)
     s.value = label(panel, "")
-    s.value:SetPoint("TOPRIGHT", -23, -top)
+    s.value:SetPoint("RIGHT", panel, "TOPRIGHT", -23, labelY)
     s.value:SetTextColor(1, 0.82, 0)
     s:EnableMouseWheel(true)
     s:SetScript("OnMouseWheel", function(self, delta) self:SetValue(self:GetValue() + delta * step) end)
@@ -409,41 +437,41 @@ local function buildPanel(manager)
     panel:Hide()
     panel:SetFrameStrata("DIALOG")
     panel:SetClampedToScreen(true)
-    panel:SetSize(308, 342)
+    panel:SetSize(292, 282)
     panel:SetMovable(true)
     panel:EnableMouse(true)
     panel:RegisterForDrag("LeftButton")
     panel:SetScript("OnDragStart", function(self) self:StartMoving() end)
     panel:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
-    create("Frame", nil, panel, "DialogBorderTranslucentTemplate"):SetAllPoints(panel)
-    label(panel, addon):SetPoint("TOP", 0, -20)
+    create("Frame", nil, panel, "DialogBorderOpaqueTemplate"):SetAllPoints(panel)
+    label(panel, addon):SetPoint("TOP", 0, -17)
     panel.close = create("Button", nil, panel, "UIPanelCloseButton")
     panel.close:SetPoint("TOPRIGHT", -1, -1)
     panel.close:SetScript("OnClick", deselect)
     panel.dropdown = create("DropdownButton", nil, panel, "WowStyle1DropdownTemplate")
-    panel.dropdown:SetPoint("TOPLEFT", 20, -44)
-    panel.dropdown:SetWidth(268)
+    panel.dropdown:SetPoint("TOPLEFT", 20, -38)
+    panel.dropdown:SetWidth(252)
     checkbox("enabled", L["Enabled"], 18)
-    checkbox("timeline", L["Timeline"], 148)
-    slider("scale", L["HUD scale"], 120, 5)
+    checkbox("timeline", L["Timeline"], 140)
+    slider("scale", L["HUD scale"], 128, 5)
     panel.scale:SetMinMaxValues(60, 150)
-    slider("x", L["X"], 166, 1)
-    slider("y", L["Y"], 212, 1)
-    panel.reset = action(panel, L["Reset position"], 268, resetPosition)
-    panel.reset:SetPoint("TOPLEFT", 20, -260)
+    slider("x", L["X"], 155, 1)
+    slider("y", L["Y"], 182, 1)
+    panel.reset = action(panel, L["Reset position"], 252, resetPosition)
+    panel.reset:SetPoint("TOPLEFT", 20, -204)
 
     actions = create("Frame", "RekiliEditModeActions", UIParent)
     actions:Hide()
     actions:SetFrameStrata("DIALOG")
     actions:SetClampedToScreen(true)
-    actions:SetSize(308, 84)
+    actions:SetSize(292, 84)
     actions.border = create("Frame", nil, actions, "DialogBorderTranslucentTemplate")
     actions.border:SetAllPoints(actions)
     actions.title = label(actions, addon)
     actions.title:SetPoint("TOP", 0, -19)
-    panel.save = action(actions, L["Save"], 130, function() finish(true) end)
+    panel.save = action(actions, L["Save"], 122, function() finish(true) end)
     panel.save:SetPoint("BOTTOMLEFT", 20, 20)
-    panel.cancel = action(actions, L["Cancel"], 130, function() finish(false) end)
+    panel.cancel = action(actions, L["Cancel"], 122, function() finish(false) end)
     panel.cancel:SetPoint("BOTTOMRIGHT", -20, 20)
 
     manager:HookScript("OnHide", suspend)

@@ -33,6 +33,7 @@ describe("class tracker HUD", function()
         watch(panel)
         watch(panel.orbs[1])
         watch(panel.main.light)
+        watch(panel.next)
         d.alpha, d.blankVersion = 1, nil
         local key = H.CreateFrame("Button", nil, H.env.UIParent)
         H.ns.Buttons.map.arcane_missiles = { n = 1, key }
@@ -58,10 +59,107 @@ describe("class tracker HUD", function()
         end
         out.count, out.wanted = 2, 2
         local rec = out.recs[1]
-        rec.actionName, rec.exact_time, rec.texture = action, now + delay, 136096
-        out.recs[2].actionName = "arcane_missiles"
+        rec.actionName, rec.exact_time = action, now + delay
+        rec.actionID, rec.texture = 5143, 136096
+        if action == "arcane_blast" then
+            rec.actionID, rec.texture = 400574, 135735
+        end
+        local nextRec = out.recs[2]
+        nextRec.actionName, nextRec.actionID = "arcane_missiles", 5143
+        nextRec.texture, nextRec.keybind = 136096, "S-2"
         T.Style.Draw(d, nil, out)
     end
+
+    it("shows the second press including repeats, binding and icon overrides without making it actionable", function()
+        draw("arcane_blast", 0, 5)
+        assert.is_true(panel.next:IsShown())
+        assert.equals(136096, panel.next.Image)
+        assert.equals("S-2", panel.next.key:GetText())
+        assert.is_true(panel.main.diameter > panel.next.diameter)
+        assert.is_nil(lit)
+        draw("arcane_missiles", 0, 5)
+        assert.is_true(panel.next:IsShown())
+        assert.equals(panel.main.Image, panel.next.Image)
+        out.recs[2].iconOverride, out.recs[2].keybind = 135808, nil
+        T.Style.Draw(d, nil, out)
+        assert.equals(135808, panel.next.Image)
+        assert.equals("", panel.next.key:GetText())
+    end)
+
+    it("uses known tracker art for a missing spell texture only on an exact ID match", function()
+        draw("arcane_blast", 0, 5)
+        local rec = out.recs[2]
+        rec.actionName, rec.actionID, rec.texture = "fire_blast", 2136, 134400
+        T.Style.Draw(d, nil, out)
+        assert.is_true(panel.next:IsShown())
+        assert.equals(panel.cells[8].texture, panel.next.Image)
+        rec.actionID, rec.texture = 12051, nil -- Mana uses Evocation's ID for presentation only.
+        T.Style.Draw(d, nil, out)
+        assert.is_false(panel.next:IsShown())
+        rec.actionID = 999999
+        T.Style.Draw(d, nil, out)
+        assert.is_false(panel.next:IsShown())
+    end)
+
+    it("drops stale forecasts when a record is incomplete, the queue shrinks or the display clears", function()
+        draw("arcane_blast", 0, 5)
+        out.recs[2].texture = nil
+        T.Style.Draw(d, nil, out)
+        assert.is_false(panel.next:IsShown())
+        draw("arcane_blast", 0, 5)
+        out.count = 1
+        T.Style.Draw(d, nil, out)
+        assert.is_false(panel.next:IsShown())
+        assert.equals("arcane_blast", panel.main.lastAction)
+        draw("arcane_blast", 0, 5)
+        out.recs[1].texture = nil
+        T.Style.Draw(d, nil, out)
+        assert.is_false(panel.next:IsShown())
+        draw("arcane_blast", 0, 5)
+        out.wanted = 0
+        T.Style.Draw(d, nil, out)
+        assert.is_false(panel.next:IsShown())
+        assert.is_nil(panel.main.Recommendation)
+        draw("arcane_blast", 0, 5)
+        T.Style.Clear(d)
+        assert.is_false(panel.next:IsShown())
+        assert.is_nil(panel.main.Recommendation)
+    end)
+
+    it("advances the preview pair together and hides both actions for tracker-only specs", function()
+        local parent = H.CreateFrame("Frame", nil, H.env.UIParent)
+        T.Preview(parent, panel.spec)
+        local sample = parent.trackerPreview
+        watch(sample.main)
+        watch(sample.next)
+        T.Paint(sample, 0, nil, 0)
+        assert.is_true(sample.next:IsShown())
+        local forecast = sample.next.Image
+        T.Paint(sample, 0, nil, 3)
+        assert.equals(forecast, sample.main.Image)
+        assert.is_true(sample.next:IsShown())
+        T.Preview(parent, T.byKey["PRIEST:holy"])
+        assert.is_false(sample.main:IsShown())
+        assert.is_false(sample.next:IsShown())
+        assert.is_nil(lit)
+    end)
+
+    it("keeps the compact footprint stable across procs and makes room for custom clocks", function()
+        draw("arcane_blast", 0, 5)
+        assert.equals(328, panel.width)
+        assert.equals(120, panel.height)
+        draw("arcane_blast", 0, nil)
+        assert.equals(328, panel.width)
+        assert.equals(120, panel.height)
+        local p = panel.settings
+        for i = 1, T.limit do
+            assert(T.Add(p, panel.spec, 100000 + i, "buff"))
+        end
+        T.ConfigurePanel(panel, panel.spec, p)
+        T.Paint(panel, 0, nil, 0)
+        assert.is_true(panel.stripWidth >= #panel.orbs * 29)
+        assert.is_true(panel.orbs[#panel.orbs].diameter >= 24)
+    end)
 
     it("keeps the proc even when its spender is second, then lights only the due press and its mapped key", function()
         draw("arcane_blast", 0, 5)
@@ -115,6 +213,7 @@ describe("class tracker HUD", function()
         H.Rekili:UpdateDisplayVisibility()
         draw("arcane_missiles", 0, 3)
         assert.is_nil(panel.main.lastAction)
+        assert.is_false(panel.next:IsShown())
         out.version = out.version + 1
         draw("arcane_missiles", 0, 3)
         assert.equals("arcane_missiles", panel.main.lastAction)

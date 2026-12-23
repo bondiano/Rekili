@@ -190,6 +190,20 @@ describe("Blizzard Edit Mode", function()
         assert.equals(77, primary.x)
     end)
 
+    it("reclaims the timeline space in the draft and keeps the live settings intact on cancel", function()
+        local p = open()
+        local height = p.preview.sample.height
+        function p.timeline:GetChecked()
+            return false
+        end
+        click(p.timeline)
+        assert.is_true(p.preview.sample.height < height)
+        assert.is_nil(tracker.timeline)
+        click(p.cancel)
+        assert.equals(height, display.editModeMover.sample.height)
+        assert.is_nil(tracker.timeline)
+    end)
+
     it("keeps precise offsets and untouched defaults when only the scale changes", function()
         primary.x, primary.y, tracker.timeline = 17.33, -188.256, nil
         local p = open()

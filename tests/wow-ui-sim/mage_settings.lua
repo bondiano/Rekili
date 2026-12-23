@@ -32,3 +32,102 @@ test("WoW AddOns settings opens Rekili's rotation editor and configuration", fun
         end
     end
 end)
+
+test("Edit Mode previews and saves several Rekili displays independently of the Blizzard layout", function()
+    local name = "Jasnah Arcane/Pyroblast 32/16/3"
+    local profile = Rekili.DB.profile
+    local pack = assert(rawget(profile.packs, name))
+    assertTrue(Rekili:ActivatePack(pack.spec, name))
+    A_Admin.AdvanceTime(6)
+    for _ = 1, 10 do
+        A_Admin.AdvanceTime(0.05)
+    end
+    local primary, aoe, notifications = profile.displays.Primary, profile.displays.AOE, profile.notifications
+    local tracker = RekiliDisplayPrimary.styleFrames.trackers.settings
+    local x, scale, timeline = primary.x, tracker.scale, tracker.timeline
+    local aoeY, aoeScale, notifyX = aoe.y, aoe.displayScale, notifications.x
+    local manager = _G.EditModeManagerFrame
+    local changed = manager:HasActiveChanges()
+    -- Drive the public callbacks without running Blizzard's protected target/focus reset from addon Lua.
+    EventRegistry:TriggerEvent("EditMode.Enter")
+    local panel = assert(_G.RekiliEditModePanel)
+    local actions = assert(_G.RekiliEditModeActions)
+    assertEquals(false, panel:IsVisible())
+    assertEquals(false, actions:IsVisible())
+    local first = assert(RekiliDisplayPrimary.editModeMover)
+    local second = assert(RekiliDisplayAOE.editModeMover)
+    local notice = assert(RekiliNotification.editModeMover)
+    assertTrue(first.sample:IsVisible())
+    assertTrue(first.outline:IsMouseEnabled())
+    assertTrue(second.outline:IsVisible())
+    assertTrue(notice.outline:IsVisible())
+    assertEquals(second, (select(2, RekiliDisplayAOE:GetPoint())))
+    assertEquals(notice, (select(2, RekiliNotification:GetPoint())))
+
+    -- Drag without opening settings. The standalone buttons must be usable immediately.
+    notice.outline:GetScript("OnDragStart")(notice.outline)
+    notice:ClearAllPoints()
+    notice:SetPoint("CENTER", UIParent, "CENTER", -90, 0)
+    notice.outline:GetScript("OnDragStop")(notice.outline)
+    assertEquals(false, panel:IsVisible())
+    assertTrue(panel.save:IsVisible())
+    assertEquals(UIParent, actions:GetParent())
+    assertEquals(notifyX, notifications.x)
+
+    first.outline:Click()
+    assertTrue(panel:IsVisible())
+    assertEquals(panel, actions:GetParent())
+    assertEquals(first, panel.preview)
+    panel.x:SetValue(119)
+    panel.scale:SetValue(125)
+    panel.timeline:Click()
+    assertEquals(false, panel.preview.sample.rail:IsShown())
+    assertEquals(x, primary.x)
+    assertEquals(scale, tracker.scale)
+    assertEquals(timeline, tracker.timeline)
+
+    second.outline:Click()
+    assertEquals(false, panel.timeline:IsVisible())
+    assertEquals(second, panel.preview)
+    assertTrue(first.sample:IsVisible())
+    panel.y:SetValue(-148)
+    panel.scale:SetValue(115)
+    panel.close:Click()
+    assertEquals(false, panel:IsVisible())
+    assertTrue(panel.save:IsVisible())
+    notice.outline:Click()
+    assertEquals(notice, panel.preview)
+    assertEquals(-90, panel.x:GetValue())
+    assertEquals(aoeY, aoe.y)
+    assertEquals(notifyX, notifications.x)
+    panel.save:Click()
+    assertEquals(false, panel:IsShown())
+    assertEquals(119, primary.x)
+    assertEquals(1.25, tracker.scale)
+    assertEquals(false, tracker.timeline)
+    assertEquals(-148, aoe.y)
+    assertEquals(1.15, aoe.displayScale)
+    assertEquals(-90, notifications.x)
+    assertEquals(changed, manager:HasActiveChanges())
+
+    assertTrue(first.outline:IsVisible())
+    first.outline:Click()
+    assertEquals(125, panel.scale:GetValue())
+    panel.x:SetValue(140)
+    panel.dropdown:Increment()
+    assertEquals(second, panel.preview)
+    assertTrue(second.outline:GetFrameLevel() > notice.outline:GetFrameLevel())
+    panel.close:Click()
+    assertTrue(second.outline:GetFrameLevel() < notice.outline:GetFrameLevel())
+    EventRegistry:TriggerEvent("EditMode.Exit")
+    assertEquals(119, primary.x)
+    assertEquals(false, actions:IsVisible())
+    assertEquals(false, panel:IsVisible())
+    assertEquals(false, first:IsVisible())
+    assertEquals(nil, RekiliDisplayAOE.editModeMover)
+    assertEquals(UIParent, (select(2, RekiliNotification:GetPoint())))
+    primary.x, tracker.scale, tracker.timeline = x, scale, timeline
+    aoe.y, aoe.displayScale, notifications.x = aoeY, aoeScale, notifyX
+    Rekili:BuildUI()
+    Rekili:UpdateDisplayVisibility()
+end)

@@ -44,12 +44,39 @@ local DISPLAY_NAMES = {
     Interrupts = L["Interrupts"],
     Defensives = L["Defensives"],
 }
+ns.UI.DisplayNames = DISPLAY_NAMES
 
 local Masque, MasqueGroup
 local _
 
 function Rekili:GetScale()
     return PixelUtil.GetNearestPixelSize( 1, PixelUtil.GetPixelToUIUnitFactor(), 1 )
+end
+
+-- Profile offsets are in UIParent units. Trackers already scale their own panel per specialization.
+function ns.UI.DisplayScale( conf )
+    return max( 0.6, min( 1.5, tonumber( conf.displayScale ) or 1 ) )
+end
+
+function ns.UI.PositionDisplay( frame, conf )
+    local scale = frame.style == ns.Trackers.Style and 1 or ns.UI.DisplayScale( conf )
+    frame:SetScale( scale )
+    frame:ClearAllPoints()
+    frame:SetPoint( "CENTER", UIParent, "CENTER", ( conf.x or 0 ) / scale, ( conf.y or -225 ) / scale )
+end
+
+function ns.UI.AnchorOutline( outline, display )
+    outline:ClearAllPoints()
+    local left, right, top, bottom = display.style.Perimeter( display )
+    if left and right and top and bottom then
+        outline:SetPoint( "LEFT", left, "LEFT", -2, 0 )
+        outline:SetPoint( "RIGHT", right, "RIGHT", 2, 0 )
+        outline:SetPoint( "TOP", top, "TOP", 0, 2 )
+        outline:SetPoint( "BOTTOM", bottom, "BOTTOM", 0, -2 )
+    else
+        outline:SetPoint( "TOPLEFT", display, "TOPLEFT", -1, 1 )
+        outline:SetPoint( "BOTTOMRIGHT", display, "BOTTOMRIGHT", 1, -1 )
+    end
 end
 
 
@@ -66,7 +93,7 @@ local function stopScreenMovement(frame)
     local resolution = C_VideoOptions.GetCurrentGameWindowSize()
     local scrW, scrH = resolution.x, resolution.y
 
-    local scale, pScale = Rekili:GetScale(), UIParent:GetScale()
+    local scale, pScale = Rekili:GetScale() * frame:GetScale(), UIParent:GetScale()
 
     scrW = scrW / ( scale * pScale )
     scrH = scrH / ( scale * pScale )
@@ -256,17 +283,7 @@ function ns.StartConfiguration( external )
                     btn:EnableMouse( false )
                 end
 
-                local left, right, top, bottom = v.style.Perimeter( v )
-                if left and right and top and bottom then
-                    v.Backdrop:SetPoint( "LEFT", left, "LEFT", -2, 0 )
-                    v.Backdrop:SetPoint( "RIGHT", right, "RIGHT", 2, 0 )
-                    v.Backdrop:SetPoint( "TOP", top, "TOP", 0, 2 )
-                    v.Backdrop:SetPoint( "BOTTOM", bottom, "BOTTOM", 0, -2 )
-                else
-                    v.Backdrop:SetWidth( v:GetWidth() + 2 )
-                    v.Backdrop:SetHeight( v:GetHeight() + 2 )
-                    v.Backdrop:SetPoint( "CENTER", v, "CENTER" )
-                end
+                ns.UI.AnchorOutline( v.Backdrop, v )
             end
 
             v.Backdrop:SetFrameStrata( v:GetFrameStrata() )
@@ -1084,6 +1101,7 @@ do
         end
         if d.style and d.style ~= style then d.style.Clear( d ) end
         d.style = style
+        ns.UI.PositionDisplay( d, conf )
         d.styleState = d.styleState or {} -- per-display scratch, shared by every style the display has bound
         d.styleFrames = d.styleFrames or {} -- per style name, the frames it built (WoW cannot free frames)
         if d.truthOn then ns.UI.Truth.Clear( d ) end -- what the layer drew on the old buttons goes with them
@@ -1121,10 +1139,6 @@ do
         d.alpha = 0
         d.numIcons = conf.numIcons
 
-        -- the style's Build sizes the frame
-        d:ClearAllPoints()
-
-        d:SetPoint( "CENTER", UIParent, "CENTER", conf.x or 0, conf.y or -225 )
         d:SetParent( UIParent )
 
         d:SetFrameStrata( conf.frameStrata or "MEDIUM" )
@@ -1479,8 +1493,7 @@ function Rekili:BuildUI()
 
     f:SetSize( notif.width * scaleFactor, notif.height * scaleFactor )
     f:SetClampedToScreen( true )
-    f:ClearAllPoints()
-    f:SetPoint("CENTER", nil, "CENTER", notif.x, notif.y )
+    ns.UI.PositionDisplay( f, notif )
 
     f.Text = f.Text or f:CreateFontString( "RekiliNotificationText", "OVERLAY" )
     f.Text:SetAllPoints( f )
@@ -1726,17 +1739,22 @@ function Rekili:ShowDiagnosticTooltip( q )
     tt:Show()
 end
 
+local function savePosition( frame, conf )
+    local _, relative, _, x, y = frame:GetPoint()
+    -- Edit Mode temporarily anchors a display to a draggable preview.
+    if not x or not y or ( relative and relative ~= UIParent ) then return end
+    local scale = frame:GetScale()
+    conf.x, conf.y = x * scale, y * scale
+end
+
 function Rekili:SaveCoordinates()
     for i in pairs(Rekili.DB.profile.displays) do
         local display = ns.UI.Displays[i]
         if display then
-            local rel, x, y = select( 3, display:GetPoint() )
-
             self.DB.profile.displays[i].rel = "CENTER"
-            self.DB.profile.displays[i].x = x
-            self.DB.profile.displays[i].y = y
+            savePosition( display, self.DB.profile.displays[i] )
         end
     end
 
-    self.DB.profile.notifications.x, self.DB.profile.notifications.y = select( 4, RekiliNotification:GetPoint() )
+    savePosition( RekiliNotification, self.DB.profile.notifications )
 end

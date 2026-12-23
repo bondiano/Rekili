@@ -12,6 +12,7 @@ need Rekili/embeds.xml
 need Rekili/Media/Orbs.tga
 for f in Catalog Model Readings Panel Display; do need "Rekili/UI/Trackers/$f.lua"; done
 need Rekili/Options/TrackerEditor.lua
+need Rekili/Options/BlizzardEditMode.lua
 for icon in Rekili General Displays Abilities Toggles Editor Cooldowns Profiles Search Snapshots Info Notifications \
     Potions Power Defensives Priorities DRUID HUNTER MAGE PALADIN PRIEST ROGUE SHAMAN WARLOCK WARRIOR JasnahMage \
     Shared YellowStar BlueReset WhiteCopy RedX GreenPlus WhiteUp WhiteDown WhiteRight WhiteEye Cycle Cancel Pause WARNING CheckMark; do

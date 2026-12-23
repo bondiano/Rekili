@@ -1299,6 +1299,9 @@ L["No aura matches."] = "没有匹配的光环。"
 -- Rekili/Options/BlizzardSettings.lua
 -- L["Open Rotation Editor"] = ""
 
+-- Rekili/Options/BlizzardEditMode.lua
+-- L["Reset position"] = ""
+
 -- Rekili/Integrations/Recommendations.lua
 L["A recommendation listener for the %s display was not registered: %d listeners with a display are registered already."] = "未注册 %s 显示的推荐监听器：已注册 %d 个指定显示的监听器。"
 

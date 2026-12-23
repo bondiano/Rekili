@@ -44,7 +44,7 @@ end
 local function refresh(d, out, now)
     local f = d.styleFrames.trackers
     d.trackerNext = now + 0.075
-    if d.alpha == 0 or (demo and demo:IsShown()) then
+    if d.alpha == 0 or d.editModePreview or (demo and demo:IsShown()) then
         Style.Clear(d)
         return
     end
@@ -103,6 +103,7 @@ local function stopDemo()
     end
 end
 ns.RegisterEvent("PLAYER_REGEN_DISABLED", stopDemo)
+T.StopDemo = stopDemo
 
 -- The preview has its own widgets. In particular it never calls BarGlow.
 local function animate(f, dt)

@@ -48,6 +48,11 @@ Rekili supports the specializations below at level 60 and keeps tuning them as t
 Action Packs are shareable instructions that direct the addon how to make recommendations. They use action priority lists similar to SimulationCraft, with Forever-specific lines written for this ruleset. Action Packs only work for specializations the addon supports. View and edit them under /rekili > Priorities.
 
 ## Displays
+
+Out of combat, open **Esc → Edit Mode**. Drag any highlighted Rekili display or the notification area to move it. Click a display to open its settings. You can adjust X and Y, change the scale, enable or disable the display, and reset its position. Class trackers also have a timeline switch. If two displays overlap, use the list at the top of the settings window to select either one.
+
+Click **Save** in the Rekili window to apply all your edits to the current profile. If you only dragged displays, the Rekili buttons appear beside the Blizzard window. Closing the settings window keeps the edits until you save or cancel. Leaving Edit Mode or entering combat discards unsaved edits. Tracker scale and timeline settings belong to the current specialization. Blizzard layouts are independent.
+
 Each display can use the classic Rekili look, a row of icons for the next recommendations, or the new Timeline style:
 
 - A round Focus circle for the ability that deserves your attention, with a countdown until it is ready and a gold ring when it is time to press it.

@@ -1290,6 +1290,9 @@ L["Edit trackers after combat."] = true
 -- Rekili/Options/BlizzardSettings.lua
 L["Open Rotation Editor"] = true
 
+-- Rekili/Options/BlizzardEditMode.lua
+L["Reset position"] = true
+
 -- Rekili/Integrations/Recommendations.lua
 L["A recommendation listener for the %s display was not registered: %d listeners with a display are registered already."] = true
 

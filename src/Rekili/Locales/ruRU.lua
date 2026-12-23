@@ -29,9 +29,9 @@ end
 
 -- Rekili/Engine/Schema/Spec/Abilities.lua
 -- L["R%d"] = ""
--- L["Interrupts"] = ""
--- L["Cooldowns"] = ""
--- L["Defensives"] = ""
+L["Interrupts"] = "Прерывания"
+L["Cooldowns"] = "Восстановление"
+L["Defensives"] = "Защитные способности"
 
 -- Rekili/Engine/Schema/Spec/Packs.lua
 -- L["The %s priority was retired; a spec that used it now runs %s."] = ""
@@ -145,7 +145,7 @@ L["Default"] = "Исходный"
 -- L[" (no priorities on Forever)"] = ""
 
 -- Rekili/Options/StyleOptions.lua
--- L["Primary"] = ""
+L["Primary"] = "Основная панель"
 -- L["Queued"] = ""
 -- L["Now"] = ""
 -- L["Next"] = ""
@@ -155,7 +155,7 @@ L["Default"] = "Исходный"
 -- L["now"] = ""
 -- L["next"] = ""
 -- L["lane"] = ""
--- L["AOE"] = ""
+L["AOE"] = "Урон по области"
 -- L["Class |A:WhiteCircle-RaidBlips:16:16:0:0:%d:%d:%d|a #%s"] = ""
 -- L["%s Icon"] = ""
 -- L["Width"] = ""
@@ -961,9 +961,9 @@ L["|cFF00CCFFRekili|r is a fork of |cFFFFD100Hekili Forever|r by defzach, based 
 -- L["a content load check failed, so that content may be incomplete: %s"] = ""
 
 -- Rekili/UI/UI.lua
--- L["Notifications"] = ""
+L["Notifications"] = "Уведомления"
 -- L["Rekili: Notifications"] = ""
--- L["Left-click and hold to move."] = ""
+L["Left-click and hold to move."] = "Чтобы переместить панель, удерживайте левую кнопку мыши."
 -- L["Right-click to open Notification panel settings."] = ""
 -- L["Rekili: %s"] = ""
 -- L["Right-click to open %s display settings."] = ""
@@ -1027,7 +1027,7 @@ L["Preferred Potion"] = "Предпочитаемое зелье"
 -- L["Select the number of pixels between icons in the queue."] = ""
 
 -- Rekili/UI/Styles/Timeline.lua
--- L["Timeline"] = ""
+L["Timeline"] = "Шкала времени"
 -- L["Show ETA"] = ""
 -- L["Show the seconds until the now and next picks should be used."] = ""
 -- L["Format"] = ""
@@ -1157,7 +1157,7 @@ L["Use /rek trackers, /rek trackers demo, /rek trackers on or /rek trackers off.
 -- L["%s (changed)"] = ""
 -- L["Preset"] = ""
 -- L["A saved set of this specialization's settings. Pick one to use its values; Save keeps your changes in it."] = ""
--- L["Save"] = ""
+L["Save"] = "Сохранить"
 -- L["Save your changes as a new preset."] = ""
 -- L["Save your changes in this preset."] = ""
 -- L["Revert"] = ""
@@ -1298,6 +1298,9 @@ L["Edit trackers after combat."] = "Настроить трекеры можно
 
 -- Rekili/Options/BlizzardSettings.lua
 L["Open Rotation Editor"] = "Открыть редактор ротаций"
+
+-- Rekili/Options/BlizzardEditMode.lua
+L["Reset position"] = "Сбросить положение"
 
 -- Rekili/Integrations/Recommendations.lua
 -- L["A recommendation listener for the %s display was not registered: %d listeners with a display are registered already."] = ""

@@ -211,6 +211,7 @@ end
 
 local displayTemplate = {
     enabled = true,
+    displayScale = 1,
     style = "classic", -- the renderer that draws the display (UI/Styles.lua); GetDefaults adds each style's subtable
 
     numIcons = 4,
@@ -464,6 +465,7 @@ do
 
                 notifications = {
                     enabled = true,
+                    displayScale = 1,
 
                     x = 0,
                     y = 0,

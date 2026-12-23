@@ -1299,6 +1299,9 @@ L["No aura matches."] = "Aucune aura ne correspond."
 -- Rekili/Options/BlizzardSettings.lua
 -- L["Open Rotation Editor"] = ""
 
+-- Rekili/Options/BlizzardEditMode.lua
+-- L["Reset position"] = ""
+
 -- Rekili/Integrations/Recommendations.lua
 L["A recommendation listener for the %s display was not registered: %d listeners with a display are registered already."] = "Un écouteur de recommandations pour l’affichage %s n’a pas été enregistré : %d écouteurs avec un affichage sont déjà enregistrés."
 

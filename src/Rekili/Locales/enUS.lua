@@ -9,7 +9,7 @@ local L = LibStub("AceLocale-3.0"):NewLocale("Rekili", "enUS", true, true)
 L["Values"] = true
 L["Usage: %s"] = true
 
--- Rekili/Engine/Sim/State.lua
+-- Rekili/Engine/Sim/ActionAvailability.lua
 L["%s placed on hold until end of combat."] = true
 L["%s placed on hold."] = true
 L["%s hold removed."] = true

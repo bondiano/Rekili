@@ -2,6 +2,14 @@
 -- count). Regenerate only when removing an inherited leak; never to admit one
 -- (except a pack's pseudo-spec Constants row).
 return {
+    ["src/Rekili/Engine/Sim/ActionAvailability.lua"] = {
+        ["execute"] = 3,
+        ["travel_time"] = 1,
+    },
+    ["src/Rekili/Engine/Sim/ActionReadiness.lua"] = {},
+    ["src/Rekili/Engine/Sim/AuraEffects.lua"] = {},
+    ["src/Rekili/Engine/Sim/AuraSnapshot.lua"] = {},
+    ["src/Rekili/Engine/Sim/AuraState.lua"] = {},
     ["src/Rekili/Engine/Sim/Bindings.lua"] = {
         ["healthstone"] = 1,
     },
@@ -78,14 +86,14 @@ return {
         ["cat_form"] = 1,
         ["charge"] = 21,
         ["cleave"] = 1,
-        ["execute"] = 8,
+        ["execute"] = 5,
         ["main_hand"] = 8,
         ["null_cooldown"] = 12,
         ["power_infusion"] = 1,
         ["prowl"] = 1,
         ["purge"] = 1,
         ["shadowform"] = 1,
-        ["travel_time"] = 4,
+        ["travel_time"] = 3,
         ["voidbinding"] = 2,
     },
     ["src/Rekili/Engine/Sim/Targets.lua"] = {

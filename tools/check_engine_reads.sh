@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 fail=0
 engine=(
     src/Rekili/Engine/Sim/{Core,State,Targets,Scripts}.lua
+    src/Rekili/Engine/Sim/{AuraEffects,AuraSnapshot,AuraState,ActionAvailability,ActionReadiness}.lua
     src/Rekili/Engine/Sim/{Bindings,Events,GearEvents,CastEvents,UnitEvents,CombatLogEvents}.lua
     src/Rekili/Engine/{Output,Registry,Snapshot,Driver}.lua
 )

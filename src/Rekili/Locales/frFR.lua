@@ -18,7 +18,7 @@ end
 L["Values"] = "Valeurs"
 L["Usage: %s"] = "Utilisation : %s"
 
--- Rekili/Engine/Sim/State.lua
+-- Rekili/Engine/Sim/ActionAvailability.lua
 L["%s placed on hold until end of combat."] = "%s mis en attente jusqu’à la fin du combat."
 L["%s placed on hold."] = "%s mis en attente."
 L["%s hold removed."] = "%s n’est plus en attente."

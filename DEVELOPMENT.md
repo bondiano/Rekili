@@ -215,7 +215,7 @@ only for an intended parser or compiler change, name the cause in the commit, an
 when a change touches the update path, and compare it with a run on the base commit.
 
 An ability's modified cost is memoised per ability while the simulated state's mutation count (`state.changes`,
-bumped by every mutator in `Engine/Sim/State.lua` and by reset) and query_time stand (`Engine/Schema/Races.lua`,
+bumped by reset and the mutators in `Engine/Sim/State.lua` and `Engine/Sim/AuraEffects.lua`) and query_time stand (`Engine/Schema/Races.lua`,
 `M.Wrap`). A new state mutator must bump `state.changes` and join the list in `tests/Forever/state_changes_spec.lua`,
 which calls every mutator the memo relies on and fails when one stops bumping; a handler must change auras through
 the mutators, never by writing an aura's fields. The proof is the shadow check, off in shipped code: with `ns.costMods.shadow = true` (in a test,

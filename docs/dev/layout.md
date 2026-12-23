@@ -28,7 +28,18 @@ How the layers and the engine port fit together: `docs/dev/architecture.md`.
   (`CONTENT_API` in `Engine/Content.lua`, matched against each content TOC's `## X-Rekili-ContentAPI`) bumps only when
   the Schema or the content surface changes. The core's modules:
   - root: `Rekili.toc`, `Rekili.lua` (the addon object), `embeds.xml`;
-  - `Engine/Sim/`: upstream's simulation (`Core`, `State`, `Scripts`, `Events`, `Targets`, `Constants`, `Utils`);
+  - `Engine/Sim/` runs predictions and handles the events that feed them. The load order in `Rekili.toc` matters.
+    - `Rekili.lua` creates `Rekili.State` and `ns.metatables`. The aura and action modules populate these tables
+      before `State.lua` registers the simulation's keys. `State.lua` owns reset, the clock and the event queue.
+    - `AuraSnapshot.lua` reads observed auras. `AuraEffects.lua` applies simulated changes and increments
+      `state.changes`. `AuraState.lua` exposes the resulting buff, debuff and dot expressions.
+    - `ActionAvailability.lua` answers whether an action is known, enabled and usable. `ActionReadiness.lua`
+      computes the wait for resources and cooldowns. Check both when changing an action condition.
+    - `Events.lua` installs the dispatcher. `GearEvents.lua` refreshes gear and talents. `CastEvents.lua` owns
+      cast history, pushback and projectile timing. `UnitEvents.lua` handles power, auras, targets and movement.
+      `CombatLogEvents.lua` routes combat-log rows and hands player casts to `CastEvents.lua`.
+    - `Bindings.lua` resolves keys from button providers. A pack that changes action pages with the simulated
+      state supplies `bindings.pages` to `NewClass`. Return a prebuilt page order or nil for the standard order.
   - `Engine/Schema/`: the class/race/shared registration API (`Spec`, `Races`, `Shared`, `Threat`), the engine core the
     boundary spec scans. `Spec.lua` is the spec API's head and the files of `Spec/` add to it (load order matters: all
     of `Spec/` is Spec.lua's slot in `Rekili.toc`, and `Spec/All.lua` builds spec 0 at load and copies the mixin then, so
@@ -52,11 +63,18 @@ How the layers and the engine port fit together: `docs/dev/architecture.md`.
     style registry (`Styles`), the shared "what to show" (`Resolve`), the styles themselves (`Styles/Classic`,
     `Styles/Timeline`) and the Modern layer (`Truth`, the only reader of `Facade.Display`); architecture §7;
   - `Integrations/`: bridges to other addons that subscribe to the engine like the UI does (`WeakAuras`);
-  - `Locales/`: the core's string table, AceLocale-3.0 app `Rekili`: `enUS.lua` (generated), one file per language
-    (`zhCN`), then `Locales.lua` (`ns.L`); kept in step with the code by `tools/locales.py`; architecture §9;
-  - `Options/` (the options panel, chat commands and the styles' shared option builders, `StyleOptions`), `Game/` (the game as the addon knows it: `API/` the facade,
-    `Events/`, `State/` the belief, VirtualState), `Libs/` (embedded, untouched; `CREDITS.md` pins each, AceLocale-3.0
-    among them) and `Textures/`.
+  - `Locales/` contains the generated English keys, the translations and the loader in `Locales.lua`.
+    When moving text into a new core module, declare `local L = ns.L` on its own line. The key collector in
+    `tools/locales.py` looks for that declaration before it scans the file. See architecture §9.
+  - `Options/Options.lua` assembles the settings tree. `ActionOptions.lua` builds item and ability controls.
+    Priority import and export live in `PackSharing.lua`, summary and source tabs in `PackDetails.lua`, list
+    selection and ordering in `PackLists.lua`, and entry fields in `PackActions.lua`. Keep the AceConfig paths
+    stable when moving a control. The callbacks use those paths to find the selected list and action.
+  - `Game/` provides the API facade, events and the belief (`State/`). In `State/Families/Resources/`,
+    `Slots.lua` defines the shared arrays. `Regen.lua`, `Periodic.lua` and `Swing.lua` compute changes.
+    `Families/Resources.lua` applies observations in order and writes the bounds. `Projection.lua` reads
+    those models without advancing the clock. Test an individual mechanic in `tests/Game/State/resource_models_spec.lua`.
+  - `Libs/` contains the embedded dependencies pinned in `CREDITS.md`. Artwork lives in `Textures/`.
 
   An upstream merge lands new root files at the root; re-home them by hand.
   The profile port (restructure Task 6) edited ~70 upstream lines in `Engine/` (each `Rekili.DB.profile` read became
@@ -67,15 +85,14 @@ How the layers and the engine port fit together: `docs/dev/architecture.md`.
   each a merge-friction point:
   - `Engine/Sim/Core.lua`: checkImports removed; PopStack and GetNextPrediction pool stack entries; the Yield and
     ThreadStatus strings are built only under debug; ResetSpellCaches wipes `ns.SpellCaches`.
-  - `Engine/Sim/State.lua`: query_time first in mt_state; IsKnown split into computeKnown and a per-id memo (returns
-    false, not nil); IsDisabled split into a cached disabledPrefix and a live tail (the reason order changed);
-    state.reset wipes the spell caches.
+  - `Engine/Sim/State.lua` checks query_time first in mt_state and clears the spell caches on reset.
+    `ActionAvailability.lua` caches IsKnown by ID and the static prefix of IsDisabled.
   - `Engine/Sim/Targets.lua`: storeDamage/storeHealing are 128-entry rings; sanitizeDamageAndHealing removed.
   - `Engine/Sim/Utils.lua`: IsSpellDisabled caches a false answer.
   - `Engine/Sim/Events.lua`: the checkImports call removed.
   - `UI/UI.lua:1183`: the per-frame alphaCheck fixed (`self.alphaCheck <= 0`).
-  - `Options/Options.lua`: the checkImports call removed; FireToggle, SetAbilityOption, SetItemOption and SetToggle
-    wipe the spell caches.
+  - `Options/Options.lua` dropped checkImports. FireToggle and SetToggle clear the spell caches there.
+    SetAbilityOption and SetItemOption clear them in `Options/ActionOptions.lua`.
   - `Options/Profile.lua`: the checkImports call removed.
   - `Engine/Schema/Spec.lua`: the threat block moved out to `Engine/Schema/Threat.lua`.
 - `tests/` holds the busted specs and their helpers, mirroring the source tree: the specs for

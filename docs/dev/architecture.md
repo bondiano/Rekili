@@ -75,7 +75,7 @@ each kind on its own (`Facade.KNOWN_HEALTH` 1: the player's health estimate is a
 one held after a re-prime, false when it reads full; `KNOWN_POWER` 2: that power type read plain or its band live,
 false when the model alone answers; `KNOWN_AURA` 3: the hidden-value library's aura kind, by its capability report (asked with no spec, so it follows the library's shared bar self-test: a failed self-test turns `aura.known` off with health and power, while the Cooldown Manager's presence reads still stand),
 apart from the core's own Cooldown Manager reader). Its readers are the APL conditions `health.known`,
-`<power>.known` (the resource metatable) and `aura.known` (`Engine/Sim/State.lua`); the translator guards every
+`<power>.known` (the resource metatable in `Engine/Sim/State.lua`) and `aura.known` (`Engine/Sim/AuraState.lua`). The translator guards every
 generated line that reads the player's health with `health.known` (§6). The fifth is the fact counter (refactor Pr-5,
 lane R14; the owner's "Allow the crossing", L1819 (2)): `ns.Facade.FactCount()` -> one integer the belief bumps where an
 observed fact changes a believed value (a Cooldown Manager edge or judged read that opens or closes a record, a
@@ -199,7 +199,7 @@ from `Engine.settings`. `Configure` assigns `specs`, `packs`, `toggles`, `displa
 **The update rate** (perf phase 2, built in, no option). Traces call `Rekili.Update` directly, so neither of these
 changes a trace; `tests/Forever/driver_rate_spec.lua` is their proof, through the real engine frame.
 - 2.1a: UNIT_AURA's full-update force does not push the refresh timer on, so aura events never shorten the 0.2 s wait
-  (`Engine/Sim/Events.lua`).
+  (`Engine/Sim/UnitEvents.lua`).
 - 2.4: out of combat with no hostile target the unforced wait is 1.5 s, not 0.5 s, read as each update ends
   (`Engine/Driver.lua`). A force keeps the 0.2 s wait, so a target change, a cast or combat wakes it. The belief drains at
   that rate too, so its 256-entry log holds 1.5 s of observations out of combat.
@@ -290,7 +290,7 @@ The worn weapons, as priority conditions (the sim's `state` only; the `now` cont
 `staff`, `polearm`, `bow`, `gun`, `crossbow`, `thrown` and `wand` from the item's class and subclass
 (`C_Item.GetItemInfoInstant`, no item cache needed). They combine: a two-handed axe answers `main_hand.axe` and
 `main_hand.two_handed`. A shield, a held-in-off-hand item or a relic has no kind; an empty slot and any other key answer
-false. The gear scan (`Engine/Sim/Events.lua`, on `PLAYER_EQUIPMENT_CHANGED`) sets one `kind` field per table; a query
+false. The gear scan (`Engine/Sim/GearEvents.lua`, on `PLAYER_EQUIPMENT_CHANGED`) sets one `kind` field per table. A query
 allocates nothing.
 
 A file-level helper keeps its file's environment, so these names do not resolve there: a pack function passes what it
@@ -792,10 +792,10 @@ belief takes the rank IDs as `def.rankIds`: a cast of one below the known top ra
 (`I.AuraOurs`'s `rank`), since the item may not follow that rank; its record runs to its modelled end. At the top
 known rank (a Hunter whose best Serpent Sting is rank 4) the cast is the plain spell's and is judged. While the
 spellbook is unread no rank is known, so the top is unknown and the cast gets no verdict either.
-On-use items (TRK-3, L2193): the worn, unscripted items are two lists (`Engine/Sim/Events.lua` buildUseItemsList):
-those whose ability's own toggle is `defensives` are walked by the verb `use_defensive_items` (Rekili_Shared, toggle
-`defensives`; translator rule 25 puts its line in every pack under `settings.use_defensive_items_health`), every
-other one by `use_items`, so a defensive item never shows without the health threshold.
+For on-use items (TRK-3, L2193), `buildUseItemsList` in `Engine/Sim/GearEvents.lua` divides worn, unscripted items
+into two lists. The verb `use_defensive_items` walks items whose ability uses the `defensives` toggle.
+Translator rule 25 adds this verb to every pack under `settings.use_defensive_items_health`.
+The verb `use_items` walks the remaining items, so a defensive item always respects the health threshold.
 A separate display whose active priority has no line for it is not walked (`Engine/Sim/Core.lua` `packHasLine`, read
 every update: an entry, not switched off, whose ability's toggle, the player's per-ability choice first, is the
 display's filter and which the player has not disabled; the engine's internal verbs, `use_items` among them, count for
@@ -1191,7 +1191,7 @@ at most `hold` publishes late. The shown record table moves into the new set and
 hold costs no copy and no allocation (`streak[i]` is a preallocated counter), and `out.held[i]` says which slots are
 held (the snapshot marks them `(held)`). A ready icon on either side and the first publish after our own cast start
 or success, channel end or swing queue change (`Output.Acted`, from the engine's own cast and
-`CURRENT_SPELL_CAST_CHANGED` handlers in `Engine/Sim/Events.lua`) show at once, so
+`CURRENT_SPELL_CAST_CHANGED` handlers in `Engine/Sim/CastEvents.lua`) show at once, so
 what is pressable and when never changes. `Output.steady` (true) and `Output.hold` (1) are module fields no profile
 reads (an old profile's saved `steadyIcons`/`steadyHold` are ignored); only the headless harness sets them per instance
 (its measurement arms). Styles see only the held records and need nothing. Known limits: a held cell keeps the previous

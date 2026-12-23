@@ -21,7 +21,12 @@ Game\State\Belief.lua
 Game\State\Stats.lua
 Game\State\Families\Player.lua
 Game\State\Families\Casts.lua
+Game\State\Families\Resources\Slots.lua
+Game\State\Families\Resources\Regen.lua
+Game\State\Families\Resources\Periodic.lua
+Game\State\Families\Resources\Swing.lua
 Game\State\Families\Resources.lua
+Game\State\Families\Resources\Projection.lua
 Game\State\Families\Swing.lua
 Game\State\Families\Auras.lua
 Game\State\Families\TargetCast.lua

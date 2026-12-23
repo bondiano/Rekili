@@ -18,6 +18,20 @@ function M.files()
     return out
 end
 
+--- Keep the resource source checks over the full family as models move into their own files.
+function M.resourceSource()
+    local family = M.ROOT .. "Game/State/Families/Resources"
+    local chunks = {}
+    for _, path in ipairs(M.files()) do
+        if path == family .. ".lua" or path:sub(1, #family + 1) == family .. "/" then
+            local file = assert(io.open(path))
+            chunks[#chunks + 1] = file:read("*a")
+            file:close()
+        end
+    end
+    return table.concat(chunks, "\n")
+end
+
 --- Spec.lua's school enum, as a hand-built `def.school` (Engine/Schema loads after Game in Rekili.toc and needs
 --- Rekili, so a fake takes the table from Spec.lua's own line: one source of truth). Read once.
 local school

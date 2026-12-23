@@ -78,7 +78,7 @@ return {
     ["Game/State/Families/Pets.lua: slots"] = BASE,
     ["Game/State/Families/Pets.lua: starts"] = BASE,
     ["Game/State/Families/Player.lua: base"] = BASE,
-    ["Game/State/Families/Resources.lua: pendAct"] = BASE,
+    ["Game/State/Families/Resources/Regen.lua: pendAct"] = BASE,
     ["Game/State/Families/Resources.lua: pre"] = BASE,
     ["Game/State/Families/Resources.lua: recAsm"] = BASE,
     ["Game/State/Families/Resources.lua: recE0"] = BASE,

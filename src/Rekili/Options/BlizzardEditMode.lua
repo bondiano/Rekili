@@ -382,6 +382,7 @@ local function checkbox(key, title, x)
     check:SetSize(26, 26)
     check:SetPoint("TOPLEFT", x, -84)
     check:SetHitRectInsets(0, -102, 0, 0)
+    check:RegisterForClicks("LeftButtonUp")
     label(check, title):SetPoint("LEFT", check, "RIGHT", 1, 0)
     check:SetScript("OnClick", function(self) change(key, self:GetChecked()) end)
     panel[key] = check

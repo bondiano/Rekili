@@ -89,7 +89,10 @@ files["src/Rekili/Engine/Sim/"] = { globals = stateEnv }
 -- Options and Rekili.lua read no engine state either (Engine.Registry, the commands, Output.status); each keeps only
 -- upstream's stray global reads.
 files["src/Rekili/Options/Options.lua"] = {
-    globals = { "actual_trinket1", "actual_trinket2", "actual_main_hand", "QueueRebuildUI" },
+    globals = { "QueueRebuildUI" },
+}
+files["src/Rekili/Options/PackActions.lua"] = {
+    read_globals = { "actual_trinket1", "actual_trinket2", "actual_main_hand" },
 }
 files["src/Rekili/Options/DevTools.lua"] = {
     globals = { "assignAuraToLastCast", "trackAuraApplication", "trackAuraRemoval" },

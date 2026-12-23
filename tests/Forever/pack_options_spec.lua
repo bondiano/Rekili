@@ -1,0 +1,148 @@
+local headless = require("Game.harness.headless")
+local warrior = require("Forever.helpers.warrior_world")
+
+describe("priority option callbacks #pin", function()
+    local H, hk, root, bySpec
+    before_each(function()
+        H = headless.new({ character = warrior.character(), pack = warrior.PACK })
+        assert.same({}, H.loadErrors)
+        hk = H.Rekili
+        hk:RefreshOptions()
+        root = hk.Options.args.packs
+        bySpec = root.plugins.specializations.arms.plugins.packs
+    end)
+
+    after_each(function()
+        assert.same({}, H.errors)
+    end)
+
+    it("keeps the creation form and selection while replacing each priority's tabs", function()
+        local form = root.args
+        local spec = hk.DB.profile.packs[warrior.PACK].spec
+        assert.is_true(form.createNewPack.disabled())
+        assert.is_string(form.newPackName.validate(nil, "UseItems"))
+        assert.is_true(form.newPackName.validate(nil, "My Priority"))
+        hk:SetPackOption({ "packs", "newPackName" }, "My Priority")
+        hk:SetPackOption({ "packs", "newPackSpec" }, spec)
+        function hk:OpenRotationEditor(name, list)
+            assert.same({ "My Priority", "default" }, { name, list })
+        end
+        local old = bySpec[warrior.PACK]
+        form.createNewPack.func()
+        assert.equals(root, hk.Options.args.packs)
+        assert.are_not.equal(old, bySpec[warrior.PACK])
+        assert.is_true(form.createNewPack.disabled())
+        local tabs = bySpec["My Priority"].args
+        assert.equals("My Priority", tabs.editor.args.rules.arg)
+        assert.is_true(tabs.pack.args.isBuiltIn.hidden)
+        local fields = tabs.lists.args
+        fields.newListBtn.func()
+        assert.is_false(fields.newListGroup.hidden())
+        local newList = fields.newListGroup.args
+        assert.is_string(newList.newListName.validate(nil, "default"))
+        hk:SetPackOption({ "packs", "arms", "My Priority", "lists", "newListGroup", "newListName" }, "extra")
+        newList.createList.func()
+        assert.is_true(fields.newListGroup.hidden())
+        local action = { "packs", "arms", "My Priority", "lists", "action" }
+        hk:SetPackOption(action, "slam")
+        fields.newActionBtn.func()
+        hk:SetPackOption(action, "rend")
+        assert.equals("rend", hk:GetPackOption({ "packs", "My Priority", "lists", "action" }))
+        fields.moveUpBtn.func()
+        assert.equals("rend", hk.DB.profile.packs["My Priority"].lists.extra[1].action)
+        assert.is_true(fields.moveUpBtn.disabled())
+        hk:EmbedPackOptions()
+        assert.equals("rend", hk:GetPackOption(action))
+        bySpec["My Priority"].args.lists.args.delListBtn.func()
+        assert.is_nil(rawget(hk.DB.profile.packs["My Priority"].lists, "extra"))
+        assert.equals("default", hk:GetPackOption({ "packs", "arms", "My Priority", "lists", "listName" }))
+    end)
+
+    it("moves built-in entries and their compiled scripts together in either direction", function()
+        local fields = bySpec[warrior.PACK].args.lists.args
+        local list = hk.DB.profile.packs[warrior.PACK].lists.default
+        local first, second = list[1], list[2]
+        local swaps = {}
+        function hk.Scripts:SwapScripts(a, b)
+            swaps[#swaps + 1] = { a, b }
+        end
+        fields.moveDownBtn.func()
+        assert.equals(first, list[2])
+        assert.equals(second, list[1])
+        fields.moveUpBtn.func()
+        assert.equals(first, list[1])
+        local key = warrior.PACK .. ":default:"
+        assert.same({ { key .. "1", key .. "2" }, { key .. "2", key .. "1" } }, swaps)
+    end)
+
+    it("prefers captions to conditions and marks missing references and disabled rows", function()
+        hk.DB.profile.packs[warrior.PACK].lists.default = {
+            { action = "variable", op = "reset", criteria = "x", enabled = true },
+            { action = "cancel_action", action_name = "missing", criteria = "y", enabled = true },
+            { action = "cancel_buff", caption = "a\r\nb", criteria = "z", enabled = true },
+            { action = "call_action_list", list_name = "missing", enabled = false },
+        }
+        local labels = bySpec[warrior.PACK].args.lists.args.actionID.values()
+        assert.matches("reset .*unassigned.*if .*x", labels["0001"])
+        assert.matches("^|cFFFF0000.*%(not found%).*if .*y", labels["0002"])
+        assert.matches("^|cFFFFD100.*ab|r$", labels["0003"])
+        assert.matches("^|cFF808080.*%(not set%)", labels["0004"])
+    end)
+
+    it("uses the same equipment overrides in labels and sorting", function()
+        local action = bySpec[warrior.PACK].args.lists.args.action
+        local registry = hk.Engine.Registry
+        function registry.AbilityList()
+            return { trinket1 = "Trinket", slam = "Slam" }
+        end
+        function registry.Abilities()
+            return { trinket1 = { name = "Trinket" }, slam = { name = "Slam" } }
+        end
+        assert.same({ "slam", "trinket1" }, action.sorting())
+        H.env.actual_trinket1 = "Badge"
+        assert.equals("Badge", action.values().trinket1)
+        assert.same({ "trinket1", "slam" }, action.sorting())
+    end)
+
+    it("keeps the priority export's warnings separate from the shared export form", function()
+        local export = bySpec[warrior.PACK].args.export
+        function hk:RunStressTest()
+            local key = "Error in " .. warrior.PACK .. ":default"
+            self.ErrorKeys[1], self.ErrorDB[key] = key, { text = "sample error" }
+            return "sample stress"
+        end
+        assert.is_true(export.args.stressResults.hidden())
+        local data = hk.DeserializeActionPack(export.args.exportString.get())
+        assert.equals(warrior.PACK, data.name)
+        assert.matches("sample stress", export.args.stressResults.get())
+        assert.matches("sample error", export.args.stressResults.get())
+        assert.is_true(hk.PackExports[warrior.PACK].linked)
+        assert.is_false(export.hidden())
+        assert.is_true(export.args.stressResults.hidden())
+        assert.is_true(root.args.sharePacks.args.export.args.exportString.hidden())
+    end)
+
+    it("applies a renamed import, resets the form and keeps export state separate", function()
+        local share = root.args.sharePacks.args
+        local export = share.export.args.exportString
+        hk:SetPackShareOption({ "packs", "sharePacks", "export", "actionPack" }, warrior.PACK)
+        local stages = share.import.args
+        local input = stages.stage0.args
+        input.importString.set(nil, export.get())
+        input.importBtn.func()
+        local confirm = stages.stage1.args
+        assert.equals(warrior.PACK, confirm.packName.get())
+        assert.matches("Overwrite", confirm.apply.confirm())
+        confirm.packName.set(nil, "  Imported Priority ")
+        confirm.apply.func()
+        assert.is_false(stages.stage2.hidden())
+        assert.is_table(bySpec["Imported Priority"])
+        stages.stage2.args.reset.func()
+        assert.is_false(stages.stage0.hidden())
+        assert.equals("", input.importString.get())
+        assert.equals(warrior.PACK, hk.DeserializeActionPack(export.get()).name)
+        hk:SetPackShareOption({ "packs", "sharePacks", "export", "actionPack" }, "Missing")
+        assert.is_true(export.hidden())
+        assert.equals("", export.get())
+    end)
+end)

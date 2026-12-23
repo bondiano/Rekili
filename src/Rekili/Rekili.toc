@@ -133,6 +133,11 @@ Options\CooldownManagerLayout.lua
 Options\RotationConditions.lua
 Options\RotationEditor.lua
 Options\Options.lua
+Options\ActionOptions.lua
+Options\PackSharing.lua
+Options\PackDetails.lua
+Options\PackActions.lua
+Options\PackLists.lua
 Options\Profile.lua
 Engine\Driver.lua
 Engine\Content.lua

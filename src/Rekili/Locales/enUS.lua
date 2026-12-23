@@ -399,6 +399,8 @@ L["Enter the horizontal position of the notification panel, relative to the cent
 L["Enter the vertical position of the notification panel, relative to the center of the screen.  Negative values move the panel down; positive values move the panel up."] = true
 L["Fonts"] = true
 L["Changing the font below will modify |cFFFF0000ALL|r text on all displays.\nTo modify one bit of text individually, select the Display (at left) and select the appropriate text."] = true
+L["Class trackers"] = true
+L["Preview your class effects and customize the current action and timers."] = true
 L["Action Bar Glow"] = true
 L["Preferences for the glow around your action bar buttons."] = true
 L["|cFF1EFF00Action Bar Glow|r"] = true
@@ -1117,6 +1119,15 @@ L["The next box and the alternatives."] = true
 L["The picks on the lane."] = true
 L["The lane's time axis, the ruler and the focus zone."] = true
 
+-- Rekili/UI/Trackers/Display.lua
+L["Class previews are available out of combat."] = true
+L["Demo"] = true
+L["Edit class trackers after combat."] = true
+L["Choose a specialization in the tracker editor."] = true
+L["Class trackers enabled."] = true
+L["Previous display restored."] = true
+L["Use /rek trackers, /rek trackers demo, /rek trackers on or /rek trackers off."] = true
+
 -- Rekili/Options/SettingsPage.lua
 L["Entered in seconds."] = true
 L["%s |4second:seconds;"] = true
@@ -1230,6 +1241,51 @@ L["Search rules"] = true
 
 -- Rekili/Options/RotationEditorWindow.lua
 L["Open Addon Settings"] = true
+
+-- Rekili/Options/TrackerEditor.lua
+L["Buff"] = true
+L["Debuff"] = true
+L["Proc"] = true
+L["Copy"] = true
+L["Confirm"] = true
+L["Enter a valid spell ID."] = true
+L["Remove a custom effect to add another."] = true
+L["This effect is already tracked."] = true
+L["Effects"] = true
+L["Custom effect"] = true
+L["Spell ID"] = true
+L["Type"] = true
+L["Add effect"] = true
+L["Try in game · 10 s"] = true
+L["Live preview"] = true
+L["HUD scale"] = true
+L["Remove this custom effect and its settings?"] = true
+L["Reset only this effect to its original settings."] = true
+L["Icon size"] = true
+L["Horizontal offset"] = true
+L["Vertical offset"] = true
+L["Any target"] = true
+L["Friendly"] = true
+L["Hostile"] = true
+L["Warn at (s)"] = true
+L["Min. stacks"] = true
+L["Max. time left (s)"] = true
+L["Zero disables a threshold. All active conditions must match."] = true
+L["Copy from"] = true
+L["Replace the layout and custom effects? Your rotation stays the same."] = true
+L["Layout copied."] = true
+L["Auto-saved"] = true
+L["Class HUD on"] = true
+L["Class HUD off"] = true
+L["Timeline off"] = true
+L["Timeline on"] = true
+L["Hidden"] = true
+L["Visible"] = true
+L["Player"] = true
+L["Min. resource"] = true
+L["Trackers only"] = true
+L["Active specialization"] = true
+L["Edit trackers after combat."] = true
 
 -- Rekili/Options/BlizzardSettings.lua
 L["Open Rotation Editor"] = true

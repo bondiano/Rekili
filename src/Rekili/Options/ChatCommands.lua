@@ -71,6 +71,7 @@ local commandHandlers = {
     fix      = function ( self, args ) self:HandleFixCommand( args ) end,
     snapshot = function ( self ) self:MakeSnapshot() end,
     skeleton = function ( self, args, input ) self:HandleSkeletonCommand( input ) end,
+    trackers = function ( _, args ) ns.Trackers.Command( args ) end,
     uikit    = function () ns.UIKit.OpenGallery() end -- the UI kit's developer gallery (unlisted)
 }
 

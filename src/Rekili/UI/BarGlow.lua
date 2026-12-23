@@ -74,6 +74,16 @@ end
 -- The two glow roles, and the stream followed (nil: none).
 local roles = { now = newRole( "HkBarNow" ), next = newRole( "HkBarNext" ) }
 local followed, lastPayload
+local tracker = newRole( "RekiliTrackerSpend" )
+
+-- Only a due action that spends an observed proc. Its key is independent of
+-- Blizzard's proc glow, so leaving the HUD never removes the game's own signal.
+function BarGlow.Tracker( ability )
+    if changed( tracker, ability, NOW ) then
+        stopRole( tracker )
+        startRole( tracker, ability, NOW )
+    end
+end
 
 --- Paints from the last publish and the settings (profile.barGlow): the first record's buttons in the now colour, the
 --- second's in the next colour unless it is the same ability. Nothing is started or stopped when nothing changed.
@@ -81,7 +91,8 @@ local function refresh()
     local c = Rekili.DB and Rekili.DB.profile.barGlow
     local p = lastPayload -- records past the published count are blank
     local nowKey, nextKey
-    if c and c.enabled and followed and p and ( not c.combatOnly or InCombatLockdown() ) then
+    if c and c.enabled and followed and p and ( not c.combatOnly or InCombatLockdown() )
+        and not ( followed == "Primary" and ns.Trackers.Enabled() ) then
         nowKey = p[ 1 ].actionName
         if c.glowNext and nowKey and p[ 2 ] then
             nextKey = p[ 2 ].actionName

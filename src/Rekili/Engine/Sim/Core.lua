@@ -2104,6 +2104,12 @@ function Rekili.Update()
     local spec = rawget( settings.specs, specID )
     if not spec then return end
 
+    -- A tracker-only healer still needs fresh observations, without a rotation to simulate.
+    if Rekili.Engine.observerSpecID == specID and class.specs[ specID ].unsupported then
+        ns.VirtualState.Drain( GetTime() )
+        return
+    end
+
     local packName = spec.package
     if not packName then return end
 

@@ -4,8 +4,25 @@
 return {
     -- the public commands, in the order the table lists them: what /rekili help lists, plus spec, snapshot, lock and
     -- unlock
-    order = { "help", "set", "priority", "spec", "profile", "move", "unlock", "lock", "enable", "disable", "snapshot" },
+    order = {
+        "help",
+        "set",
+        "trackers",
+        "priority",
+        "spec",
+        "profile",
+        "move",
+        "unlock",
+        "lock",
+        "enable",
+        "disable",
+        "snapshot",
+    },
     public = {
+        trackers = {
+            usage = "trackers [on / off / demo]",
+            does = "Opens class trackers. Turn the current spec's panel on or off, or preview it out of combat.",
+        },
         help = { does = "Lists the chat commands, with your specialization's settings and their current values." },
         set = {
             usage = "set <toggle | mode | cycle | spec> [value]",

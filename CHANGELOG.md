@@ -8,12 +8,19 @@
 
 ### New
 
+- Mage, Priest, Druid, Rogue and Warlock get a one-action HUD with class effects, resource and cooldowns. A matching proc lights the recommendation and the action bar when it is time to use it.
+- `/rek trackers` opens the class tracker editor with live previews, filters, custom spell IDs and layout copying. Use `/rek trackers off` to return to your saved display.
+- Jasnah Arcane/Pyroblast shows the remaining Missiles channel and a private boss review. Use `/jasnah boss` to reopen the last result.
+
 - Open the Rotation Editor from Settings → AddOns → Rekili to build a priority from scratch or edit a copy. Select a rule to change its condition or move it in the list. Expand **Check condition** to test it on your character, and activate the priority when it is ready.
 
 ### Changed
 
+- The automatic selection for Mage 32/16/3 now picks Jasnah Arcane/Pyroblast. Explicit pack choices are preserved.
+
 ### Fixed
 
+- Shadow (Wowhead) now switches to the regular priority if Devouring Plague is still on cooldown after Shadow Word: Pain. Previously, recommendations could disappear until 15 seconds into the fight.
 - Fixed a client stack overflow when selecting a rule in the Rotation Editor. The editor now leaves the font of search and condition inputs unchanged.
 
 ### Known issues

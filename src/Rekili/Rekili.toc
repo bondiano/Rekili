@@ -105,6 +105,9 @@ Engine\Schema\Shared.lua
 Engine\Schema\Threat.lua
 Engine\Output.lua
 Engine\Registry.lua
+UI\Trackers\Catalog.lua
+UI\Trackers\Model.lua
+UI\Trackers\Readings.lua
 Engine\Snapshot.lua
 
 Engine\Sim\Targets.lua
@@ -132,6 +135,8 @@ UI\BarGlow.lua
 UI\Styles\Classic.lua
 UI\Styles\Timeline.lua
 UI\Truth.lua
+UI\Trackers\Panel.lua
+UI\Trackers\Display.lua
 UI\Kit\Style.lua
 UI\Kit\Solver.lua
 UI\Kit\Tokens.lua
@@ -144,6 +149,7 @@ Options\CdmPanelView.lua
 Options\RotationEditorTheme.lua
 Options\RotationEditorView.lua
 Options\RotationEditorWindow.lua
+Options\TrackerEditor.lua
 Options\BlizzardSettings.lua
 Integrations\Recommendations.lua
 Engine\Sim\AplThresholds.lua

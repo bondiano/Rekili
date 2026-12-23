@@ -1,4 +1,4 @@
-# PRIEST: 2 priorities, 58 entries (sequence members included), 68 scripts
+# PRIEST: 2 priorities, 59 entries (sequence members included), 69 scripts
 [[pack "Shadow (wowsims.com)"]]
 [script "Shadow (wowsims.com):cooldowns:1"]
 .ID = "Shadow (wowsims.com):cooldowns:1"
@@ -862,12 +862,86 @@ warnings = "Imported 3 action lists."
 .action = "power_word_shield"
 [script "Shadow (Wowhead):default:10"]
 .Conditions = <function>
-.Debug = "-- Shadow (Wowhead):default:10 condition debug\010local prev_action = this_action\010this_action = \"call_action_list\"\010\010local arg1 = debugformat( time )\010local arg2 = debugformat( window.shadow_opener.done )\010this_action = prev_action\010return format( \"time[%s]<15&window.shadow_opener.done[%s]\", arg1, arg2 )"
+.Debug = "-- Shadow (Wowhead):default:10 condition debug\010local prev_action = this_action\010this_action = \"sequence\"\010\010local arg1 = debugformat( time )\010local arg2 = debugformat( window.shadow_opener.up )\010local arg3 = debugformat( action.shadow_word_pain.time_since )\010local arg4 = debugformat( action.shadow_word_pain.known )\010local arg5 = debugformat( action.devouring_plague.known )\010local arg6 = debugformat( action.shadow_word_death.known )\010local arg7 = debugformat( action.vampiric_embrace.known )\010local arg8 = debugformat( action.mind_blast.known )\010this_action = prev_action\010return format( \"time[%s]>0&time[%s]<15&(window.shadow_opener.up[%s]||time[%s]<=3&action.shadow_word_pain.time_since[%s]>time[%s])&action.shadow_word_pain.known[%s]&action.devouring_plague.known[%s]&action.shadow_word_death.known[%s]&action.vampiric_embrace.known[%s]&action.mind_blast.known[%s]\", arg1, arg1, arg2, arg1, arg3, arg1, arg4, arg5, arg6, arg7, arg8 )"
+.Elements["action.devouring_plague.known"] = <function>
+.Elements["action.mind_blast.known"] = <function>
+.Elements["action.shadow_word_death.known"] = <function>
+.Elements["action.shadow_word_pain.known"] = <function>
+.Elements["action.shadow_word_pain.time_since"] = <function>
+.Elements["action.vampiric_embrace.known"] = <function>
+.Elements.time = <function>
+.Elements["window.shadow_opener.up"] = <function>
+.EmuPreSim = "time>0&time<15&(window.shadow_opener.up||time<=3&action.shadow_word_pain.time_since>time)&action.shadow_word_pain.known&action.devouring_plague.known&action.shadow_word_death.known&action.vampiric_embrace.known&action.mind_blast.known"
+.Emulated = "time>0 and time<15 and (window.shadow_opener.up or time<=3 and action.shadow_word_pain.time_since>time) and action.shadow_word_pain.known and action.devouring_plague.known and action.shadow_word_death.known and action.vampiric_embrace.known and action.mind_blast.known"
+.ID = "Shadow (Wowhead):default:10"
+.Lua = "time>0 and time<15 and (window.shadow_opener.up or time<=3 and action.shadow_word_pain.time_since>time) and action.shadow_word_pain.known and action.devouring_plague.known and action.shadow_word_death.known and action.vampiric_embrace.known and action.mind_blast.known"
+.ModElements.window_name["'shadow_opener'"] = <function>
+.ModEmulates.window_name = "'shadow_opener'"
+.ModSimC.window_name = "shadow_opener"
+.Modifiers.window_name = <function>
+.NeedsCast = false
+.NeedsHealth = false
+.Print = <function>
+.ReadsWindow = true
+.Recheck = <function>
+.RecheckElements["action.shadow_word_pain.time_since"] = <function>
+.RecheckElements.time = <function>
+.RecheckParts[1] = "(0+0.01)-(time)"
+.RecheckParts[2] = "0.01+time-15"
+.RecheckParts[3] = "0.01+time-3"
+.RecheckParts[4] = "0.01+action.shadow_word_pain.time_since-time"
+.RecheckParts["(0+0.01)-(time)"] = true
+.RecheckParts["0.01+action.shadow_word_pain.time_since-time"] = true
+.RecheckParts["0.01+time-15"] = true
+.RecheckParts["0.01+time-3"] = true
+.RecheckScript = "(0+0.01)-(time), 0.01+time-15, 0.01+time-3, 0.01+action.shadow_word_pain.time_since-time"
+.SimC = "time>0&time<15&(window.shadow_opener.up||time<=3&action.shadow_word_pain.time_since>time)&action.shadow_word_pain.known&action.devouring_plague.known&action.shadow_word_death.known&action.vampiric_embrace.known&action.mind_blast.known"
+.SpecialMods = " - window_name : shadow_opener"
+.WindowReads.shadow_opener = true
+.action = "sequence"
+[script "Shadow (Wowhead):default:10:1"]
+.ID = "Shadow (Wowhead):default:10:1"
+.ModElements = false
+.ModEmulates = false
+.ModSimC = false
+.Modifiers = false
+.SpecialMods = ""
+[script "Shadow (Wowhead):default:10:2"]
+.ID = "Shadow (Wowhead):default:10:2"
+.ModElements = false
+.ModEmulates = false
+.ModSimC = false
+.Modifiers = false
+.SpecialMods = ""
+[script "Shadow (Wowhead):default:10:3"]
+.ID = "Shadow (Wowhead):default:10:3"
+.ModElements = false
+.ModEmulates = false
+.ModSimC = false
+.Modifiers = false
+.SpecialMods = ""
+[script "Shadow (Wowhead):default:10:4"]
+.ID = "Shadow (Wowhead):default:10:4"
+.ModElements = false
+.ModEmulates = false
+.ModSimC = false
+.Modifiers = false
+.SpecialMods = ""
+[script "Shadow (Wowhead):default:10:5"]
+.ID = "Shadow (Wowhead):default:10:5"
+.ModElements = false
+.ModEmulates = false
+.ModSimC = false
+.Modifiers = false
+.SpecialMods = ""
+[script "Shadow (Wowhead):default:11"]
+.Conditions = <function>
+.Debug = "-- Shadow (Wowhead):default:11 condition debug\010local prev_action = this_action\010this_action = \"call_action_list\"\010\010local arg1 = debugformat( time )\010local arg2 = debugformat( window.shadow_opener.done )\010this_action = prev_action\010return format( \"time[%s]<15&window.shadow_opener.done[%s]\", arg1, arg2 )"
 .Elements.time = <function>
 .Elements["window.shadow_opener.done"] = <function>
 .EmuPreSim = "time<15&window.shadow_opener.done"
 .Emulated = "time<15 and window.shadow_opener.done"
-.ID = "Shadow (Wowhead):default:10"
+.ID = "Shadow (Wowhead):default:11"
 .Lua = "time<15 and window.shadow_opener.done"
 .ModElements.list_name["'opener_finish'"] = <function>
 .ModEmulates.list_name = "'opener_finish'"
@@ -887,13 +961,13 @@ warnings = "Imported 3 action lists."
 .TimeSensitive = true
 .WindowReads.shadow_opener = true
 .action = "call_action_list"
-[script "Shadow (Wowhead):default:11"]
+[script "Shadow (Wowhead):default:12"]
 .Conditions = <function>
-.Debug = "-- Shadow (Wowhead):default:11 condition debug\010local prev_action = this_action\010this_action = \"shadow_word_pain\"\010\010local arg1 = debugformat( debuff.shadow_word_pain.down )\010this_action = prev_action\010return format( \"debuff.shadow_word_pain.down[%s]\", arg1 )"
+.Debug = "-- Shadow (Wowhead):default:12 condition debug\010local prev_action = this_action\010this_action = \"shadow_word_pain\"\010\010local arg1 = debugformat( debuff.shadow_word_pain.down )\010this_action = prev_action\010return format( \"debuff.shadow_word_pain.down[%s]\", arg1 )"
 .Elements["debuff.shadow_word_pain.down"] = <function>
 .EmuPreSim = "debuff.shadow_word_pain.down"
 .Emulated = "debuff.shadow_word_pain.down"
-.ID = "Shadow (Wowhead):default:11"
+.ID = "Shadow (Wowhead):default:12"
 .Lua = "debuff.shadow_word_pain.down"
 .ModElements = {}
 .ModEmulates = {}
@@ -911,13 +985,13 @@ warnings = "Imported 3 action lists."
 .SimC = "debuff.shadow_word_pain.down"
 .SpecialMods = ""
 .action = "shadow_word_pain"
-[script "Shadow (Wowhead):default:12"]
+[script "Shadow (Wowhead):default:13"]
 .Conditions = <function>
-.Debug = "-- Shadow (Wowhead):default:12 condition debug\010local prev_action = this_action\010this_action = \"devouring_plague\"\010\010local arg1 = debugformat( debuff.devouring_plague.down )\010this_action = prev_action\010return format( \"debuff.devouring_plague.down[%s]\", arg1 )"
+.Debug = "-- Shadow (Wowhead):default:13 condition debug\010local prev_action = this_action\010this_action = \"devouring_plague\"\010\010local arg1 = debugformat( debuff.devouring_plague.down )\010this_action = prev_action\010return format( \"debuff.devouring_plague.down[%s]\", arg1 )"
 .Elements["debuff.devouring_plague.down"] = <function>
 .EmuPreSim = "debuff.devouring_plague.down"
 .Emulated = "debuff.devouring_plague.down"
-.ID = "Shadow (Wowhead):default:12"
+.ID = "Shadow (Wowhead):default:13"
 .Lua = "debuff.devouring_plague.down"
 .ModElements = {}
 .ModEmulates = {}
@@ -935,17 +1009,6 @@ warnings = "Imported 3 action lists."
 .SimC = "debuff.devouring_plague.down"
 .SpecialMods = ""
 .action = "devouring_plague"
-[script "Shadow (Wowhead):default:13"]
-.ID = "Shadow (Wowhead):default:13"
-.ModElements = {}
-.ModEmulates = {}
-.ModSimC = {}
-.Modifiers = {}
-.NeedsCast = false
-.NeedsHealth = false
-.ReadsWindow = false
-.SpecialMods = ""
-.action = "mind_blast"
 [script "Shadow (Wowhead):default:14"]
 .ID = "Shadow (Wowhead):default:14"
 .ModElements = {}
@@ -956,15 +1019,26 @@ warnings = "Imported 3 action lists."
 .NeedsHealth = false
 .ReadsWindow = false
 .SpecialMods = ""
-.action = "shadow_word_death"
+.action = "mind_blast"
 [script "Shadow (Wowhead):default:15"]
+.ID = "Shadow (Wowhead):default:15"
+.ModElements = {}
+.ModEmulates = {}
+.ModSimC = {}
+.Modifiers = {}
+.NeedsCast = false
+.NeedsHealth = false
+.ReadsWindow = false
+.SpecialMods = ""
+.action = "shadow_word_death"
+[script "Shadow (Wowhead):default:16"]
 .Conditions = <function>
-.Debug = "-- Shadow (Wowhead):default:15 condition debug\010local prev_action = this_action\010this_action = \"vampiric_embrace\"\010\010local arg1 = debugformat( group )\010local arg2 = debugformat( debuff.vampiric_embrace.down )\010this_action = prev_action\010return format( \"group[%s]&debuff.vampiric_embrace.down[%s]\", arg1, arg2 )"
+.Debug = "-- Shadow (Wowhead):default:16 condition debug\010local prev_action = this_action\010this_action = \"vampiric_embrace\"\010\010local arg1 = debugformat( group )\010local arg2 = debugformat( debuff.vampiric_embrace.down )\010this_action = prev_action\010return format( \"group[%s]&debuff.vampiric_embrace.down[%s]\", arg1, arg2 )"
 .Elements["debuff.vampiric_embrace.down"] = <function>
 .Elements.group = <function>
 .EmuPreSim = "group&debuff.vampiric_embrace.down"
 .Emulated = "group and debuff.vampiric_embrace.down"
-.ID = "Shadow (Wowhead):default:15"
+.ID = "Shadow (Wowhead):default:16"
 .Lua = "group and debuff.vampiric_embrace.down"
 .ModElements = {}
 .ModEmulates = {}
@@ -982,8 +1056,8 @@ warnings = "Imported 3 action lists."
 .SimC = "group&debuff.vampiric_embrace.down"
 .SpecialMods = ""
 .action = "vampiric_embrace"
-[script "Shadow (Wowhead):default:16"]
-.ID = "Shadow (Wowhead):default:16"
+[script "Shadow (Wowhead):default:17"]
+.ID = "Shadow (Wowhead):default:17"
 .ModElements = {}
 .ModEmulates = {}
 .ModSimC = {}
@@ -993,13 +1067,13 @@ warnings = "Imported 3 action lists."
 .ReadsWindow = false
 .SpecialMods = ""
 .action = "mind_flay"
-[script "Shadow (Wowhead):default:17"]
+[script "Shadow (Wowhead):default:18"]
 .Conditions = <function>
-.Debug = "-- Shadow (Wowhead):default:17 condition debug\010local prev_action = this_action\010this_action = \"smite\"\010\010local arg1 = debugformat( action.mind_flay.known )\010this_action = prev_action\010return format( \"!action.mind_flay.known[%s]\", arg1 )"
+.Debug = "-- Shadow (Wowhead):default:18 condition debug\010local prev_action = this_action\010this_action = \"smite\"\010\010local arg1 = debugformat( action.mind_flay.known )\010this_action = prev_action\010return format( \"!action.mind_flay.known[%s]\", arg1 )"
 .Elements["action.mind_flay.known"] = <function>
 .EmuPreSim = "!action.mind_flay.known"
 .Emulated = "not (action.mind_flay.known)"
-.ID = "Shadow (Wowhead):default:17"
+.ID = "Shadow (Wowhead):default:18"
 .Lua = "not (action.mind_flay.known)"
 .ModElements = {}
 .ModEmulates = {}
@@ -1194,18 +1268,14 @@ warnings = "Imported 3 action lists."
 .action = "shadowform"
 [script "Shadow (Wowhead):default:9"]
 .Conditions = <function>
-.Debug = "-- Shadow (Wowhead):default:9 condition debug\010local prev_action = this_action\010this_action = \"sequence\"\010\010local arg1 = debugformat( time )\010local arg2 = debugformat( window.shadow_opener.up )\010local arg3 = debugformat( action.shadow_word_pain.known )\010local arg4 = debugformat( action.devouring_plague.known )\010local arg5 = debugformat( action.shadow_word_death.known )\010local arg6 = debugformat( action.vampiric_embrace.known )\010local arg7 = debugformat( action.mind_blast.known )\010this_action = prev_action\010return format( \"time[%s]>0&time[%s]<15&(time[%s]<=3||window.shadow_opener.up[%s])&action.shadow_word_pain.known[%s]&action.devouring_plague.known[%s]&action.shadow_word_death.known[%s]&action.vampiric_embrace.known[%s]&action.mind_blast.known[%s]\", arg1, arg1, arg1, arg2, arg3, arg4, arg5, arg6, arg7 )"
-.Elements["action.devouring_plague.known"] = <function>
-.Elements["action.mind_blast.known"] = <function>
-.Elements["action.shadow_word_death.known"] = <function>
-.Elements["action.shadow_word_pain.known"] = <function>
-.Elements["action.vampiric_embrace.known"] = <function>
-.Elements.time = <function>
-.Elements["window.shadow_opener.up"] = <function>
-.EmuPreSim = "time>0&time<15&(time<=3||window.shadow_opener.up)&action.shadow_word_pain.known&action.devouring_plague.known&action.shadow_word_death.known&action.vampiric_embrace.known&action.mind_blast.known"
-.Emulated = "time>0 and time<15 and (time<=3 or window.shadow_opener.up) and action.shadow_word_pain.known and action.devouring_plague.known and action.shadow_word_death.known and action.vampiric_embrace.known and action.mind_blast.known"
+.Debug = "-- Shadow (Wowhead):default:9 condition debug\010local prev_action = this_action\010this_action = \"close_window\"\010\010local arg1 = debugformat( window.shadow_opener.next.devouring_plague )\010local arg2 = debugformat( cooldown.devouring_plague.remains )\010local arg3 = debugformat( gcd.remains )\010this_action = prev_action\010return format( \"window.shadow_opener.next.devouring_plague[%s]&cooldown.devouring_plague.remains[%s]>gcd.remains[%s]\", arg1, arg2, arg3 )"
+.Elements["cooldown.devouring_plague.remains"] = <function>
+.Elements["gcd.remains"] = <function>
+.Elements["window.shadow_opener.next.devouring_plague"] = <function>
+.EmuPreSim = "window.shadow_opener.next.devouring_plague&cooldown.devouring_plague.remains>gcd.remains"
+.Emulated = "window.shadow_opener.next.devouring_plague and cooldown.devouring_plague.remains>gcd.remains"
 .ID = "Shadow (Wowhead):default:9"
-.Lua = "time>0 and time<15 and (time<=3 or window.shadow_opener.up) and action.shadow_word_pain.known and action.devouring_plague.known and action.shadow_word_death.known and action.vampiric_embrace.known and action.mind_blast.known"
+.Lua = "window.shadow_opener.next.devouring_plague and cooldown.devouring_plague.remains>gcd.remains"
 .ModElements.window_name["'shadow_opener'"] = <function>
 .ModEmulates.window_name = "'shadow_opener'"
 .ModSimC.window_name = "shadow_opener"
@@ -1215,53 +1285,15 @@ warnings = "Imported 3 action lists."
 .Print = <function>
 .ReadsWindow = true
 .Recheck = <function>
-.RecheckElements.time = <function>
-.RecheckParts[1] = "(0+0.01)-(time)"
-.RecheckParts[2] = "0.01+time-15"
-.RecheckParts[3] = "0.01+time-3"
-.RecheckParts["(0+0.01)-(time)"] = true
-.RecheckParts["0.01+time-15"] = true
-.RecheckParts["0.01+time-3"] = true
-.RecheckScript = "(0+0.01)-(time), 0.01+time-15, 0.01+time-3"
-.SimC = "time>0&time<15&(time<=3||window.shadow_opener.up)&action.shadow_word_pain.known&action.devouring_plague.known&action.shadow_word_death.known&action.vampiric_embrace.known&action.mind_blast.known"
+.RecheckElements["cooldown.devouring_plague.remains"] = <function>
+.RecheckElements["gcd.remains"] = <function>
+.RecheckParts[1] = "0.01+cooldown.devouring_plague.remains-gcd.remains"
+.RecheckParts["0.01+cooldown.devouring_plague.remains-gcd.remains"] = true
+.RecheckScript = "0.01+cooldown.devouring_plague.remains-gcd.remains"
+.SimC = "window.shadow_opener.next.devouring_plague&cooldown.devouring_plague.remains>gcd.remains"
 .SpecialMods = " - window_name : shadow_opener"
 .WindowReads.shadow_opener = true
-.action = "sequence"
-[script "Shadow (Wowhead):default:9:1"]
-.ID = "Shadow (Wowhead):default:9:1"
-.ModElements = false
-.ModEmulates = false
-.ModSimC = false
-.Modifiers = false
-.SpecialMods = ""
-[script "Shadow (Wowhead):default:9:2"]
-.ID = "Shadow (Wowhead):default:9:2"
-.ModElements = false
-.ModEmulates = false
-.ModSimC = false
-.Modifiers = false
-.SpecialMods = ""
-[script "Shadow (Wowhead):default:9:3"]
-.ID = "Shadow (Wowhead):default:9:3"
-.ModElements = false
-.ModEmulates = false
-.ModSimC = false
-.Modifiers = false
-.SpecialMods = ""
-[script "Shadow (Wowhead):default:9:4"]
-.ID = "Shadow (Wowhead):default:9:4"
-.ModElements = false
-.ModEmulates = false
-.ModSimC = false
-.Modifiers = false
-.SpecialMods = ""
-[script "Shadow (Wowhead):default:9:5"]
-.ID = "Shadow (Wowhead):default:9:5"
-.ModElements = false
-.ModEmulates = false
-.ModSimC = false
-.Modifiers = false
-.SpecialMods = ""
+.action = "close_window"
 [script "Shadow (Wowhead):opener_finish:1"]
 .Conditions = <function>
 .Debug = "-- Shadow (Wowhead):opener_finish:1 condition debug\010local prev_action = this_action\010this_action = \"shadow_word_pain\"\010\010local arg1 = debugformat( active_enemies )\010this_action = prev_action\010return format( \"active_enemies[%s]>1\", arg1 )"
@@ -1555,6 +1587,7 @@ ids["default"][14] = "Shadow (Wowhead):default:14"
 ids["default"][15] = "Shadow (Wowhead):default:15"
 ids["default"][16] = "Shadow (Wowhead):default:16"
 ids["default"][17] = "Shadow (Wowhead):default:17"
+ids["default"][18] = "Shadow (Wowhead):default:18"
 ids["opener_finish"][1] = "Shadow (Wowhead):opener_finish:1"
 ids["opener_finish"][2] = "Shadow (Wowhead):opener_finish:2"
 ids["precombat"][1] = "Shadow (Wowhead):precombat:1"
@@ -1597,40 +1630,44 @@ import.default[7].enabled = true
 import.default[8].action = "shadowform"
 import.default[8].criteria = "buff.shadowform.down"
 import.default[8].enabled = true
-import.default[9].action = "sequence"
-import.default[9].criteria = "time > 0 & time < 15 & ( time <= 3 || window.shadow_opener.up ) & action.shadow_word_pain.known & action.devouring_plague.known & action.shadow_word_death.known & action.vampiric_embrace.known & action.mind_blast.known"
+import.default[9].action = "close_window"
+import.default[9].criteria = "window.shadow_opener.next.devouring_plague & cooldown.devouring_plague.remains > gcd.remains"
 import.default[9].enabled = true
-import.default[9].mode = "wait"
-import.default[9].steps[1].action = "shadow_word_pain"
-import.default[9].steps[2].action = "devouring_plague"
-import.default[9].steps[3].action = "shadow_word_death"
-import.default[9].steps[4].action = "vampiric_embrace"
-import.default[9].steps[5].action = "mind_blast"
 import.default[9].window_name = "shadow_opener"
-import.default[10].action = "call_action_list"
-import.default[10].criteria = "time < 15 & window.shadow_opener.done"
+import.default[10].action = "sequence"
+import.default[10].criteria = "time > 0 & time < 15 & ( window.shadow_opener.up || time <= 3 & action.shadow_word_pain.time_since > time ) & action.shadow_word_pain.known & action.devouring_plague.known & action.shadow_word_death.known & action.vampiric_embrace.known & action.mind_blast.known"
 import.default[10].enabled = true
-import.default[10].list_name = "opener_finish"
-import.default[11].action = "shadow_word_pain"
-import.default[11].criteria = "debuff.shadow_word_pain.down"
+import.default[10].mode = "wait"
+import.default[10].steps[1].action = "shadow_word_pain"
+import.default[10].steps[2].action = "devouring_plague"
+import.default[10].steps[3].action = "shadow_word_death"
+import.default[10].steps[4].action = "vampiric_embrace"
+import.default[10].steps[5].action = "mind_blast"
+import.default[10].window_name = "shadow_opener"
+import.default[11].action = "call_action_list"
+import.default[11].criteria = "time < 15 & window.shadow_opener.done"
 import.default[11].enabled = true
-import.default[11].focus = 2
-import.default[12].action = "devouring_plague"
-import.default[12].criteria = "debuff.devouring_plague.down"
+import.default[11].list_name = "opener_finish"
+import.default[12].action = "shadow_word_pain"
+import.default[12].criteria = "debuff.shadow_word_pain.down"
 import.default[12].enabled = true
 import.default[12].focus = 2
-import.default[13].action = "mind_blast"
+import.default[13].action = "devouring_plague"
+import.default[13].criteria = "debuff.devouring_plague.down"
 import.default[13].enabled = true
-import.default[14].action = "shadow_word_death"
+import.default[13].focus = 2
+import.default[14].action = "mind_blast"
 import.default[14].enabled = true
-import.default[15].action = "vampiric_embrace"
-import.default[15].criteria = "group & debuff.vampiric_embrace.down"
+import.default[15].action = "shadow_word_death"
 import.default[15].enabled = true
-import.default[16].action = "mind_flay"
+import.default[16].action = "vampiric_embrace"
+import.default[16].criteria = "group & debuff.vampiric_embrace.down"
 import.default[16].enabled = true
-import.default[17].action = "smite"
-import.default[17].criteria = "! action.mind_flay.known"
+import.default[17].action = "mind_flay"
 import.default[17].enabled = true
+import.default[18].action = "smite"
+import.default[18].criteria = "! action.mind_flay.known"
+import.default[18].enabled = true
 import.opener_finish[1].action = "shadow_word_pain"
 import.opener_finish[1].criteria = "active_enemies > 1"
 import.opener_finish[1].cycle_aura = "shadow_word_pain"

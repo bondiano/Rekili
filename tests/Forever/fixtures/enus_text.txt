@@ -18516,6 +18516,8 @@ options.displays.btnDefensives	name	|TInterface\\AddOns\\Rekili\\Textures\\Defen
 options.displays.btnInterrupts	name	|TInterface\\AddOns\\Rekili\\Textures\\Cancel:14:14|t Interrupts
 options.displays.btnMulti	name	|TInterface\\AddOns\\Rekili\\Textures\\YellowStar:14:14|t Multiple
 options.displays.btnPrimary	name	|TInterface\\AddOns\\Rekili\\Textures\\Displays:14:14|t Primary
+options.displays.classTrackers	desc	Preview your class effects and customize the current action and timers.
+options.displays.classTrackers	name	Class trackers
 options.displays.color	name	Color
 options.displays.displays	name	Displays
 options.displays.font	name	Font
@@ -38415,15 +38417,16 @@ options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0005	|cFFFFD1005.|r 
 options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0006	|cFFFFD1006.|r |cff00ccff[Use Defensive Items]|r - |cFFFFD100|cffffd100health.known&health.pct<=settings.use_defensive_items_health|r|r
 options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0007	|cFFFFD1007.|r Spell 15487 - |cFFFFD100|cffffd100target.casting|r|r
 options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0008	|cFFFFD1008.|r Spell 15473 - |cFFFFD100|cffffd100buff.shadowform.down|r|r
-options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0009	|cFFFF00009.|r sequence - |cFFFFD100|cffffd100time>0&time<15&(time<=3||window.shadow_opener.up)&action.shadow_word_pain.known&action.devouring_plague.known&action.shadow_word_death.known&action.vampiric_embrace.known&action.mind_blast.known|r|r
-options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0010	|cFFFFD10010.|r |cff00ccff[Call Action List]|r - |cFFFFD100|cff00ccffopener_finish|r, if |cffffd100time<15&window.shadow_opener.done|r|r
-options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0011	|cFFFFD10011.|r Spell 589 - |cFFFFD100|cffffd100debuff.shadow_word_pain.down|r|r
-options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0012	|cFFFFD10012.|r Spell 2944 - |cFFFFD100|cffffd100debuff.devouring_plague.down|r|r
-options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0013	|cFFFFD10013.|r Spell 8092
-options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0014	|cFFFFD10014.|r Spell 1309595
-options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0015	|cFFFFD10015.|r Spell 15286 - |cFFFFD100|cffffd100group&debuff.vampiric_embrace.down|r|r
-options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0016	|cFFFFD10016.|r Spell 15407
-options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0017	|cFFFFD10017.|r Spell 585 - |cFFFFD100|cffffd100!action.mind_flay.known|r|r
+options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0009	|cFFFFD1009.|r |cff00ccff[Close Window]|r - |cFFFFD100|cffffd100window.shadow_opener.next.devouring_plague&cooldown.devouring_plague.remains>gcd.remains|r|r
+options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0010	|cFFFF000010.|r sequence - |cFFFFD100|cffffd100time>0&time<15&(window.shadow_opener.up||time<=3&action.shadow_word_pain.time_since>time)&action.shadow_word_pain.known&action.devouring_plague.known&action.shadow_word_death.known&action.vampiric_embrace.known&action.mind_blast.known|r|r
+options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0011	|cFFFFD10011.|r |cff00ccff[Call Action List]|r - |cFFFFD100|cff00ccffopener_finish|r, if |cffffd100time<15&window.shadow_opener.done|r|r
+options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0012	|cFFFFD10012.|r Spell 589 - |cFFFFD100|cffffd100debuff.shadow_word_pain.down|r|r
+options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0013	|cFFFFD10013.|r Spell 2944 - |cFFFFD100|cffffd100debuff.devouring_plague.down|r|r
+options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0014	|cFFFFD10014.|r Spell 8092
+options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0015	|cFFFFD10015.|r Spell 1309595
+options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0016	|cFFFFD10016.|r Spell 15286 - |cFFFFD100|cffffd100group&debuff.vampiric_embrace.down|r|r
+options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0017	|cFFFFD10017.|r Spell 15407
+options.packs.shadow.Shadow (Wowhead).lists.actionID	values.0018	|cFFFFD10018.|r Spell 585 - |cFFFFD100|cffffd100!action.mind_flay.known|r|r
 options.packs.shadow.Shadow (Wowhead).lists.action_name	desc	Specify the action to cancel; the result is that the addon will allow the channel to be removed immediately.
 options.packs.shadow.Shadow (Wowhead).lists.action_name	name	Action Name
 options.packs.shadow.Shadow (Wowhead).lists.action_name	values.abolish_disease	|T136000:0|t Spell 552

@@ -64,6 +64,31 @@ local function update(H)
     return H.Rekili.Engine.Output.Primary.recs[1].actionName
 end
 
+local function arcaneFire(race)
+    local character = mage.Arcane.character()
+    local trees = dofile("tools/wowsims/talents.lua").trees("mage", "tests/Forever/fixtures/talent_trees")
+    local ranks = dofile("tools/wowsims/export.lua").talents("050205203100311531-525000012001-003", trees)
+    character.talents = {}
+    for _, node in ipairs(ranks) do
+        character.talents[node[1]] = node[2]
+    end
+    character.race = race
+    character.power.max, character.power.value = 7728, 7728
+    for _, spell in ipairs({ 133, 10151, 11366, 18809, 1259705 }) do
+        character.known[#character.known + 1] = spell
+    end
+    local H = boot(character)
+    assert.are.equal(ARCANE_FIRE, H.Rekili:GetActivePack())
+    assert(headless.cycle(H, H.ctl.now + 0.2))
+    local state = H.Rekili.State
+    state.reset("Primary", true)
+    local function passes(action, matches)
+        local id = line(H, ARCANE_FIRE, action, matches)
+        return H.Rekili.Scripts:CheckScript(id)
+    end
+    return H, state, passes
+end
+
 describe("Jasnah Mage", function()
     it("registers and compiles six built-in priority packs through the content loader", function()
         local H = boot(mage.Frost.character())
@@ -173,13 +198,36 @@ describe("Jasnah Mage", function()
         assert.are.equal(2, H.Rekili:GetNumTargets())
     end)
 
+    it("prefers Jasnah on 32/16/3 until the player picks another Arcane Fire priority", function()
+        local H = boot(mage.ArcaneFire.character())
+        assert.are.equal(ARCANE_FIRE, H.Rekili:GetActivePack())
+        assert.is_true(H.Rekili:ActivatePack(mage.ArcaneFire.SPEC, mage.ArcaneFire.PACK))
+        H.Rekili:SpecializationChanged()
+        assert.are.equal(mage.ArcaneFire.PACK, H.Rekili:GetActivePack())
+        assert.are.same({}, H.errors)
+    end)
+
+    it("leaves other Heating Up builds on the class selector", function()
+        local character = mage.ArcaneFire.character()
+        local ranks = {}
+        for id, rank in pairs(character.talents) do
+            ranks[id] = rank
+        end
+        ranks[29438] = 2 -- 32/16/2, one point short of the Jasnah build.
+        character.talents = ranks
+        local H = boot(character)
+        assert.are.equal(mage.ArcaneFire.PACK, H.Rekili:GetActivePack())
+    end)
+
     it("prioritizes the Arcane Fire procs, four Arcane Blast stacks and a rank 1 fallback", function()
         local H = boot(mage.Arcane.character(), ARCANE_FIRE)
         local state, scripts = H.Rekili.State, H.Rekili.Scripts
         local casts = { "pyroblast", "fire_blast", "arcane_missiles", "arcane_blast", "arcane_wrath", "fireball" }
         local lines, previous = {}, 0
         for _, cast in ipairs(casts) do
-            local id, index = line(H, ARCANE_FIRE, cast)
+            local id, index = line(H, ARCANE_FIRE, cast, function(entry)
+                return cast ~= "arcane_wrath" or not entry.criteria
+            end)
             assert.is_true(previous < index, cast)
             lines[cast], previous = id, index
         end
@@ -198,5 +246,147 @@ describe("Jasnah Mage", function()
         state.applyBuff("arcane_blast", 10, 4)
         assert.is_false(scripts:CheckScript(lines.arcane_blast))
         assert.are.equal("Rank 1", scripts.DB[lines.fireball].Modifiers.label())
+    end)
+
+    it("keeps the first burn at four charges and allows the next burn at Tangleclaw's 40% mana", function()
+        local H, state, passes = arcaneFire()
+        state.now, state.combat, state.false_start = 1000, 990, 0
+        assert.is_false(passes("arcane_power"))
+        state.applyBuff("arcane_blast", 10, 4)
+        assert.is_true(passes("arcane_power"))
+        state.mana.lo = 3123
+        assert.is_false(passes("arcane_power"))
+        state.combat = 804
+        state.applyBuff("arcane_blast", 10, 2)
+        assert.is_true(passes("arcane_power"))
+        assert.is_true(passes("presence_of_mind"))
+        state.mana.lo = 0
+        assert.is_false(passes("arcane_power"))
+        assert.is_false(passes("presence_of_mind"))
+        assert.are.same({}, H.errors)
+    end)
+
+    it("sets up a mana gem early and saves Read Ley Line for an available Evocation", function()
+        local H, state, passes = arcaneFire("HighOrderSkyborne")
+        state.mana.current = 6529
+        assert.is_false(passes("mana_gem"))
+        state.mana.current = 6528
+        assert.is_true(passes("mana_gem"))
+        state.mana.current, state.mana.lo = 1079, 1079
+        state.target.time_to_die = 86
+        assert.is_true(passes("read_ley_line"))
+        state.applyBuff("movement", 2)
+        assert.is_false(passes("read_ley_line"))
+        assert.is_false(passes("evocation"))
+        state.removeBuff("movement")
+        state.applyBuff("innervate", 10)
+        assert.is_false(passes("read_ley_line"))
+        state.removeBuff("innervate")
+        state.applyBuff("energized", 15)
+        assert.is_false(passes("read_ley_line"))
+        state.mana.lo = 1180 -- crossed 15% during the racial's GCD
+        assert.is_true(passes("evocation"))
+        state.removeBuff("energized")
+        state.mana.lo = 1079
+        state.setCooldown("evocation", 180)
+        assert.is_false(passes("read_ley_line"))
+        state.target.time_to_die = 10
+        assert.is_false(passes("evocation"))
+        assert.are.same({}, H.errors)
+    end)
+
+    it("can show the ruby on Cooldowns with Potions off without overriding the player's toggles", function()
+        local H = arcaneFire("HighOrderSkyborne")
+        local profile = H.Rekili.DB.profile
+        H.ctl.itemCount[8008], H.ctl.itemUsable[8008] = 1, true
+        H.Fire("BAG_UPDATE_DELAYED")
+        H.ctl.power[0], H.ctl.combat = 6300, true
+        H.Fire("PLAYER_REGEN_DISABLED")
+        map.target(H, 1)
+        H.ctl.distance.target = 25
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
+        assert.is_false(profile.toggles.potions.value)
+        assert.are.equal("fire_blast", update(H))
+        profile.specs[100081].items.mana_gem.toggle = "cooldowns"
+        assert.are.equal("mana_gem", update(H))
+        assert.is_false(profile.toggles.potions.value)
+    end)
+
+    it("keeps Evocation available without the racial and cuts it only at a full mana bar", function()
+        local H, state, passes = arcaneFire("Human")
+        state.target.time_to_die = 80
+        state.mana.lo = 900
+        assert.is_false(passes("read_ley_line"))
+        assert.is_true(passes("evocation"))
+        local stop = H.Rekili.Scripts.Channels[ARCANE_FIRE].evocation.interrupt_if
+        assert.is_false(stop())
+        state.mana.lo = 7700
+        assert.is_true(stop())
+        assert.are.same({}, H.errors)
+    end)
+
+    it("reports observed channel stops and cooldown times privately, resetting on the next pull", function()
+        local H = arcaneFire("HighOrderSkyborne")
+        local command = assert(H.env.SlashCmdList.ACECONSOLE_JASNAH)
+        local messages = {}
+        function H.Rekili:Print(message)
+            messages[#messages + 1] = message
+        end
+        command()
+        assert.matches("No Arcane Fire", messages[1])
+        H.Rekili.Engine.Output.status.packName = ARCANE_FIRE
+        local origin = H.ctl.now
+        H.Fire("PLAYER_REGEN_DISABLED")
+        local function missile(at, duration)
+            H.ctl.now = origin + at
+            H.ctl.channel = { H.ctl.now * 1000, (H.ctl.now + 2.5) * 1000, spell = 10212 }
+            local guid = "Cast-" .. at
+            H.Fire("UNIT_SPELLCAST_CHANNEL_START", "player", guid, 10212)
+            H.ctl.now, H.ctl.channel = origin + at + duration, nil
+            H.Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", guid, 10212)
+            H.Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", guid, 10212)
+        end
+        missile(2, 2.5)
+        missile(5, 2.442)
+        missile(8, 1.8)
+        for _, cast in ipairs({ { 16, 12042 }, { 41, 10058 }, { 102, 1259705 }, { 104, 12051 }, { 196, 12042 } }) do
+            H.ctl.now = origin + cast[1]
+            H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-" .. cast[1], cast[2])
+        end
+        H.Fire("PLAYER_REGEN_ENABLED")
+        assert.are.equal(1, #messages)
+        command()
+        assert.matches("channels — 3", messages[2])
+        assert.matches("1–100 ms early — 1", messages[2], 1, true)
+        assert.matches("over 100 ms early — 1", messages[2])
+        assert.matches("0:16, 3:16", messages[3])
+        assert.matches("0:41", messages[3])
+        assert.matches("1:42", messages[3])
+        assert.matches("1:44", messages[3])
+        H.Fire("PLAYER_REGEN_DISABLED")
+        command()
+        assert.matches("channels — 0", messages[4])
+        assert.is_nil(messages[5])
+        assert.are.same({}, H.errors)
+    end)
+
+    it("starts rebuilding expiring charges and uses Blast as the free filler on Well of Sorrow", function()
+        local H, state, passes = arcaneFire()
+        state.applyBuff("arcane_blast", 0.9, 4)
+        assert.is_true(passes("arcane_blast"))
+        state.applyBuff("arcane_blast", 8, 4)
+        assert.is_false(passes("arcane_blast"))
+        H.ctl.auras.player.HARMFUL = { { spellId = 1293537, expirationTime = H.ctl.now + 60 } }
+        H.Fire("UNIT_AURA", "player")
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        state.reset("Primary", true)
+        assert.is_true(state.debuff.power_overwhelming.up)
+        state.mana.current, state.mana.lo = 900, 900
+        assert.is_false(passes("mana_gem"))
+        assert.is_false(passes("evocation"))
+        assert.is_true(passes("arcane_blast", function(entry)
+            return entry.criteria:find("power_overwhelming", 1, true)
+        end))
+        assert.are.same({}, H.errors)
     end)
 end)

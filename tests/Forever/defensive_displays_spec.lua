@@ -163,7 +163,10 @@ describe("a variant's keybind and bar glow (Warlock, Death Coil)", function()
         assert.are.equal("5", H.Rekili:GetBindingForAction("death_coil_defensive", conf, 1))
     end)
 
-    it("glows the original's button", function()
+    it("glows the original's button with the saved Primary bar glow", function()
+        -- Class trackers have their own proc-only signal. Exercise the existing
+        -- subscriber, including restoration after the class HUD was active.
+        H.Rekili:CmdLine("trackers off")
         local BG = H.ns.UI.BarGlow
         local lit = {}
         BG.Glower = {

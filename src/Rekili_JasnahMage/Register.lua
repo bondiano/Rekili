@@ -11,7 +11,7 @@ if class ~= "MAGE" then
 end
 
 local SHARE_FORMAT = "Rekili:1"
-local VERSION = 20261211002
+local DEFAULT_VERSION = 20261211002
 local registered = false
 
 local function mutePackBanners()
@@ -57,12 +57,16 @@ local function registerPacks()
     local deflate = LibStub:GetLibrary("LibDeflate")
     local packIDs = {}
 
+    -- Well of Sorrow puts the free-cast debuff on individual players.
+    kit:RegisterAura("power_overwhelming", { id = 1293537, shared = "player", dot = "debuff" })
+
     for index, pack in ipairs(addon.packs) do
+        local version = pack.version or DEFAULT_VERSION
         local serialized = serializer:Serialize({
             format = SHARE_FORMAT,
             type = "package",
             name = pack.name,
-            date = VERSION,
+            date = version,
             payload = {
                 author = "Jasnah Mage",
                 desc = pack.description,
@@ -72,15 +76,21 @@ local function registerPacks()
         })
         local compressed = deflate:CompressDeflate(serialized, { level = 5 })
         local import = SHARE_FORMAT .. ":" .. deflate:EncodeForPrint(compressed)
-        kit:RegisterPack(pack.name, VERSION, import)
+        kit:RegisterPack(pack.name, version, import)
         packIDs[pack.name] = pack.id
         if pack.matches then
             kit:RegisterSelector("jasnah_mage_" .. index, { spec = pack.spec, pack = pack.name }, pack.matches)
+            -- First match wins. Test 32/16/3 before the class selector for any Arcane build with Heating Up.
+            if pack.name == addon.arcaneFireName then
+                table.insert(kit.selectors, 1, table.remove(kit.selectors))
+            end
         end
     end
     if kit.RegisterPackIDs then
         kit:RegisterPackIDs(packIDs)
     end
+    local recordStop = addon.EnableFightReview(Rekili, addon.arcaneFireName)
+    addon.EnableMissileCue(Rekili, addon.arcaneFireName, recordStop)
     mutePackBanners()
     registered = true
     return true

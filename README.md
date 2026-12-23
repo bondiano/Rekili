@@ -6,13 +6,33 @@ Rekili recommends abilities in WoW Forever and lets you edit rotations in game. 
 
 [Download the latest release](https://github.com/bondiano/Rekili/releases/latest) · [Report a problem](https://github.com/bondiano/Rekili/issues)
 
+## Class trackers
+
+Mage, Priest, Druid, Rogue and Warlock start with one Primary recommendation. The spheres show current effects and stacks. Cooldowns move toward the left end of a 30-second scale. A gold ring and the matching action bar button light up together when the current recommendation can spend an observed proc. The countdown turns red at the warning threshold. A proc can stay visible while the rotation calls for a different spell. Discipline, Holy Priest and Restoration Druid show trackers only.
+
+Open `/rek trackers` out of combat to choose a class, specialization and effect. The preview updates as you edit. Click the eye to hide an effect. Adjust its size, offsets, color, minimum stacks or resource, remaining time and target filter. All enabled filters must match. A zero threshold disables that filter. Add up to eight custom player buffs, target debuffs or cooldowns per specialization by spell ID. Custom effects only display observed data. Copying a layout replaces custom entries and transfers settings for shared effects without changing the rotation or the destination HUD switch.
+
+Use `/rek trackers demo` to see a ten-second example, or specify another specialization, e.g. `/rek trackers demo warlock affliction`. Combat ends the demo. Use `/rek trackers off` to restore the previous Classic or Timeline layout for this specialization and `/rek trackers on` to return.
+
+## Mage and Priest rotations
+
+An exact 32/16/3 Mage build defaults to Jasnah Arcane/Pyroblast. A manually selected priority keeps precedence.
+
 The bundled `Rekili_JasnahMage` module contains our [Frost](https://www.wowhead.com/forever/guide/classes/mage/frost/rotation-cooldowns-pve-dps) and [Arcane Fire](https://www.wowhead.com/forever/guide/classes/mage/arcane/rotation-cooldowns-pve-dps) priorities, plus the Pure Arcane and Fire packs. In `/rekili` → `Priorities`, look for packs named `Jasnah …`.
 
-Edit `src/Rekili_JasnahMage/Priorities.lua` to change the recommendations. When shipping a change, bump the module version in its TOC and the pack version in `Register.lua`. Keep existing pack IDs so saved priority settings carry over.
+In `Jasnah Arcane/Pyroblast 32/16/3`, an amber bar beside the first icon stays visible while you channel Arcane Missiles. Its five sections show time remaining. Wait for the bar to disappear before starting the next cast if you can stand still. To see Mana Gem recommendations while Potions is off, set Mana Gem → Require Toggle to Cooldowns in the Arcane item settings.
+
+After a boss kill or wipe with this pack, a private window opens once you leave combat. It shows your damage across all targets divided by encounter time, a cast timeline and up to two suggestions for the next pull. If the meter cannot be matched to the fight, DPS stays blank. Select **Details** for more timings. Early missile stops are measured against the channel timer and can reflect latency or movement. Check the combat log to confirm hits.
+
+The review looks for another Arcane Power window after its 180-second cooldown, with at least 15 seconds left and evidence that you kept attacking. If you used two Mana Gems and the second came just before the fight ended, the review can show when to use the first one so its 120-second cooldown ends in time for that window.
+
+The window closes after 22 seconds or when combat starts. Hover to pause the timer or select **Details** to keep it open. `/jasnah boss` recalls the most recent boss even after trash, until the next boss result or UI reload. `/jasnah demo` previews an example without replacing that result. `/jasnah off` and `/jasnah on` control automatic opening for this character. `/jasnah` still prints a brief local summary of the current or last pull.
+
+Edit `src/Rekili_JasnahMage/Priorities.lua` to change the recommendations. When shipping a change, bump the module version in its TOC and the affected pack's `version` in `Priorities.lua`. Packs without an explicit version use `DEFAULT_VERSION` in `Register.lua`. Keep existing pack IDs so saved priority settings carry over.
 
 Run `make bootstrap` once. On macOS, run `MACOSX_DEPLOYMENT_TARGET="$(sw_vers -productVersion | cut -d. -f1-2)" make bootstrap`.
 
-Run `scripts/busted_lj.sh tests/Forever/jasnah_mage_spec.lua` to test the custom priorities. `make package-check` builds and verifies the installable ZIP.
+Run `scripts/busted_lj.sh tests/Forever/jasnah_{mage,missiles,review}_spec.lua` to test the custom priorities, channel cue and boss review. `make package-check` builds and verifies the installable ZIP.
 
 For Shadow Priest, select `Shadow (Wowhead)` in `/rekili` → `Priorities` for the single-target and AoE openers. Enable **Recommend Target Swaps** to see Shadow Word: Pain recommendations for secondary targets after the second Mind Blast. [Wowhead rotation guide](https://www.wowhead.com/forever/guide/classes/priest/shadow/rotation-cooldowns-pve-dps)
 

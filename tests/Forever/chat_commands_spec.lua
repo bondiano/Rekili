@@ -34,6 +34,7 @@ describe("the /rekili command table", function()
             "snapshot",
             "spec",
             "stress",
+            "trackers",
             "uikit",
             "unlock",
         }, names)

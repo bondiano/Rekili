@@ -47,6 +47,7 @@ local function withMage(packName, spells, scenario)
 
     Rekili:UnregisterRecommendationListener(onRecommendation)
     A_Admin.SetInCombat(false)
+    A_Admin.StopChannel()
     A_Admin.SetMoving(false)
     A_Admin.FireEvent("PLAYER_STOPPED_MOVING")
     A_Admin.ClearBuffs()
@@ -56,6 +57,7 @@ local function withMage(packName, spells, scenario)
         Rekili:FireToggle("mode", originalMode)
     end
     for _, spellID in ipairs(spells) do
+        A_Admin.SetSpellCooldown(spellID, 0)
         A_Admin.UnlearnSpell(spellID)
     end
     A_Admin.FireEvent("SPELLS_CHANGED")
@@ -91,13 +93,141 @@ test("Pure Arcane opens with Arcane Blast before the pull", function()
     end)
 end)
 
-test("Arcane/Pyroblast opens with Arcane Blast on one target or Flamestrike on three targets", function()
-    withMage("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 2120 }, function(expect, spec)
-        Rekili:FireToggle("mode", "single")
+test("Arcane/Pyroblast falls back to Blast without Arcane Wrath", function()
+    withMage("Jasnah Arcane/Pyroblast 32/16/3", { 400574 }, function(expect)
         expect(400574, "arcane_blast", "precombat")
+    end)
+end)
+
+test("Arcane/Pyroblast precasts Wrath on one target or Flamestrike on three targets", function()
+    withMage("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 1326079, 2120 }, function(expect, spec)
+        Rekili:FireToggle("mode", "single")
+        expect(1326079, "arcane_wrath", "precombat")
         spec.aoe = 3
         Rekili:FireToggle("mode", "aoe")
         expect(2120, "flamestrike", "precombat")
+    end)
+end)
+
+test("Arcane/Pyroblast spends Presence of Mind on Wrath even with a Pyroblast proc", function()
+    withRotation("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 1326079, 12043, 11366, 2136 }, function(expect)
+        A_Admin.AddBuff(400625, "Heating Up", 135824, 20, 3)
+        expect(11366, "pyroblast")
+        local panel = RekiliDisplayPrimary.styleFrames.trackers
+        assertEquals(1, #RekiliDisplayPrimary.Buttons)
+        assertTrue(panel.cells[3].visible)
+        assertTrue(panel.main.light:IsShown())
+        A_Admin.AddBuff(12043, "Presence of Mind", 136031, 15, 1)
+        expect(1326079, "arcane_wrath")
+        assertTrue(panel.cells[3].visible)
+        assertEquals(false, panel.main.light:IsShown())
+    end)
+end)
+
+test("Arcane/Pyroblast can burn at 40 percent mana late in the fight", function()
+    withRotation("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 1326079, 12042 }, function(expect)
+        A_Admin.AdvanceTime(15)
+        A_Admin.AddBuff(400573, "Arcane Blast", 135735, 18, 4)
+        expect(12042, "arcane_power")
+        A_Admin.SetSpellCooldown(12042, 180)
+        A_Admin.FireEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-ArcanePower", 12042)
+        A_Admin.RemoveBuff(400573)
+        A_Admin.SetPlayerPower(3123, 7728, 0)
+        expect(400574, "arcane_blast")
+        A_Admin.AdvanceTime(166)
+        expect(400574, "arcane_blast")
+        A_Admin.AdvanceTime(14)
+        expect(12042, "arcane_power")
+    end)
+end)
+
+test("Arcane/Pyroblast fills with Blast while Well of Sorrow grants free casts", function()
+    withRotation("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 133 }, function(expect)
+        A_Admin.AddBuff(400573, "Arcane Blast", 135735, 18, 4)
+        expect(133, "fireball")
+        A_Admin.AddDebuff(1293537, "Power Overwhelming", 136048, 20, 1)
+        expect(400574, "arcane_blast")
+        A_Admin.RemoveBuff(1293537)
+        expect(133, "fireball")
+    end)
+end)
+
+test("Arcane/Pyroblast holds the missile cue through the last 58 ms and hides it on stop", function()
+    withRotation("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 10212 }, function()
+        local cue = assert(_G.RekiliJasnahMissileCue)
+        A_Admin.StartChannel(10212, "Arcane Missiles", "Interface\\Icons\\Spell_Nature_StarFall", 2.5)
+        A_Admin.AdvanceTime(2.442)
+        assertTrue(cue:IsVisible())
+        assertEquals(RekiliDisplayPrimary, cue:GetParent())
+        A_Admin.AdvanceTime(0.06)
+        assertEquals(false, cue:IsShown())
+        A_Admin.SetInCombat(false)
+        local original, review = Rekili.Print
+        function Rekili:Print(message)
+            review = message
+        end
+        local ok, err = pcall(_G.SlashCmdList.ACECONSOLE_JASNAH)
+        Rekili.Print = original
+        assert(ok, err)
+        assertTrue(review:find("channels — 1", 1, true) ~= nil)
+    end)
+end)
+
+test("Arcane/Pyroblast reviews bosses out of combat, expands and recalls the real pull after a demo", function()
+    withMage("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 10212, 12042 }, function()
+        A_Admin.FireEvent("ENCOUNTER_START", 99, "Tangleclaw", 1, 10)
+        pull()
+        A_Admin.AdvanceTime(16)
+        A_Admin.FireEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-Review-AP", 12042)
+        A_Admin.AdvanceTime(204)
+        A_Admin.FireEvent("ENCOUNTER_END", 99, "Tangleclaw", 1, 10, 1)
+        advanceFrames(30)
+        assertTrue(not _G.RekiliJasnahBossReview or not _G.RekiliJasnahBossReview:IsShown())
+        A_Admin.SetInCombat(false)
+        advanceFrames(40)
+        local panel = assert(_G.RekiliJasnahBossReview)
+        local function hasLabel(text)
+            for _, region in ipairs({ panel:GetRegions() }) do
+                if region:GetObjectType() == "FontString" and region:IsShown() and region:GetText() == text then
+                    return true
+                end
+            end
+            return false
+        end
+        assertTrue(panel:IsVisible())
+        assertTrue(hasLabel("Tangleclaw"))
+        assertTrue(hasLabel("0:16"))
+        assertTrue(hasLabel("— DPS"))
+        A_Admin.AdvanceTime(23)
+        assertEquals(false, panel:IsShown())
+        _G.SlashCmdList.ACECONSOLE_JASNAH("boss")
+        assertTrue(panel:IsVisible())
+        local compact = panel:GetHeight()
+        local close, details
+        for _, child in ipairs({ panel:GetChildren() }) do
+            if child:GetWidth() > 80 then
+                details = child
+            else
+                close = child
+            end
+        end
+        details:Click()
+        assertTrue(panel:GetHeight() > compact)
+        A_Admin.AdvanceTime(23)
+        assertTrue(panel:IsVisible())
+        details:Click()
+        assertEquals(compact, panel:GetHeight())
+        close:Click()
+        assertEquals(false, panel:IsShown())
+        _G.SlashCmdList.ACECONSOLE_JASNAH("demo")
+        assertTrue(panel:IsVisible())
+        assertTrue(hasLabel("456 DPS"))
+        assertTrue(hasLabel("3:16"))
+        _G.SlashCmdList.ACECONSOLE_JASNAH("boss")
+        assertTrue(hasLabel("Tangleclaw"))
+        assertTrue(hasLabel("— DPS"))
+        A_Admin.SetInCombat(true)
+        assertEquals(false, panel:IsShown())
     end)
 end)
 

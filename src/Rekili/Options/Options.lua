@@ -365,6 +365,7 @@ do
             profile = {
                 enabled = true,
                 minimapIcon = false,
+                trackers = { enabled = true, profiles = {} },
                 screenshot = true,
 
                 -- the action bar glow (UI/BarGlow.lua): one global setting, off until the player turns it on
@@ -2063,6 +2064,17 @@ return L["Position"] end,
                         QueueRebuildUI()
                     end,
                     width = 1.5
+                },
+
+                classTrackers = {
+                    type = "execute",
+                    name = L["Class trackers"],
+                    desc = L["Preview your class effects and customize the current action and timers."],
+                    order = 959,
+                    func = function()
+                        ACD:Close( "Rekili" )
+                        ns.Trackers.Open()
+                    end,
                 },
 
                 barGlowHeader = {

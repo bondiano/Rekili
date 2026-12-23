@@ -5935,6 +5935,8 @@ local all = class.specs[ 0 ]
 -- 04072017: Let's go ahead and cache aura information to reduce overhead.
 local autoAuraKey = setmetatable( {}, {
     __index = function( t, k )
+        -- Display-only IDs must not become shared APL auras after a single observation.
+        if ns.CustomAuraIDs and ns.CustomAuraIDs[ k ] then return end
         local aura_name = GetSpellInfo( k )
 
         if not aura_name then return end

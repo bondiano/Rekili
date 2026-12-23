@@ -1,0 +1,224 @@
+-- Bind the class HUD to Primary's existing subscription. A change of preset
+-- never replaces the player's saved queue style, priority or ability toggles.
+local _, ns = ...
+local T, F = ns.Trackers, ns.Facade
+local L = ns.L
+local Style = {}
+T.Style = Style
+local W, H = 400, 154
+local demo
+local function noOp() end
+Style.OnGameEvent = noOp
+Style.UpdateKeybindings = noOp
+Style.Perimeter = noOp
+
+local function setup(f, spec)
+    local p = T.Settings(Rekili.DB.profile.trackers, spec)
+    T.ConfigurePanel(f, spec, p)
+    f:SetScale(p.scale or 1)
+    return p
+end
+
+function Style.Build(d)
+    local f = d.styleFrames.trackers
+    if not f then
+        f = T.NewPanel(d)
+        d.styleFrames.trackers = f
+    end
+    local p = setup(f, T.Current())
+    d:SetSize(W * (p.scale or 1), H * (p.scale or 1))
+    d.NewRecommendations = true
+    d.trackerNext = 0
+    return f.buttons
+end
+
+function Style.Clear(d)
+    local f = d.styleFrames.trackers
+    if f then
+        f:Hide()
+        f.main.lastAction, f.main.Action, f.main.recIndex, f.main.Recommendation = nil, nil, 0, nil
+    end
+    ns.UI.BarGlow.Tracker(nil)
+end
+
+local function refresh(d, out, now)
+    local f = d.styleFrames.trackers
+    d.trackerNext = now + 0.075
+    if d.alpha == 0 or (demo and demo:IsShown()) then
+        Style.Clear(d)
+        return
+    end
+    local spec = T.Current()
+    if not spec then
+        Style.Clear(d)
+        return
+    end
+    if f.spec ~= spec then
+        Style.Build(d)
+    end
+    local live = not spec.trackerOnly and out.version ~= d.blankVersion
+    local recs = live and out or nil
+    local press = T.Paint(f, now, recs, nil, d.resolved and d.resolved[1])
+    ns.UI.BarGlow.Tracker(press)
+end
+
+function Style.Draw(d, _, out)
+    d.NewRecommendations = nil
+    refresh(d, out, F.GetTime())
+end
+
+function Style.Tick(d, _, out, now)
+    if not d.NewRecommendations and now >= d.trackerNext and d.timer >= 0 then
+        refresh(d, out, now)
+    end
+end
+
+function T.Changed(spec, refreshAuras)
+    if spec ~= T.Current() or F.InCombatLockdown() then
+        return
+    end
+    if refreshAuras then
+        Rekili:SpecializationChanged()
+    end
+    local d = ns.UI.Displays.Primary
+    if d and d.style == Style and T.Enabled() then
+        Style.Build(d)
+    end
+    Rekili:UpdateDisplayVisibility()
+    ns.UI.BarGlow.Apply()
+end
+
+local function stopDemo()
+    if not demo or not demo:IsShown() then
+        return
+    end
+    demo:Hide()
+    local primary = ns.UI.Displays.Primary
+    if primary then
+        primary.NewRecommendations = true
+        if primary.demoAlpha then
+            primary:SetAlpha(primary.alpha or 0)
+            primary.demoAlpha = nil
+        end
+    end
+end
+ns.RegisterEvent("PLAYER_REGEN_DISABLED", stopDemo)
+
+-- The preview has its own widgets. In particular it never calls BarGlow.
+local function animate(f, dt)
+    if F.InCombatLockdown() then
+        if f == demo then
+            stopDemo()
+        end
+        return
+    end
+    f.elapsed = f.elapsed + dt
+    if f == demo then
+        if f.elapsed >= 10 then
+            stopDemo()
+            return
+        end
+        local d = ns.UI.Displays.Primary
+        if d and d.style ~= Style and d.alpha > 0 then
+            d.demoAlpha = true
+            d:SetAlpha(0)
+        end
+    end
+    if f.elapsed >= f.nextPaint then
+        f.nextPaint = f.elapsed + 0.075
+        T.Paint(f, 0, nil, f.elapsed % 10)
+    end
+end
+
+function T.Preview(parent, spec, selectedKey)
+    local f = parent.trackerPreview
+    if not f then
+        f = T.NewPanel(parent)
+        parent.trackerPreview = f
+        f:SetScript("OnUpdate", animate)
+    end
+    if f.spec ~= spec or f.selected ~= selectedKey then
+        f.elapsed = 0
+    end
+    f.selected, f.nextPaint = selectedKey, 0
+    local p = setup(f, spec)
+    -- Keep shifted effects in view without changing their saved world offsets.
+    local top, bottom, extent = H / 2, -H / 2, W / 2
+    for i = 1, f.n do
+        local row = f.cells[i]
+        if not row.c.hidden and (not row.lane or p.timeline ~= false) then
+            local y = (row.meter and -62 or row.lane and -30 or 40) + (row.c.y or 0)
+            local radius = row.meter and 13 or (row.size / 2 + 10)
+            top, bottom = math.max(top, y + radius), math.min(bottom, y - radius)
+            extent = math.max(extent, W / 2 + math.abs(row.c.x or 0))
+        end
+    end
+    local fit = math.min((parent:GetWidth() - 12) / (extent * 2), (parent:GetHeight() - 12) / (top - bottom))
+    f:SetScale(math.min(fit, 0.33 + (p.scale or 1) * 0.52))
+    f:ClearAllPoints()
+    f:SetPoint("CENTER", parent, "CENTER", 0, -(top + bottom) / 2)
+    T.Paint(f, 0, nil, f.elapsed % 10)
+end
+
+function T.Demo(spec)
+    if F.InCombatLockdown() then
+        Rekili:Print(L["Class previews are available out of combat."])
+        return
+    end
+    spec = spec or T.Current() or T.catalog[1]
+    if not demo then
+        demo = T.NewPanel(UIParent)
+        demo:SetFrameStrata("DIALOG")
+        demo:SetClampedToScreen(true)
+        demo:SetScript("OnUpdate", animate)
+        demo.demoLabel:Show()
+        demo.demoLabel:SetText(L["Demo"])
+        T.demo = demo
+    end
+    setup(demo, spec)
+    local primary = Rekili.DB.profile.displays.Primary
+    demo:ClearAllPoints()
+    demo:SetPoint(
+        "CENTER",
+        UIParent,
+        "CENTER",
+        (primary.x or 0) / demo:GetScale(),
+        (primary.y or -225) / demo:GetScale()
+    )
+    demo.elapsed, demo.nextPaint = 0, 0
+    local d = ns.UI.Displays.Primary
+    if d and d.style == Style then
+        Style.Clear(d)
+    end
+    T.Paint(demo, 0, nil, 0)
+    animate(demo, 0)
+end
+
+function T.Command(args)
+    local arg = args[2] and args[2]:lower()
+    local spec = T.Current()
+    if F.InCombatLockdown() then
+        Rekili:Print(L["Edit class trackers after combat."])
+        return
+    end
+    stopDemo()
+    if not arg then
+        T.Open(spec)
+    elseif arg == "demo" then
+        if args[3] then
+            local key = args[3]:upper() .. ":" .. (args[4] or ""):lower()
+            spec = T.byKey[key]
+            if not spec then
+                Rekili:Print(L["Choose a specialization in the tracker editor."])
+                return
+            end
+        end
+        T.Demo(spec)
+    elseif (arg == "off" or arg == "on") and spec then
+        T.Settings(Rekili.DB.profile.trackers, spec).enabled = arg == "on"
+        T.Changed(spec)
+        Rekili:Print(arg == "on" and L["Class trackers enabled."] or L["Previous display restored."])
+    else
+        Rekili:Print(L["Use /rek trackers, /rek trackers demo, /rek trackers on or /rek trackers off."])
+    end
+end

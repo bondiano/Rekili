@@ -1073,7 +1073,8 @@ do
     -- No style named (a profile older than styles) draws classic; an unknown name draws classic and says so. A switch
     -- clears the old style first, so nothing it drew stays on screen.
     local function bindStyle( d, conf )
-        local style = ns.UI.Styles[ conf.style ]
+        -- A per-spec overlay choice. Keep the saved Classic or Timeline setup intact.
+        local style = d.id == "Primary" and ns.Trackers.Enabled() and ns.Trackers.Style or ns.UI.Styles[ conf.style ]
         if not style then
             if conf.style ~= nil and conf.style ~= d.styleWarned then -- once per unknown name, not on every rebuild
                 d.styleWarned = conf.style
@@ -1098,7 +1099,8 @@ do
         ns.UI.Buttons[ d.id ] = built
         d.Buttons = built
         -- Modern (spec §5.1, M2): core's layer over whichever style is bound, only while its toggle is on
-        d.truthOn = conf.truth.enabled == true
+        -- Tracker mode owns its proc ring. The client's generic overlay can light up before the recommended spend.
+        d.truthOn = conf.truth.enabled == true and style ~= ns.Trackers.Style
         if d.truthOn then ns.UI.Truth.Build( d, conf, d.Buttons ) end
     end
 
@@ -1310,6 +1312,20 @@ do
             actsActive[ a ] = nil
         end
 
+        local primary = displays.Primary
+        if primary and primary.style then
+            local tracking = ns.Trackers.Enabled()
+            local wasTracking = primary.style == ns.Trackers.Style
+            -- Spec activation publishes the new status before the first recommendation.
+            -- Leave the new tree blank until its own Primary arrives, including after healing.
+            if primary.previousSpec and primary.previousSpec ~= Status.specID and ( tracking or wasTracking ) then
+                primary.blankVersion = Published.Primary.version
+                if wasTracking then ns.Trackers.Style.Clear( primary ) end
+            end
+            primary.previousSpec = Status.specID
+            if wasTracking ~= tracking then bindStyle( primary, profile.displays.Primary ) end
+        end
+
         local specEnabled = Status.specID
 
         if Registry.Specs()[ specEnabled ] then
@@ -1319,9 +1335,12 @@ do
             specEnabled = false
         end
 
-        if profile.enabled and specEnabled then
+        local current = ns.Trackers.Current()
+        local trackerOnly = current and current.trackerOnly and ns.Trackers.Enabled()
+        Rekili.Engine.observerSpecID = profile.enabled and trackerOnly and Status.specID or nil
+        if profile.enabled and ( specEnabled or trackerOnly ) then
             for i, display in pairs( profile.displays ) do
-                if display.enabled then
+                if display.enabled and ( not trackerOnly or i == "Primary" ) then
                     if i == 'AOE' then
                         dispActive[i] = ( profile.toggles.mode.value == 'dual' or profile.toggles.mode.value == "reactive" ) and 1 or nil
                     elseif i == 'Interrupts' then

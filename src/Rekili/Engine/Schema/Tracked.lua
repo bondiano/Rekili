@@ -300,6 +300,44 @@ local function cdmOf(rec)
     return nil
 end
 
+-- Watch user-selected spells only for the active specialization. Never add
+-- them to the action registry or displace one of a class aura's rank IDs.
+local customAuraIDs = {}
+ns.CustomAuraIDs = customAuraIDs
+local function addCustomAuras()
+    wipe(customAuraIDs)
+    local db = Rekili.Engine and Rekili.Engine.settings.trackers
+    local profiles = db and db.profiles
+    local spec = profiles and state and state.spec and class.specs[state.spec.id]
+    local watch = spec and profiles[ns.SpecShareKey(spec)]
+    local custom = watch and watch.custom
+    if type(custom) ~= "table" or not custom[1] then
+        return
+    end
+
+    local seen = {}
+    for _, ids in ipairs(def.auraIds) do
+        for _, id in ipairs(ids) do
+            seen[id] = true
+        end
+    end
+    for _, effect in ipairs(custom) do
+        local id = type(effect) == "table" and effect.id
+        if
+            type(id) == "number"
+            and id >= 1
+            and id <= 2147483647
+            and id == floor(id)
+            and not seen[id]
+            and (effect.kind == "buff" or effect.kind == "debuff")
+        then
+            seen[id], customAuraIDs[id] = true, true
+            insert(def.auras, { key = "watch_" .. id, id = id, cdm = false })
+            def.auraIds[#def.auras] = { id }
+        end
+    end
+end
+
 local resolveApl -- below: the APL windows' records with this build's ability indexes
 local resolveBands -- below: the APL band points by this spec's power types
 local function buildDef()
@@ -440,6 +478,7 @@ local function buildDef()
             def.auraIds[#def.auras] = ids
         end
     end
+    addCustomAuras()
     local seen = {}
     for _, k in ipairs(sortedKeys(class.talents)) do
         local v = class.talents[k]

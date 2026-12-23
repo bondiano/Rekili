@@ -124,15 +124,33 @@ local spendStacks = fourStacks .. "||(" .. arcaneStacks .. ">0&mana.pct_lo<35)"
 local highManaFiller = "mana.pct_lo>=70||buff.clearcasting.up"
 local setUpWrath = fourStacks .. "&" .. wrathReady
 
+-- Arcane Fire. The engine already checks spell cooldowns. After three minutes a
+-- second burst can fit even when there is too little mana to build four stacks.
+local freeCasts = "debuff.power_overwhelming.up"
+local recover = stationary .. "&target.time_to_die>20&!" .. freeCasts
+local canBurn = "mana.lo>=1.3*action.arcane_wrath.cost||" .. procMissiles .. "||" .. freeCasts
+local burn = "(" .. fourStacks .. "&mana.pct_lo>=45)||(time>=180&(" .. canBurn .. "))"
+
 local arcanePyro = {
     precombat = {
         line("flamestrike", fireTargets .. "&!aggro&!action.flamestrike.executing&" .. stationary),
+        line("arcane_wrath", stationary .. "&!action.arcane_wrath.executing"),
         line("arcane_blast"),
     },
     default = {
-        manaGem(),
-        evocation(15, 20),
-        arcanePower(fourStacks),
+        line("arcane_wrath", "buff.presence_of_mind.up&" .. wrathReady),
+        manaGem("mana.deficit>=1200&!" .. freeCasts),
+        line(
+            "read_ley_line",
+            recover
+                .. "&mana.pct_lo<15&action.evocation.known&!action.evocation.disabled&cooldown.evocation.ready"
+                .. "&action.read_ley_line.known&!buff.energized.up&!buff.innervate.up"
+        ),
+        -- Regeneration during Read Ley Line's GCD can push mana just past 15%.
+        line("evocation", recover .. "&(mana.pct_lo<15||(buff.energized.up&mana.pct_lo<20))", {
+            interrupt_if = "mana.pct_lo>=99",
+        }),
+        line("arcane_power", burn, { use_off_gcd = 1 }),
         line("blood_fury", "buff.arcane_power.up", { use_off_gcd = 1 }),
         line("berserking", "buff.arcane_power.up", { use_off_gcd = 1 }),
         line("use_items", "buff.arcane_power.up", { use_off_gcd = 1 }),
@@ -140,9 +158,10 @@ local arcanePyro = {
         line("pyroblast", heating .. "=3&!action.pyroblast.executing", { focus = 1 }),
         line("fire_blast"),
         line("arcane_missiles", procMissiles, { focus = 1 }),
-        line("arcane_blast", arcaneStacks .. "<4"),
-        line("presence_of_mind", setUpWrath, { use_off_gcd = 1 }),
+        line("presence_of_mind", "(" .. fourStacks .. "||time>=180)&" .. wrathReady, { use_off_gcd = 1 }),
+        line("arcane_blast", arcaneStacks .. "<4||buff.arcane_blast.remains<action.arcane_blast.cast"),
         line("arcane_wrath"),
+        line("arcane_blast", freeCasts),
         line("fireball", nil, { label = "Rank 1" }), -- l10n: verbatim
     },
     aoe = { line("arcane_explosion", arcaneTargets .. "&" .. near) },
@@ -198,6 +217,7 @@ local fire = {
     aoe = arcaneAoE(),
 }
 
+addon.arcaneFireName = "Jasnah Arcane/Pyroblast 32/16/3" -- l10n: verbatim
 addon.packs = {
     {
         name = "Jasnah Frost 9/5/37", -- l10n: verbatim
@@ -227,10 +247,11 @@ addon.packs = {
         lists = frost(false),
     },
     {
-        name = "Jasnah Arcane/Pyroblast 32/16/3", -- l10n: verbatim
+        name = addon.arcaneFireName,
+        version = 20261216001,
         id = "jasnah-mage-arcane-pyroblast-32-16-3",
         spec = "arcane",
-        description = "Wowhead Arcane Fire. Pyroblast at three Heating Up stacks, Fire Blast, Missile Barrage, Arcane Blast to four stacks, Arcane Wrath, then rank 1 Fireball.",
+        description = "Arcane Fire. Precast Arcane Wrath. Pair Presence of Mind with Wrath and Read Ley Line with Evocation. Let the amber bar disappear before the next cast after Arcane Missiles.",
         matches = function(arcane, fire, frost)
             return arcane == 32 and fire == 16 and frost == 3
         end,

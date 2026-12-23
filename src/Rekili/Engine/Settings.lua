@@ -15,6 +15,7 @@ local settings = {
     displays = false,
     performance = false,
     notifications = false,
+    trackers = false,
     specChoice = false,
     specMigrated = false,
     -- copied
@@ -521,6 +522,7 @@ function Engine.Configure(profile)
     settings.displays = profile.displays
     settings.performance = profile.performance
     settings.notifications = profile.notifications
+    settings.trackers = profile.trackers
     settings.specChoice = profile.specChoice
     settings.specMigrated = profile.specMigrated
     settings.enabled = profile.enabled

@@ -34,15 +34,15 @@ describe("class tracker HUD", function()
         watch(panel.orbs[1])
         watch(panel.main.light)
         d.alpha, d.blankVersion = 1, nil
-        local key = {}
+        local key = H.CreateFrame("Button", nil, H.env.UIParent)
         H.ns.Buttons.map.arcane_missiles = { n = 1, key }
         H.ns.UI.BarGlow.Glower = {
             ProcGlow_Start = function(button, opts)
-                assert.equals(key, button)
+                assert.equals(key, button:GetParent())
                 lit = opts.key
             end,
             ProcGlow_Stop = function(button, tag)
-                assert.equals(key, button)
+                assert.equals(key, button:GetParent())
                 assert.equals(lit, tag)
                 lit = nil
             end,

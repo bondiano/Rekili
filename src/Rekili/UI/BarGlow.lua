@@ -51,6 +51,24 @@ local function changed( role, ability, c )
         and col[ 1 ] == c[ 1 ] and col[ 2 ] == c[ 2 ] and col[ 3 ] == c[ 3 ] and col[ 4 ] == ( c[ 4 ] or 1 ) )
 end
 
+-- A proc animation is pooled and reparented. Give it a stable, mouse-transparent
+-- child of the mapped button, so showing and releasing it never modifies the
+-- protected action frame in combat. Other glow roles keep their original target.
+local function lightButton( glower, role, button )
+    if role.anchors then
+        local anchor = role.anchors[ button ]
+        if not anchor then
+            anchor = ns.Facade.CreateFrame( "Frame", nil, button )
+            anchor:SetAllPoints( button )
+            anchor:EnableMouse( false )
+            role.anchors[ button ] = anchor
+        end
+        button = anchor
+    end
+    glower.ProcGlow_Start( button, role.opts )
+    return button
+end
+
 local function startRole( role, ability, c )
     if not ability then return end
 
@@ -64,9 +82,10 @@ local function startRole( role, ability, c )
     for i = 1, list.n do
         local b = list[ i ]
         -- a provider's table that is not a frame raises in the library (outside any provider pcall): skip it
-        if pcall( Glower.ProcGlow_Start, b, role.opts ) then
+        local ok, target = pcall( lightButton, Glower, role, b )
+        if ok then
             role.n = role.n + 1
-            role.lit[ role.n ] = b
+            role.lit[ role.n ] = target
         end
     end
 end
@@ -75,6 +94,7 @@ end
 local roles = { now = newRole( "HkBarNow" ), next = newRole( "HkBarNext" ) }
 local followed, lastPayload
 local tracker = newRole( "RekiliTrackerSpend" )
+tracker.anchors = {}
 
 -- Only a due action that spends an observed proc. Its key is independent of
 -- Blizzard's proc glow, so leaving the HUD never removes the game's own signal.

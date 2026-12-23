@@ -124,6 +124,27 @@ test("Arcane/Pyroblast spends Presence of Mind on Wrath even with a Pyroblast pr
     end)
 end)
 
+test("The active proc highlights the Blizzard action slot in combat and releases it on a different press", function()
+    withRotation("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 1326079, 12043, 11366, 2136 }, function(expect)
+        local button = assert(_G.ActionButton1)
+        local slot = assert(button.action)
+        A_Admin.SetActionSlot(slot, 11366)
+        A_Admin.FireEvent("ACTIONBAR_SLOT_CHANGED", slot)
+        A_Admin.AddBuff(400625, "Heating Up", 135824, 20, 3)
+        expect(11366, "pyroblast")
+        local light
+        for _, child in ipairs({ button:GetChildren() }) do
+            light = child._ProcGlowRekiliTrackerSpend or light
+        end
+        assertTrue(light and light:IsVisible())
+        A_Admin.AddBuff(12043, "Presence of Mind", 136031, 15, 1)
+        expect(1326079, "arcane_wrath")
+        assertEquals(false, light:IsShown())
+        A_Admin.SetActionSlot(slot, 0)
+        A_Admin.FireEvent("ACTIONBAR_SLOT_CHANGED", slot)
+    end)
+end)
+
 test("Arcane/Pyroblast can burn at 40 percent mana late in the fight", function()
     withRotation("Jasnah Arcane/Pyroblast 32/16/3", { 400574, 1326079, 12042 }, function(expect)
         A_Admin.AdvanceTime(15)

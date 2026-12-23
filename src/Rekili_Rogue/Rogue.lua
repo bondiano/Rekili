@@ -29,9 +29,19 @@ end
 local state = Rekili.State
 local max = math.max
 
+local stealthPages = { 0, 7, 8, 1, 2, 3, 4, 5, 6, 9, 10, 13, 14, 15 }
+
 -- The class kit and one spec a talent tree (ids the core's: Assassination 100041, Combat 100042, Subtlety 100043; the
 -- client's one pseudo-spec, 1488, only keys the legacy profile the core migrates). Icons: the DB2 talent tabs'.
 local spec = Rekili:NewClass("ROGUE", {
+    bindings = {
+        shortConsole = true,
+        pages = function(sim)
+            if sim.stealthed.all then
+                return stealthPages
+            end
+        end,
+    },
     specs = {
         {
             key = "assassination",

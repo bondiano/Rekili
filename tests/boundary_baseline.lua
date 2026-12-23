@@ -2,6 +2,9 @@
 -- count). Regenerate only when removing an inherited leak; never to admit one
 -- (except a pack's pseudo-spec Constants row).
 return {
+    ["src/Rekili/Engine/Sim/Bindings.lua"] = {
+        ["healthstone"] = 1,
+    },
     ["src/Rekili/Engine/Sim/Constants.lua"] = {
         ["25297"] = 1,
         ["5740"] = 1,
@@ -44,20 +47,12 @@ return {
     ["src/Rekili/Engine/Sim/Events.lua"] = {
         ["132"] = 2, -- an action-bar slot number, which a Detect Invisibility aura id now matches
         ["72"] = 6,
-        ["DRUID"] = 1,
-        ["ROGUE"] = 1,
         ["UpdateUseItems"] = 2,
         ["actual_main_hand"] = 3,
         ["actual_trinket1"] = 2,
         ["actual_trinket2"] = 2,
-        ["bearOrder"] = 2,
-        ["bear_form"] = 1,
         ["buildUseItemsList"] = 3,
-        ["catOrder"] = 2,
-        ["cat_form"] = 1,
-        ["healthstone"] = 1,
         ["main_hand"] = 25,
-        ["moonkin_form"] = 1,
         ["null_cooldown"] = 9,
         ["travel"] = 18,
         ["trinket1"] = 6,

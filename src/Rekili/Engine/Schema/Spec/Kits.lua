@@ -120,6 +120,8 @@ end
 --- id, slot), the kit at slot 0. Nil when `token` is not the player's class. `def.gcd`: the class's own GCD kind
 --- ("spell" or "totem", or a function of the state answering one; nil: "spell"), what a wait or no ability triggers
 --- and gcd.max reads for an off-GCD ability (Engine/Sim/State.lua mt_gcd).
+--- Optional `def.bindings`: pages(state) returns a shared page order or nil for the standard order.
+--- shortConsole accepts the short texture suffix, omitPage returns text alone for non-pad bindings.
 function Rekili:NewClass( token, def )
     local _, playerToken, classID = UnitClass( "player" )
     if token ~= playerToken or type( classID ) ~= "number" or type( def ) ~= "table" or type( def.specs ) ~= "table" then return end
@@ -127,6 +129,7 @@ function Rekili:NewClass( token, def )
     class.initialized = true
     local kit = buildSpec( ns.TreeSpecID( classID, 0 ), "kit", token, nil, nil, token, true )
     kit.token, kit.trees, kit.specs = token, {}, {}
+    kit.bindings = def.bindings
     kit.gcd = type( def.gcd ) == "function" and setfenv( def.gcd, Rekili.State ) or def.gcd
 
     for slot, d in ipairs( def.specs ) do

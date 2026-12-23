@@ -87,6 +87,7 @@ Engine\Sim\Constants.lua
 Engine\Sim\State.lua
 Engine\Schema\Races.lua
 Engine\Sim\Events.lua
+Engine\Sim\Bindings.lua
 
 Engine\Schema\Trees.lua
 Engine\Schema\Selectors.lua

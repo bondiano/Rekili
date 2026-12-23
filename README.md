@@ -8,9 +8,11 @@ Rekili recommends abilities in WoW Forever and lets you edit rotations in game. 
 
 ## Class trackers
 
-Mage, Priest, Druid, Rogue and Warlock start with a compact Primary display. The large icon is the current action. The smaller **Next** icon shows the second recommendation and its key binding, even when the same spell comes up twice. It disappears when the rotation has no second action. Discipline, Holy Priest and Restoration Druid show trackers only.
+Mage, Priest, Druid, Rogue and Warlock start with a compact Primary display. The left icon is the current action. The silver **Next** icon shows the second recommendation and its key binding, even when the same spell comes up twice. It disappears when the rotation has no second action. Discipline, Holy Priest and Restoration Druid show trackers only.
 
-The spheres on the right show active effects and stacks. Cooldowns move toward the left end of a 30-second scale. A gold ring and the matching action bar button light up together when the current recommendation can spend an observed proc. The countdown turns red at the warning threshold. A proc can stay visible while the rotation calls for a different spell.
+The effects strip shows active effects and stacks. Cooldowns move toward the left end of a 30-second scale. A gold ring and the matching action bar button light up together when the current recommendation can spend an observed proc. The countdown turns red at the warning threshold. A proc can stay visible while the rotation calls for a different spell.
+
+On a Mage, the crystals around the current spell count Arcane Blast stacks for Arcane, Heating Up for Fire and Fingers of Frost for Frost. Hiding that effect also hides its crystals.
 
 Open `/rek trackers` out of combat to choose a class, specialization and effect. The preview updates as you edit. Click the eye to hide an effect. Adjust its size, offsets, color, minimum stacks or resource, remaining time and target filter. All enabled filters must match. A zero threshold disables that filter. Add up to eight custom player buffs, target debuffs or cooldowns per specialization by spell ID. Custom effects only display observed data. Copying a layout replaces custom entries and transfers settings for shared effects without changing the rotation or the destination HUD switch.
 
@@ -53,7 +55,9 @@ Action Packs are shareable instructions that direct the addon how to make recomm
 
 Out of combat, open **Esc → Edit Mode**. Drag any highlighted Rekili display or the notification area to move it. Click a display to open its settings. You can adjust X and Y, change the scale, enable or disable the display, and reset its position. Class trackers also have a timeline switch. If two displays overlap, use the list at the top of the settings window to select either one.
 
-Click **Save** in the Rekili window to apply all your edits to the current profile. If you only dragged displays, the Rekili buttons appear beside the Blizzard window. Closing the settings window keeps the edits until you save or cancel. Leaving Edit Mode or entering combat discards unsaved edits. Tracker scale and timeline settings belong to the current specialization. Blizzard layouts are independent.
+Click the spell pair to adjust **Current icon** (40–112) and **Next icon** (32–96) separately. The defaults are 72 and 50 before scaling. **Effects** follows the pair until you drag it away. Its auras, cooldowns and resource bar move together. Select **Effects** and click **Reset position** to reattach it.
+
+Click **Save** in the Rekili window to apply all your edits to the current profile. If you only dragged displays, the Rekili buttons appear beside the Blizzard window. Closing the settings window keeps the edits until you save or cancel. Leaving Edit Mode or entering combat discards unsaved edits. Icon sizes, effects position, tracker scale and timeline settings belong to the current specialization. Blizzard layouts are independent.
 
 Each display can use the classic Rekili look, a row of icons for the next recommendations, or the new Timeline style:
 

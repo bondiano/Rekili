@@ -1300,6 +1300,8 @@ L["No aura matches."] = "Keine Aura passt."
 -- L["Open Rotation Editor"] = ""
 
 -- Rekili/Options/BlizzardEditMode.lua
+-- L["Current icon"] = ""
+-- L["Next icon"] = ""
 -- L["Reset position"] = ""
 
 -- Rekili/Integrations/Recommendations.lua

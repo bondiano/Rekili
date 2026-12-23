@@ -45,6 +45,8 @@ test("Edit Mode previews and saves several Rekili displays independently of the 
     local primary, aoe, notifications = profile.displays.Primary, profile.displays.AOE, profile.notifications
     local tracker = RekiliDisplayPrimary.styleFrames.trackers.settings
     local x, scale, timeline = primary.x, tracker.scale, tracker.timeline
+    local mainSize, nextSize = tracker.mainSize, tracker.nextSize
+    local effectsX, effectsY, dockWidth = tracker.effectsX, tracker.effectsY, tracker.dockWidth
     local aoeY, aoeScale, notifyX = aoe.y, aoe.displayScale, notifications.x
     local manager = _G.EditModeManagerFrame
     local changed = manager:HasActiveChanges()
@@ -55,6 +57,9 @@ test("Edit Mode previews and saves several Rekili displays independently of the 
     assertEquals(false, panel:IsVisible())
     assertEquals(false, actions:IsVisible())
     local first = assert(RekiliDisplayPrimary.editModeMover)
+    local effects = assert(RekiliDisplayPrimary.editModeEffectsMover)
+    assertTrue(effects.outline:IsVisible() and effects.outline:IsMouseEnabled())
+    assertTrue(first.outline:GetRight() < effects.outline:GetLeft())
     local second = assert(RekiliDisplayAOE.editModeMover)
     local notice = assert(RekiliNotification.editModeMover)
     assertTrue(first.sample:IsVisible())
@@ -80,11 +85,28 @@ test("Edit Mode previews and saves several Rekili displays independently of the 
     assertEquals(first, panel.preview)
     panel.x:SetValue(119)
     panel.scale:SetValue(125)
+    panel.mainSize:SetValue(88)
+    panel.nextSize:SetValue(60)
+    assertEquals(88, first.sample.main:GetWidth())
+    assertEquals(60, first.sample.next:GetWidth())
+    assertEquals(mainSize, tracker.mainSize)
+    assertEquals(nextSize, tracker.nextSize)
     panel.timeline:Click()
     assertEquals(false, panel.preview.sample.rail:IsShown())
     assertEquals(x, primary.x)
     assertEquals(scale, tracker.scale)
     assertEquals(timeline, tracker.timeline)
+
+    local ax, ay = first.sample.main:GetCenter()
+    effects.outline:Click()
+    assertEquals(false, panel.mainSize:IsVisible())
+    assertEquals(false, panel.nextSize:IsVisible())
+    panel.x:SetValue(-236)
+    panel.y:SetValue(-77)
+    assertEquals(ax, first.sample.main:GetCenter())
+    assertEquals(ay, select(2, first.sample.main:GetCenter()))
+    assertEquals(effectsX, tracker.effectsX)
+    assertEquals(effectsY, tracker.effectsY)
 
     second.outline:Click()
     assertEquals(false, panel.timeline:IsVisible())
@@ -104,6 +126,14 @@ test("Edit Mode previews and saves several Rekili displays independently of the 
     assertEquals(false, panel:IsShown())
     assertEquals(119, primary.x)
     assertEquals(1.25, tracker.scale)
+    assertEquals(88, tracker.mainSize)
+    assertEquals(60, tracker.nextSize)
+    assertEquals(-236, tracker.effectsX)
+    assertEquals(-77, tracker.effectsY)
+    local live = RekiliDisplayPrimary.styleFrames.trackers
+    local ex, ey = live.effects:GetCenter()
+    assertTrue(math.abs(ex * 1.25 - UIParent:GetWidth() / 2 + 236) < 1)
+    assertTrue(math.abs(ey * 1.25 - UIParent:GetHeight() / 2 + 77) < 1)
     assertEquals(false, tracker.timeline)
     assertEquals(-148, aoe.y)
     assertEquals(1.15, aoe.displayScale)
@@ -115,6 +145,10 @@ test("Edit Mode previews and saves several Rekili displays independently of the 
     assertEquals(125, panel.scale:GetValue())
     panel.x:SetValue(140)
     panel.dropdown:Increment()
+    assertEquals(effects, panel.preview)
+    assertEquals(-236, panel.x:GetValue())
+    assertEquals(-77, panel.y:GetValue())
+    panel.dropdown:Increment()
     assertEquals(second, panel.preview)
     assertTrue(second.outline:GetFrameLevel() > notice.outline:GetFrameLevel())
     panel.close:Click()
@@ -124,9 +158,13 @@ test("Edit Mode previews and saves several Rekili displays independently of the 
     assertEquals(false, actions:IsVisible())
     assertEquals(false, panel:IsVisible())
     assertEquals(false, first:IsVisible())
+    assertEquals(false, effects:IsVisible())
+    assertEquals(nil, RekiliDisplayPrimary.editModeEffectsMover)
     assertEquals(nil, RekiliDisplayAOE.editModeMover)
     assertEquals(UIParent, (select(2, RekiliNotification:GetPoint())))
     primary.x, tracker.scale, tracker.timeline = x, scale, timeline
+    tracker.mainSize, tracker.nextSize = mainSize, nextSize
+    tracker.effectsX, tracker.effectsY, tracker.dockWidth = effectsX, effectsY, dockWidth
     aoe.y, aoe.displayScale, notifications.x = aoeY, aoeScale, notifyX
     Rekili:BuildUI()
     Rekili:UpdateDisplayVisibility()

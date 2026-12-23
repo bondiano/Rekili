@@ -125,6 +125,12 @@ test("The compact HUD shows the actual second spell beside the glowing current p
         assertTrue(panel.main:GetRight() < panel.next:GetLeft())
         assertTrue(panel.next:GetRight() < panel.rail:GetLeft())
         assertTrue(panel:GetWidth() < 400 and panel:GetHeight() < 154)
+        assertEquals(3, panel.mage.count)
+        assertTrue(panel.mage.gems[3].tint:IsVisible())
+        assertEquals(false, panel.mage.gems[4].tint:IsShown())
+        A_Admin.RemoveBuff(400573)
+        advanceFrames(6)
+        assertEquals(0, panel.mage.count)
     end)
 end)
 

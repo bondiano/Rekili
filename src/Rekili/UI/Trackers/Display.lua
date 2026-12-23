@@ -18,6 +18,30 @@ local function setup(f, spec)
     return p
 end
 
+-- Keep the existing Primary anchor (including on old profiles). Once the
+-- effects are placed separately only the left-hand pair constrains that anchor.
+function T.ClampPanel(f, host, scale, dockWidth)
+    -- Freeze the original offset when detached. A different number of
+    -- cooldowns can then change the strip width without moving either spell.
+    f.width = f.actionWidth + (dockWidth or f.effectsWidth)
+    f:SetWidth(f.width)
+    local right = (dockWidth or 0) * scale
+    local vertical = dockWidth and (f.height - f.actionHeight) * scale / 2 or 0
+    host:SetClampRectInsets(0, -right, -vertical, vertical)
+end
+
+local function positionEffects(f, host, p)
+    local detached = not f.spec.trackerOnly and p.effectsX ~= nil and p.effectsY ~= nil
+    local scale = p.scale or 1
+    T.ClampPanel(f, host, f == host and 1 or scale, detached and (p.dockWidth or f.effectsWidth))
+    -- A manual offset can push a meter past the edge even while docked.
+    f.effects:SetClampedToScreen(detached or f.padLeft + f.padRight + f.padTop + f.padBottom > 0)
+    if detached then
+        f.effects:ClearAllPoints()
+        f.effects:SetPoint("CENTER", UIParent, "CENTER", p.effectsX / scale, p.effectsY / scale)
+    end
+end
+
 function Style.Build(d)
     local f = d.styleFrames.trackers
     if not f then
@@ -25,6 +49,7 @@ function Style.Build(d)
         d.styleFrames.trackers = f
     end
     local p = setup(f, T.Current())
+    positionEffects(f, d, p)
     d:SetSize(f.width * (p.scale or 1), f.height * (p.scale or 1))
     d.NewRecommendations = true
     d.trackerNext = 0
@@ -143,16 +168,9 @@ function T.Preview(parent, spec, selectedKey)
     f.selected, f.nextPaint = selectedKey, 0
     local p = setup(f, spec)
     -- Keep shifted effects in view without changing their saved world offsets.
-    local top, bottom, extent = f.height / 2, -f.height / 2, f.width / 2
-    for i = 1, f.n do
-        local row = f.cells[i]
-        if not row.c.hidden and (not row.lane or p.timeline ~= false) then
-            local y = (row.meter and f.meterY or row.lane and f.timerY or f.orbY) + (row.c.y or 0)
-            local radius = row.meter and 13 or (row.size / 2 + 10)
-            top, bottom = math.max(top, y + radius), math.min(bottom, y - radius)
-            extent = math.max(extent, math.abs(f.stripX + (row.c.x or 0)) + f.stripWidth / 2)
-        end
-    end
+    local top = math.max(f.height / 2, f.effectsHeight / 2 + f.padTop)
+    local bottom = -math.max(f.height / 2, f.effectsHeight / 2 + f.padBottom)
+    local extent = f.width / 2 + math.max(f.padRight, f.padLeft - f.actionWidth)
     local fit = math.min((parent:GetWidth() - 12) / (extent * 2), (parent:GetHeight() - 12) / (top - bottom))
     f:SetScale(math.min(fit, 0.33 + (p.scale or 1) * 0.52))
     f:ClearAllPoints()
@@ -175,7 +193,8 @@ function T.Demo(spec)
         demo.demoLabel:SetText(L["Demo"])
         T.demo = demo
     end
-    setup(demo, spec)
+    local p = setup(demo, spec)
+    positionEffects(demo, demo, p)
     local primary = Rekili.DB.profile.displays.Primary
     demo:ClearAllPoints()
     demo:SetPoint(

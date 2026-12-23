@@ -31,7 +31,12 @@ local function releasePreview(d)
     local preview = d.preview
     stopDrag(preview)
     preview:Hide()
-    preview.draft, d.frame.editModeMover = nil, nil
+    preview.draft = nil
+    if d.owner then
+        d.frame.editModeEffectsMover = nil
+        return
+    end
+    d.frame.editModeMover = nil
     if d.tracker then
         d.frame.editModePreview = nil
         d.frame.NewRecommendations = true
@@ -72,10 +77,20 @@ end
 
 local function commit(d)
     local dirty, conf = d.dirty, d.conf
+    if d.owner then
+        if dirty.x or dirty.y then
+            local p = d.owner.tracker
+            p.effectsX, p.effectsY = d.dockWidth and d.x or nil, d.dockWidth and d.y or nil
+            p.dockWidth = d.dockWidth
+        end
+        return
+    end
     if dirty.x then conf.x = d.x end
     if dirty.y then conf.y = d.y end
     if dirty.enabled then conf.enabled = d.enabled end
     if dirty.timeline then d.tracker.timeline = d.timeline end
+    if dirty.mainSize then d.tracker.mainSize = d.mainSize end
+    if dirty.nextSize then d.tracker.nextSize = d.nextSize end
     if dirty.scale then
         if d.tracker then
             d.tracker.scale = d.scale / 100
@@ -133,43 +148,55 @@ local function limits(preview, frame, width, height)
     return -limitX, limitX, -limitY, limitY
 end
 
-local function refresh(d)
+local function placeMover(d, width, height)
     local preview = d.preview
-    local scale = d.scale / 100
-    local width, height = d.frame:GetSize()
-    if d.tracker then
-        local sample = preview.sample
-        if sample.settings.timeline ~= d.timeline then
-            sample.settings.timeline = d.timeline
-            T.ConfigurePanel(sample, session.spec, sample.settings)
-        end
-        width, height = sample:GetSize()
-        sample:SetScale(scale)
-        T.Paint(sample, 0, nil, 0)
-    else
-        d.frame:SetScale(scale)
-    end
-    width, height = width * scale, height * scale
     preview:SetSize(width, height)
     local minX, maxX, minY, maxY = limits(preview, d.frame, width, height)
+    if d.companion and d.companion.dockWidth then
+        local sample = preview.sample
+        local scale = d.scale / 100
+        maxX = math.floor((UIParent:GetWidth() - width) / 2 + d.companion.dockWidth * scale)
+        maxY = math.floor((UIParent:GetHeight() - sample.actionHeight * scale) / 2)
+        minY = -maxY
+    end
+    local owner = d.owner or d
+    local docked = d.owner and not d.dockWidth
+    if d.owner then
+        local f, scale = owner.preview.sample, owner.scale / 100
+        local left, right = f.padLeft * scale, f.padRight * scale
+        local top, bottom = f.padTop * scale, f.padBottom * scale
+        preview:SetClampRectInsets(-left, right, top, -bottom)
+        preview.outline:SetPoint("TOPLEFT", preview, "TOPLEFT", 2 - left, top)
+        preview.outline:SetPoint("BOTTOMRIGHT", preview, "BOTTOMRIGHT", right - 2, -bottom)
+        minX, maxX = minX + math.ceil(left), maxX - math.ceil(right)
+        minY, maxY = minY + math.ceil(bottom), maxY - math.ceil(top)
+    end
+    if docked then
+        d.x, d.y = owner.x + owner.preview.sample.stripX * owner.scale / 100, owner.y
+    end
     local x = math.max(minX, math.min(maxX, d.x))
     local y = math.max(minY, math.min(maxY, d.y))
-    if d.dirty.scale or d.dirty.timeline then
+    if owner.dirty.scale or owner.dirty.timeline or owner.dirty.mainSize or owner.dirty.nextSize or d.dirty.attach then
         if x ~= d.x then d.dirty.x = true end
         if y ~= d.y then d.dirty.y = true end
     end
     d.x, d.y = x, y
-    position(preview, d.x, d.y)
+    if docked then
+        preview:ClearAllPoints()
+        preview:SetPoint("CENTER", owner.preview, "CENTER", d.x - owner.x, d.y - owner.y)
+    else
+        position(preview, d.x, d.y)
+    end
     -- Keep Blizzard's selection instructions clear of both spell icons.
     local title = preview.outline.Label
-    if title and preview.sample then
+    if title and (preview.sample or d.owner) then
         title:ClearAllPoints()
-        if d.tracker then
-            title:SetWidth(width)
+        if d.tracker or d.owner then
+            title:SetWidth(math.max(180, preview.outline:GetWidth()))
             if y > maxY - 24 then
-                title:SetPoint("TOP", preview, "BOTTOM", 0, -5)
+                title:SetPoint("TOP", preview.outline, "BOTTOM", 0, -5)
             else
-                title:SetPoint("BOTTOM", preview, "TOP", 0, 5)
+                title:SetPoint("BOTTOM", preview.outline, "TOP", 0, 5)
             end
         else
             title:SetAllPoints(preview.outline)
@@ -177,18 +204,57 @@ local function refresh(d)
     end
     if session.selected ~= d then return end
     panel.loading = true
-    setSlider(panel.scale, d.scale, nil, nil, "%")
-    setSlider(panel.x, d.x, minX, maxX)
-    setSlider(panel.y, d.y, minY, maxY)
-    panel.enabled:SetChecked(d.enabled)
-    panel.timeline:SetShown(d.tracker ~= nil)
-    panel.timeline:SetChecked(d.timeline == true)
+    setSlider(panel.scale, owner.scale, nil, nil, "%")
+    setSlider(panel.x, ns.round(d.x), minX, maxX)
+    setSlider(panel.y, ns.round(d.y), minY, maxY)
+    if d.companion then
+        setSlider(panel.mainSize, d.mainSize)
+        setSlider(panel.nextSize, d.nextSize)
+    end
+    panel.enabled:SetChecked(owner.enabled)
+    panel.timeline:SetChecked(owner.timeline == true)
     panel.loading = false
+end
+
+local function refresh(d)
+    d = d.owner or d
+    local preview, scale = d.preview, d.scale / 100
+    if not d.tracker then
+        local width, height = d.frame:GetSize()
+        d.frame:SetScale(scale)
+        placeMover(d, width * scale, height * scale)
+        return
+    end
+    local sample, effects = preview.sample, d.companion
+    local settings = sample.settings
+    if settings.timeline ~= d.timeline or settings.mainSize ~= d.mainSize or settings.nextSize ~= d.nextSize then
+        settings.timeline, settings.mainSize, settings.nextSize = d.timeline, d.mainSize, d.nextSize
+        T.ConfigurePanel(sample, session.spec, settings)
+    end
+    sample:SetScale(scale)
+    T.ClampPanel(sample, preview, scale, effects and effects.dockWidth)
+    if effects then
+        preview.outline:SetSize((sample.actionWidth - 2) * scale, sample.actionHeight * scale)
+        sample.effects:ClearAllPoints()
+        sample.effects:SetPoint("CENTER", effects.preview, "CENTER")
+    end
+    placeMover(d, sample.width * scale, sample.height * scale)
+    if effects then
+        placeMover(effects, sample.effectsWidth * scale, sample.effectsHeight * scale)
+    end
+    T.Paint(sample, 0, nil, 0)
 end
 
 local function change(key, value)
     if not session or not session.selected or panel.loading or F.InCombatLockdown() then return end
     local d = session.selected
+    if d.owner then
+        if key == "x" or key == "y" then
+            d.dockWidth = d.dockWidth or d.owner.preview.sample.effectsWidth
+        else
+            d = d.owner
+        end
+    end
     d[key], d.dirty[key], session.pending = value, true, true
     refresh(d)
 end
@@ -196,10 +262,30 @@ end
 local function resetPosition()
     if not session or not session.selected or F.InCombatLockdown() then return end
     local d = session.selected
+    if d.owner then
+        d.dockWidth, d.dirty.x, d.dirty.y, session.pending = nil, true, true, true
+        d.owner.dirty.attach = true
+        refresh(d)
+        return
+    end
     local defaults = Rekili:GetDefaults().profile
     local conf = d.id == notifications and defaults.notifications or defaults.displays[d.id]
     d.x, d.dirty.x = conf and conf.x or 0, true
     change("y", conf and conf.y or -225)
+end
+
+local function layoutSettings(d)
+    local offset = d.companion and 44 or d.owner and -44 or 0
+    panel:SetHeight(282 + offset)
+    panel.enabled:SetShown(not d.owner)
+    panel.timeline:SetShown(d.tracker ~= nil or d.owner ~= nil)
+    panel.timeline:SetPoint("TOPLEFT", d.owner and 18 or 140, -71)
+    panel.scale:SetShown(not d.owner)
+    panel.mainSize:SetShown(d.companion ~= nil)
+    panel.nextSize:SetShown(d.companion ~= nil)
+    panel.x:SetPoint("LEFT", panel, "TOPLEFT", 42, -155 - offset)
+    panel.y:SetPoint("LEFT", panel, "TOPLEFT", 42, -182 - offset)
+    panel.reset:SetPoint("TOPLEFT", 20, -204 - offset)
 end
 
 local function selectDisplay(d, raise)
@@ -215,13 +301,15 @@ local function selectDisplay(d, raise)
         outline:SetFrameLevel(firstLevel + #session.displays + 1)
     end
     outline:ShowSelected()
+    layoutSettings(d)
     refresh(d)
     -- Place the window once, so moving a slider never moves it under the cursor.
     local left, right = outline:GetLeft(), outline:GetRight()
     local space = panel:GetWidth() + 16
     local y = (outline:GetTop() + outline:GetBottom()) / 2
     panel:ClearAllPoints()
-    if right + space <= UIParent:GetWidth() or left < space then
+    local preferLeft = d.companion and d.companion.x > d.x
+    if (not preferLeft and right + space <= UIParent:GetWidth()) or left < space then
         panel:SetPoint("LEFT", UIParent, "BOTTOMLEFT", right + 16, y)
     else
         panel:SetPoint("RIGHT", UIParent, "BOTTOMLEFT", left - 16, y)
@@ -271,6 +359,7 @@ local function finishDrag(preview)
     local x, y = preview:GetCenter()
     local cx, cy = UIParent:GetCenter()
     if x and y and cx and cy then
+        if d.owner then d.dockWidth = d.dockWidth or d.owner.preview.sample.effectsWidth end
         d.x, d.y = ns.round(x - cx), ns.round(y - cy)
         d.dirty.x, d.dirty.y, session.pending = true, true, true
     end
@@ -307,8 +396,13 @@ end
 local function bindPreview(d, index)
     local preview, frame = d.preview, d.frame
     local outline = preview.outline
-    frame.editModeMover, preview.draft = preview, d
-    outline:ClearAllPoints()
+    preview.draft = d
+    if d.owner then
+        frame.editModeEffectsMover = preview
+    else
+        frame.editModeMover = preview
+    end
+    if not d.owner then outline:ClearAllPoints() end
     -- Keep the small optional queues reachable over the larger class tracker.
     d.level = firstLevel + index
     outline:SetFrameLevel(session.raised == d and firstLevel + #session.displays + 1 or d.level)
@@ -318,9 +412,15 @@ local function bindPreview(d, index)
         preview.sample = preview.sample or T.NewPanel(preview)
         T.ConfigurePanel(preview.sample, session.spec, {
             effects = d.tracker.effects, custom = d.tracker.custom, timeline = d.timeline,
+            mainSize = d.mainSize, nextSize = d.nextSize,
         })
-        outline:SetAllPoints(preview)
-    else
+        if d.companion then
+            outline:SetPoint("LEFT", preview, "LEFT")
+        else
+            outline:SetAllPoints(preview)
+        end
+    elseif not d.owner then
+        if preview.sample then preview:SetClampRectInsets(0, 0, 0, 0) end
         if d.id == notifications then
             outline:SetAllPoints(preview)
         else
@@ -330,11 +430,11 @@ local function bindPreview(d, index)
         frame:ClearAllPoints()
         frame:SetPoint("CENTER", preview, "CENTER")
     end
-    refresh(d)
+    if not d.owner then refresh(d) end
     if session.selected == d then outline:ShowSelected() else outline:ShowHighlighted() end
     -- Preserve the native border and make the sample underneath readable.
-    if outline.Center and preview.sample then
-        outline.Center:SetAlpha(d.tracker and 0.3 or 1)
+    if outline.Center and (preview.sample or d.owner) then
+        outline.Center:SetAlpha((d.tracker or d.owner) and 0.22 or 1)
     end
     preview:Show()
 end
@@ -371,6 +471,25 @@ local function begin()
         if x == y then return a.id < b.id end
         return x < y
     end)
+    -- One sample renders both halves. Each gets its own mouse target, so
+    -- panels between a detached strip and the actions stay fully interactive.
+    if session.style == T.Style and not session.spec.trackerOnly then
+        for i, d in ipairs(session.displays) do
+            if d.frame == primary then
+                local p = d.tracker
+                d.mainSize, d.nextSize = T.IconSize(p, "mainSize"), T.IconSize(p, "nextSize")
+                local preview = d.preview
+                preview.effectsMover = preview.effectsMover or createMover()
+                d.companion = {
+                    owner = d, title = L["Effects"], frame = primary, preview = preview.effectsMover, dirty = {},
+                    x = p.effectsX, y = p.effectsY,
+                    dockWidth = p.effectsX and p.effectsY and (p.dockWidth or primary.styleFrames.trackers.effectsWidth),
+                }
+                table.insert(session.displays, i + 1, d.companion)
+                break
+            end
+        end
+    end
     addDisplay(notifications, UI.Notification, profile.notifications)
     resume()
 end
@@ -414,17 +533,16 @@ local function checkbox(key, title, x)
     panel[key] = check
 end
 
-local function slider(key, title, y, step)
+local function slider(key, title, y, step, column)
     local s = create("Slider", nil, panel, "MinimalSliderTemplate")
-    local scale = key == "scale"
-    s:SetPoint("LEFT", panel, "TOPLEFT", scale and 23 or 42, -y)
-    s:SetWidth(scale and 246 or 181)
+    local inline = key == "x" or key == "y"
+    s:SetPoint("LEFT", panel, "TOPLEFT", column or (inline and 42 or 23), -y)
+    s:SetWidth(column and 116 or inline and 181 or 246)
     s:SetValueStep(step)
     s:SetObeyStepOnDrag(true)
-    local labelY = scale and 18 - y or -y
-    label(panel, title):SetPoint("LEFT", panel, "TOPLEFT", 23, labelY)
-    s.value = label(panel, "")
-    s.value:SetPoint("RIGHT", panel, "TOPRIGHT", -23, labelY)
+    label(s, title):SetPoint("LEFT", s, "LEFT", inline and -19 or 0, inline and 0 or 18)
+    s.value = label(s, "")
+    s.value:SetPoint("RIGHT", s, "RIGHT", inline and 46 or 0, inline and 0 or 18)
     s.value:SetTextColor(1, 0.82, 0)
     s:EnableMouseWheel(true)
     s:SetScript("OnMouseWheel", function(self, delta) self:SetValue(self:GetValue() + delta * step) end)
@@ -455,6 +573,11 @@ local function buildPanel(manager)
     checkbox("timeline", L["Timeline"], 140)
     slider("scale", L["HUD scale"], 128, 5)
     panel.scale:SetMinMaxValues(60, 150)
+    slider("mainSize", L["Current icon"], 172, 1, 23)
+    slider("nextSize", L["Next icon"], 172, 1, 153)
+    for key, range in pairs(T.iconSizes) do
+        panel[key]:SetMinMaxValues(range.min, range.max)
+    end
     slider("x", L["X"], 155, 1)
     slider("y", L["Y"], 182, 1)
     panel.reset = action(panel, L["Reset position"], 252, resetPosition)

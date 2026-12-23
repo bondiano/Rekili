@@ -9,6 +9,7 @@
 ### New
 
 - Drag Rekili displays and notifications directly in Blizzard Edit Mode. Click a display to adjust its scale, position and visibility. Save the changes together in your Rekili profile.
+- Size the current and next spells separately and drag **Effects** to its own position in Edit Mode. Mage crystals show the current specialization’s active stacks.
 - The compact class HUD shows the current spell and the next recommendation alongside effects, resources and cooldowns. Only the current spell can trigger the proc highlight on the action bar.
 - `/rek trackers` opens the class tracker editor with live previews, filters, custom spell IDs and layout copying. Use `/rek trackers off` to return to your saved display.
 - Jasnah Arcane/Pyroblast shows the remaining Missiles channel and a private boss review. Use `/jasnah boss` to reopen the last result.

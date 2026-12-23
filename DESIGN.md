@@ -33,11 +33,12 @@ components:
 
 **Creative North Star** — Current action first
 
-The largest spell tells the player what to press. The smaller spell beside it shows what comes next. A separate strip explains which effects are active and how much time remains.
+The left spell tells the player what to press. A silver rim and caption identify the next spell at any size. A separate strip shows active effects and time remaining.
 
 **Key Characteristics**
 
 - Stable spell positions as effects appear and expire.
+- Independent icon sizes and a movable effects strip.
 - One shared layout for combat, demos and previews.
 
 ## Colors
@@ -56,6 +57,8 @@ Dimensions are WoW UI units before scaling. The default action panel measures 32
 
 ## Components
 
-**Spell pair.** Circular masks expose the game’s spell artwork inside the rims from `Rekili/Media/Orbs.tga`. Show the second recommendation even when it repeats the first. Hide the next icon, binding and caption together when the forecast disappears.
+**Spell pair.** Circular masks expose the game’s spell artwork inside the rims from `Rekili/Media/Orbs.tga`. The current icon defaults to 72 units (40–112), the forecast to 50 (32–96). Show the second recommendation even when it repeats the first. Hide the next icon, binding and caption together when the forecast disappears.
 
-**Edit Mode.** Drag a highlighted display immediately or click it to open the adjacent 292 × 282 settings window. Keep the selection title outside the tracker. Native sliders adjust scale and position. Save and Cancel remain accessible after a drag with the window closed.
+**Mage.** A school-colored inset and bronze sockets frame the current action. Crystals along its left edge fill with observed stacks of Arcane Blast (four violet), Heating Up (three amber) or Fingers of Frost (two ice blue). A matching crystal anchors the mana bar. The bright outer glow remains the signal to spend a proc.
+
+**Edit Mode.** Drag either highlighted block immediately or click it to open settings. The 292-unit-wide window fits the selection, with a pair of icon sliders for spells and a shorter panel for effects. Keep the selection title outside the tracker. The strip follows the pair until moved independently. Resetting the strip docks it again. Save and Cancel remain accessible after a drag with the window closed.

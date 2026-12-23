@@ -13,6 +13,16 @@ local indicators = {
 local circle = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local white, gold, red = { 1, 0.98, 0.91 }, { 1, 0.84, 0.27 }, { 1, 0.38, 0.22 }
 local ice = { 0.76, 0.88, 1 }
+T.iconSizes = {
+    mainSize = { default = 72, min = 40, max = 112 },
+    nextSize = { default = 50, min = 32, max = 96 },
+}
+
+function T.IconSize(settings, key)
+    local range = T.iconSizes[key]
+    return max(range.min, min(range.max, tonumber(settings[key]) or range.default))
+end
+
 local empty = {}
 local tenths = {}
 for i = 0, 100 do
@@ -140,20 +150,21 @@ function T.NewPanel(parent)
     f:EnableMouse(false)
     f.main = orb(f, "main")
     f.main.display, f.main.index = "Primary", 1
-    resize(f.main, 72, 0.85)
     sprite(f.main, 11)
     f.main:SetPoint("LEFT", f, "LEFT", 4, 0)
     -- Only the current action participates in button handling and proc glow.
     f.buttons = { f.main }
     local nextIcon = orb(f, "next")
     f.next = nextIcon
-    resize(nextIcon, 50, 0.82)
     sprite(nextIcon, 9)
     nextIcon.rim:SetDesaturated(true)
     nextIcon.rim:SetVertexColor(unpack(ice))
     nextIcon:SetPoint("LEFT", f.main, "RIGHT", 8, 0)
     f.cells, f.orbs, f.timers, f.scratch = {}, {}, {}, {}
-    local rail = CreateFrame("Frame", nil, f)
+    local effects = CreateFrame("Frame", nil, f)
+    f.effects = effects
+    effects:EnableMouse(false)
+    local rail = CreateFrame("Frame", nil, effects)
     f.rail = rail
     rail.bg = flat(rail, "BACKGROUND", 1, 4, 0, 0, 0.02, 0.02, 0.04, 0.88)
     rail.line = flat(rail, "BORDER", 1, 1, 0, 0, 0.81, 0.75, 0.61, 0.88)
@@ -161,7 +172,7 @@ function T.NewPanel(parent)
     for i = 0, 6 do
         rail.ticks[i] = flat(rail, "BORDER", 2, i % 2 == 0 and 8 or 5, 0, 0, 0.95, 0.87, 0.66, 0.86)
     end
-    local resource = CreateFrame("Frame", nil, f)
+    local resource = CreateFrame("Frame", nil, effects)
     resource.bg = resource:CreateTexture(nil, "BACKGROUND")
     resource.bg:SetColorTexture(0.025, 0.025, 0.04, 0.94)
     resource.bg:SetAllPoints(resource)
@@ -180,9 +191,17 @@ end
 -- Size for the configured kit, not the currently active auras. Proc changes
 -- must never move the two actions. Leave space for clocks on crowded kits.
 local function layout(f, orbs, timers, orbHeight, timerHeight)
-    local actions = f.spec.trackerOnly and 0 or 136
+    local main, nextSize = T.IconSize(f.settings, "mainSize"), T.IconSize(f.settings, "nextSize")
+    resize(f.main, main, 0.85)
+    resize(f.next, nextSize, 0.82)
+    f.main.Icon:SetSize(min(19, main * 0.32), min(19, main * 0.32))
+    f.main.key:SetWidth(main)
+    f.next.key:SetWidth(nextSize + 6)
+    local actions = f.spec.trackerOnly and 0 or main + nextSize + 14 -- 8 between the icons, 6 around them
     local width = max(184, orbs * 30 - 4, timers * 32 - 4)
-    f.width, f.height = actions + width + 8, max(96, 48 + orbHeight + timerHeight)
+    f.actionWidth, f.actionHeight = actions, f.spec.trackerOnly and 0 or max(main + 24, nextSize + 30)
+    f.effectsWidth, f.effectsHeight = width + 8, max(96, 48 + orbHeight + timerHeight)
+    f.width, f.height = actions + f.effectsWidth, max(f.actionHeight, f.effectsHeight)
     f:SetSize(f.width, f.height)
     f.demoLabel:ClearAllPoints()
     if f.spec.trackerOnly then
@@ -191,12 +210,14 @@ local function layout(f, orbs, timers, orbHeight, timerHeight)
         f.demoLabel:SetPoint("BOTTOM", f.main, "TOP", 0, 6)
     end
     f.stripX, f.stripWidth = actions / 2, width
-    f.orbY = f.height / 2 - 2 - orbHeight / 2
-    f.timerY = -f.height / 2 + 23 + timerHeight / 2
-    f.meterY = -f.height / 2 + 11
+    f.effects:SetSize(f.effectsWidth, f.effectsHeight)
+    place(f.effects, f, f.stripX, 0)
+    f.orbY = f.effectsHeight / 2 - 2 - orbHeight / 2
+    f.timerY = -f.effectsHeight / 2 + 23 + timerHeight / 2
+    f.meterY = -f.effectsHeight / 2 + 11
     local rail = f.rail
     rail:SetSize(width, 24)
-    place(rail, f, f.stripX, f.timerY)
+    place(rail, f.effects, 0, f.timerY)
     rail.bg:SetWidth(width)
     rail.line:SetWidth(width)
     for i = 0, 6 do
@@ -209,6 +230,26 @@ local function clearExtra(pool, n)
     for i = n + 1, #pool do
         pool[i]:Hide()
     end
+end
+
+-- Include per-effect offsets in the draggable region without changing the
+-- center of the strip. Clocks sit below auras and above cooldowns.
+local function measureEffects(f)
+    local left, right, top, bottom = 0, 0, 0, 0
+    local half = f.effectsHeight / 2
+    for i = 1, f.n do
+        local r = f.cells[i]
+        if not r.c.hidden and (not r.lane or f.settings.timeline ~= false) then
+            local x = r.c.x or 0
+            local y = (r.meter and f.meterY or r.lane and f.timerY or f.orbY) + (r.c.y or 0)
+            local radius = r.meter and 11 or r.size / 2
+            left, right = max(left, -x), max(right, x)
+            top = max(top, y + radius + (r.lane and 10 or 0) - half)
+            bottom = max(bottom, -y + radius + (not r.meter and not r.lane and 10 or 0) - half)
+        end
+    end
+    f.padLeft, f.padRight, f.padTop, f.padBottom = left, right, top, bottom
+    f.effects:SetClampRectInsets(-left, right, top, -bottom)
 end
 
 -- Cache texture choices and layout options outside the frame loop.
@@ -236,11 +277,13 @@ function T.ConfigurePanel(f, spec, p)
         end
     end
     layout(f, nOrbs, nTimers, orbHeight, timerHeight)
+    measureEffects(f)
+    T.ConfigureMage(f)
     for i = #f.orbs + 1, nOrbs do
-        f.orbs[i] = orb(f)
+        f.orbs[i] = orb(f.effects)
     end
     for i = #f.timers + 1, nTimers do
-        local b = orb(f)
+        local b = orb(f.effects)
         b.time:ClearAllPoints()
         b.time:SetPoint("BOTTOM", b, "TOP", 0, -3)
         f.timers[i] = b
@@ -282,7 +325,7 @@ local function meter(f, r)
     local b = f.resource
     local height = max(4, floor(r.size * 0.24))
     local amount = floor(r.amount)
-    place(b, f, f.stripX + (r.c.x or 0), f.meterY + (r.c.y or 0))
+    place(b, f.effects, r.c.x or 0, f.meterY + (r.c.y or 0))
     b:SetHeight(height + 4)
     b.fill:SetColorTexture(unpack(r.color))
     b.fill:SetSize(max(0.1, min(1, r.amount / (r.e.max or 100)) * (f.stripWidth - 4)), height)
@@ -296,7 +339,7 @@ end
 local function timers(f, n)
     local rows = f.scratch
     local width = f.stripWidth
-    local left, right = f.stripX - width / 2, f.stripX + width / 2
+    local left, right = -width / 2, width / 2
     for i = n, 1, -1 do
         local r = rows[i]
         local w = min(r.size, (width + 4) / n - 4)
@@ -507,7 +550,7 @@ function T.Paint(f, now, out, elapsed, resolved)
         end
     end
     local ratio = min(1, (f.stripWidth + 4) / max(1, total))
-    local x, seen = f.stripX + (4 - total) * 0.5 * ratio, 0
+    local x, seen = (4 - total) * 0.5 * ratio, 0
     for i = 1, f.n do
         local r = f.cells[i]
         if r.visible and not r.lane and not r.meter then
@@ -518,6 +561,7 @@ function T.Paint(f, now, out, elapsed, resolved)
         end
     end
     clearExtra(f.orbs, seen)
+    T.PaintMage(f)
     timers(f, lane)
     if resource then
         meter(f, resource)

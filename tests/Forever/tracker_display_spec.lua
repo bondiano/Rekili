@@ -144,6 +144,63 @@ describe("class tracker HUD", function()
         assert.is_nil(lit)
     end)
 
+    it("groups every effect under its own frame and restores default sizes on reconfiguration", function()
+        local effects = assert(panel.effects)
+        assert.equals(effects, panel.rail:GetParent())
+        assert.equals(effects, panel.resource:GetParent())
+        assert.equals(effects, panel.orbs[1]:GetParent())
+        assert.equals(effects, panel.timers[1]:GetParent())
+        local p = panel.settings
+        p.mainSize, p.nextSize = 87, 57
+        T.ConfigurePanel(panel, panel.spec, p)
+        assert.same({ 87, 57 }, { panel.main.diameter, panel.next.diameter })
+        p.mainSize, p.nextSize = nil, nil
+        T.ConfigurePanel(panel, panel.spec, p)
+        assert.same({ 72, 50 }, { panel.main.diameter, panel.next.diameter })
+    end)
+
+    it("includes manually offset effects in the screen bounds until hidden", function()
+        local p = panel.settings
+        p.effects.mana = { x = 100, y = -100 }
+        T.ConfigurePanel(panel, panel.spec, p)
+        assert.same({ 0, 100, 0, 100 }, { panel.padLeft, panel.padRight, panel.padTop, panel.padBottom })
+        p.effects.mana.hidden = true
+        T.ConfigurePanel(panel, panel.spec, p)
+        assert.same({ 0, 0, 0, 0 }, { panel.padLeft, panel.padRight, panel.padTop, panel.padBottom })
+    end)
+
+    it("uses observed school stacks for the mage ring and drops them on a filtered or non-mage kit", function()
+        local stacks = 2
+        T.Read = function(e)
+            if e.key == "arcane_blast" then
+                return true, stacks, 8
+            end
+        end
+        T.Paint(panel, now, out)
+        local ring = panel.mage
+        assert.equals(2, ring.count)
+        stacks = nil
+        T.Paint(panel, now, out)
+        assert.equals(0, ring.count)
+        local p = panel.settings
+        p.effects.arcane_blast = { hidden = true }
+        T.ConfigurePanel(panel, panel.spec, p)
+        assert.is_nil(ring.row)
+        for key, effect in pairs({ fire = "heating_up", frost = "fingers_of_frost" }) do
+            local spec = T.byKey["MAGE:" .. key]
+            T.ConfigurePanel(panel, spec, T.Settings(H.Rekili.DB.profile.trackers, spec))
+            T.Paint(panel, 0, nil, 2)
+            assert.equals(effect, ring.row.e.key)
+            assert.equals(2, ring.count)
+        end
+        watch(ring.ring)
+        local priest = T.byKey["PRIEST:shadow"]
+        T.ConfigurePanel(panel, priest, T.Settings(H.Rekili.DB.profile.trackers, priest))
+        assert.is_nil(ring.row)
+        assert.is_false(ring.ring:IsShown())
+        assert.is_nil(lit)
+    end)
+
     it("keeps the compact footprint stable across procs and makes room for custom clocks", function()
         draw("arcane_blast", 0, 5)
         assert.equals(328, panel.width)

@@ -1291,6 +1291,8 @@ L["Edit trackers after combat."] = true
 L["Open Rotation Editor"] = true
 
 -- Rekili/Options/BlizzardEditMode.lua
+L["Current icon"] = true
+L["Next icon"] = true
 L["Reset position"] = true
 
 -- Rekili/Integrations/Recommendations.lua

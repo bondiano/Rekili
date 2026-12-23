@@ -1300,6 +1300,8 @@ L["Edit trackers after combat."] = "Настроить трекеры можно
 L["Open Rotation Editor"] = "Открыть редактор ротаций"
 
 -- Rekili/Options/BlizzardEditMode.lua
+L["Current icon"] = "Текущая"
+L["Next icon"] = "Следующая"
 L["Reset position"] = "Сбросить положение"
 
 -- Rekili/Integrations/Recommendations.lua

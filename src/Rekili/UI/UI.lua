@@ -1099,7 +1099,10 @@ do
             end
             style = ns.UI.Styles.classic
         end
-        if d.style and d.style ~= style then d.style.Clear( d ) end
+        if d.style and d.style ~= style then
+            d.style.Clear( d )
+            if d.style == ns.Trackers.Style then d:SetClampRectInsets( 0, 0, 0, 0 ) end
+        end
         d.style = style
         ns.UI.PositionDisplay( d, conf )
         d.styleState = d.styleState or {} -- per-display scratch, shared by every style the display has bound

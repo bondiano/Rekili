@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-23T09:46:04Z",
+  "generatedAt": "2026-12-23T10:20:15Z",
   "title": "Rekili class trackers",
   "extensions": {
     "typographyMeta": {
@@ -12,9 +12,10 @@
   "components": [],
   "narrative": {
     "northStar": "Current action first",
-    "overview": "The largest spell tells the player what to press. The smaller spell beside it shows what comes next. A separate strip explains which effects are active and how much time remains.",
+    "overview": "The left spell tells the player what to press. A silver rim and caption identify the next spell at any size. A separate strip shows active effects and time remaining.",
     "keyCharacteristics": [
       "Stable spell positions as effects appear and expire.",
+      "Independent icon sizes and a movable effects strip.",
       "One shared layout for combat, demos and previews."
     ],
     "rules": [

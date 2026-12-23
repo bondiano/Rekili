@@ -148,6 +148,13 @@ test("Edit Mode previews and saves several Rekili displays independently of the 
     assertEquals(effects, panel.preview)
     assertEquals(-236, panel.x:GetValue())
     assertEquals(-77, panel.y:GetValue())
+    for _, key in ipairs({ "buffs", "cooldowns", "resource" }) do
+        panel.dropdown:Increment()
+        assertEquals(RekiliDisplayPrimary.editModeRowMovers[key], panel.preview)
+        assertTrue(panel.scale:IsVisible())
+        assertEquals(key == "cooldowns", panel.timeline:IsVisible())
+        assertEquals(false, panel.mainSize:IsVisible())
+    end
     panel.dropdown:Increment()
     assertEquals(second, panel.preview)
     assertTrue(second.outline:GetFrameLevel() > notice.outline:GetFrameLevel())
@@ -160,12 +167,75 @@ test("Edit Mode previews and saves several Rekili displays independently of the 
     assertEquals(false, first:IsVisible())
     assertEquals(false, effects:IsVisible())
     assertEquals(nil, RekiliDisplayPrimary.editModeEffectsMover)
+    assertEquals(nil, RekiliDisplayPrimary.editModeRowMovers)
     assertEquals(nil, RekiliDisplayAOE.editModeMover)
     assertEquals(UIParent, (select(2, RekiliNotification:GetPoint())))
     primary.x, tracker.scale, tracker.timeline = x, scale, timeline
     tracker.mainSize, tracker.nextSize = mainSize, nextSize
     tracker.effectsX, tracker.effectsY, tracker.dockWidth = effectsX, effectsY, dockWidth
     aoe.y, aoe.displayScale, notifications.x = aoeY, aoeScale, notifyX
+    Rekili:BuildUI()
+    Rekili:UpdateDisplayVisibility()
+end)
+
+test("Edit Mode saves three independently scaled tracker rows at their preview positions", function()
+    local display = RekiliDisplayPrimary
+    local p = display.styleFrames.trackers.settings
+    local rows, scale, timeline = p.rows, p.scale, p.timeline
+    p.rows, p.scale, p.timeline = nil, 1.25, true
+    Rekili:BuildUI()
+    EventRegistry:TriggerEvent("EditMode.Enter")
+    local panel = assert(_G.RekiliEditModePanel)
+    local movers = assert(display.editModeRowMovers)
+    local sample = display.editModeMover.sample
+    local x, y = sample.main:GetCenter()
+    local function near(actual, expected)
+        assertTrue(math.abs(actual - expected) < 0.6)
+    end
+    local function check(row, percent, tx, ty)
+        local factor = 1.25 * percent / 100
+        local cx, cy = row:GetCenter()
+        near(row:GetEffectiveScale() / UIParent:GetEffectiveScale(), factor)
+        near(cx * factor, UIParent:GetWidth() / 2 + tx)
+        near(cy * factor, UIParent:GetHeight() / 2 + ty)
+    end
+    for _, key in ipairs({ "buffs", "cooldowns", "resource" }) do
+        assertTrue(movers[key].outline:IsVisible())
+        assertTrue(movers[key].outline:IsMouseEnabled())
+    end
+    assertTrue(movers.buffs.outline:GetBottom() >= movers.cooldowns.outline:GetTop())
+    assertTrue(movers.cooldowns.outline:GetBottom() >= movers.resource.outline:GetTop())
+    local function edit(key, percent, tx, ty)
+        movers[key].outline:Click()
+        assertEquals(movers[key], panel.preview)
+        panel.x:SetValue(tx)
+        panel.y:SetValue(ty)
+        panel.scale:SetValue(percent)
+        check(sample.rows[key], percent, tx, ty)
+        near(sample.main:GetCenter(), x)
+        near(select(2, sample.main:GetCenter()), y)
+    end
+    edit("cooldowns", 150, 195, -110)
+    edit("buffs", 80, -110, -90)
+    edit("resource", 130, 0, -180)
+    assertEquals(nil, p.rows)
+    panel.save:Click()
+    local live = display.styleFrames.trackers
+    check(live.rows.buffs, 80, -110, -90)
+    check(live.rows.cooldowns, 150, 195, -110)
+    check(live.rows.resource, 130, 0, -180)
+    assertEquals(1.25, p.scale)
+    assertEquals(1.3, p.rows.resource.scale)
+    local mana = display.editModeRowMovers.resource
+    mana.outline:Click()
+    panel.reset:Click()
+    panel.save:Click()
+    assertEquals(nil, p.rows.resource.x)
+    assertEquals(nil, p.rows.resource.y)
+    assertEquals(1.3, p.rows.resource.scale)
+    check(live.rows.cooldowns, 150, 195, -110)
+    EventRegistry:TriggerEvent("EditMode.Exit")
+    p.rows, p.scale, p.timeline = rows, scale, timeline
     Rekili:BuildUI()
     Rekili:UpdateDisplayVisibility()
 end)

@@ -136,6 +136,7 @@ UI\Styles\Classic.lua
 UI\Styles\Timeline.lua
 UI\Truth.lua
 UI\Trackers\Mage.lua
+UI\Trackers\Rows.lua
 UI\Trackers\Panel.lua
 UI\Trackers\Display.lua
 UI\Kit\Style.lua

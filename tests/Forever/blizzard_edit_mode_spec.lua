@@ -166,6 +166,169 @@ describe("Blizzard Edit Mode", function()
         assert.same({ x, y }, { primary.x, primary.y })
     end)
 
+    it("drags and scales each tracker row independently without changing the saved effects anchor", function()
+        local x, y = primary.x, primary.y
+        tracker.scale = 1.25
+        tracker.effectsX, tracker.effectsY, tracker.dockWidth = 210, -130, 192
+        local p = enter()
+        local rows = assert(display.editModeRowMovers)
+        drag(rows.buffs, 720, 670)
+        drag(rows.cooldowns, 1290, 490)
+        drag(rows.resource, 960, 240)
+        assert.is_false(p:IsShown())
+        for key, percent in pairs({ buffs = 125, cooldowns = 50, resource = 200 }) do
+            click(rows[key].outline)
+            assert.equals(rows[key], p.preview)
+            slide(p.scale, percent)
+            assert.equals(percent, rows[key].draft.scale)
+        end
+        assert.is_nil(tracker.rows)
+        click(p.save)
+        assert.same({ x = -240, y = 130, scale = 1.25 }, tracker.rows.buffs)
+        assert.same({ x = 330, y = -50, scale = 0.5 }, tracker.rows.cooldowns)
+        assert.same({ x = 0, y = -300, scale = 2 }, tracker.rows.resource)
+        assert.same({ 210, -130, 192 }, { tracker.effectsX, tracker.effectsY, tracker.dockWidth })
+        assert.same({ x, y, 1.25 }, { primary.x, primary.y, tracker.scale })
+        H.ctl.Callback("EditMode.Exit")
+        assert.is_nil(display.editModeRowMovers)
+        enter()
+        for key, saved in pairs(tracker.rows) do
+            local draft = display.editModeRowMovers[key].draft
+            assert.same({ saved.x, saved.y, saved.scale * 100 }, { draft.x, draft.y, draft.scale })
+        end
+    end)
+
+    it("lets the pair reach the right screen edge when every row is detached", function()
+        local p = enter()
+        for i, key in ipairs({ "buffs", "cooldowns", "resource" }) do
+            drag(display.editModeRowMovers[key], 700, 640 - i * 90)
+        end
+        click(display.editModeMover.outline)
+        slide(p.x, 946)
+        click(p.save)
+        assert.equals(946, primary.x)
+        assert.equals(192, display.styleFrames.trackers.freeWidth)
+        click(display.editModeRowMovers.resource.outline)
+        click(p.reset)
+        click(p.save)
+        assert.equals(796, primary.x)
+    end)
+
+    it("keeps a resized row docked until positioned and resets only its position", function()
+        local p = enter()
+        click(display.editModeRowMovers.resource.outline)
+        slide(p.scale, 140)
+        click(p.save)
+        assert.same({ scale = 1.4 }, tracker.rows.resource)
+        click(display.editModeRowMovers.resource.outline)
+        slide(p.x, -180)
+        slide(p.y, 74)
+        drag(display.editModeRowMovers.buffs, 1190, 600)
+        click(p.save)
+        assert.same({ x = -180, y = 74, scale = 1.4 }, tracker.rows.resource)
+        click(display.editModeRowMovers.resource.outline)
+        click(p.reset)
+        click(p.save)
+        assert.same({ scale = 1.4 }, tracker.rows.resource)
+        assert.same({ 230, 60 }, { tracker.rows.buffs.x, tracker.rows.buffs.y })
+        assert.is_nil(tracker.effectsX)
+        assert.is_nil(tracker.effectsY)
+    end)
+
+    it("leaves a pinned cooldown row in place when the group moves and the HUD changes scale", function()
+        tracker.rows = { cooldowns = { x = -272, y = 119, scale = 0.85 } }
+        local p = enter()
+        drag(display.editModeEffectsMover, 1170, 410)
+        click(display.editModeMover.outline)
+        slide(p.scale, 150)
+        local draft = display.editModeRowMovers.cooldowns.draft
+        assert.same({ -272, 119, 85 }, { draft.x, draft.y, draft.scale })
+        click(p.save)
+        assert.same({ 210, -130, 1.5 }, { tracker.effectsX, tracker.effectsY, tracker.scale })
+        assert.same({ x = -272, y = 119, scale = 0.85 }, tracker.rows.cooldowns)
+    end)
+
+    it("discards unsaved row edits on cancel and combat without changing an existing layout", function()
+        tracker.rows = { buffs = { x = -132, y = 76, scale = 1.1 } }
+        local p = enter()
+        click(display.editModeRowMovers.buffs.outline)
+        slide(p.scale, 165)
+        click(p.reset)
+        drag(display.editModeRowMovers.resource, 1260, 468)
+        click(p.cancel)
+        local rows = display.editModeRowMovers
+        local buffs, cooldowns, resource = rows.buffs, rows.cooldowns, rows.resource
+        local draft = buffs.draft
+        assert.same({ -132, 76, 110 }, { draft.x, draft.y, draft.scale })
+        click(cooldowns.outline)
+        slide(p.scale, 90)
+        drag(buffs, 720, 440)
+        H.ctl.combat = true
+        H.Fire("PLAYER_REGEN_DISABLED")
+        assert.is_nil(display.editModeRowMovers)
+        assert.is_nil(buffs.draft)
+        assert.is_nil(cooldowns.draft)
+        assert.is_nil(resource.draft)
+        assert.same({ buffs = { x = -132, y = 76, scale = 1.1 } }, tracker.rows)
+    end)
+
+    it("preserves workshop offsets when detaching, scaling and reopening a row", function()
+        tracker.scale = 1.25
+        tracker.effects.mana = { x = 20, y = -8 }
+        local p = enter()
+        local meter = display.editModeRowMovers.resource
+        drag(meter, 1160, 390)
+        click(meter.outline)
+        slide(p.scale, 140)
+        click(p.save)
+        assert.same({ 200, -150 }, { meter.draft.x, meter.draft.y })
+        H.ctl.Callback("EditMode.Exit")
+        tracker.effects.mana.x = 40
+        enter()
+        assert.same({ 235, -150 }, { meter.draft.x, meter.draft.y })
+        click(display.editModeMover.outline)
+        slide(p.scale, 100)
+        click(p.save)
+        assert.same({ 235, -150 }, { meter.draft.x, meter.draft.y })
+    end)
+
+    it("keeps the dock stable when scaling a floating timeline and reflows it on reset", function()
+        local p = enter()
+        local movers = display.editModeRowMovers
+        click(movers.cooldowns.outline)
+        slide(p.scale, 120)
+        local top, bottom = movers.buffs.draft.y, movers.resource.draft.y
+        drag(movers.cooldowns, 720, 600)
+        click(movers.cooldowns.outline)
+        slide(p.scale, 200)
+        click(p.save)
+        assert.same({ top, bottom }, { movers.buffs.draft.y, movers.resource.draft.y })
+        click(movers.cooldowns.outline)
+        click(p.reset)
+        assert.is_true(movers.buffs.draft.y > top)
+        assert.is_true(movers.resource.draft.y < bottom)
+    end)
+
+    it("offers the same three row controls on tracker-only presets without a spell pair", function()
+        local T = H.ns.Trackers
+        local spec = T.byKey["PRIEST:holy"]
+        T.Current = function()
+            return spec
+        end
+        local p = enter()
+        local movers = assert(display.editModeRowMovers)
+        assert.is_nil(display.editModeEffectsMover)
+        assert.is_nil(display.editModeMover.draft.companion)
+        assert.is_truthy(movers.buffs)
+        assert.is_truthy(movers.cooldowns)
+        click(movers.resource.outline)
+        slide(p.scale, 115)
+        drag(movers.resource, 1190, 440)
+        click(p.save)
+        assert.same({ x = 230, y = -100, scale = 1.15 }, T.Settings(H.Rekili.DB.profile.trackers, spec).rows.resource)
+        assert.is_nil(tracker.rows)
+    end)
+
     it("keeps the spell anchor fixed when a detached strip gets narrower", function()
         local T = H.ns.Trackers
         for i = 1, T.limit do

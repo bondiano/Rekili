@@ -1300,6 +1300,10 @@ L["Edit trackers after combat."] = "Настроить трекеры можно
 L["Open Rotation Editor"] = "Открыть редактор ротаций"
 
 -- Rekili/Options/BlizzardEditMode.lua
+L["Row scale"] = "Масштаб"
+L["Buffs"] = "Бафы"
+L["Cooldown timeline"] = "Шкала КД"
+L["Mana bar"] = "Полоса маны"
 L["Current icon"] = "Текущая"
 L["Next icon"] = "Следующая"
 L["Reset position"] = "Сбросить положение"

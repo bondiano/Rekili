@@ -38,7 +38,7 @@ The left spell tells the player what to press. A silver rim and caption identify
 **Key Characteristics**
 
 - Stable spell positions as effects appear and expire.
-- Independent icon sizes and a movable effects strip.
+- Independent icon sizes and three movable, scalable effects rows.
 - One shared layout for combat, demos and previews.
 
 ## Colors
@@ -61,4 +61,6 @@ Dimensions are WoW UI units before scaling. The default action panel measures 32
 
 **Mage.** A school-colored inset and bronze sockets frame the current action. Crystals along its left edge fill with observed stacks of Arcane Blast (four violet), Heating Up (three amber) or Fingers of Frost (two ice blue). A matching crystal anchors the mana bar. The bright outer glow remains the signal to spend a proc.
 
-**Edit Mode.** Drag either highlighted block immediately or click it to open settings. The 292-unit-wide window fits the selection, with a pair of icon sliders for spells and a shorter panel for effects. Keep the selection title outside the tracker. The strip follows the pair until moved independently. Resetting the strip docks it again. Save and Cancel remain accessible after a drag with the window closed.
+**Edit Mode.** Drag any highlighted block immediately or click it to open settings. The 292-unit-wide window fits the selection, with two icon sliders for spells or a single scale slider for each row. Keep the selection title outside the tracker. Save and Cancel remain accessible after a drag with the window closed.
+
+**Effects.** The group handle moves all attached rows. Buffs, the cooldown timeline and the resource bar each have their own hit area and scale (50–200% of the HUD scale). A dragged row stays at its screen position until reset. Resetting a row preserves its scale. The workshop fits the three rows together regardless of their screen positions.

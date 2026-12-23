@@ -11,9 +11,9 @@ Style.OnGameEvent = noOp
 Style.UpdateKeybindings = noOp
 Style.Perimeter = noOp
 
-local function setup(f, spec)
+local function setup(f, spec, mode)
     local p = T.Settings(Rekili.DB.profile.trackers, spec)
-    T.ConfigurePanel(f, spec, p)
+    T.ConfigurePanel(f, spec, p, mode)
     f:SetScale(p.scale or 1)
     return p
 end
@@ -25,8 +25,10 @@ function T.ClampPanel(f, host, scale, dockWidth)
     -- cooldowns can then change the strip width without moving either spell.
     f.width = f.actionWidth + (dockWidth or f.effectsWidth)
     f:SetWidth(f.width)
-    local right = (dockWidth or 0) * scale
-    local vertical = dockWidth and (f.height - f.actionHeight) * scale / 2 or 0
+    -- A fully detached set has no visible column to keep on screen.
+    f.freeWidth = dockWidth or (not f.attached and not f.spec.trackerOnly and f.effectsWidth)
+    local right = (f.freeWidth or 0) * scale
+    local vertical = f.freeWidth and (f.height - f.actionHeight) * scale / 2 or 0
     host:SetClampRectInsets(0, -right, -vertical, vertical)
 end
 
@@ -34,8 +36,7 @@ local function positionEffects(f, host, p)
     local detached = not f.spec.trackerOnly and p.effectsX ~= nil and p.effectsY ~= nil
     local scale = p.scale or 1
     T.ClampPanel(f, host, f == host and 1 or scale, detached and (p.dockWidth or f.effectsWidth))
-    -- A manual offset can push a meter past the edge even while docked.
-    f.effects:SetClampedToScreen(detached or f.padLeft + f.padRight + f.padTop + f.padBottom > 0)
+    f.effects:SetClampedToScreen(detached)
     if detached then
         f.effects:ClearAllPoints()
         f.effects:SetPoint("CENTER", UIParent, "CENTER", p.effectsX / scale, p.effectsY / scale)
@@ -48,7 +49,7 @@ function Style.Build(d)
         f = T.NewPanel(d)
         d.styleFrames.trackers = f
     end
-    local p = setup(f, T.Current())
+    local p = setup(f, T.Current(), "world")
     positionEffects(f, d, p)
     d:SetSize(f.width * (p.scale or 1), f.height * (p.scale or 1))
     d.NewRecommendations = true
@@ -193,7 +194,7 @@ function T.Demo(spec)
         demo.demoLabel:SetText(L["Demo"])
         T.demo = demo
     end
-    local p = setup(demo, spec)
+    local p = setup(demo, spec, "world")
     positionEffects(demo, demo, p)
     local primary = Rekili.DB.profile.displays.Primary
     demo:ClearAllPoints()

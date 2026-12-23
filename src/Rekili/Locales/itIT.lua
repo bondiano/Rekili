@@ -1300,6 +1300,10 @@ L["No aura matches."] = "Nessuna aura corrisponde."
 -- L["Open Rotation Editor"] = ""
 
 -- Rekili/Options/BlizzardEditMode.lua
+-- L["Row scale"] = ""
+-- L["Buffs"] = ""
+-- L["Cooldown timeline"] = ""
+-- L["Mana bar"] = ""
 -- L["Current icon"] = ""
 -- L["Next icon"] = ""
 -- L["Reset position"] = ""

@@ -1291,6 +1291,10 @@ L["Edit trackers after combat."] = true
 L["Open Rotation Editor"] = true
 
 -- Rekili/Options/BlizzardEditMode.lua
+L["Row scale"] = true
+L["Buffs"] = true
+L["Cooldown timeline"] = true
+L["Mana bar"] = true
 L["Current icon"] = true
 L["Next icon"] = true
 L["Reset position"] = true

@@ -144,12 +144,15 @@ describe("class tracker HUD", function()
         assert.is_nil(lit)
     end)
 
-    it("groups every effect under its own frame and restores default sizes on reconfiguration", function()
+    it("anchors each kind of effect to its own row and restores default sizes on reconfiguration", function()
         local effects = assert(panel.effects)
-        assert.equals(effects, panel.rail:GetParent())
-        assert.equals(effects, panel.resource:GetParent())
-        assert.equals(effects, panel.orbs[1]:GetParent())
-        assert.equals(effects, panel.timers[1]:GetParent())
+        for _, key in ipairs({ "buffs", "cooldowns", "resource" }) do
+            assert.equals(effects, panel.rows[key]:GetParent())
+        end
+        assert.equals(panel.rows.cooldowns, panel.rail:GetParent())
+        assert.equals(panel.rows.resource, panel.resource:GetParent())
+        assert.equals(panel.rows.buffs, panel.orbs[1]:GetParent())
+        assert.equals(panel.rows.cooldowns, panel.timers[1]:GetParent())
         local p = panel.settings
         p.mainSize, p.nextSize = 87, 57
         T.ConfigurePanel(panel, panel.spec, p)
@@ -167,6 +170,18 @@ describe("class tracker HUD", function()
         p.effects.mana.hidden = true
         T.ConfigurePanel(panel, panel.spec, p)
         assert.same({ 0, 0, 0, 0 }, { panel.padLeft, panel.padRight, panel.padTop, panel.padBottom })
+    end)
+
+    it("fits an enlarged detached timeline back between the other rows in the workshop", function()
+        local p = panel.settings
+        p.rows = { cooldowns = { x = 200, y = -100, scale = 2 } }
+        local frame = H.CreateFrame("Frame", nil, H.env.UIParent)
+        T.Preview(frame, panel.spec)
+        local rows = frame.trackerPreview.rows
+        local buffs, cds, mana = rows.buffs, rows.cooldowns, rows.resource
+        assert.equals(2, cds.factor)
+        assert.is_true(buffs.y - buffs.height / 2 >= cds.y + cds.height)
+        assert.is_true(mana.y + mana.height / 2 <= cds.y - cds.height)
     end)
 
     it("uses observed school stacks for the mage ring and drops them on a filtered or non-mage kit", function()

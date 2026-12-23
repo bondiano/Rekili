@@ -32,7 +32,10 @@ local function releasePreview(d)
     stopDrag(preview)
     preview:Hide()
     preview.draft = nil
-    if d.owner then
+    if d.row then
+        d.frame.editModeRowMovers = nil
+        return
+    elseif d.owner then
         d.frame.editModeEffectsMover = nil
         return
     end
@@ -77,7 +80,20 @@ end
 
 local function commit(d)
     local dirty, conf = d.dirty, d.conf
-    if d.owner then
+    if d.row then
+        if not (dirty.x or dirty.y or dirty.scale or d.pinned and d.owner.dirty.scale) then return end
+        local p = d.owner.tracker
+        p.rows = p.rows or {}
+        local settings = p.rows[d.row] or {}
+        local row = d.owner.preview.sample.rows[d.row]
+        local effective = d.owner.scale * d.scale / 10000
+        settings.x = d.pinned and d.x - row.dx * effective or nil
+        settings.y = d.pinned and d.y - row.dy * effective or nil
+        settings.dockScale = d.dockScale
+        if dirty.scale then settings.scale = d.scale / 100 end
+        p.rows[d.row] = next(settings) and settings or nil
+        return
+    elseif d.owner then
         if dirty.x or dirty.y then
             local p = d.owner.tracker
             p.effectsX, p.effectsY = d.dockWidth and d.x or nil, d.dockWidth and d.y or nil
@@ -119,6 +135,7 @@ local function deselect()
     if not session or not session.selected or session.suspended then return end
     local d = session.selected
     d.preview.outline:SetFrameLevel(d.level)
+    if d.row and d.preview.outline.Label then d.preview.outline.Label:SetAlpha(1) end
     d.preview.outline:ShowHighlighted()
     session.selected, session.raised, panel.preview = nil, nil, nil
     panel:Hide()
@@ -148,42 +165,29 @@ local function limits(preview, frame, width, height)
     return -limitX, limitX, -limitY, limitY
 end
 
-local function placeMover(d, width, height)
+local function placeMover(d, width, height, anchor)
     local preview = d.preview
     preview:SetSize(width, height)
     local minX, maxX, minY, maxY = limits(preview, d.frame, width, height)
-    if d.companion and d.companion.dockWidth then
+    if d.companion and preview.sample.freeWidth then
         local sample = preview.sample
         local scale = d.scale / 100
-        maxX = math.floor((UIParent:GetWidth() - width) / 2 + d.companion.dockWidth * scale)
+        maxX = math.floor((UIParent:GetWidth() - width) / 2 + sample.freeWidth * scale)
         maxY = math.floor((UIParent:GetHeight() - sample.actionHeight * scale) / 2)
         minY = -maxY
     end
     local owner = d.owner or d
-    local docked = d.owner and not d.dockWidth
-    if d.owner then
-        local f, scale = owner.preview.sample, owner.scale / 100
-        local left, right = f.padLeft * scale, f.padRight * scale
-        local top, bottom = f.padTop * scale, f.padBottom * scale
-        preview:SetClampRectInsets(-left, right, top, -bottom)
-        preview.outline:SetPoint("TOPLEFT", preview, "TOPLEFT", 2 - left, top)
-        preview.outline:SetPoint("BOTTOMRIGHT", preview, "BOTTOMRIGHT", right - 2, -bottom)
-        minX, maxX = minX + math.ceil(left), maxX - math.ceil(right)
-        minY, maxY = minY + math.ceil(bottom), maxY - math.ceil(top)
-    end
-    if docked then
-        d.x, d.y = owner.x + owner.preview.sample.stripX * owner.scale / 100, owner.y
-    end
     local x = math.max(minX, math.min(maxX, d.x))
     local y = math.max(minY, math.min(maxY, d.y))
-    if owner.dirty.scale or owner.dirty.timeline or owner.dirty.mainSize or owner.dirty.nextSize or d.dirty.attach then
+    if not anchor and (owner.dirty.scale or d.dirty.scale or owner.dirty.timeline
+        or owner.dirty.mainSize or owner.dirty.nextSize or d.dirty.attach) then
         if x ~= d.x then d.dirty.x = true end
         if y ~= d.y then d.dirty.y = true end
     end
     d.x, d.y = x, y
-    if docked then
+    if anchor then
         preview:ClearAllPoints()
-        preview:SetPoint("CENTER", owner.preview, "CENTER", d.x - owner.x, d.y - owner.y)
+        preview:SetPoint("CENTER", anchor.preview, "CENTER", d.x - anchor.x, d.y - anchor.y)
     else
         position(preview, d.x, d.y)
     end
@@ -193,7 +197,18 @@ local function placeMover(d, width, height)
         title:ClearAllPoints()
         if d.tracker or d.owner then
             title:SetWidth(math.max(180, preview.outline:GetWidth()))
-            if y > maxY - 24 then
+            if d.row then
+                -- The selected row is already named in the dropdown.
+                title:SetAlpha(session.selected == d and 0 or 1)
+                title:SetWidth(180)
+                if UIParent:GetWidth() / 2 - x - width / 2 > 190 then
+                    title:SetJustifyH("LEFT")
+                    title:SetPoint("LEFT", preview.outline, "RIGHT", 6, 0)
+                else
+                    title:SetJustifyH("RIGHT")
+                    title:SetPoint("RIGHT", preview.outline, "LEFT", -6, 0)
+                end
+            elseif y > maxY - 24 then
                 title:SetPoint("TOP", preview.outline, "BOTTOM", 0, -5)
             else
                 title:SetPoint("BOTTOM", preview.outline, "TOP", 0, 5)
@@ -204,7 +219,11 @@ local function placeMover(d, width, height)
     end
     if session.selected ~= d then return end
     panel.loading = true
-    setSlider(panel.scale, owner.scale, nil, nil, "%")
+    if d.row then
+        setSlider(panel.scale, d.scale, T.rowScale.min, T.rowScale.max, "%")
+    else
+        setSlider(panel.scale, owner.scale, 60, 150, "%")
+    end
     setSlider(panel.x, ns.round(d.x), minX, maxX)
     setSlider(panel.y, ns.round(d.y), minY, maxY)
     if d.companion then
@@ -214,6 +233,45 @@ local function placeMover(d, width, height)
     panel.enabled:SetChecked(owner.enabled)
     panel.timeline:SetChecked(owner.timeline == true)
     panel.loading = false
+end
+
+-- The group has a narrow handle above its rows. Its hit area must not cover
+-- an individual row, even when the group is selected from the dropdown.
+local function placeRows(d, sample, scale)
+    local group = d.companion or d
+    local top, bottom = -math.huge, math.huge
+    for _, child in ipairs(d.rows) do
+        local row, mover = sample.rows[child.row], child.preview
+        local width, height = row.width * row.factor * scale, row.height * row.factor * scale
+        if child.restore then
+            -- The drag target is centered over the visible content, which can
+            -- be offset from the saved anchor by individual effect settings.
+            child.x = child.x + row.dx * row.factor * scale
+            child.y = child.y + row.dy * row.factor * scale
+            child.restore = nil
+        elseif not child.pinned then
+            child.x, child.y = group.x + row.x * scale, group.y + row.y * scale
+            if row.active then
+                top = math.max(top, row.y * scale + height / 2)
+                bottom = math.min(bottom, row.y * scale - height / 2)
+            end
+        end
+        mover.outline:SetSize(math.max(16, width - 4), math.max(16, height - 2))
+        mover.outline:SetPoint("CENTER")
+        placeMover(child, width, height, not child.pinned and group)
+        row:ClearAllPoints()
+        row:SetPoint("CENTER", mover, "CENTER")
+        mover:SetShown(row.active)
+    end
+    local outline = group.preview.outline
+    outline:ClearAllPoints()
+    outline:SetSize(112, 22)
+    if sample.attached and group.y + top + 28 > UIParent:GetHeight() / 2 then
+        outline:SetPoint("TOP", group.preview, "CENTER", 0, bottom - 4)
+    else
+        outline:SetPoint("BOTTOM", group.preview, "CENTER", 0, sample.attached and top + 4 or 0)
+    end
+    outline:SetShown(sample.attached or not d.companion or session.selected == group)
 end
 
 local function refresh(d)
@@ -227,9 +285,19 @@ local function refresh(d)
     end
     local sample, effects = preview.sample, d.companion
     local settings = sample.settings
-    if settings.timeline ~= d.timeline or settings.mainSize ~= d.mainSize or settings.nextSize ~= d.nextSize then
+    local changed = settings.timeline ~= d.timeline or settings.mainSize ~= d.mainSize or settings.nextSize ~= d.nextSize
+    for _, child in ipairs(d.rows) do
+        local config = settings.rows[child.row]
+        if config.scale ~= child.scale / 100 or config.dockScale ~= child.dockScale
+            or (config.x ~= nil) ~= child.pinned then
+            config.scale, config.dockScale = child.scale / 100, child.dockScale
+            config.x, config.y = child.pinned and child.x or nil, child.pinned and child.y or nil
+            changed = true
+        end
+    end
+    if changed then
         settings.timeline, settings.mainSize, settings.nextSize = d.timeline, d.mainSize, d.nextSize
-        T.ConfigurePanel(sample, session.spec, settings)
+        T.ConfigurePanel(sample, session.spec, settings, "edit")
     end
     sample:SetScale(scale)
     T.ClampPanel(sample, preview, scale, effects and effects.dockWidth)
@@ -240,20 +308,33 @@ local function refresh(d)
     end
     placeMover(d, sample.width * scale, sample.height * scale)
     if effects then
-        placeMover(effects, sample.effectsWidth * scale, sample.effectsHeight * scale)
+        if not effects.dockWidth then
+            effects.x, effects.y = d.x + sample.stripX * scale, d.y
+        end
+        placeMover(effects, sample.effectsWidth * scale, sample.effectsHeight * scale, not effects.dockWidth and d)
     end
+    placeRows(d, sample, scale)
     T.Paint(sample, 0, nil, 0)
+end
+
+local function detach(d)
+    if d.row then
+        if d.row == "cooldowns" and not d.pinned and d.scale > 100 then
+            d.dockScale = d.scale / 100
+        end
+        d.pinned = true
+    elseif d.owner then
+        d.dockWidth = d.dockWidth or d.owner.preview.sample.effectsWidth
+    end
 end
 
 local function change(key, value)
     if not session or not session.selected or panel.loading or F.InCombatLockdown() then return end
     local d = session.selected
-    if d.owner then
-        if key == "x" or key == "y" then
-            d.dockWidth = d.dockWidth or d.owner.preview.sample.effectsWidth
-        else
-            d = d.owner
-        end
+    if key == "x" or key == "y" then
+        detach(d)
+    elseif d.owner and key == "timeline" then
+        d = d.owner
     end
     d[key], d.dirty[key], session.pending = value, true, true
     refresh(d)
@@ -263,7 +344,8 @@ local function resetPosition()
     if not session or not session.selected or F.InCombatLockdown() then return end
     local d = session.selected
     if d.owner then
-        d.dockWidth, d.dirty.x, d.dirty.y, session.pending = nil, true, true, true
+        d.dockWidth, d.dockScale, d.pinned = nil, nil, false
+        d.dirty.x, d.dirty.y, session.pending = true, true, true
         d.owner.dirty.attach = true
         refresh(d)
         return
@@ -275,12 +357,15 @@ local function resetPosition()
 end
 
 local function layoutSettings(d)
-    local offset = d.companion and 44 or d.owner and -44 or 0
+    local timeline = d.tracker ~= nil or d.owner ~= nil and (not d.row or d.row == "cooldowns")
+    local offset = d.companion and 44 or d.row and (timeline and 0 or -30) or d.owner and -44 or 0
     panel:SetHeight(282 + offset)
     panel.enabled:SetShown(not d.owner)
-    panel.timeline:SetShown(d.tracker ~= nil or d.owner ~= nil)
+    panel.timeline:SetShown(timeline)
     panel.timeline:SetPoint("TOPLEFT", d.owner and 18 or 140, -71)
-    panel.scale:SetShown(not d.owner)
+    panel.scale:SetShown(not d.owner or d.row ~= nil)
+    panel.scale.title:SetText(d.row and L["Row scale"] or L["HUD scale"])
+    panel.scale:SetPoint("LEFT", panel, "TOPLEFT", 23, d.row and not timeline and -98 or -128)
     panel.mainSize:SetShown(d.companion ~= nil)
     panel.nextSize:SetShown(d.companion ~= nil)
     panel.x:SetPoint("LEFT", panel, "TOPLEFT", 42, -155 - offset)
@@ -298,7 +383,7 @@ local function selectDisplay(d, raise)
     -- Reach a covered display via the list. A normal click keeps smaller queues on top.
     if raise then
         session.raised = d
-        outline:SetFrameLevel(firstLevel + #session.displays + 1)
+        outline:SetFrameLevel(session.front)
     end
     outline:ShowSelected()
     layoutSettings(d)
@@ -308,7 +393,18 @@ local function selectDisplay(d, raise)
     local space = panel:GetWidth() + 16
     local y = (outline:GetTop() + outline:GetBottom()) / 2
     panel:ClearAllPoints()
-    local preferLeft = d.companion and d.companion.x > d.x
+    local preferLeft = d.companion and d.companion.x > d.x or d.row and d.x < d.owner.x
+    if d.owner then
+        -- Leave room to enlarge the selected row without sliding the controls
+        -- away from the mouse. Use the far side of the spell pair if possible.
+        local spells = d.owner.preview.outline
+        local outerLeft, outerRight = math.min(left, spells:GetLeft()), math.max(right, spells:GetRight())
+        if outerLeft >= space then
+            left, preferLeft = outerLeft, true
+        elseif outerRight + space <= UIParent:GetWidth() then
+            right, preferLeft = outerRight, false
+        end
+    end
     if (not preferLeft and right + space <= UIParent:GetWidth()) or left < space then
         panel:SetPoint("LEFT", UIParent, "BOTTOMLEFT", right + 16, y)
     else
@@ -359,7 +455,7 @@ local function finishDrag(preview)
     local x, y = preview:GetCenter()
     local cx, cy = UIParent:GetCenter()
     if x and y and cx and cy then
-        if d.owner then d.dockWidth = d.dockWidth or d.owner.preview.sample.effectsWidth end
+        detach(d)
         d.x, d.y = ns.round(x - cx), ns.round(y - cy)
         d.dirty.x, d.dirty.y, session.pending = true, true, true
     end
@@ -397,23 +493,40 @@ local function bindPreview(d, index)
     local preview, frame = d.preview, d.frame
     local outline = preview.outline
     preview.draft = d
-    if d.owner then
+    if d.row then
+        frame.editModeRowMovers = d.owner.preview.rowMovers
+    elseif d.owner then
         frame.editModeEffectsMover = preview
     else
         frame.editModeMover = preview
     end
     if not d.owner then outline:ClearAllPoints() end
-    -- Keep the small optional queues reachable over the larger class tracker.
-    d.level = firstLevel + index
-    outline:SetFrameLevel(session.raised == d and firstLevel + #session.displays + 1 or d.level)
+    -- Default optional queue positions overlap the rows and their group grip.
+    -- A selection from the list can always bring a covered queue to the front.
+    d.level = firstLevel + index + (d.owner and #session.displays or 0)
+    outline:SetFrameLevel(session.raised == d and session.front or d.level)
+    local handle = not d.row and (d.owner or d.tracker and not d.companion)
+    if handle and not outline.grip then
+        outline.grip = outline:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        outline.grip:SetPoint("CENTER")
+        outline.grip:SetText(L["Effects"])
+    end
+    if outline.grip then outline.grip:SetShown(not not handle) end
     if d.tracker then
         frame.editModePreview = true
         T.Style.Clear(frame)
         preview.sample = preview.sample or T.NewPanel(preview)
+        local rows = {}
+        for _, child in ipairs(d.rows) do
+            rows[child.row] = {
+                scale = child.scale / 100, dockScale = child.dockScale,
+                x = child.pinned and child.x or nil, y = child.pinned and child.y or nil,
+            }
+        end
         T.ConfigurePanel(preview.sample, session.spec, {
             effects = d.tracker.effects, custom = d.tracker.custom, timeline = d.timeline,
-            mainSize = d.mainSize, nextSize = d.nextSize,
-        })
+            mainSize = d.mainSize, nextSize = d.nextSize, rows = rows,
+        }, "edit")
         if d.companion then
             outline:SetPoint("LEFT", preview, "LEFT")
         else
@@ -433,10 +546,11 @@ local function bindPreview(d, index)
     if not d.owner then refresh(d) end
     if session.selected == d then outline:ShowSelected() else outline:ShowHighlighted() end
     -- Preserve the native border and make the sample underneath readable.
-    if outline.Center and (preview.sample or d.owner) then
-        outline.Center:SetAlpha((d.tracker or d.owner) and 0.22 or 1)
+    if outline.Center then
+        local queue = session.style == T.Style and d.id ~= notifications
+        outline.Center:SetAlpha((d.tracker or d.owner) and 0.22 or queue and 0.08 or 1)
     end
-    preview:Show()
+    if not d.row then preview:Show() end
 end
 
 local function resume()
@@ -460,6 +574,45 @@ local function addDisplay(id, frame, conf)
     })
 end
 
+local function addTrackerMovers(d, index)
+    local p, preview = d.tracker, d.preview
+    if not session.spec.trackerOnly then
+        d.mainSize, d.nextSize = T.IconSize(p, "mainSize"), T.IconSize(p, "nextSize")
+        preview.effectsMover = preview.effectsMover or createMover()
+        d.companion = {
+            owner = d, title = L["Effects"], frame = d.frame, preview = preview.effectsMover, dirty = {},
+            x = p.effectsX, y = p.effectsY,
+            dockWidth = p.effectsX and p.effectsY and (p.dockWidth or d.frame.styleFrames.trackers.effectsWidth),
+        }
+        index = index + 1
+        table.insert(session.displays, index, d.companion)
+    end
+
+    -- One sample renders the whole HUD. Only the handles capture the mouse.
+    local titles = { buffs = L["Buffs"], cooldowns = L["Cooldown timeline"], resource = L["Resource"] }
+    for _, e in ipairs(session.spec.effects) do
+        if e.kind == "resource" and e.power ~= 4 then
+            titles.resource = e.power == 0 and L["Mana bar"] or T.Title(e)
+            break
+        end
+    end
+    preview.rowMovers = preview.rowMovers or {}
+    d.rows = {}
+    for i, key in ipairs(T.rowKeys) do
+        local saved = p.rows and p.rows[key] or {}
+        local mover = preview.rowMovers[key] or createMover()
+        preview.rowMovers[key] = mover
+        local child = {
+            owner = d, row = key, title = titles[key], frame = d.frame, preview = mover, dirty = {},
+            x = saved.x, y = saved.y, pinned = saved.x ~= nil and saved.y ~= nil,
+            scale = ns.round(T.RowScale(saved) * 100), dockScale = saved.dockScale,
+        }
+        child.restore = child.pinned
+        d.rows[i] = child
+        table.insert(session.displays, index + i, child)
+    end
+end
+
 local function begin()
     T.StopDemo()
     local profile, primary = Rekili.DB.profile, UI.Displays.Primary
@@ -471,26 +624,14 @@ local function begin()
         if x == y then return a.id < b.id end
         return x < y
     end)
-    -- One sample renders both halves. Each gets its own mouse target, so
-    -- panels between a detached strip and the actions stay fully interactive.
-    if session.style == T.Style and not session.spec.trackerOnly then
-        for i, d in ipairs(session.displays) do
-            if d.frame == primary then
-                local p = d.tracker
-                d.mainSize, d.nextSize = T.IconSize(p, "mainSize"), T.IconSize(p, "nextSize")
-                local preview = d.preview
-                preview.effectsMover = preview.effectsMover or createMover()
-                d.companion = {
-                    owner = d, title = L["Effects"], frame = primary, preview = preview.effectsMover, dirty = {},
-                    x = p.effectsX, y = p.effectsY,
-                    dockWidth = p.effectsX and p.effectsY and (p.dockWidth or primary.styleFrames.trackers.effectsWidth),
-                }
-                table.insert(session.displays, i + 1, d.companion)
-                break
-            end
+    for i, d in ipairs(session.displays) do
+        if d.tracker then
+            addTrackerMovers(d, i)
+            break
         end
     end
     addDisplay(notifications, UI.Notification, profile.notifications)
+    session.front = firstLevel + 2 * #session.displays + 1
     resume()
 end
 
@@ -540,7 +681,8 @@ local function slider(key, title, y, step, column)
     s:SetWidth(column and 116 or inline and 181 or 246)
     s:SetValueStep(step)
     s:SetObeyStepOnDrag(true)
-    label(s, title):SetPoint("LEFT", s, "LEFT", inline and -19 or 0, inline and 0 or 18)
+    s.title = label(s, title)
+    s.title:SetPoint("LEFT", s, "LEFT", inline and -19 or 0, inline and 0 or 18)
     s.value = label(s, "")
     s.value:SetPoint("RIGHT", s, "RIGHT", inline and 46 or 0, inline and 0 or 18)
     s.value:SetTextColor(1, 0.82, 0)

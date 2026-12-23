@@ -55,9 +55,11 @@ Action Packs are shareable instructions that direct the addon how to make recomm
 
 Out of combat, open **Esc → Edit Mode**. Drag any highlighted Rekili display or the notification area to move it. Click a display to open its settings. You can adjust X and Y, change the scale, enable or disable the display, and reset its position. Class trackers also have a timeline switch. If two displays overlap, use the list at the top of the settings window to select either one.
 
-Click the spell pair to adjust **Current icon** (40–112) and **Next icon** (32–96) separately. The defaults are 72 and 50 before scaling. **Effects** follows the pair until you drag it away. Its auras, cooldowns and resource bar move together. Select **Effects** and click **Reset position** to reattach it.
+Click the spell pair to adjust **Current icon** (40–112) and **Next icon** (32–96) separately. The defaults are 72 and 50 before scaling.
 
-Click **Save** in the Rekili window to apply all your edits to the current profile. If you only dragged displays, the Rekili buttons appear beside the Blizzard window. Closing the settings window keeps the edits until you save or cancel. Leaving Edit Mode or entering combat discards unsaved edits. Icon sizes, effects position, tracker scale and timeline settings belong to the current specialization. Blizzard layouts are independent.
+Drag **Buffs**, **Cooldown timeline** or **Mana bar** to place that row separately. Click a row to scale it from 50% to 200% of the HUD scale. The resource bar uses your specialization’s resource, such as Energy or Rage. The **Effects** handle moves the rows still attached to it. Click **Reset position** on a row to reattach it at its chosen size, or on **Effects** to return the group to the spell pair.
+
+Click **Save** in the Rekili window to apply all your edits to the current profile. If you only dragged displays, the Rekili buttons appear beside the Blizzard window. Closing the settings window keeps the edits until you save or cancel. Leaving Edit Mode or entering combat discards unsaved edits. Icon sizes, row positions and scales, effects position, tracker scale and timeline settings belong to the current specialization. Blizzard layouts are independent.
 
 Each display can use the classic Rekili look, a row of icons for the next recommendations, or the new Timeline style:
 

@@ -32,6 +32,7 @@ manual-changelog:
 ignore:
     - README.md
     - DEVELOPMENT.md
+    - DESIGN.md
     - CHANGELOG.md
     - src/Rekili_Shared/README.md
     - src/LibHiddenValues/Testing

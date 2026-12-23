@@ -309,6 +309,33 @@ describe("Blizzard Edit Mode", function()
         assert.is_true(movers.resource.draft.y < bottom)
     end)
 
+    it("places the grip outside the scaled rows still attached to the group #pin", function()
+        tracker.scale = 1.25
+        tracker.rows = { resource = { scale = 1.5 } }
+        tracker.effects.mana = { y = -8 }
+        local p = enter()
+        local effects, movers = display.editModeEffectsMover, display.editModeRowMovers
+        local rows = display.editModeMover.sample.rows
+        local anchor, offset
+        function effects.outline:SetPoint(point, _, _, _, y)
+            anchor, offset = point, y
+        end
+        drag(effects, 960, 1080)
+        local mana = rows.resource
+        assert.same({ "TOP", (mana.y - mana.height * 0.75) * 1.25 - 4 }, { anchor, offset })
+        drag(movers.buffs, 800, 540)
+        local cd = rows.cooldowns
+        assert.same({ "BOTTOM", (cd.y + cd.height / 2) * 1.25 + 4 }, { anchor, offset })
+        drag(movers.cooldowns, 940, 600)
+        drag(movers.resource, 1180, 460)
+        assert.same({ "BOTTOM", 0 }, { anchor, offset })
+        click(movers.buffs.outline)
+        click(p.reset)
+        assert.equals("TOP", anchor)
+        click(p.cancel)
+        assert.same({ resource = { scale = 1.5 } }, tracker.rows)
+    end)
+
     it("offers the same three row controls on tracker-only presets without a spell pair", function()
         local T = H.ns.Trackers
         local spec = T.byKey["PRIEST:holy"]

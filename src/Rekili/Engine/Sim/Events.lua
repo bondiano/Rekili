@@ -2065,30 +2065,6 @@ end
 ns.ResolveAction = ResolveAction
 
 
-local defaultBarMap = {
-    WARRIOR = {
-        { bonus = 1, bar = 7 },
-        { bonus = 2, bar = 8 },
-    },
-    ROGUE = {
-        { bonus = 1, bar = 7 },
-        { bonus = 2, bar = 7 },
-        { bonus = 3, bar = 7 },
-    },
-    DRUID = {
-        { bonus = 1, stealth = false, bar = 7 },
-        { bonus = 1, stealth = true,  bar = 8 },
-        { bonus = 2, bar = 8 },
-        { bonus = 3, bar = 9 },
-        { bonus = 4, bar = 10 },
-    },
-    PRIEST = {
-        { bonus = 1, bar = 7 },
-    },
-}
-
-
-
 --- Re-reads every keybind now (and the action bar glow's buttons): the button registry's scan.
 local function ReadKeybindings()
     -- An item ability's load callback (Engine/Schema/Spec/Abilities.lua) can ask before Integrations/Buttons.lua has
@@ -2103,208 +2079,83 @@ reread = function()
 end
 
 
+-- Page 0 is a provider's "on screen now". Only the form and stealth pages
+-- depend on the simulated state, so select their lookup once at login.
+local playerClass = select( 2, UnitClass( "player" ) )
+local defaultOrder, specialOrder
+local omitPage = false
 
-if select( 2, UnitClass( "player" ) ) == "DRUID" then
+if playerClass == "DRUID" then
+    omitPage = true
     local prowlOrder = { 0, 8, 7, 1, 2, 3, 4, 5, 6, 10, 9, 13, 14, 15 }
     local catOrder = { 0, 7, 8, 1, 2, 3, 4, 5, 6, 10, 9, 13, 14, 15 }
     local bearOrder = { 0, 9, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 14, 15, 1 }
     local owlOrder = { 0, 10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14, 15 }
-    local defaultOrder = { 0, 1, 2, 3, 4, 5, 6, 10, 7, 8, 9, 13, 14, 15 }
+    defaultOrder = { 0, 1, 2, 3, 4, 5, 6, 10, 7, 8, 9, 13, 14, 15 }
 
-    function Rekili:GetBindingForAction( key, display, i )
-        if not key then return "" end
-
-        local ability = class.abilities[ key ]
-        key = ability and ability.key or key
-
-        local override = state.spec.id
-        local overrideType = ability and ability.item and "items" or "abilities"
-
-        override = override and rawget( Rekili.Engine.settings.specs, override )
-        override = override and override[ overrideType ][ key ]
-        override = override and override.keybind
-
-        if override and override ~= "" then
-            return override
-        end
-
-        if not keys[ key ] then return "" end
-
-        local caps, console = true, false
-
-        local kb = StyleGroup( display, "keybindings" )
-        local queued = ( i or 1 ) > 1 and kb.separateQueueStyle
-
-        local pad, page = Pad.Pick( keys[ key ].pad, StyleGroup( display, "gamepad" ).size )
-        if pad then return pad, page end
-
-        if display then
-            caps = not ( queued and kb.queuedLowercase or kb.lowercase )
-            console = ns.Buttons.consoleBy ~= nil and kb.cPortOverride
-        end
-
-        local db = console and keys[ key ].console or ( caps and keys[ key ].upper or keys[ key ].lower )
-
-        local output, source
-
-        local order = defaultOrder
-        -- TODO: These checks should use actual aura data rather than potential stale/manipulated virtual state data.
-        if class.file == "DRUID" then
-            order = ( state.prowling and prowlOrder ) or ( state.buff.cat_form.up and catOrder ) or ( state.buff.bear_form.up and bearOrder ) or ( state.buff.moonkin_form.up and owlOrder ) or order
-        end
-
-        if order then
-            for _, n in ipairs( order ) do
-                output = db[ n ]
-
-                if output then
-                    source = n
-                    break
-                end
-            end
-        end
-
-        output = output or ""
-        source = source or -1
-
-        if output ~= "" and console then
-            local size = output:match( "Icons(%d%d)" )
-            size = tonumber(size)
-
-            if size then
-                local margin = floor( size * kb.cPortZoom * 0.5 )
-                output = output:gsub( ":0|t", ":0:" .. size .. ":" .. size .. ":" .. margin .. ":" .. ( size - margin ) .. ":" .. margin .. ":" .. ( size - margin ) .. "|t" )
-            end
-        end
-
-        return output
+    specialOrder = function()
+        if class.file ~= playerClass then return end
+        if state.prowling then return prowlOrder end
+        if state.buff.cat_form.up then return catOrder end
+        if state.buff.bear_form.up then return bearOrder end
+        if state.buff.moonkin_form.up then return owlOrder end
     end
-
-elseif select( 2, UnitClass( "player" ) ) == "ROGUE" then
-    local stealthedOrder = { 0, 7, 8, 1, 2, 3, 4, 5, 6, 9, 10, 13, 14, 15 }
-    local defaultOrder = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15 }
-
-    function Rekili:GetBindingForAction( key, display, i )
-        if not key then return "" end
-
-        local ability = class.abilities[ key ]
-        key = ability and ability.key or key
-
-        local override = state.spec.id
-        local overrideType = ability and ability.item and "items" or "abilities"
-
-        override = override and rawget( Rekili.Engine.settings.specs, override )
-        override = override and override[ overrideType ][ key ]
-        override = override and override.keybind
-
-        if override and override ~= "" then
-            return override
-        end
-
-        if not keys[ key ] then
-            return ""
-        end
-
-        local kb = StyleGroup( display, "keybindings" )
-        local queued = ( i or 1 ) > 1 and kb.separateQueueStyle
-
-        local pad, page = Pad.Pick( keys[ key ].pad, StyleGroup( display, "gamepad" ).size )
-        if pad then return pad, page end
-
-        local caps, console = true, false
-        if display then
-            caps = not ( queued and kb.queuedLowercase or kb.lowercase )
-            console = ns.Buttons.consoleBy ~= nil and kb.cPortOverride
-        end
-
-        local db = console and keys[ key ].console or ( caps and keys[ key ].upper or keys[ key ].lower )
-
-        local output, source
-        local order = state.stealthed.all and stealthedOrder or defaultOrder
-
-        for _, n in ipairs( order ) do
-            output = db[ n ]
-
-            if output then
-                source = n
-                break
-            end
-        end
-
-        output = output or ""
-        source = source or -1
-
-        if output ~= "" and console then
-            local size = output:match( "Icons(%d%d)" )
-            size = tonumber(size)
-
-            if size then
-                local margin = floor( size * kb.cPortZoom * 0.5 )
-                output = output:gsub( ":0|t", ":0:" .. size .. ":" .. size .. ":" .. margin .. ":" .. ( size - margin ) .. ":" .. margin .. ":" .. ( size - margin ) .. "|t" )
-            end
-        end
-
-        return output, source
-    end
-
 else
-    local ORDER = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15 } -- page 0: a provider's "on screen now"
-
-    function Rekili:GetBindingForAction( key, display, i )
-        local ability = class.abilities[ key ]
-        key = ability and ability.key or key
-
-        local override = state.spec.id
-        local overrideType = ability and ability.item and "items" or "abilities"
-
-        override = override and rawget( Rekili.Engine.settings.specs, override )
-        override = override and override[ overrideType ][ key ]
-        override = override and override.keybind
-
-        if override and override ~= "" then
-            return override
+    defaultOrder = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15 }
+    if playerClass == "ROGUE" then
+        local stealthedOrder = { 0, 7, 8, 1, 2, 3, 4, 5, 6, 9, 10, 13, 14, 15 }
+        specialOrder = function()
+            if state.stealthed.all then return stealthedOrder end
         end
-
-        if not keys[ key ] then return "" end
-
-        local kb = StyleGroup( display, "keybindings" )
-        local queued = ( i or 1 ) > 1 and kb.separateQueueStyle
-
-        local pad, page = Pad.Pick( keys[ key ].pad, StyleGroup( display, "gamepad" ).size )
-        if pad then return pad, page end
-
-        local caps, console = true, false
-        if display then
-            caps = not ( queued and kb.queuedLowercase or kb.lowercase )
-            console = ns.Buttons.consoleBy ~= nil and kb.cPortOverride
-        end
-
-        local db = console and keys[ key ].console or ( caps and keys[ key ].upper or keys[ key ].lower )
-
-        local output, source
-
-        for _, n in ipairs( ORDER ) do
-            output = db[ n ]
-
-            if output then
-                source = n
-                break
-            end
-        end
-
-        output = output or ""
-        source = source or -1
-
-        if output ~= "" and console then
-            local size = output:match( "Icons(%d%d)" )
-            size = tonumber(size)
-
-            if size then
-                local margin = floor( size * kb.cPortZoom * 0.5 )
-                output = output:gsub( ":0:0:0:0|t", ":0:0:0:0:" .. size .. ":" .. size .. ":" .. margin .. ":" .. ( size - margin ) .. ":" .. margin .. ":" .. ( size - margin ) .. "|t" )
-            end
-        end
-
-        return output, source
     end
+end
+
+-- The two alternate bar readers also accept the short ConsolePort texture suffix.
+local consoleSuffix = specialOrder and "(:0)|t" or "(:0:0:0:0)|t"
+
+function Rekili:GetBindingForAction( key, display, i )
+    if specialOrder and not key then return "" end
+    local ability = class.abilities[ key ]
+    key = ability and ability.key or key
+
+    local spec = state.spec.id
+    local settings = spec and rawget( Rekili.Engine.settings.specs, spec )
+    local group = ability and ability.item and "items" or "abilities"
+    local override = settings and settings[ group ][ key ]
+    override = override and override.keybind
+    if override and override ~= "" then return override end
+
+    local binding = keys[ key ]
+    if not binding then return "" end
+
+    local kb = StyleGroup( display, "keybindings" )
+    local pad, page = Pad.Pick( binding.pad, StyleGroup( display, "gamepad" ).size )
+    if pad then return pad, page end
+
+    local queued = ( i or 1 ) > 1 and kb.separateQueueStyle
+    local lowercase = queued and kb.queuedLowercase or kb.lowercase
+    local console = ns.Buttons.consoleBy ~= nil and kb.cPortOverride
+    local db = console and binding.console or ( lowercase and binding.lower or binding.upper )
+
+    local order = specialOrder and specialOrder() or defaultOrder
+    local output, source = "", -1
+    for _, n in ipairs( order ) do
+        local text = db[ n ]
+        if text then
+            output, source = text, n
+            break
+        end
+    end
+
+    if output ~= "" and console then
+        local size = tonumber( output:match( "Icons(%d%d)" ) )
+        if size then
+            local margin = floor( size * kb.cPortZoom * 0.5 )
+            output = output:gsub( consoleSuffix, "%1:" .. size .. ":" .. size .. ":" .. margin .. ":" .. ( size - margin ) .. ":" .. margin .. ":" .. ( size - margin ) .. "|t" )
+        end
+    end
+
+    -- The Druid reader historically returns only the text, except for pad bindings.
+    if omitPage then return output end
+    return output, source
 end

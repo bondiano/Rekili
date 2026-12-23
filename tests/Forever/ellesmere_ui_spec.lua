@@ -352,6 +352,46 @@ describe("EllesmereUI settings and unlock mode", function()
         end
     end)
 
+    it("reserves the original cooldown height until reattached, even after a second move #pin", function()
+        local cd, effects = elements.Rekili_cooldowns, elements.Rekili_Effects
+        api:page(1)
+        local scale = api:control("Cooldown timeline (%)")
+        scale.setValue(125)
+        local grip = effects.loadPos().y
+        api:OpenUnlockMode()
+        cd.savePos(cd.key, "CENTER", "CENTER", 0, 0)
+        assert.same({ scale = 1.25 }, p.rows.cooldowns)
+        api.session(false, "save")
+        assert.same({ scale = 1.25, x = 0, y = 0, dockScale = 1.25 }, p.rows.cooldowns)
+        scale.setValue(175)
+        cd.savePos(cd.key, "CENTER", "CENTER", 20, -40)
+        assert.same({ scale = 1.75, x = 20, y = -40, dockScale = 1.25 }, p.rows.cooldowns)
+        assert.equals(grip, effects.loadPos().y)
+        cd.clearPos(cd.key)
+        assert.same({ scale = 1.75 }, p.rows.cooldowns)
+        assert.is_true(effects.loadPos().y > grip)
+    end)
+
+    it("moves the grip below the last docked row near the top and hides it when empty #pin", function()
+        p.scale, p.effectsX, p.effectsY = 1.25, 0, 490
+        p.rows = { resource = { scale = 1.5 } }
+        T.Changed(spec)
+        local effects, rows = elements.Rekili_Effects, d.styleFrames.trackers.rows
+        local mana = rows.resource
+        assert.equals(490 + (mana.y - mana.height * 0.75) * 1.25 - 16, effects.loadPos().y)
+        api:OpenUnlockMode()
+        for _, key in ipairs({ "buffs", "cooldowns", "resource" }) do
+            local e = elements["Rekili_" .. key]
+            e.savePos(e.key, "CENTER", "CENTER", 0, 0)
+        end
+        api.session(false, "save")
+        assert.is_true(effects.isHidden())
+        assert.equals(490, effects.loadPos().y)
+        elements.Rekili_buffs.clearPos()
+        assert.is_nil(p.rows.buffs)
+        assert.is_false(effects.isHidden())
+    end)
+
     it("isolates overlapping queues on request and restores ordinary positions on exit", function()
         local n = elements.Rekili_Notifications
         H.Rekili:CmdLine("move")

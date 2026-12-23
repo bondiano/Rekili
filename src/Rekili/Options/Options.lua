@@ -141,8 +141,6 @@ local function PlainTokens( info )
     return out or info
 end
 
-local function toggleLabel( key ) return toggleLabels[ key ] or key end
-
 local GetSpecialization = C_SpecializationInfo.GetSpecialization
 local GetSpecializationInfo = C_SpecializationInfo.GetSpecializationInfo
 
@@ -3108,6 +3106,29 @@ self:ForceUpdate( "SPEC_PACKAGE_CHANGED" )
         return self.DB.profile.specs[ spec ].items[ item ][ option ]
     end
 
+    local function RequireToggle( key, order, toggles, isItem )
+        return {
+            type = "select",
+            name = L["Require Toggle"],
+            desc = L["Specify a required toggle for this action to be used in the addon action list.  When toggled off, abilities are treated " ..
+                "as unusable and the addon will pretend they are on cooldown (unless specified otherwise)."],
+            width = 1.5,
+            order = order,
+            values = function ()
+                wipe( toggles )
+                toggles.none = L["None"]
+                local required = Registry.Abilities()[ key ].toggle
+                if isItem and not required then
+                    toggles.default = L["Default |cffffd100(none)|r"]
+                else
+                    toggles.default = format( L["Default |cffffd100(%s)|r"], toggleLabels[ required ] or required or "none" )
+                end
+                for name, label in pairs( toggleLabels ) do toggles[ name ] = label end
+                return toggles
+            end,
+        }
+    end
+
     function Rekili:EmbedAbilityOption( db, key )
         db = db or self.Options
         if not db or not key then return end
@@ -3183,32 +3204,7 @@ self:ForceUpdate( "SPEC_PACKAGE_CHANGED" )
                 order = 3,
             },
 
-            toggle = {
-                type = "select",
-                name = L["Require Toggle"],
-                desc = L["Specify a required toggle for this action to be used in the addon action list.  When toggled off, abilities are treated " ..
-                    "as unusable and the addon will pretend they are on cooldown (unless specified otherwise)."],
-                width = 1.5,
-                order = 2,
-                values = function ()
-                    table.wipe( toggles )
-
-                    local t = Registry.Abilities()[ v ].toggle or "none"
-                    t = toggleLabel( t )
-
-                    toggles.none = L["None"]
-                    toggles.default = format( L["Default |cffffd100(%s)|r"], t )
-                    toggles.cooldowns = L["Cooldowns"]
-                    toggles.minor_cooldowns = L["Minor CDs"]
-                    toggles.defensives = L["Defensives"]
-                    toggles.interrupts = L["Interrupts"]
-                    toggles.potions = L["Potions"]
-                    toggles.custom1 = L["Custom 1"]
-                    toggles.custom2 = L["Custom 2"]
-
-                    return toggles
-                end,
-            },
+            toggle = RequireToggle( v, 2, toggles ),
 
             targetMin = {
                 type = "range",
@@ -3318,32 +3314,7 @@ self:ForceUpdate( "SPEC_PACKAGE_CHANGED" )
                         order = 1.9
                     },
 
-                    toggle = {
-                        type = "select",
-                        name = L["Require Toggle"],
-                        desc = L["Specify a required toggle for this action to be used in the addon action list.  When toggled off, abilities are treated " ..
-                            "as unusable and the addon will pretend they are on cooldown (unless specified otherwise)."],
-                        width = 1.5,
-                        order = 1.2,
-                        values = function ()
-                            table.wipe( toggles )
-
-                            local t = Registry.Abilities()[ v ].toggle or "none"
-                            t = toggleLabel( t )
-
-                            toggles.none = L["None"]
-                            toggles.default = format( L["Default |cffffd100(%s)|r"], t )
-                            toggles.cooldowns = L["Cooldowns"]
-                            toggles.minor_cooldowns = L["Minor CDs"]
-                            toggles.defensives = L["Defensives"]
-                            toggles.interrupts = L["Interrupts"]
-                            toggles.potions = L["Potions"]
-                            toggles.custom1 = L["Custom 1"]
-                            toggles.custom2 = L["Custom 2"]
-
-                            return toggles
-                        end,
-                    },
+                    toggle = RequireToggle( v, 1.2, toggles ),
 
                     lineBreak5 = {
                         type = "description",
@@ -3551,42 +3522,31 @@ found = true end
         end
     end
 
-    function Rekili:EmbedItemOption( db, item )
-        db = db or self.Options
-        if not db then return end
-
-        local ability = Registry.Abilities()[ item ]
-        local toggles = {}
-
-        local k = Registry.ItemList()[ ability.item ] or ability.name
-        local v = ability.itemKey or ability.key
-
-        if not item or not ability.item or not k then
-            Rekili:Error( "Unable to find %s / %s / %s in the itemlist.", item or "unknown", ability.item or "unknown", k or "unknown" )
-            return
-        end
-
-        local option = db.args.items.plugins.equipment[ v ] or {}
+    -- A single refresh updates the open group in place and describes the item by its list label.
+    -- A full build uses the current link when available. The Disable control always reads the link live.
+    local function ItemOption( ability, key, label, toggles, refreshGroup )
+        local option = refreshGroup or {}
+        local itemText = not refreshGroup and ability.item and ability.link or label
 
         option.type = "group"
-        option.name = function () return ability.name .. ( Registry.IsDisabled( v, true ) and "|cFFFF0000*|r" or "" ) end
+        option.name = function () return ability.name .. ( Registry.IsDisabled( key, true ) and "|cFFFF0000*|r" or "" ) end
         option.order = 1
         option.set = "SetItemOption"
         option.get = "GetItemOption"
         option.args = {
             disabled = {
                 type = "toggle",
-                name = function () return format( L["Disable %s"], ( ability.item and ability.link or k ) ) end,
+                name = function () return format( L["Disable %s"], ( ability.item and ability.link or label ) ) end,
                 desc = function () return format( L["If checked, this ability will |cffff0000NEVER|r be recommended by the addon.  This can cause " ..
-                    "issues for some specializations, if other abilities depend on you using %s."], ( ability.item and ability.link or k ) ) end,
+                    "issues for some specializations, if other abilities depend on you using %s."], ( ability.item and ability.link or label ) ) end,
                 width = 1.5,
-                order = 1,
+                order = refreshGroup and 1 or 1.05,
             },
 
             boss = {
                 type = "toggle",
                 name = L["Boss Encounter Only"],
-                desc = format( L["If checked, the addon will not recommend %s via [Use Items] unless you are in a boss fight (or encounter).  If left unchecked, %s can be recommended in any type of fight."], k, k ),
+                desc = format( L["If checked, the addon will not recommend %s via [Use Items] unless you are in a boss fight (or encounter).  If left unchecked, %s can be recommended in any type of fight."], itemText, itemText ),
                 width = 1.5,
                 order = 1.1,
             },
@@ -3605,34 +3565,12 @@ found = true end
                 order = 2,
             },
 
-            toggle = {
-                type = "select",
-                name = L["Require Toggle"],
-                desc = L["Specify a required toggle for this action to be used in the addon action list.  When toggled off, abilities are treated " ..
-                    "as unusable and the addon will pretend they are on cooldown (unless specified otherwise)."],
-                width = 1.5,
-                order = 3,
-                values = function ()
-                    table.wipe( toggles )
-
-                    toggles.none = L["None"]
-                    toggles.default = ( Registry.Abilities()[ v ].toggle and format( L["Default |cffffd100(%s)|r"], toggleLabel( Registry.Abilities()[ v ].toggle ) ) or L["Default |cffffd100(none)|r"] )
-                    toggles.cooldowns = L["Cooldowns"]
-                    toggles.minor_cooldowns = L["Minor CDs"]
-                    toggles.defensives = L["Defensives"]
-                    toggles.interrupts = L["Interrupts"]
-                    toggles.potions = L["Potions"]
-                    toggles.custom1 = L["Custom 1"]
-                    toggles.custom2 = L["Custom 2"]
-
-                    return toggles
-                end,
-            },
+            toggle = RequireToggle( key, 3, toggles, true ),
 
             targetMin = {
                 type = "range",
                 name = L["Minimum Targets"],
-                desc = format( L["If set above zero, the addon will only allow %s to be recommended via [Use Items] if there are at least this many detected enemies.\nSet to zero to ignore."], k ),
+                desc = format( L["If set above zero, the addon will only allow %s to be recommended via [Use Items] if there are at least this many detected enemies.\nSet to zero to ignore."], itemText ),
                 width = 1.5,
                 min = 0,
                 max = 15,
@@ -3643,7 +3581,7 @@ found = true end
             targetMax = {
                 type = "range",
                 name = L["Maximum Targets"],
-                desc = format( L["If set above zero, the addon will only allow %s to be recommended via [Use Items] if there are this many detected enemies (or fewer).\nSet to zero to ignore."], k ),
+                desc = format( L["If set above zero, the addon will only allow %s to be recommended via [Use Items] if there are this many detected enemies (or fewer).\nSet to zero to ignore."], itemText ),
                 width = 1.5,
                 min = 0,
                 max = 15,
@@ -3655,7 +3593,7 @@ found = true end
                 type = "range",
                 name = L["Clash"],
                 desc = format( L["If set above zero, the addon will pretend %s has come off cooldown this much sooner than it actually has.  " ..
-                    "This can be helpful when an ability is very high priority and you want the addon to prefer it over abilities that are available sooner."], k ),
+                    "This can be helpful when an ability is very high priority and you want the addon to prefer it over abilities that are available sooner."], itemText ),
                 width = 1.5,
                 min = -1.5,
                 max = 1.5,
@@ -3664,7 +3602,24 @@ found = true end
             },
         }
 
-        db.args.items.plugins.equipment[ v ] = option
+        return option
+    end
+
+    function Rekili:EmbedItemOption( db, item )
+        db = db or self.Options
+        if not db then return end
+
+        local ability = Registry.Abilities()[ item ]
+        local label = Registry.ItemList()[ ability.item ] or ability.name
+        local key = ability.itemKey or ability.key
+
+        if not item or not ability.item or not label then
+            Rekili:Error( "Unable to find %s / %s / %s in the itemlist.", item or "unknown", ability.item or "unknown", label or "unknown" )
+            return
+        end
+
+        local equipment = db.args.items.plugins.equipment
+        equipment[ key ] = ItemOption( ability, key, label, {}, equipment[ key ] or {} )
     end
 
 
@@ -3683,107 +3638,9 @@ found = true end
             end
         end
 
-        for k, v in orderedPairs( abilities ) do
-            local ability = Registry.Abilities()[ v ]
-            local option = {
-                type = "group",
-                name = function () return ability.name .. ( Registry.IsDisabled( v, true ) and "|cFFFF0000*|r" or "" ) end,
-                order = 1,
-                set = "SetItemOption",
-                get = "GetItemOption",
-                args = {
-                    disabled = {
-                        type = "toggle",
-                        name = function () return format( L["Disable %s"], ( ability.item and ability.link or k ) ) end,
-                        desc = function () return format( L["If checked, this ability will |cffff0000NEVER|r be recommended by the addon.  This can cause " ..
-                            "issues for some specializations, if other abilities depend on you using %s."], ( ability.item and ability.link or k ) ) end,
-                        width = 1.5,
-                        order = 1.05,
-                    },
-
-                    boss = {
-                        type = "toggle",
-                        name = L["Boss Encounter Only"],
-                        desc = format( L["If checked, the addon will not recommend %s via [Use Items] unless you are in a boss fight (or encounter).  If left unchecked, %s can be recommended in any type of fight."], ( ability.item and ability.link or k ), ( ability.item and ability.link or k ) ),
-                        width = 1.5,
-                        order = 1.1,
-                    },
-
-                    keybind = {
-                        type = "input",
-                        name = L["Override Keybind Text"],
-                        desc = L["If specified, the addon will show this text in place of the auto-detected keybind text when recommending this ability.  " ..
-                            "This can be helpful if the addon incorrectly detects your keybindings."],
-                        validate = function( info, val )
-                            val = val:trim()
-                            if val:len() > 6 then return L["Keybindings should be no longer than 6 characters in length."] end
-                            return true
-                        end,
-                        width = 1.5,
-                        order = 2,
-                    },
-
-                    toggle = {
-                        type = "select",
-                        name = L["Require Toggle"],
-                        desc = L["Specify a required toggle for this action to be used in the addon action list.  When toggled off, abilities are treated " ..
-                            "as unusable and the addon will pretend they are on cooldown (unless specified otherwise)."],
-                        width = 1.5,
-                        order = 3,
-                        values = function ()
-                            table.wipe( toggles )
-
-                            toggles.none = L["None"]
-                            toggles.default = ( Registry.Abilities()[ v ].toggle and format( L["Default |cffffd100(%s)|r"], toggleLabel( Registry.Abilities()[ v ].toggle ) ) or L["Default |cffffd100(none)|r"] )
-                            toggles.cooldowns = L["Cooldowns"]
-                            toggles.minor_cooldowns = L["Minor CDs"]
-                            toggles.defensives = L["Defensives"]
-                            toggles.interrupts = L["Interrupts"]
-                            toggles.potions = L["Potions"]
-                            toggles.custom1 = L["Custom 1"]
-                            toggles.custom2 = L["Custom 2"]
-
-                            return toggles
-                        end,
-                    },
-
-                    targetMin = {
-                        type = "range",
-                        name = L["Minimum Targets"],
-                        desc = format( L["If set above zero, the addon will only allow %s to be recommended via [Use Items] if there are at least this many detected enemies.\nSet to zero to ignore."], ( ability.item and ability.link or k ) ),
-                        width = 1.5,
-                        min = 0,
-                        max = 15,
-                        step = 1,
-                        order = 5,
-                    },
-
-                    targetMax = {
-                        type = "range",
-                        name = L["Maximum Targets"],
-                        desc = format( L["If set above zero, the addon will only allow %s to be recommended via [Use Items] if there are this many detected enemies (or fewer).\nSet to zero to ignore."], ( ability.item and ability.link or k ) ),
-                        width = 1.5,
-                        min = 0,
-                        max = 15,
-                        step = 1,
-                        order = 6,
-                    },
-
-                    clash = {
-                        type = "range",
-                        name = L["Clash"],
-                        desc = format( L["If set above zero, the addon will pretend %s has come off cooldown this much sooner than it actually has.  " ..
-                            "This can be helpful when an ability is very high priority and you want the addon to prefer it over abilities that are available sooner."], ( ability.item and ability.link or k ) ),
-                        width = 1.5,
-                        min = -1.5,
-                        max = 1.5,
-                        step = 0.05,
-                        order = 7,
-                    },
-                }
-            }
-
-            db.args.items.plugins.equipment[ v ] = option
+        local equipment = db.args.items.plugins.equipment
+        for label, key in orderedPairs( abilities ) do
+            equipment[ key ] = ItemOption( Registry.Abilities()[ key ], key, label, toggles )
         end
 
         self.NewItemInfo = false

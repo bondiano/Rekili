@@ -44,11 +44,9 @@ return {
     ["src/Rekili/Engine/Sim/Events.lua"] = {
         ["132"] = 2, -- an action-bar slot number, which a Detect Invisibility aura id now matches
         ["72"] = 6,
-        ["DRUID"] = 3,
-        ["PRIEST"] = 1,
-        ["ROGUE"] = 2,
+        ["DRUID"] = 1,
+        ["ROGUE"] = 1,
         ["UpdateUseItems"] = 2,
-        ["WARRIOR"] = 1,
         ["actual_main_hand"] = 3,
         ["actual_trinket1"] = 2,
         ["actual_trinket2"] = 2,
@@ -61,7 +59,6 @@ return {
         ["main_hand"] = 25,
         ["moonkin_form"] = 1,
         ["null_cooldown"] = 9,
-        ["stealth"] = 2,
         ["travel"] = 18,
         ["trinket1"] = 6,
         ["trinket2"] = 6,

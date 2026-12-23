@@ -205,6 +205,51 @@ describe("Blizzard's keyboard bars", function()
     end)
 end)
 
+describe("binding text and source page #pin", function()
+    local dlw = require("Forever.helpers.druid_loop_world")
+    local rw = require("Forever.helpers.rogue_world")
+
+    local function check(H, key, withPage, shortZoom)
+        local conf = H.Rekili.DB.profile.displays.Primary
+        local kb = conf.classic.keybindings
+        kb.lowercase, kb.separateQueueStyle, kb.queuedLowercase = false, true, true
+        world.actions[5], world.keys.ACTIONBUTTON5 = spell(H, key), "SHIFT-5"
+        local binding = info(H)[key]
+        local function expect(text, page, ...)
+            assert.are.equal(page and 2 or 1, select("#", ...))
+            assert.are.same({ text, page }, { ... })
+        end
+        local page = withPage and 1 or nil
+        expect("S5", page, H.Rekili:GetBindingForAction(key, conf, 1))
+        expect("s5", page, H.Rekili:GetBindingForAction(key, conf, 2))
+        H.ns.Buttons.consoleBy = "Pads"
+        expect("", withPage and -1 or nil, H.Rekili:GetBindingForAction(key, conf, 1))
+        binding.console[1] = "|TIcons32:0|t"
+        expect(
+            shortZoom and "|TIcons32:0:32:32:9:23:9:23|t" or binding.console[1],
+            page,
+            H.Rekili:GetBindingForAction(key, conf, 1)
+        )
+        binding.pad[0] = "A"
+        expect("A", 0, H.Rekili:GetBindingForAction(key, conf, 1))
+        H.Rekili.Engine.settings.specs[H.Rekili.State.spec.id].abilities[key].keybind = "F9"
+        expect("F9", nil, H.Rekili:GetBindingForAction(key, conf, 1))
+        expect("", nil, H.Rekili:GetBindingForAction("unknown_action", conf, 1))
+    end
+
+    it("keeps the default page and only zooms the full console suffix", function()
+        check(boot(), "mortal_strike", true, false)
+    end)
+
+    it("omits the Druid page except on a gamepad and zooms the short console suffix", function()
+        check(boot(dlw.Feral.character(), "Feral (wowsims.com)"), "rake", false, true)
+    end)
+
+    it("keeps the Rogue page and zooms the short console suffix", function()
+        check(boot(rw.Combat.character(), rw.Combat.PACK), "sinister_strike", true, true)
+    end)
+end)
+
 describe("the Druid's form pages", function()
     local dlw = require("Forever.helpers.druid_loop_world")
 

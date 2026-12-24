@@ -16,6 +16,9 @@ local function record()
     local out = { changes = {}, updates = {} }
     for name, H in pairs({ us = L.us, oracle = L.oracle }) do
         local hk, n, last = H.Rekili, 0, nil
+        -- This audit records all slots even in the oracle's solo run, where the
+        -- normal flicker ledger has no reader. Keep that demand for the audit.
+        assert(hk.Engine.Subscribe("Primary", function() end, true))
         local upd = hk.Update
         hk.Update = function(...)
             local r = upd(...)

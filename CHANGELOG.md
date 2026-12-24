@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The compact HUD computes only the two base recommendations it shows when all listeners support the shorter queue. Confirmed proc changes can prompt an earlier update. Use `/rek perf on` to watch update times and `/rek why` to inspect the current rule.
+- Switch between Detailed, Raid and Minimal tracker layouts. Pin effects, preview resource costs, adjust crystal flashes and drag icons in the workshop. Save and share appearances in the HUD library.
+- Use `/rek review` to compare recorded recommendations and casts after a fight, or `/rek train` to open the next practice report automatically.
+- Preview a fight in `/rek plan`. Check shared potion timings or compare Arcane Power windows with the five-piece Manaflare bonus. Item hints can optionally use recent boss kills when a live estimate is missing.
+
 - Rekili has its own add-on folders, settings and commands (`/rekili` and `/rek`). Existing Hekili profiles stay separate.
 - Priorities and display styles use the versioned `Rekili:1:` format. Hekili strings are rejected.
 - New artwork identifies the core, classes, menus, editor and controls.

@@ -54,6 +54,30 @@ describe("supply advice beside Primary", function()
         assert.same({}, H.errors)
     end)
 
+    it("leaves an unchanged item hint alone and updates only its count after use", function()
+        bags[250937] = 4
+        H.FontMetrics(6, 14)
+        local d = H.ns.UI.Displays.Primary
+        d.Active, d.alpha, d.supplyNext = true, 1, nil
+        S.Tick(d, out, now)
+        local f = assert(d.supplyHint)
+        local changes = {}
+        function f.icon:SetTexture()
+            changes.icon = true
+        end
+        function f.label:SetText()
+            changes.label = true
+        end
+        function f.count:SetText(value)
+            changes.count = value
+        end
+        S.Tick(d, out, now + 0.3)
+        assert.same({}, changes)
+        bags[250937] = 3
+        S.Tick(d, out, now + 0.6)
+        assert.same({ count = 3 }, changes)
+    end)
+
     it("renders the current specialization and respects Potions, stock changes and hidden displays", function()
         assert.equals("MAGE:frost", T.Current().key)
         bags[250937], bags[250943] = 4, 8

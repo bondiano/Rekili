@@ -65,6 +65,12 @@ local function socket(parent)
     rim:SetTexture(art .. "GoldRing")
     rim:SetAllPoints()
     gem.rim = rim
+    local flare = gem:CreateTexture(nil, "OVERLAY", nil, 1)
+    flare:SetTexture(art .. "MonoCircle2")
+    flare:SetBlendMode("ADD")
+    flare:SetPoint("CENTER")
+    flare:Hide()
+    gem.flare = flare
     return gem
 end
 
@@ -121,11 +127,13 @@ function T.ConfigureCrystals(f)
     local style = styles[f.spec.key]
     local m = f.crystals or create(f)
     f.crystals = m
-    m.row, m.count, m.capacity = nil, nil, 0
+    m.row, m.count, m.capacity, m.animating = nil, nil, 0, false
     for _, t in ipairs(m.trim) do
         t:SetShown(f.theme == "rekili" and style ~= nil)
     end
     for _, gem in ipairs(m.gems) do
+        gem.gainAt = nil
+        gem.flare:Hide()
         gem:Hide()
     end
     if not style then
@@ -157,11 +165,14 @@ function T.ConfigureCrystals(f)
         gem.rim:SetDesaturated(f.theme ~= "rekili")
         gem.facet:SetTexture(file)
         gem.tint:SetColorTexture(color[1], color[2], color[3], 0.68)
+        gem.flare:SetVertexColor(unpack(color))
         gem:Show()
     end
 end
 
-function T.PaintCrystals(f)
+-- Only an observed gain starts a flare. Reuse the panel's clock so idle
+-- sockets cost no per-frame callbacks, and a lost stack goes dark instantly.
+function T.PaintCrystals(f, now)
     local m = f.crystals
     local row = m.row
     if not row then
@@ -170,14 +181,37 @@ function T.PaintCrystals(f)
     -- Presence alone proves a binary proc. Never guess a hidden stack count.
     local count = row.visible and (m.capacity == 1 and 1 or row.amount) or 0
     count = math.min(count, m.capacity)
-    if m.count == count then
+    local previous = m.count
+    if previous == count and not m.animating then
         return
     end
-    m.count = count
+    local motion = f.settings.motion
+    local full = motion == "full"
+    local duration = full and 0.48 or 0.30
+    m.count, m.animating = count, false
     for i = 1, m.capacity do
         local gem = m.gems[i]
-        gem.tint:SetShown(i <= count)
-        local intensity = i <= count and 1 or 0.22
-        gem.facet:SetVertexColor(intensity, intensity, intensity)
+        local lit = i <= count
+        if not previous or lit ~= (i <= previous) then
+            gem.tint:SetShown(lit)
+            local intensity = lit and 1 or 0.22
+            gem.facet:SetVertexColor(intensity, intensity, intensity)
+            if lit and previous and motion ~= "off" then
+                gem.gainAt = now
+                gem.flare:Show()
+            end
+        end
+        if gem.gainAt then
+            local progress = (now - gem.gainAt) / duration
+            if not lit or motion == "off" or progress < 0 or progress >= 1 then
+                gem.flare:Hide()
+                gem.gainAt = nil
+            else
+                local size = gem:GetWidth() * (1.1 + (full and 0.8 or 0.25) * progress)
+                gem.flare:SetSize(size, size)
+                gem.flare:SetAlpha((full and 1 or 0.7) * (1 - progress) ^ 2)
+                m.animating = true
+            end
+        end
     end
 end

@@ -6006,6 +6006,15 @@ StringToTable = function( inString )
     return deserialized
 end
 
+function ns.EncodeLook( payload )
+    return TableToString( { type = "tracker-look", payload = payload } )
+end
+
+function ns.DecodeLook( code )
+    local data = StringToTable( code )
+    if type( data ) == "table" and data.type == "tracker-look" then return data.payload end
+end
+
 function Rekili.SerializeActionPack( name )
     local pack = rawget( Rekili.DB.profile.packs, name )
     if not pack then return end

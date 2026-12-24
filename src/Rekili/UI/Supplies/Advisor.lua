@@ -310,7 +310,7 @@ end
 local function observeFight(spec, profile, settings, status, now, hostile, boss, low)
     local policy = S.Timing(spec.key, status.packName)
     local elapsed = now - status.combatStart
-    local remains = policy and boss and registry.TargetTimeLeft()
+    local remains = policy and boss and (registry.TargetTimeLeft() or S.LearnedRemaining(spec, status.packName, now))
     local length = remains and elapsed + remains
     fight.policy, fight.elapsed, fight.length = policy, elapsed, length
     fight.boss, fight.hostile, fight.low = boss, hostile, low

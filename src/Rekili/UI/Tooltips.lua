@@ -100,6 +100,9 @@ end
 -- A stationary cursor can see a new recommendation or a different pooled aura.
 -- Compare the IDs, since both the record and the artwork can stay the same.
 function Tips.Bind(b, spell, item, title, effect, instance, count)
+    if b.showingDiagnostic and not Rekili.Pause then
+        hideTooltip(b)
+    end
     if b.tipSpell == spell and b.tipItem == item and b.tipTitle == title
         and b.tipEffect == effect and b.tipInstance == instance and b.tipCount == count then
         return

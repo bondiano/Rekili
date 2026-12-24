@@ -114,7 +114,7 @@ local function cooldown(id, now)
 end
 
 --- Active (nil when unknown), amount, seconds left, native aura instance if readable.
-function T.Read(effect, now)
+function T.Read(effect, now, meter)
     if effect.kind == "resource" then
         if effect.power == 4 then
             local points = F.ObservedComboPoints()
@@ -126,12 +126,18 @@ function T.Read(effect, now)
         if effect.power == nil or not F.Known(F.KNOWN_POWER, effect.power) then
             return nil
         end
-        local value = number(F.UnitPower("player", effect.power))
+        local raw, lower = F.UnitPower("player", effect.power)
+        local value = number(raw)
         if not value then
             return nil
         end
+        -- Keep the original units alongside the percentage. The cost comes
+        -- from the published action and must be compared before rounding.
+        local capacity = (meter or effect.power == 0) and number(F.UnitPowerMax("player", effect.power))
+        if meter then
+            meter.lower, meter.capacity = number(lower), capacity and capacity > 0 and capacity or nil
+        end
         if effect.power == 0 then
-            local capacity = number(F.UnitPowerMax("player", effect.power))
             if not capacity or capacity <= 0 then
                 return nil
             end

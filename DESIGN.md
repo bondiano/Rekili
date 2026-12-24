@@ -57,6 +57,12 @@ Dimensions are WoW UI units before scaling. The default action panel measures 32
 
 ## Components
 
+**Density.** Detailed shows the configured effects. Raid reserves positions for pinned effects, rounds ordinary countdowns and shows the two nearest cooldowns within 30 seconds. Minimal hides the timeline and keeps urgent effects and spendable procs. The current action stays at the same size in all three modes.
+
+**Feedback.** A short class-colored flash marks a gain on a crystal. Subtle is the default. Full raises its intensity and Off disables it. The resource bar uses the character's current capacity. Overlay the cost only when the recommendation spends that resource and both values are known. Active timed effects can occupy two narrow bands on the cooldown scale.
+
+**Workshop and review.** Dragging an effect freezes the demo and moves a copy until release. Save the offset on release. The library shares only appearance. The fight review aligns matches, other casts and mana on one time axis. Keep the two spell icons and the numbers visible together as the selection changes.
+
 **Spell pair.** Circular masks expose the game’s spell artwork inside the rims from `Rekili/Media/Orbs.tga`. The current icon defaults to 72 units (40–112), the forecast to 50 (32–96). Show the second recommendation even when it repeats the first. Hide the next icon, binding and caption together when the forecast disappears.
 
 **Class crystals.** A specialization-colored inset and bronze sockets frame the current action. One crystal signals an active proc. Two to six crystals fill with observed charges, stacks or combo points. Mage keeps four violet sockets for Arcane Blast, three amber for Heating Up and two ice blue for Fingers of Frost. Five and six sockets use smaller crystals along the same left arc. A matching class emblem anchors the resource bar, including on tracker-only presets. The bright outer glow remains the signal to spend a proc.

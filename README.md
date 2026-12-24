@@ -34,6 +34,12 @@ Choose a **HUD theme** for each specialization. **Automatic** follows EllesmereU
 
 Use `/rek trackers demo` to see a ten-second example, or specify another specialization, e.g. `/rek trackers demo warlock affliction`. Combat ends the demo. Use `/rek trackers off` to restore the previous Classic or Timeline layout for this specialization and `/rek trackers on` to return.
 
+Choose **Detailed** for the full strip, **Raid** to keep key effects in fixed slots, or **Minimal** for urgent effects and procs you can spend. In Raid, pin an effect in the workshop to reserve its place. Only the next two cooldowns within 30 seconds appear. Minimal hides the timeline. On the resource bar, the light segment shows the current recommendation's cost. **Free** marks a known zero cost. Turn off the cost preview or crystal flashes separately.
+
+Drag an effect in the workshop preview to adjust its offset. **HUD library** saves named looks and lets you paste a code from another player. A look transfers sizes, colors, offsets, pins, row scales, theme, density, motion and cost visibility. Your tracked spell IDs, filters, hidden effects, detached row positions and rotation stay in place.
+
+Use `/rek why` to see the rule and cost of the current Primary recommendation. `/rek perf` prints a snapshot. `/rek perf on` shows a small live monitor and `/rek perf off` closes it. CPU times cover engine updates. Memory covers all Lua code in the client. Proc latency measures the time from an observed change to a fresh calculation.
+
 ## Consumables and shopping
 
 Open **Consumables** in the tracker workshop or use `/rek shop` out of combat. Choose a class, specialization and a one-, two- or three-hour session. Browsing leaves your active rotation alone. The quantities are editable starting points. Use **+**, **−** or type a quantity and press Enter. Zero skips the item in that preset. **Reset** restores the selected specialization and duration.
@@ -44,11 +50,17 @@ Bag counts update when your inventory changes. Bank and mail use the last readin
 
 Use `/rek raid` for the current character's effects, timers, bag counts and item timing. The planner closes in combat. **Potions** starts off by default. Turn it on in the planner or run `/rek set potions on` to see an extra item beside the primary action. Pre-pull reminders require a group, a dungeon, a raid or a boss target. Combat hints check the items actually in your bags and their current usability. **Defensives** controls healing. The main rotation keeps priority, including Jasnah's existing mana budget. Skipping a planner entry leaves explicit actions in your own rotation intact.
 
+Open `/rek plan` to compare fight lengths in 15-second steps and see the earliest shared potion timings. Mages who know Arcane Power can see how many full uses fit alongside those potions with and without the five-piece Manaflare bonus. This preview leaves equipment and priorities alone.
+
+With recording on, the planner keeps up to 64 boss kills per character. It uses the median of the last five comparable kills. **Use history** starts off. Enabling it lets item hints use that estimate after two matching kills when live time-to-die is unavailable. The match checks encounter, difficulty, specialization, supported priority and Arcane Power cooldown. Healers use their specialization’s item policy.
+
 ## Compare recommendations with casts
 
 Rekili keeps the latest 24,000 events for each character locally. Recording is on by default. Use `/rek log` to see the status, `/rek log off` to pause recording, `/rek log on` to resume and `/rek log clear` to erase the history.
 
-After a fight, use `/reload` or log out. The [comparison tool](docs/rotation-log.md) reads the character's SavedVariables and can attach matching mana samples from an advanced WoW combat log. It compares the first visible recommendation on a display when you sent a spell, even if the icon changed during the cast. Restricted readings stay separate from Rekili's estimates. The journal stores no character names, targets or game GUIDs.
+Open `/rek review` after combat. Click the timeline to inspect the Primary icon at the time you sent a spell, its cost and your mana. Jump between changed recommendations, recently observed Mage procs and early channel stops. When available, **Previous fight** shows the last comparable attempt. Use `/rek train` before a practice pull to open its report automatically. Repeat the command to cancel.
+
+For offline analysis, use `/reload` or log out. The [comparison tool](docs/rotation-log.md) reads the character's SavedVariables and can attach matching mana samples from an advanced WoW combat log. It compares the first visible recommendation on a display when you sent a spell, even if the icon changed during the cast. Restricted readings stay separate from Rekili's estimates. The journal stores no character names, targets or game GUIDs.
 
 ## Mage and Priest rotations
 

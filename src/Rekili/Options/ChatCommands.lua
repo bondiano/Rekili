@@ -77,6 +77,11 @@ local commandHandlers = {
     raid     = function () ns.Supplies.Open( "raid" ) end,
     supplies = function ( _, args ) ns.Supplies.Open( args[2] == "raid" and "raid" or "shop" ) end,
     log      = function ( _, args ) ns.RotationLog.Command( args[2] ) end,
+    plan     = function () ns.Supplies.OpenStrategy() end,
+    review   = function () ns.FightReview.Open() end,
+    train    = function () ns.FightReview.Train() end,
+    perf     = function ( _, args ) ns.PerformanceCommand( args[2] ) end,
+    why      = function () ns.ExplainPress() end,
     uikit    = function () ns.UIKit.OpenGallery() end -- the UI kit's developer gallery (unlisted)
 }
 
@@ -581,6 +586,8 @@ function Rekili:DisplayChatCommandList( list )
         self:Print( getOtherCommandsChunk() )
         self:Print( L["Use /rek log, /rek log on, /rek log off or /rek log clear."] )
         self:Print( L["Use /rek shop to plan purchases and /rek raid to check your consumables."] )
+        self:Print( L["/rek plan for encounter timing, /rek review for the last fight, /rek train for practice."] )
+        self:Print( L["/rek why explains the current pick. /rek perf [on/off] reports performance."] )
     elseif list == "toggles" then
         self:Print( getTogglesChunk() )
     elseif list == "modes" then

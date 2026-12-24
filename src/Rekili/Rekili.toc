@@ -127,11 +127,13 @@ UI\Supplies\Catalog.lua
 UI\Supplies\Timings.lua
 UI\Supplies\Model.lua
 Integrations\SupplyStock.lua
+UI\Supplies\Strategy.lua
 UI\Supplies\Advisor.lua
 Engine\Snapshot.lua
 
 Engine\Sim\Targets.lua
 Options\DevTools.lua
+Options\CombatTools.lua
 Options\ChatCommands.lua
 Options\StyleOptions.lua
 Options\CooldownManagerLayout.lua
@@ -179,14 +181,18 @@ Options\CdmPanelView.lua
 Options\RotationEditorTheme.lua
 Options\RotationEditorView.lua
 Options\RotationEditorWindow.lua
+Options\TrackerLooks.lua
 Options\TrackerEditor.lua
 Options\SupplyPlanner.lua
+Options\StrategyPlanner.lua
 Options\EllesmereUI.lua
 Integrations\EllesmereUI.lua
 Options\BlizzardSettings.lua
 Options\BlizzardEditMode.lua
 Integrations\Recommendations.lua
 Integrations\RotationLog.lua
+Integrations\FightHistory.lua
+UI\FightReview.lua
 Engine\Sim\AplThresholds.lua
 Engine\Sim\Scripts.lua
 Engine\Sim\Core.lua

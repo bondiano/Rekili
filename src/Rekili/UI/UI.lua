@@ -1668,7 +1668,7 @@ function Rekili:ShowDiagnosticTooltip( q )
 
     tt:SetOwner( UIParent, "ANCHOR_CURSOR" )
     tt:SetText( q.name )
-    tt:AddDoubleLine( q.listName .. " #" .. q.action, "+" .. ns.formatValue(round(q.time or 0, 2)), 1, 1, 1, 1, 1, 1 )
+    tt:AddDoubleLine( ( q.listName or "" ) .. " #" .. ( q.action or 0 ), "+" .. ns.formatValue(round(q.time or 0, 2)), 1, 1, 1, 1, 1, 1 )
 
     if q.resources and q.resources[q.resource_type] then
         tt:AddDoubleLine(q.resource_type, ns.formatValue(q.resources[q.resource_type]), 1, 1, 1, 1, 1, 1)
@@ -1737,9 +1737,14 @@ function Rekili:ShowDiagnosticTooltip( q )
     end
 
     if q.pack and q.listName and q.action then
-        local entry = rawget( self.DB.profile.packs, q.pack )
-        entry = entry and entry.lists[ q.listName ]
-        entry = entry and entry[ q.action ]
+        local entry = ns.RuleFor( q )
+        if q.cost and q.resource_type then
+            tt:AddLine( format( L["Cost %g %s"], q.cost, q.resource_type ), 1, 0.84, 0.27 )
+        end
+        if entry and entry.criteria and entry.criteria ~= "" and ( not q.ActScript or q.ActScript == "" ) then
+            tt:AddLine( L["Action Criteria"] )
+            tt:AddLine( entry.criteria, 0.80, 0.90, 1, true )
+        end
 
         if entry and entry.description and entry.description:len() > 0 then
             tt:AddLine( " " )

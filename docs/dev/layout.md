@@ -62,7 +62,14 @@ How the layers and the engine port fit together: `docs/dev/architecture.md`.
   - `UI/`: the display core and editor widgets (`UI`, `Formatting`, `MultilineEditor`, `PopupSlider`), the display
     style registry (`Styles`), the shared "what to show" (`Resolve`), the styles themselves (`Styles/Classic`,
     `Styles/Timeline`) and the Modern layer (`Truth`, the only reader of `Facade.Display`); architecture §7;
-  - `Integrations/`: bridges to other addons that subscribe to the engine like the UI does (`WeakAuras`);
+  - `UI/Trackers/` paints the compact HUD. `Display.lua` declares queue depth, `Readings.lua` samples the character
+    and `Panel.lua` chooses effects, resource costs and timers. `Options/TrackerEditor.lua` owns the preview.
+    `Options/TrackerLooks.lua` validates appearance codes before applying them.
+  - `Integrations/` contains the recommendation subscribers and the local combat journal. `RotationLog.lua`
+    records events. `FightHistory.lua` reads completed pulls for `UI/FightReview.lua` on demand.
+  - `UI/Supplies/Strategy.lua` keeps kill summaries and supplies the optional time estimate to `Advisor.lua`.
+    `Options/StrategyPlanner.lua` previews fight lengths out of combat. `Options/CombatTools.lua` reads existing
+    engine output and timings for `/rek why` and `/rek perf`.
   - `Locales/` contains the generated English keys, the translations and the loader in `Locales.lua`.
     When moving text into a new core module, declare `local L = ns.L` on its own line. The key collector in
     `tools/locales.py` looks for that declaration before it scans the file. See architecture §9.

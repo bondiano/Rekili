@@ -71,6 +71,17 @@ L["Prepare"] = true
 -- Rekili/Engine/Sim/Targets.lua
 L["Enemy nameplates are off, so in this instance Rekili counts only your target. Turn on Show Enemy Nameplates and Show All Nameplates."] = true
 
+-- Rekili/Options/CombatTools.lua
+L["No current recommendation."] = true
+L["Cost %g %s"] = true
+L["No additional condition on this rule."] = true
+L["%.0f FPS"] = true
+L["All Lua %.1f MB"] = true
+L["%.1f updates/s  ·  CPU %.2f ms  ·  peak %.2f ms"] = true
+L["No combat samples yet."] = true
+L["Proc to pick %.0f ms  ·  peak %.0f ms  ·  %d samples"] = true
+L["No confirmed proc samples."] = true
+
 -- Rekili/Options/ChatCommands.lua
 L["Invalid command. Type '/rekili help' to see the available commands."] = true
 L["Target Swap minimum time to die set to %d |4second:seconds;."] = true
@@ -125,6 +136,8 @@ L["Other available commands:\n - |cFFFFD100/rekili priority|r - View or change p
 L["Presets: |cFFFFD100/rek set preset name|r applies one of your specialization's presets (unsaved changes are discarded)."] = true
 L["Use /rek log, /rek log on, /rek log off or /rek log clear."] = true
 L["Use /rek shop to plan purchases and /rek raid to check your consumables."] = true
+L["/rek plan for encounter timing, /rek review for the last fight, /rek train for practice."] = true
+L["/rek why explains the current pick. /rek perf [on/off] reports performance."] = true
 L["Addon will now gather specialization information. Select all talents and use all abilities for best results."] = true
 L["Use |cFFFFD100/rekili profile name|r to swap profiles. Valid profile names are:"] = true
 L["|cFF00FF00(current)|r"] = true
@@ -1146,6 +1159,9 @@ L["The next box and the alternatives."] = true
 L["The picks on the lane."] = true
 L["The lane's time axis, the ruler and the focus zone."] = true
 
+-- Rekili/UI/Trackers/Panel.lua
+L["Free"] = true
+
 -- Rekili/UI/Trackers/Display.lua
 L["Class previews are available out of combat."] = true
 L["Demo"] = true
@@ -1268,12 +1284,24 @@ L["Search rules"] = true
 -- Rekili/Options/RotationEditorWindow.lua
 L["Open Addon Settings"] = true
 
+-- Rekili/Options/TrackerLooks.lua
+L["HUD library"] = true
+L["Close"] = true
+L["Save this look"] = true
+L["Choose a new name."] = true
+L["Saved looks"] = true
+L["Confirm"] = true
+L["Copy this code or paste a shared look."] = true
+L["Apply appearance"] = true
+L["Invalid HUD code. Your settings are unchanged."] = true
+L["Current look"] = true
+L["Keeps your rotation, custom IDs, visibility, filters and row positions."] = true
+
 -- Rekili/Options/TrackerEditor.lua
 L["Buff"] = true
 L["Debuff"] = true
 L["Proc"] = true
 L["Copy"] = true
-L["Confirm"] = true
 L["Enter a valid spell ID."] = true
 L["Remove a custom effect to add another."] = true
 L["This effect is already tracked."] = true
@@ -1282,9 +1310,20 @@ L["Custom effect"] = true
 L["Spell ID"] = true
 L["Type"] = true
 L["Add effect"] = true
+L["Drag an effect in the preview to move it."] = true
 L["Try in game · 10 s"] = true
 L["Live preview"] = true
 L["HUD scale"] = true
+L["HUD · Detailed"] = true
+L["HUD · Raid"] = true
+L["HUD · Minimal"] = true
+L["Motion · Subtle"] = true
+L["Motion · Full"] = true
+L["Motion · Off"] = true
+L["Spell cost"] = true
+L["Shade the cost of the current spell on the resource bar when known."] = true
+L["Pin in Raid"] = true
+L["Reserve a fixed place for the selected effect in Raid. Reset restores automatic pins."] = true
 L["Remove this custom effect and its settings?"] = true
 L["Reset only this effect to its original settings."] = true
 L["Icon size"] = true
@@ -1324,7 +1363,6 @@ L["Level %d"] = true
 L["Unavailable"] = true
 L["Skipped"] = true
 L["Copy with Ctrl+C or Cmd+C"] = true
-L["Close"] = true
 L["Bags %d   Bank %s   Mail %s"] = true
 L["Alts %d"] = true
 L["Click to copy the name for the auction house."] = true
@@ -1366,8 +1404,38 @@ L["Status"] = true
 L["Time left"] = true
 L["Tracking"] = true
 L["Copy list"] = true
+L["Encounter plan"] = true
 L["Show preparation and combat item hints beside the rotation. Healing uses Defensives."] = true
 L["Open the supply planner after combat."] = true
+
+-- Rekili/Options/StrategyPlanner.lua
+L["Follow your own priority for this encounter."] = true
+L["Keep the defensive potion ready while tanking."] = true
+L["Use tea at %d energy or less."] = true
+L["Rage potion from %d s at 40 rage or less."] = true
+L["Use a damage potion during burst if mana allows."] = true
+L["Save for mana. Consider damage in the final %d s."] = true
+L["Early damage potion, then mana if needed."] = true
+L["Keep the shared potion cooldown for mana."] = true
+L["Damage potion from %d s if health and mana allow."] = true
+L["Check the mana deficit before using a restore."] = true
+L["Use history · On"] = true
+L["Use history · Off"] = true
+L["Median %d s  ·  %d kills"] = true
+L["Manual preview"] = true
+L["Last kill %d s  ·  difference from forecast %+.0f s"] = true
+L["Win twice on this difficulty to enable a fallback estimate."] = true
+L["Median net mana change per kill  %+.0f%%"] = true
+L["No comparable mana readings."] = true
+L["Shared potion cooldown  ·  %d possible uses"] = true
+L["Preview · 5 pieces"] = true
+L["Preview · 0–4 pieces"] = true
+L["Arcane Power  ·  %d s  ·  %d full windows"] = true
+L["Manaflare Regalia. Equipped cooldown %d s. Assumes an immediate first cast."] = true
+L["Earliest possible timings. Availability and your priority still apply."] = true
+L["Fight length"] = true
+L["When no live estimate is available, item hints can use previous kills. Your rotation stays unchanged."] = true
+L["Boss %d · Difficulty %d"] = true
 
 -- Rekili/Options/EllesmereUI.lua
 L["Position and scale"] = true
@@ -1404,6 +1472,47 @@ L["A recommendation listener for the %s display was not registered: %d listeners
 -- Rekili/Integrations/RotationLog.lua
 L["Rotation log on. %d events saved on reload or logout."] = true
 L["Rotation log off. %d events retained."] = true
+
+-- Rekili/UI/FightReview.lua
+L["Succeeded"] = true
+L["Interrupted"] = true
+L["Failed"] = true
+L["Item #%d"] = true
+L["Shown %d ms earlier"] = true
+L["Cost %d"] = true
+L["Channel ended %d ms before its timer. Hits are unknown."] = true
+L["Request time unavailable. The first recorded cast event is shown."] = true
+L["%s was first seen %d ms before the request."] = true
+L["No recorded Primary recommendation at request time."] = true
+L["A different spell was requested. The log cannot tell why."] = true
+L["Request relative to the predicted time: %+d ms"] = true
+L["Request time recorded."] = true
+L["Practice"] = true
+L["Fight review"] = true
+L["Enable /rek log on before your next fight."] = true
+L["No spell requests or casts were recorded in this fight."] = true
+L["Finish a fight with the rotation log on, then use /rek review."] = true
+L["Victory"] = true
+L["Wipe"] = true
+L["Earlier fight"] = true
+L["Last fight"] = true
+L["Duration"] = true
+L["Successful casts"] = true
+L["Matches"] = true
+L["Longest interval"] = true
+L["Longest time between successful requests, including cast time."] = true
+L["Other casts"] = true
+L["Shown by Rekili"] = true
+L["Your spell"] = true
+L["Early stops %d"] = true
+L["Recent procs %d"] = true
+L["Spell changes %d"] = true
+L["Previous cast"] = true
+L["Next cast"] = true
+L["Open the review after combat."] = true
+L["Start practice before combat."] = true
+L["Practice armed. After the next fight, your review will open."] = true
+L["Practice cancelled."] = true
 
 -- Rekili/Engine/Sim/Scripts.lua
 L["This priority compares %s with %d exact values; Rekili can watch %d. Those conditions use the nearest 1%% instead."] = true

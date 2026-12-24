@@ -46,9 +46,18 @@ function S.Tick(d, out, now)
     local item, label, count = S.Advice(T.Current(), now, out)
     if item then
         f = f or create(d)
-        f.icon:SetTexture(item.icon)
-        f.count:SetText(count)
-        f.label:SetText(label)
+        if f.texture ~= item.icon then
+            f.texture = item.icon
+            f.icon:SetTexture(item.icon)
+        end
+        if f.quantity ~= count then
+            f.quantity = count
+            f.count:SetText(count)
+        end
+        if f.reason ~= label then
+            f.reason = label
+            f.label:SetText(label)
+        end
         f:Show()
     elseif f then
         f:Hide()

@@ -42702,6 +42702,8 @@ options.toggles.troubleshooting.snapshot.key	name	Snapshot
 ~message	/rekili fix toggles	Minor Cooldowns: ON
 ~message	/rekili fix toggles	Movement: ON
 ~message	/rekili fix toggles	Potions: ON
+~message	/rekili help	/rek plan for encounter timing, /rek review for the last fight, /rek train for practice.
+~message	/rekili help	/rek why explains the current pick. /rek perf [on/off] reports performance.
 ~message	/rekili help	Display Mode Control (currently |cFFFFD100automatic|r):\n - Toggle Mode: |cFFFFD100/rek set mode|r\n - Set specific mode:\n   - |cFFFFD100/rek set mode automatic|r\n   - |cFFFFD100/rek set mode single|r\n   - |cFFFFD100/rek set mode aoe|r\n   - |cFFFFD100/rek set mode dual|r\n   - |cFFFFD100/rek set mode reactive|r\n\n
 ~message	/rekili help	Other available commands:\n - |cFFFFD100/rekili priority|r - View or change priority settings\n - |cFFFFD100/rekili profile|r - View or change profiles\n - |cFFFFD100/rekili move|r - Unlock or lock the UI for positioning\n - |cFFFFD100/rekili enable|r or |cFFFFD100/rekili disable|r - Enable or disable the addon\n
 ~message	/rekili help	Presets: |cFFFFD100/rek set preset name|r applies one of your specialization's presets (unsaved changes are discarded).
@@ -42735,6 +42737,8 @@ options.toggles.troubleshooting.snapshot.key	name	Snapshot
 ~message	/rekili priority Nope	No match found for priority 'nope'.\nValid options are: |cFFFFD100Shadow (Wowhead)|r, |cFFFFD100Shadow (wowsims.com)|r.
 ~message	/rekili profile	Use |cFFFFD100/rekili profile name|r to swap profiles. Valid profile names are:\n - |cFFFFD100Default|r |cFF00FF00(current)|r
 ~message	/rekili profile Nope	Invalid profile name. Please choose a valid profile.
+~message	/rekili set	/rek plan for encounter timing, /rek review for the last fight, /rek train for practice.
+~message	/rekili set	/rek why explains the current pick. /rek perf [on/off] reports performance.
 ~message	/rekili set	Display Mode Control (currently |cFFFFD100automatic|r):\n - Toggle Mode: |cFFFFD100/rek set mode|r\n - Set specific mode:\n   - |cFFFFD100/rek set mode automatic|r\n   - |cFFFFD100/rek set mode single|r\n   - |cFFFFD100/rek set mode aoe|r\n   - |cFFFFD100/rek set mode dual|r\n   - |cFFFFD100/rek set mode reactive|r\n\n
 ~message	/rekili set	Other available commands:\n - |cFFFFD100/rekili priority|r - View or change priority settings\n - |cFFFFD100/rekili profile|r - View or change profiles\n - |cFFFFD100/rekili move|r - Unlock or lock the UI for positioning\n - |cFFFFD100/rekili enable|r or |cFFFFD100/rekili disable|r - Enable or disable the addon\n
 ~message	/rekili set	Presets: |cFFFFD100/rek set preset name|r applies one of your specialization's presets (unsaved changes are discarded).

@@ -12,6 +12,11 @@ return {
         "raid",
         "supplies",
         "log",
+        "plan",
+        "review",
+        "train",
+        "why",
+        "perf",
         "priority",
         "spec",
         "profile",
@@ -23,6 +28,16 @@ return {
         "snapshot",
     },
     public = {
+        plan = {
+            does = "Previews the active specialization’s item timing using a chosen duration or recent boss kills.",
+        },
+        review = { does = "Opens the last completed fight and its recorded casts and recommendations out of combat." },
+        train = { does = "Arms or cancels an automatic report for the next practice fight." },
+        why = { does = "Prints the first Primary recommendation’s rule and estimated cost." },
+        perf = {
+            usage = "perf [on | off]",
+            does = "Reports combat update times and proc latency. Turn the live readout on or off.",
+        },
         log = {
             usage = "log [status | on | off | clear]",
             does = "Checks, enables, pauses or clears this character's local recommendation and cast history.",

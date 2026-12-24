@@ -2,7 +2,8 @@
 -- Only this module owns its frames. Preview values never enter Rekili's simulation.
 local _, ns = ...
 local T, F = ns.Trackers, ns.Facade
-local L, Tips = ns.L, ns.UI.Tooltips
+local L = ns.L
+local Tips = ns.UI.Tooltips
 local CreateFrame = F.CreateFrame
 local floor, max, min, ceil = math.floor, math.max, math.min, math.ceil
 local atlas = "Interface\\AddOns\\Rekili\\Media\\Orbs.tga"
@@ -30,11 +31,11 @@ local tenths = {}
 for i = 0, 100 do
     tenths[i] = string.format("%.1f", i / 10)
 end
-local function clock(left)
+local function clock(left, quiet)
     if not left then
         return ""
     end
-    if left < 10 then
+    if not quiet and left < 10 then
         return tenths[max(0, ceil(left * 10))]
     end
     return tostring(ceil(left))
@@ -43,6 +44,37 @@ end
 local function place(obj, parent, x, y)
     obj:ClearAllPoints()
     obj:SetPoint("CENTER", parent, "CENTER", x, y)
+end
+
+-- These regions belong to the renderer. Compare scalar values (the editor
+-- can mutate colors in place), not the identity of pooled recommendations.
+local function write(label, value)
+    if label.lastText ~= value then
+        label.lastText = value
+        label:SetText(value)
+    end
+end
+
+local function tint(region, color, apply)
+    local r, g, b = color[1], color[2], color[3]
+    if region.red ~= r or region.green ~= g or region.blue ~= b then
+        region.red, region.green, region.blue = r, g, b
+        apply(region, r, g, b)
+    end
+end
+
+local function show(region, on)
+    if region.drawn ~= on then
+        region.drawn = on
+        region:SetShown(on)
+    end
+end
+
+local function size(region, w, h)
+    if region.width ~= w or region.height ~= h then
+        region.width, region.height = w, h
+        region:SetSize(w, h)
+    end
 end
 
 local function standardFont(text, size)
@@ -165,6 +197,7 @@ local function skin(b, theme, api, hover)
         return
     end
     b.round, b.diameter, b.sprite = round, nil, nil
+    b.rim.red = nil
     if round then
         b.Texture:AddMaskTexture(b.mask)
         b.rim:SetTexture(atlas)
@@ -253,6 +286,7 @@ function T.NewPanel(parent)
     f:EnableMouse(false)
     f.main = orb(f, "main")
     f.main.hoverOnly = true
+    f.main.diagnosticHover = true
     f.main.display, f.main.index = "Primary", 1
     f.main:SetPoint("LEFT", f, "LEFT", 4, 0)
     -- Only the current action participates in button handling and proc glow.
@@ -274,6 +308,7 @@ function T.NewPanel(parent)
     for i = 0, 6 do
         rail.ticks[i] = flat(rail, "BORDER", 2, i % 2 == 0 and 8 or 5, 0, 0, 0.95, 0.87, 0.66, 0.86)
     end
+    rail.windows = { rail:CreateTexture(nil, "ARTWORK"), rail:CreateTexture(nil, "ARTWORK") }
     local resource = CreateFrame("Frame", nil, f.rows.resource)
     Tips.Attach(resource)
     resource:SetMouseClickEnabled(false)
@@ -282,6 +317,16 @@ function T.NewPanel(parent)
     resource.bg:SetAllPoints(resource)
     resource.fill = resource:CreateTexture(nil, "ARTWORK")
     resource.fill:SetPoint("LEFT", resource, "LEFT", 2, 0)
+    resource.cost = resource:CreateTexture(nil, "ARTWORK", nil, 1)
+    resource.cost:SetPoint("RIGHT", resource.fill, "RIGHT")
+    resource.cost:SetColorTexture(0.9, 0.94, 1, 0.58)
+    resource.after = resource:CreateTexture(nil, "ARTWORK", nil, 2)
+    resource.after:SetPoint("CENTER", resource.cost, "LEFT")
+    resource.after:SetColorTexture(1, 1, 1)
+    resource.free = label(resource, 11)
+    resource.free:SetPoint("LEFT", resource, "LEFT", 16, 0)
+    resource.free:SetText(L["Free"])
+    resource.free:SetTextColor(unpack(ice))
     resource.value = label(resource, 13)
     resource.value:SetPoint("RIGHT", resource, "RIGHT", -3, 0)
     resource:Hide()
@@ -326,18 +371,60 @@ local function layout(f, orbs, timers, orbHeight, timerHeight, mode)
     for i = 0, 6 do
         place(rail.ticks[i], rail, (i - 3) * width / 6, 0)
     end
+    for i, t in ipairs(rail.windows) do
+        t:ClearAllPoints()
+        t:SetPoint("LEFT", rail, "LEFT", 0, -timerHeight / 2 - 2 * i)
+    end
     f.resource:SetWidth(width)
+    place(f.resource, f.rows.resource, 0, 0)
 end
 
 local function clearExtra(pool, n)
     for i = n + 1, #pool do
-        pool[i]:Hide()
+        show(pool[i], false)
     end
+end
+
+-- Reserve the configured size of each pin even while the effect is down.
+-- An explicit selection supersedes the automatic class defaults.
+local function raidSlots(f)
+    local count, total = 0, 0
+    local function pin(row)
+        if row and not row.pinned and not row.c.hidden and row.c.pinned ~= false and not row.meter and not row.lane then
+            row.pinned = true
+            count = count + 1
+        end
+    end
+    for i = 1, f.n do
+        local r = f.cells[i]
+        if r.c.pinned then pin(r) end
+    end
+    if count == 0 then
+        pin(f.crystals.row)
+        for i = 1, f.n do
+            if count >= 2 then break end
+            if f.cells[i].e.action then pin(f.cells[i]) end
+        end
+        for i = 1, f.n do
+            if count >= 2 then break end
+            pin(f.cells[i])
+        end
+    end
+    for i = 1, f.n do
+        local r = f.cells[i]
+        if not r.c.hidden and not r.meter and not r.lane then
+            r.raidSize = r.pinned and r.size or min(r.size, 28)
+            total = total + r.raidSize + 4
+        end
+    end
+    f.raidRatio = min(1, (f.stripWidth + 4) / max(1, total))
 end
 
 -- Cache texture choices and layout options outside the frame loop.
 function T.ConfigurePanel(f, spec, p, mode)
     f.spec, f.settings = spec, p
+    f.raid, f.minimal = p.density == "raid", p.density == "minimal"
+    f.timeline = p.timeline ~= false and not f.minimal
     f.n = #spec.effects + #p.custom
     local nOrbs, nTimers = 0, 0
     local orbHeight, timerHeight = 44, 0
@@ -351,8 +438,9 @@ function T.ConfigurePanel(f, spec, p, mode)
         row.size = c.size or T.Size(e)
         row.meter = e.kind == "resource" and e.power ~= 4
         row.lane = e.kind == "cooldown"
+        row.widget, row.pinned = nil, false
         f.cells[i] = row
-        if row.lane and not c.hidden and p.timeline ~= false then
+        if row.lane and not c.hidden and f.timeline then
             nTimers = nTimers + 1
             timerHeight = max(timerHeight, row.size)
         elseif not row.lane and not row.meter and not c.hidden then
@@ -360,6 +448,7 @@ function T.ConfigurePanel(f, spec, p, mode)
             orbHeight = max(orbHeight, row.size)
         end
     end
+    if f.raid then nTimers = min(2, nTimers) end
     for i = #f.orbs + 1, nOrbs do
         f.orbs[i] = orb(f.rows.buffs)
     end
@@ -372,10 +461,12 @@ function T.ConfigurePanel(f, spec, p, mode)
     appearance(f, p.theme, mode ~= "edit")
     layout(f, nOrbs, nTimers, orbHeight, timerHeight, mode)
     T.ConfigureCrystals(f)
-    f.rail:SetShown(p.timeline ~= false)
+    if f.raid then raidSlots(f) end
+    f.timeline = nTimers > 0
+    show(f.rail, f.timeline)
 end
 
-local function drawEffect(b, r, x, size)
+local function drawEffect(b, r, x, diameter, quiet)
     local e, c, amount = r.e, r.c, r.amount
     local segmented = e.key == "arcane_blast" or e.key == "heating_up"
     local index = 9
@@ -389,41 +480,87 @@ local function drawEffect(b, r, x, size)
         index = 10
     end
     sprite(b, index)
-    resize(b, size, segmented and 0.53 or r.lane and 0.85 or 0.74)
+    resize(b, diameter, segmented and 0.53 or r.lane and 0.85 or 0.74)
     local row = b:GetParent()
-    place(b, row, x + (c.x or 0) - row.dx, (r.lane and -5 or 5) + (c.y or 0) - row.dy)
+    local y = (r.lane and -5 or 5) + (c.y or 0) - row.dy
+    x = x + (c.x or 0) - row.dx
+    if b.anchorX ~= x or b.anchorY ~= y then
+        b.anchorX, b.anchorY = x, y
+        place(b, row, x, y)
+    end
     if b.file ~= r.texture then
         b.Texture:SetTexture(r.texture)
         b.file = r.texture
     end
+    if r.lane then
+        local beyond = not r.left or r.left > 30
+        if b.beyond ~= beyond then
+            b.beyond = beyond
+            b.Texture:SetDesaturated(beyond)
+        end
+    end
     local color = r.urgent and red or r.color
-    b.rim:SetDesaturated(c.color ~= nil or b.theme == "lunar")
-    b.rim:SetVertexColor(unpack(c.color or (b.theme == "rekili" and white or silver)))
-    b.value:SetText(amount and (amount > 1 or e.max) and floor(amount) or "")
-    b.time:SetText(clock(r.left))
-    b.time:SetTextColor(unpack(color))
-    b.light:SetShown(r.spend or false)
+    local desaturated = c.color ~= nil or b.theme == "lunar"
+    if b.rim.desaturated ~= desaturated then
+        b.rim.desaturated = desaturated
+        b.rim:SetDesaturated(desaturated)
+    end
+    tint(b.rim, c.color or (b.theme == "rekili" and white or silver), b.rim.SetVertexColor)
+    write(b.value, amount and (amount > 1 or e.max) and floor(amount) or "")
+    write(b.time, r.lane and not r.left and "?" or clock(r.left, quiet and not r.urgent))
+    tint(b.time, color, b.time.SetTextColor)
+    show(b.light, r.spend or false)
     Tips.Effect(b, e, r.title, r.instance, amount)
-    b:Show()
+    r.widget = b
+    show(b, true)
 end
 
-local function meter(f, r)
+-- The light segment is the cost of the first recommendation, in the same
+-- units as the bar. Never promise that a future resource gain has landed.
+local function costOf(f, r, rec, sampleCost, fill)
+    if f.spec.trackerOnly or f.settings.showCost == false then return end
+    if sampleCost then return sampleCost end
+    if not rec or rec.item or rec.resource_type ~= r.e.key or not r.capacity or r.capacity <= 0 then return end
+    local cost = rec.cost
+    if type(cost) ~= "number" or cost < 0 then return end
+    local lower = rec.floors and rec.floors[r.e.key]
+    if (lower and lower < cost) or (r.lower and r.lower < cost) then return end
+    local fraction = cost / r.capacity
+    if fraction <= fill then return fraction end
+end
+
+local function meter(f, r, rec, sampleCost)
     local b = f.resource
     local height = max(4, floor(r.size * 0.24))
     local amount = floor(r.amount)
-    place(b, f.rows.resource, 0, 0)
-    b:SetHeight(height + 4)
-    b.fill:SetColorTexture(unpack(r.color))
-    b.fill:SetSize(max(0.1, min(1, r.amount / (r.e.max or 100)) * (f.stripWidth - 4)), height)
-    b.fill:SetShown(amount > 0)
-    b.value:SetText(r.e.power == 0 and (amount .. "%") or amount)
+    local width = f.stripWidth - 4
+    if b.height ~= height then
+        b.height = height
+        b:SetHeight(height + 4)
+        b.after:SetSize(1.5, height + 2)
+    end
+    tint(b.fill, r.color, b.fill.SetColorTexture)
+    -- Mana is already a percentage. Rage and energy are in live points,
+    -- including bonuses to the pool size from talents or racial effects.
+    local maximum = r.e.power == 0 and 100 or r.capacity or r.e.max
+    local fill = min(1, r.amount / maximum)
+    size(b.fill, max(0.1, fill * width), height)
+    show(b.fill, amount > 0)
+    write(b.value, r.e.power == 0 and (amount .. "%") or amount)
+    local fraction = costOf(f, r, rec, sampleCost, fill)
+    local paid = fraction ~= nil and fraction > 0 and amount > 0
+    if paid then size(b.cost, max(0.1, fraction * width), height) end
+    show(b.cost, paid)
+    show(b.after, paid)
+    show(b.free, fraction == 0)
     Tips.Effect(b, r.e, r.title)
-    b:Show()
+    r.widget = b
+    show(b, true)
 end
 
 -- Preserve the time ordering of simultaneous cooldowns. Separating nearby
 -- markers horizontally keeps their clocks readable even at the 30s boundary.
-local function timers(f, n)
+local function timers(f, n, first, second)
     local rows = f.scratch
     local width = f.stripWidth
     local left, right = -width / 2, width / 2
@@ -437,11 +574,21 @@ local function timers(f, n)
     for i = 1, n do
         local r = rows[i]
         local x = max(r.x, left + r.drawSize / 2)
-        drawEffect(f.timers[i], r, x, r.drawSize)
+        drawEffect(f.timers[i], r, x, r.drawSize, f.raid)
         left = x + r.drawSize / 2 + 4
     end
     clearExtra(f.timers, n)
-    f.rail:SetShown(f.settings.timeline ~= false and n > 0)
+    -- Measured from the origin, unaffected by icon collision offsets. Clip
+    -- nothing beyond the horizon into a misleading "ready at 30" window.
+    for i, t in ipairs(f.rail.windows) do
+        local r = i == 1 and first or second
+        if r then
+            tint(t, r.urgent and red or r.color, t.SetColorTexture)
+            size(t, max(0.5, floor(r.left * width / 30 * 2 + 0.5) / 2), 1.5)
+        end
+        show(t, r ~= nil)
+    end
+    show(f.rail, f.timeline and (n > 0 or first ~= nil))
 end
 
 local function targetType()
@@ -564,11 +711,11 @@ local function drawAction(b, rec, texture)
         b.Image = texture
         b.Texture:SetTexture(texture)
     end
-    b.key:SetText(rec and rec.keybind or "")
+    write(b.key, rec and rec.keybind or "")
     if rec then
         Tips.Recommendation(b, rec)
     end
-    b:Show()
+    if not b:IsShown() then b:Show() end
 end
 
 local function drawPress(f, rec, texture, spend, now, resolved)
@@ -578,22 +725,55 @@ local function drawPress(f, rec, texture, spend, now, resolved)
     drawAction(b, rec, texture)
     local wait = rec and rec.exact_time and rec.exact_time - now
     local range = resolved and resolved.inRange == false
-    b.Texture:SetDesaturated((wait and wait > Rekili.Engine.READY) or Rekili.Pause or false)
-    if range then
-        b.Texture:SetVertexColor(1, 0.32, 0.25)
-    else
-        b.Texture:SetVertexColor(1, 1, 1)
+    local dim = (wait and wait > Rekili.Engine.READY) or Rekili.Pause or false
+    if b.dim ~= dim then
+        b.dim = dim
+        b.Texture:SetDesaturated(dim)
+    end
+    if b.outOfRange ~= range then
+        b.outOfRange = range
+        b.Texture:SetVertexColor(1, range and 0.32 or 1, range and 0.25 or 1)
     end
     local marker = rec and indicators[rec.indicator]
-    if marker then
+    if marker and b.marker ~= marker then
+        b.marker = marker
         b.Icon:SetTexture(marker)
     end
-    b.Icon:SetShown(marker ~= nil)
-    b.time:SetText(spend and clock(spend.left) or "")
-    b.time:SetTextColor(unpack(spend and spend.urgent and red or gold))
-    b.value:SetText(wait and wait > Rekili.Engine.READY and clock(wait) or "")
-    b.caption:SetText(rec and rec.caption or "")
-    b.light:SetShown(spend ~= nil)
+    show(b.Icon, marker ~= nil)
+    write(b.time, spend and clock(spend.left, f.raid and not spend.urgent) or "")
+    tint(b.time, spend and spend.urgent and red or gold, b.time.SetTextColor)
+    write(b.value, wait and wait > Rekili.Engine.READY and clock(wait) or "")
+    write(b.caption, rec and rec.caption or "")
+    show(b.light, spend ~= nil)
+end
+
+local function drawBuffs(f, total)
+    local ratio = f.raid and f.raidRatio or min(1, (f.stripWidth + 4) / max(1, total))
+    local x, seen = (4 - total) * 0.5 * ratio, 0
+    if f.raid then
+        x = -f.stripWidth / 2
+        for i = 1, f.n do
+            local r = f.cells[i]
+            if r.pinned then
+                local diameter = r.raidSize * ratio
+                if r.visible then
+                    seen = seen + 1
+                    drawEffect(f.orbs[seen], r, x + diameter / 2, diameter, true)
+                end
+                x = x + diameter + 4 * ratio
+            end
+        end
+    end
+    for i = 1, f.n do
+        local r = f.cells[i]
+        if r.extra then
+            seen = seen + 1
+            local diameter = (f.raid and r.raidSize or r.size) * ratio
+            drawEffect(f.orbs[seen], r, x + diameter / 2, diameter, f.raid)
+            x = x + diameter + 4 * ratio
+        end
+    end
+    clearExtra(f.orbs, seen)
 end
 
 function T.Paint(f, now, out, elapsed, resolved)
@@ -610,18 +790,24 @@ function T.Paint(f, now, out, elapsed, resolved)
             press = T.Recommended(now)
         end
     end
-    local target = not preview and targetType()
+    local target
     local total, lane, spend, resource = 0, 0, nil, nil
+    local first, second
     for i = 1, f.n do
         local r = f.cells[i]
         local e, c = r.e, r.c
         local up, count, left, instance
-        if not c.hidden then
+        r.widget, r.extra = nil, false
+        if r.meter then r.capacity, r.lower = nil, nil end
+        if not c.hidden and (not r.lane or f.timeline) then
             if preview then
                 up, count, left = sample(r, i, elapsed)
             else
-                up, count, left, instance = T.Read(e, now)
+                up, count, left, instance = T.Read(e, now, r)
             end
+        end
+        if up and not preview and not target and c.target and c.target ~= "any" then
+            target = targetType()
         end
         r.visible = T.Visible(c, up, count, left, preview and (c.target or "enemy") or target)
         if r.visible then
@@ -634,7 +820,7 @@ function T.Paint(f, now, out, elapsed, resolved)
             if r.meter then
                 resource = r
             elseif r.lane then
-                if f.settings.timeline ~= false then
+                if not f.raid or (left and left <= 30) then
                     lane = lane + 1
                     local pos = lane
                     while pos > 1 and (f.scratch[pos - 1].left or math.huge) > (left or math.huge) do
@@ -643,29 +829,28 @@ function T.Paint(f, now, out, elapsed, resolved)
                     end
                     f.scratch[pos] = r
                 end
-            else
-                total = total + r.size + 4
+            elseif r.pinned or r.urgent or r.spend or not (f.raid or f.minimal) then
+                r.extra = not r.pinned
+                if not f.raid then total = total + r.size + 4 end
+                if f.timeline and left and left > 0 and left <= 30 and (e.kind == "buff" or e.kind == "proc")
+                    and (not e.unit or e.unit == "player") and (preview or e.observed or instance) then
+                    if not first or left < first.left then
+                        first, second = r, first
+                    elseif not second or left < second.left then
+                        second = r
+                    end
+                end
             end
         end
     end
-    local ratio = min(1, (f.stripWidth + 4) / max(1, total))
-    local x, seen = (4 - total) * 0.5 * ratio, 0
-    for i = 1, f.n do
-        local r = f.cells[i]
-        if r.visible and not r.lane and not r.meter then
-            seen = seen + 1
-            local size = r.size * ratio
-            drawEffect(f.orbs[seen], r, x + size / 2, size)
-            x = x + size + 4 * ratio
-        end
-    end
-    clearExtra(f.orbs, seen)
-    T.PaintCrystals(f)
-    timers(f, lane)
+    drawBuffs(f, total)
+    T.PaintCrystals(f, elapsed or now)
+    timers(f, f.raid and min(lane, 2) or lane, first, second)
     if resource then
-        meter(f, resource)
+        local free = preview and spend and (spend.e.key == "missile_barrage" or spend.e.key == "clearcasting")
+        meter(f, resource, texture and rec, preview and (free and 0 or 0.14))
     else
-        f.resource:Hide()
+        show(f.resource, false)
     end
     if not texture or f.spec.trackerOnly then
         T.ClearActions(f)
@@ -677,6 +862,6 @@ function T.Paint(f, now, out, elapsed, resolved)
             f.next:Hide()
         end
     end
-    f:Show()
+    if not f:IsShown() then f:Show() end
     return spend and press
 end

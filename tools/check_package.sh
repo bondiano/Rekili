@@ -10,11 +10,11 @@ for f in Rekili_JasnahMage.toc Consumables.lua Priorities.lua ReviewData.lua Rev
 need Rekili/LICENSE
 need Rekili/embeds.xml
 need Rekili/Media/Orbs.tga
-for f in Catalog Model Readings Panel Display; do need "Rekili/UI/Trackers/$f.lua"; done
-need Rekili/Options/TrackerEditor.lua
-for f in Catalog Timings Model Advisor Display; do need "Rekili/UI/Supplies/$f.lua"; done
-need Rekili/Integrations/SupplyStock.lua
-need Rekili/Options/SupplyPlanner.lua
+for f in Catalog Model Readings Crystals Rows Panel Display; do need "Rekili/UI/Trackers/$f.lua"; done
+for f in Catalog Timings Model Advisor Strategy Display; do need "Rekili/UI/Supplies/$f.lua"; done
+for f in SupplyStock RotationLog FightHistory; do need "Rekili/Integrations/$f.lua"; done
+for f in TrackerEditor TrackerLooks SupplyPlanner StrategyPlanner CombatTools; do need "Rekili/Options/$f.lua"; done
+need Rekili/UI/FightReview.lua
 need Rekili/Options/BlizzardEditMode.lua
 for icon in Rekili General Displays Abilities Toggles Editor Cooldowns Profiles Search Snapshots Info Notifications \
     Potions Power Defensives Priorities DRUID HUNTER MAGE PALADIN PRIEST ROGUE SHAMAN WARLOCK WARRIOR JasnahMage \

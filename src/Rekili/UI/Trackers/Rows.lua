@@ -70,7 +70,7 @@ function T.LayoutRows(f, orbHeight, timerHeight, mode)
     end
     for i = 1, f.n do
         local r = f.cells[i]
-        if not r.c.hidden and (not r.lane or p.timeline ~= false) then
+        if not r.c.hidden and (not r.lane or f.timeline) then
             local row = r.meter and rows.resource or r.lane and rows.cooldowns or rows.buffs
             include(row, r.c.x or 0, r.c.y or 0)
         end

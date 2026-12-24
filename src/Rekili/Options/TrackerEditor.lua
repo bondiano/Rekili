@@ -5,7 +5,7 @@ local T, theme = ns.Trackers, ns.RotationEditorTheme
 local L = ns.L
 local F, gui = ns.Facade, LibStub("AceGUI-3.0")
 local create, ink = F.CreateFrame, theme.colors
-local width, height, rail = 980, 658, 264
+local width, height, rail = 980, 702, 264
 local pageSize = 8
 local window, selectSpec, refresh
 local kinds =
@@ -238,18 +238,28 @@ local function buildRail(f)
     f.feedback = text(f, "small", "", 15, 628, 236, 26, "CENTER")
     f.feedback:SetTextColor(unpack(ink.alert))
     f.feedback:SetWordWrap(true)
+    local hint = text(f, "small", L["Drag an effect in the preview to move it."], 17, 656, 230, 41)
+    hint:SetWordWrap(true)
 end
 
 local function buildControls(f)
     local x, w = rail + 20, width - rail - 40
     local work = f:CreateTexture(nil, "BACKGROUND", nil, 0)
     place(work, rail, 49, width - rail - 2, height - 51):SetColorTexture(unpack(ink.work))
-    f.specName = text(f, "hero", "", x, 61, 425, 31)
+    f.specName = text(f, "hero", "", x, 61, 354, 31)
     f.demo = button(f, L["Try in game · 10 s"], x + w - 164, 61, 164, 30, function()
         f:Hide()
         T.Demo(f.spec)
     end)
     mark(f.demo, true)
+    f.share = button(f, L["HUD library"], x + w - 312, 61, 138, 30, function()
+        T.OpenLooks(f, function(code)
+            if not T.ImportLook(f.spec, current(f), code) then return false end
+            T.Changed(f.spec)
+            refresh(f)
+            return true
+        end)
+    end)
     f.preview = place(create("Frame", nil, f), x, 102, w, 185)
     theme.Panel(f.preview, "card")
     f.preview:SetClipsChildren(true)
@@ -265,11 +275,33 @@ local function buildControls(f)
         changed(f, "timeline", p.timeline == false, true)
     end)
     field(f, "scale", L["HUD scale"], x + 401, 297, w - 401, 60, 150, 5)
-    line(f, x, 348, w)
-    f.icon = image(f, nil, x, 364, 37)
-    f.title = text(f, "title", "", x + 49, 362, 316, 22)
-    f.meta = text(f, "small", "", x + 49, 383, 316, 19)
-    f.remove = button(f, L["Remove"], x + w - 292, 368, 92, 28, function(self)
+    f.density = dropdown(f, x, 348, 162, function(key)
+        changed(f, "density", key, true)
+    end)
+    f.density:SetList({
+        detailed = L["HUD · Detailed"], raid = L["HUD · Raid"], minimal = L["HUD · Minimal"],
+    }, { "detailed", "raid", "minimal" })
+    f.motion = dropdown(f, x + 172, 348, 191, function(key)
+        changed(f, "motion", key, true)
+    end)
+    f.motion:SetList({
+        subtle = L["Motion · Subtle"], full = L["Motion · Full"], off = L["Motion · Off"],
+    }, { "subtle", "full", "off" })
+    f.cost = button(f, L["Spell cost"], x + 376, 348, 139, 28, function()
+        local p = current(f)
+        changed(f, "showCost", p.showCost == false, true)
+    end)
+    tip(f.cost, L["Shade the cost of the current spell on the resource bar when known."])
+    f.pin = button(f, L["Pin in Raid"], x + 525, 348, w - 525, 28, function()
+        local cell = f.preview.trackerPreview.cells[f.index]
+        changed(f, "pinned", not (cell.pinned or cell.c.pinned))
+    end)
+    tip(f.pin, L["Reserve a fixed place for the selected effect in Raid. Reset restores automatic pins."])
+    line(f, x, 392, w)
+    f.icon = image(f, nil, x, 408, 37)
+    f.title = text(f, "title", "", x + 49, 406, 316, 22)
+    f.meta = text(f, "small", "", x + 49, 427, 316, 19)
+    f.remove = button(f, L["Remove"], x + w - 292, 412, 92, 28, function(self)
         if not confirm(f, self, L["Remove this custom effect and its settings?"]) then
             return
         end
@@ -280,49 +312,49 @@ local function buildControls(f)
         refresh(f)
     end)
     f.remove.label:SetTextColor(unpack(ink.alert))
-    f.reset = button(f, L["Reset"], x + w - 192, 368, 84, 28, function()
+    f.reset = button(f, L["Reset"], x + w - 192, 412, 84, 28, function()
         local p, e = current(f)
         p.effects[e.key] = nil
         T.Changed(f.spec)
         refresh(f)
     end)
     tip(f.reset, L["Reset only this effect to its original settings."])
-    f.visible = button(f, "", x + w - 100, 368, 100, 28, function()
+    f.visible = button(f, "", x + w - 100, 412, 100, 28, function()
         local _, _, c = current(f)
         changed(f, "hidden", not (c and c.hidden))
     end)
 
-    field(f, "size", L["Icon size"], x, 421, 208, 24, 72, 1)
-    field(f, "x", L["Horizontal offset"], x + 234, 421, 208, -100, 100, 1)
-    field(f, "y", L["Vertical offset"], x + 468, 421, 208, -100, 100, 1)
-    text(f, "label", L["Color"], x, 474, 72, 26)
+    field(f, "size", L["Icon size"], x, 465, 208, 24, 72, 1)
+    field(f, "x", L["Horizontal offset"], x + 234, 465, 208, -100, 100, 1)
+    field(f, "y", L["Vertical offset"], x + 468, 465, 208, -100, 100, 1)
+    text(f, "label", L["Color"], x, 518, 72, 26)
     f.swatches = {}
     for i, rgb in ipairs(palette) do
-        local b = button(f, nil, x + 69 + (i - 1) * 29, 474, 25, 25, function()
+        local b = button(f, nil, x + 69 + (i - 1) * 29, 518, 25, 25, function()
             changed(f, "color", { unpack(rgb) })
         end)
         local swatch = place(b:CreateTexture(nil, "ARTWORK"), 4, 4, 17, 17)
         swatch:SetColorTexture(unpack(rgb))
         f.swatches[i] = b
     end
-    f.auto = button(f, L["Default"], x + 336, 474, 85, 25, function()
+    f.auto = button(f, L["Default"], x + 336, 518, 85, 25, function()
         changed(f, "color", nil)
     end)
-    text(f, "label", L["Target"], x + 468, 473, 71, 27)
-    f.target = dropdown(f, x + 533, 473, 143, function(key)
+    text(f, "label", L["Target"], x + 468, 517, 71, 27)
+    f.target = dropdown(f, x + 533, 517, 143, function(key)
         changed(f, "target", key)
     end)
     f.target:SetList({ any = L["Any target"], ally = L["Friendly"], enemy = L["Hostile"] }, { "any", "ally", "enemy" })
-    field(f, "urgent", L["Warn at (s)"], x, 517, 208, 0, 30, 1)
-    field(f, "stacks", L["Min. stacks"], x + 234, 517, 208, 0, 10, 1)
-    field(f, "seconds", L["Max. time left (s)"], x + 468, 517, 208, 0, 120, 1)
-    text(f, "small", L["Zero disables a threshold. All active conditions must match."], x, 558, w, 24)
-    line(f, x, 590, w)
-    text(f, "label", L["Copy from"], x, 604, 109, 26)
-    f.source = dropdown(f, x + 112, 603, 321, function()
+    field(f, "urgent", L["Warn at (s)"], x, 561, 208, 0, 30, 1)
+    field(f, "stacks", L["Min. stacks"], x + 234, 561, 208, 0, 10, 1)
+    field(f, "seconds", L["Max. time left (s)"], x + 468, 561, 208, 0, 120, 1)
+    text(f, "small", L["Zero disables a threshold. All active conditions must match."], x, 602, w, 24)
+    line(f, x, 634, w)
+    text(f, "label", L["Copy from"], x, 648, 109, 26)
+    f.source = dropdown(f, x + 112, 647, 321, function()
         clearNotice(f)
     end)
-    f.copy = button(f, L["Copy"], x + 442, 603, 100, 27, function(self)
+    f.copy = button(f, L["Copy"], x + 442, 647, 100, 27, function(self)
         local src = T.byKey[f.source:GetValue()]
         if not src or src == f.spec then
             return
@@ -336,11 +368,75 @@ local function buildControls(f)
         refresh(f)
         f.notice:SetText(L["Layout copied."])
     end)
-    f.notice = text(f, "number", "", x, 631, w, 21)
-    f.saved = text(f, "small", L["Auto-saved"], x + 547, 603, 129, 26, "RIGHT")
+    f.notice = text(f, "number", "", x, 675, w, 21)
+    f.saved = text(f, "small", L["Auto-saved"], x + 547, 647, 129, 26, "RIGHT")
+end
+
+-- Drag a copy in the row's coordinate space. The real widgets are pooled and keep
+-- their anchors. Freeze just this preview until release or cancellation.
+local function finishDrag(f, save)
+    local b = f.dragging
+    if not b then return end
+    local panel, ghost = f.preview.trackerPreview, f.dragIcon
+    f.dragging = nil
+    ghost:StopMovingOrSizing()
+    local x, y = ghost:GetCenter()
+    ghost:Hide()
+    panel:SetScript("OnUpdate", f.animate)
+    if not save or F.InCombatLockdown() or not (x and y and f.dragX and f.dragY) then return end
+    for i = 1, panel.n do
+        local cell = panel.cells[i]
+        if cell.e == b.tipEffect then
+            local function offset(v)
+                return math.max(-100, math.min(100, math.floor(v + 0.5)))
+            end
+            local p = panel.settings
+            local c = p.effects[cell.e.key] or {}
+            c.x = offset((c.x or 0) + x - f.dragX)
+            c.y = offset((c.y or 0) + y - f.dragY)
+            p.effects[cell.e.key] = c
+            f.index = i
+            T.Changed(f.spec)
+            refresh(f)
+            break
+        end
+    end
+end
+
+local function allowDrag(f, panel, b)
+    if b.workshopDrag then return end
+    b.workshopDrag = true
+    b:SetMouseClickEnabled(true)
+    b:RegisterForDrag("LeftButton")
+    b:SetScript("OnDragStart", function()
+        if F.InCombatLockdown() or f.dragging or not b.tipEffect then return end
+        local ghost = f.dragIcon
+        if not ghost then
+            ghost = create("Frame", nil, b:GetParent())
+            ghost:SetMovable(true)
+            ghost.icon = ghost:CreateTexture(nil, "ARTWORK")
+            ghost.icon:SetAllPoints()
+            ghost.icon:SetTexCoord(0.06, 0.94, 0.06, 0.94)
+            ghost:SetAlpha(0.84)
+            f.dragIcon = ghost
+        end
+        ghost:SetParent(b:GetParent())
+        ghost:SetFrameLevel(b:GetFrameLevel() + 10)
+        ghost:SetSize(b:GetWidth(), b:GetHeight())
+        ghost.icon:SetTexture(T.Icon(b.tipEffect))
+        ghost:ClearAllPoints()
+        ghost:SetPoint("CENTER", b)
+        ghost:Show()
+        f.dragging, f.animate = b, panel:GetScript("OnUpdate")
+        f.dragX, f.dragY = ghost:GetCenter()
+        panel:SetScript("OnUpdate", nil)
+        ghost:StartMoving()
+    end)
+    b:SetScript("OnDragStop", function() finishDrag(f, true) end)
 end
 
 refresh = function(f)
+    finishDrag(f, false)
     f.loading = true
     clearNotice(f)
     local p, e, c = current(f)
@@ -374,11 +470,19 @@ refresh = function(f)
     end
     local enabled = T.On(f.db, f.spec)
     f.theme:SetValue(p.theme or "auto")
+    f.density:SetValue(p.density or "detailed")
+    f.motion:SetValue(p.motion or "subtle")
+    mark(f.cost, p.showCost ~= false and not f.spec.trackerOnly)
+    f.cost:SetEnabled(not f.spec.trackerOnly)
+    f.cost:SetAlpha(f.spec.trackerOnly and 0.4 or 1)
+    local minimal = p.density == "minimal"
+    f.timeline:SetEnabled(not minimal)
+    f.timeline:SetAlpha(minimal and 0.45 or 1)
     f.toggle.label:SetText(enabled and L["Class HUD on"] or L["Class HUD off"])
-    f.timeline.label:SetText(p.timeline == false and L["Timeline off"] or L["Timeline on"])
+    f.timeline.label:SetText((minimal or p.timeline == false) and L["Timeline off"] or L["Timeline on"])
     f.visible.label:SetText(c.hidden and L["Hidden"] or L["Visible"])
     mark(f.toggle, enabled)
-    mark(f.timeline, p.timeline ~= false)
+    mark(f.timeline, not minimal and p.timeline ~= false)
     mark(f.visible, not c.hidden)
     f.icon:SetTexture(T.Icon(e))
     f.title:SetText(T.Title(e))
@@ -401,7 +505,15 @@ refresh = function(f)
     end
     f.loading = false
     T.Preview(f.preview, f.spec, e.key)
-    local crystal = f.preview.trackerPreview.crystals.row
+    local panel = f.preview.trackerPreview
+    local cell = panel.cells[f.index]
+    local canPin = not cell.lane and not cell.meter and not c.hidden
+    f.pin:SetEnabled(canPin)
+    f.pin:SetAlpha(canPin and 1 or 0.4)
+    mark(f.pin, canPin and (cell.pinned or c.pinned))
+    for _, b in ipairs(panel.orbs) do allowDrag(f, panel, b) end
+    for _, b in ipairs(panel.timers) do allowDrag(f, panel, b) end
+    local crystal = panel.crystals.row
     f.crystalName:SetText(crystal and (L["Crystals"] .. " · " .. crystal.title) or "")
 end
 
@@ -492,6 +604,8 @@ local function createEditor()
         end
     end)
     f:SetScript("OnHide", function()
+        finishDrag(f, false)
+        if f.library then f.library:Hide() end
         f.id:ClearFocus()
         gui:ClearFocus()
         f:StopMovingOrSizing()

@@ -128,3 +128,126 @@ describe("class tracker workshop", function()
         assert.equals(p.custom[17 - #arc.effects], T.Effect(arc, p, f.index))
     end)
 end)
+
+describe("combat HUD controls", function()
+    local H, T, f, p
+    before_each(function()
+        H = headless.new({ character = mage.Frost.character() })
+        H.FontMetrics(6, 14)
+        T = H.ns.Trackers
+        T.Open(T.byKey["MAGE:arcane"])
+        f = H.env.RekiliTrackerEditor
+        p = T.Settings(f.db, f.spec)
+    end)
+
+    it("keeps the active spec, HUD switches and rotation separate from preview controls", function()
+        local before = H.Rekili.Engine.Output.status.packName
+        assert.equal("detailed", f.density:GetValue())
+        pick(f.density, "raid")
+        pick(f.motion, "off")
+        click(f.cost)
+        click(f.pin)
+        assert.equal("raid", p.density)
+        assert.equal("off", p.motion)
+        assert.is_false(p.showCost)
+        assert.is_boolean(p.effects[f.spec.effects[1].key].pinned)
+        assert.equal(p, f.preview.trackerPreview.settings)
+        pick(f.tree, "MAGE:frost")
+        assert.equal("detailed", f.density:GetValue())
+        assert.equal("subtle", f.motion:GetValue())
+        assert.equal(before, H.Rekili.Engine.Output.status.packName)
+        assert.same({}, H.errors)
+    end)
+
+    it("drags one preview effect, clamps the offsets and restores the demo", function()
+        local panel = f.preview.trackerPreview
+        local b = panel.orbs[1]
+        local effect = b.tipEffect
+        local update = panel:GetScript("OnUpdate")
+        assert.is_truthy(effect)
+        b:GetScript("OnDragStart")(b)
+        local ghost = f.dragIcon
+        assert.is_nil(panel:GetScript("OnUpdate"))
+        -- The harness only supplies one coordinate for GetCenter.
+        f.dragY = 14
+        local x, y = f.dragX, f.dragY
+        function ghost:GetCenter()
+            return x + 250, y - 18
+        end
+        b:GetScript("OnDragStop")(b)
+        assert.equal(update, panel:GetScript("OnUpdate"))
+        assert.equal(100, p.effects[effect.key].x)
+        assert.equal(-18, p.effects[effect.key].y)
+        assert.equal(effect.key, panel.selected)
+    end)
+
+    it("round-trips just appearance and rejects incomplete or foreign shares without touching settings", function()
+        p.theme, p.density, p.motion = "lunar", "raid", "full"
+        p.mainSize, p.showCost, p.rows = 94, false, { buffs = { x = 33, y = 55, scale = 1.4 } }
+        p.effects.heating_up = { color = { 0.1, 0.2, 0.3 }, x = 17, stacks = 3, hidden = true, pinned = true }
+        local code = T.ExportLook(f.spec, p)
+        assert.is_truthy(code:match("^Rekili:1:"))
+        local dest = {
+            effects = { heating_up = { stacks = 2 } },
+            custom = {},
+            enabled = false,
+            rows = { buffs = { x = 42, y = 85 } },
+        }
+        assert.is_true(T.ImportLook(f.spec, dest, code))
+        assert.equal("lunar", dest.theme)
+        assert.equal(94, dest.mainSize)
+        assert.is_false(dest.showCost)
+        assert.is_false(dest.enabled)
+        assert.same({ x = 42, y = 85, scale = 1.4 }, dest.rows.buffs)
+        assert.same({ color = { 0.1, 0.2, 0.3 }, x = 17, stacks = 2, pinned = true }, dest.effects.heating_up)
+        local before = H.ns.tableCopy(dest)
+        for _, bad in ipairs({
+            "",
+            "Rekili:1:abc",
+            code:sub(1, 20),
+            H.Rekili.SerializeActionPack(H.Rekili:GetActivePack()) or "foreign",
+        }) do
+            assert.is_falsy(T.ImportLook(f.spec, dest, bad))
+            assert.same(before, dest)
+        end
+    end)
+
+    it("rejects malformed effect styles atomically even in a valid share envelope", function()
+        p.effects.heating_up = { x = 14, color = { 0.1, 0.2, 0.3 }, pinned = true }
+        local before = H.ns.tableCopy(p)
+        local code = T.ExportLook(f.spec, p)
+        for key, bad in pairs({ x = 999, y = false, size = 0, pinned = "yes", color = { 1, -1, 0 } }) do
+            local data = H.ns.DecodeLook(code)
+            data.motion = "off"
+            data.effects.heating_up[key] = bad
+            assert.is_false(T.ImportLook(f.spec, p, H.ns.EncodeLook(data)))
+            assert.same(before, p)
+        end
+    end)
+
+    it("keeps local looks by name and applies them on demand", function()
+        local frame = H.ns.Facade.CreateFrame
+        H.ns.Facade.CreateFrame = function(kind, ...)
+            local obj = frame(kind, ...)
+            if kind == "EditBox" then
+                function obj:HighlightText()
+                    self.highlighted = true
+                end
+            end
+            return obj
+        end
+        pick(f.theme, "lunar")
+        click(f.share)
+        local box = f.library
+        box.name:SetText("Ice")
+        click(box.save)
+        click(box.close)
+        pick(f.theme, "rekili")
+        click(f.share)
+        pick(box.list, "Ice")
+        assert.equal("rekili", p.theme)
+        click(box.apply)
+        assert.equal("lunar", p.theme)
+        assert.equal("lunar", f.theme:GetValue())
+    end)
+end)

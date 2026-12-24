@@ -62,6 +62,12 @@ local function active()
     return store and store.enabled
 end
 
+-- A report reads only completed fights on demand. No second ring or per-cast
+-- report objects in combat. Reader and recorder share the same capacity.
+function Log.Journal()
+    return store, CAPACITY, combat
+end
+
 -- RK1 | sequence | monotonic ms | local time | event | display | cast | spell |
 -- action | predicted cost | expected press ms | observed mana | max | estimate | lower bound | auras
 local fields = { "RK1" }
@@ -151,6 +157,7 @@ function Log.Display(d, out, now)
 end
 
 local function reset()
+    Log.practice = nil
     wipe(shown)
     wipe(casts)
     wipe(guids)
@@ -174,16 +181,45 @@ end)
 local function combatEvent(event)
     combat = event == "PLAYER_REGEN_DISABLED"
     if active() then
-        write(combat and "BEGIN" or "END", F.GetTime())
+        if combat then
+            write("BEGIN", F.GetTime(), Log.practice and "practice", nil, Rekili.Engine.Output.status.specID)
+        else
+            write("END", F.GetTime())
+        end
     end
 end
 ns.RegisterEvent("PLAYER_REGEN_DISABLED", combatEvent)
 ns.RegisterEvent("PLAYER_REGEN_ENABLED", combatEvent)
 
+-- Preserve the RK1 field count and omit the boss name. ENCOUNTER_START
+-- can precede BEGIN and the result can follow END.
+local function encounter(event, id, _, difficulty, _, won)
+    if not active() then
+        return
+    end
+    if F.issecretvalue(id) or type(id) ~= "number" or id <= 0 then
+        write("BOSS_END", F.GetTime())
+        return
+    end
+    local marker
+    if event == "ENCOUNTER_START" then
+        marker = "BOSS"
+    elseif not F.issecretvalue(won) and (won == 1 or won == 0) then
+        marker = won == 1 and "WIN" or "WIPE"
+    else
+        marker = "BOSS_END"
+    end
+    local level = not F.issecretvalue(difficulty) and type(difficulty) == "number" and difficulty
+    write(marker, F.GetTime(), nil, nil, id, level)
+end
+ns.RegisterEvent("ENCOUNTER_START", encounter)
+ns.RegisterEvent("ENCOUNTER_END", encounter)
+
 local phases = {
     UNIT_SPELLCAST_SENT = "SENT",
     UNIT_SPELLCAST_START = "START",
     UNIT_SPELLCAST_CHANNEL_START = "CHANNEL_START",
+    UNIT_SPELLCAST_CHANNEL_UPDATE = "CHANNEL_UPDATE",
     UNIT_SPELLCAST_CHANNEL_STOP = "CHANNEL_STOP",
     UNIT_SPELLCAST_SUCCEEDED = "SUCCESS",
     UNIT_SPELLCAST_FAILED = "FAILED",
@@ -198,11 +234,22 @@ local function spellcast(event, unit, a, b, c)
     if event == "UNIT_SPELLCAST_SENT" then
         guid, spell = b, c
     end
+    if F.issecretvalue(guid) then
+        guid = nil
+    end
     if not combat and not next(shown) and not casts[guid] then
         return
     end
-    if type(spell) == "number" then
-        write(phases[event], F.GetTime(), nil, castKey(guid), spell)
+    if not F.issecretvalue(spell) and type(spell) == "number" then
+        local due
+        if event == "UNIT_SPELLCAST_CHANNEL_START" or event == "UNIT_SPELLCAST_CHANNEL_UPDATE" then
+            -- A hidden or unrelated timer must invalidate the previous reading.
+            local _, _, _, from, to, _, _, id = F.UnitChannelInfo("player")
+            if id == spell and from and to and to > from then
+                due = floor(to + 0.5)
+            end
+        end
+        write(phases[event], F.GetTime(), nil, castKey(guid), spell, nil, nil, due)
     end
 end
 for event in pairs(phases) do
@@ -225,13 +272,20 @@ function Log.Command(arg)
         return
     end
     if arg == "clear" then
+        ns.Supplies.StopEncounter()
         wipe(store.rows)
         store.seq = 0
+        if type(store.strategies) == "table" then
+            wipe(store.strategies)
+        end
+        Log.practice = nil
+        ns.FightReview.Close()
         wipe(shown)
         wipe(casts)
         wipe(guids)
     elseif arg == "on" or arg == "off" then
         if store.enabled ~= (arg == "on") then
+            ns.Supplies.StopEncounter()
             store.enabled = arg == "on"
             reset()
         end

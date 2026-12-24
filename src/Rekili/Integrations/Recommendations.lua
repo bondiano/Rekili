@@ -35,6 +35,8 @@ local calling = false
 local reported = setmetatable({}, { __mode = "k" })
 local wa = false -- WeakAuras was loaded when the player entered the world, as stock
 local subscribed = false
+-- The permanent passive relay alone shouldn't force a third Primary prediction.
+local primaryNeeds = { pair = true }
 
 -- Per display, the payload's record tables, held strongly here: the stock payload is weak ("kv"), and these are
 -- allocated once, not again after a collection.
@@ -117,7 +119,7 @@ local function subscribe()
     end
     subscribed = true
     for i = 1, #NAMES do
-        ns.Output.Subscribe(NAMES[i], OnPublish, true)
+        ns.Output.Subscribe(NAMES[i], OnPublish, true, NAMES[i] == "Primary" and primaryNeeds or nil)
     end
 end
 
@@ -128,20 +130,27 @@ ns.RecommendationsOnPublish = OnPublish -- for specs: the one subscriber every l
 local function count(f, d)
     if not f then
         all = all + d
+        primaryNeeds.pair = not wa and all == 0 and not wanted.Primary
         return
     end
     local n = (wanted[f] or 0) + d
     wanted[f] = n > 0 and n or nil
+    local needs
+    if f == "Primary" then
+        primaryNeeds.pair = not wa and all == 0 and n == 0
+        needs = primaryNeeds
+    end
     if d == 1 and n == 1 then
-        ns.Output.Subscribe(f, OnPublish, false)
+        ns.Output.Subscribe(f, OnPublish, false, needs)
     elseif n == 0 then
-        ns.Output.Subscribe(f, OnPublish, true)
+        ns.Output.Subscribe(f, OnPublish, true, needs)
     end
 end
 
 ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
     if WeakAuras and WeakAuras.ScanEvents then
         wa = true
+        primaryNeeds.pair = false
         subscribe()
     end
 end)

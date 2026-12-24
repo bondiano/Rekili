@@ -936,7 +936,12 @@ function M.run(L, seed, o, drivers)
     -- and a replay only (run B, the oracle driving alone, is never read)
     local ledger = R ~= nil or #drivers > 1
     run.ev, run.frames = flicker.events(), {}
+    -- The flicker ledger reads three slots and replay timing searches the whole
+    -- queue. Declare that reader only for the run that uses it. A single driver
+    -- without a replay (including make bench) keeps its display's own depth.
+    local function readQueue() end
     for i = 1, ledger and #drivers or 0 do
+        assert(drivers[i].H.Rekili.Engine.Subscribe("Primary", readQueue, true))
         run.frames[i] = flicker.frame(run.ev)
     end
     local hold = o.hold
@@ -1808,6 +1813,9 @@ function M.run(L, seed, o, drivers)
         end
         L.carry = L.carry or {}
         L.carry[drivers[1].H] = c
+    end
+    for i = 1, #run.frames do
+        drivers[i].H.Rekili.Engine.Unsubscribe("Primary", readQueue)
     end
     return run
 end

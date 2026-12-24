@@ -2211,6 +2211,7 @@ function Rekili.Update()
             local actualStartTime = debugprofilestop()
 
             local numRecs = display.numIcons or 3
+            if dispName == "Primary" and not debug then numRecs = Output.PrimaryDepth( numRecs ) end
             -- Fix 34: off-GCD picks at 0.00 can fill every icon and hide the on-GCD plan, so records continue past
             -- numIcons (at most 2 more) until they hold two on-GCD picks (the one after an on-GCD record 1 too, as in
             -- the owner's Fury snapshot); a one-icon display (Interrupts, Defensives) asks for one pick.
@@ -2601,7 +2602,7 @@ function Rekili.Update()
                     if not slot.offGCD then onGcd = onGcd + 1 end
                     local more = i < numRecs or i < maxRecs and onGcd < 2
 
-                    if more or i < display.numIcons then
+                    if more then
                         -- Advance through the wait time.
                         state.this_action = action
                         state.this_list = listName
@@ -2739,6 +2740,9 @@ function Rekili.Update()
             end
 
             Output.Publish( dispName, numFilled )
+            if dispName == "Primary" and numFilled > 0 and not debug and ns.EngineFrame.procStarted then
+                ns.EngineFrame:MeasureProc()
+            end
 
             if debug then
                 Rekili:Debug( "Time spent generating recommendations:  %.2fms",  debugprofilestop() - actualStartTime )

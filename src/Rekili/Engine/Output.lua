@@ -101,6 +101,24 @@ Engine.Output = Displays
 local Output = setmetatable({}, { __index = Displays })
 ns.Output = Output
 
+-- Only Rekili's own Primary consumers can opt into a shorter queue. A passive listener
+-- still receives every record. Keep the port's live needs so a listener change takes
+-- effect on the next calculation, even when its subscription remains passive.
+local primaryNeeds = slots()
+function Output.PrimaryDepth(configured)
+    local o = Displays.Primary
+    if configured <= 2 or o.wanted == 0 then
+        return configured
+    end
+    for i = 1, o.subs.n do
+        local needs = primaryNeeds[i]
+        if not needs or not needs.pair then
+            return configured
+        end
+    end
+    return 2
+end
+
 local annotators = slots()
 
 -- Steady icons: always on for players (owner 2026-11-07, no setting); `Output.hold` the updates to hold (1). Only the
@@ -195,6 +213,9 @@ local function compact(o)
         if subs[i] then
             j = j + 1
             subs[j], passive[j], own[j] = subs[i], passive[i], own[i]
+            if o == Displays.Primary then
+                primaryNeeds[j] = primaryNeeds[i]
+            end
             if alts then
                 alts[j] = alts[i]
             end
@@ -202,6 +223,9 @@ local function compact(o)
     end
     for i = j + 1, n do
         subs[i], passive[i], own[i] = false, false, false
+        if o == Displays.Primary then
+            primaryNeeds[i] = false
+        end
         if alts then
             alts[i] = false
         end
@@ -263,6 +287,9 @@ local function subscribe(name, fn, passive, needs, own)
     local alts = needs and needs.alts and true or false
     for i = 1, subs.n do
         if subs[i] == fn then
+            if o == Displays.Primary then
+                primaryNeeds[i] = own and o.own[i] and needs or false
+            end
             if o.passive[i] ~= passive then
                 o.passive[i] = passive
                 o.wanted = o.wanted + (passive and -1 or 1)
@@ -283,6 +310,9 @@ local function subscribe(name, fn, passive, needs, own)
     end
     local n = subs.n + 1
     subs[n], o.passive[n], o.own[n], subs.n = fn, passive, own, n
+    if o == Displays.Primary then
+        primaryNeeds[n] = own and needs or false
+    end
     if not own then
         o.outside = o.outside + 1
     end

@@ -4,12 +4,13 @@
 ## Author: bondiano
 ## X-Website: https://github.com/bondiano/Rekili
 ## Group: Rekili
-## Version: 1.0.7
+## Version: 1.0.9
 ## Dependencies: Rekili
 ## SavedVariablesPerCharacter: RekiliJasnahReviewDB
 ## Category: Combat
 ## IconTexture: Interface\AddOns\Rekili\Textures\JasnahMage
 
+Consumables.lua
 Priorities.lua
 ReviewData.lua
 ReviewPanel.lua

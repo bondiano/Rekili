@@ -34,6 +34,9 @@ local serial = 0
 -- The HUD needs the client's last sample, independent of writes from cast models. Only the player and
 -- target have trackers. A new walk invalidates every old sample on that unit, even if it stops early.
 local observed = { {}, {} }
+-- Lightweight HUD-only effects. Reuse the normal player walk, without
+-- allocating a simulated aura for every food, flask or alternate elixir.
+local displayBuffs = {}
 -- Set when combat ends: the belief's in-combat down-states stand until a plain walk, and no UNIT_AURA comes while the
 -- buffs stay unchanged.
 local pending = false
@@ -224,6 +227,14 @@ local TALENT_COPY = {}
 
 I.OnBuild(function(def)
     local U = I.auras
+    displayBuffs = {}
+    if def.displayBuffs then
+        for id in pairs(def.displayBuffs) do
+            if not U.bySpell[id] then
+                displayBuffs[id] = { serial = -1 }
+            end
+        end
+    end
     for id in pairs(TALENT_COPY) do
         TALENT_COPY[id] = nil
     end
@@ -338,6 +349,10 @@ local function walk(api, u, unit, t)
                 break
             end
             local j = U.bySpell[id]
+            local watch = not j and u == 1 and filter == "HELPFUL" and displayBuffs[id]
+            if watch then
+                watch.serial, watch.expires = serial, Plain(api, data.expirationTime)
+            end
             if j and u == 1 and TALENT_COPY[id] and Plain(api, data.expirationTime) == 0 then
                 j = nil -- the talent's passive aura (no expiry), not the buff that copies its ID
             end
@@ -471,6 +486,19 @@ function I.ObservedAura(unit, spellID, harmful, now)
     local U = I.auras
     local u, j = U.index[unit], U.bySpell[spellID]
     local samples = observed[u]
+    if I.built and u == 1 and not harmful and not j and displayBuffs[spellID] then
+        local watch = displayBuffs[spellID]
+        if watch.serial == samples.serial then
+            local expires = watch.expires
+            if expires and expires > 0 and expires <= now then
+                return false
+            end
+            return true, nil, expires
+        elseif playerPlain and samples.serial > 0 and not I.inCombat then
+            return false
+        end
+        return nil
+    end
     if not I.built or not samples or not j then
         return nil
     end

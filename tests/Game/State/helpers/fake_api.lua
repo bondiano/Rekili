@@ -587,6 +587,10 @@ function M.new()
     end
     api.GetMacroSpell, api.GetMacroItem = none, none
     api.GetSpecializationInfoByID, api.GetStablePetInfo = none, none
+    api.GetInboxHeaderInfo, api.GetInboxItem = none, none
+    function api.GetInboxNumItems()
+        return 0, 0
+    end
     function api.GetInventoryItemID(_, slot)
         return ctl.inventory[slot]
     end

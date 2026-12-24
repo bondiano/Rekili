@@ -351,6 +351,8 @@ local function messages(H, out)
         H.Rekili:RegisterDisplayStyle("enus_test", { api = -1 })
         H.Rekili:RegisterDisplayStyle("queue", { api = H.Rekili.DisplayStyleAPI })
     end)
+    -- Let the saved display style reach the fallback even on a class with a default HUD.
+    H.Rekili:CmdLine("trackers off")
     capture(H, "unknown style", out, function()
         H.Rekili.DB.profile.displays.Primary.style = "enus_nope"
         H.Rekili:BuildUI()

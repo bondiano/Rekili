@@ -182,7 +182,12 @@ local HAS_MANA = {
     "robe_of_the_archmage.usable reads has_mana",
 }
 local function with(...)
-    local out = {}
+    -- The belief has no player health. Neither item is offered there.
+    local out = {
+        "goblin_sapper_charge.usable reads health",
+        "healing_potion.usable reads health",
+        "healthstone.usable reads health",
+    }
     for _, list in ipairs({ SHADOWMELD, HAS_MANA, ... }) do
         for _, v in ipairs(list) do
             out[#out + 1] = v
@@ -209,15 +214,19 @@ local NO_MANA = {
     "mana_gem.usable reads mana",
     "robe_of_the_archmage.usable reads mana",
 }
+-- Lower mana ranks are registered only for classes with a mana pool.
+local function withMana(...)
+    return with({ "mana_potion.usable reads has_mana" }, ...)
+end
 local KNOWN_MISSING = {
     ["warrior_world"] = with(NO_MANA),
     ["rogue_world Combat"] = with(NO_MANA),
-    ["hunter_world Survival"] = with(),
-    ["shaman_world Enhancement"] = with(),
-    ["druid_loop_world Feral"] = with(),
+    ["hunter_world Survival"] = withMana(),
+    ["shaman_world Enhancement"] = withMana(),
+    ["druid_loop_world Feral"] = withMana(),
     -- removeStack is a `now` verb since aura audit C4, so the `now`s that share Mage.lua casts(spends)'s closure no
     -- longer read a missing global (their stack branch still runs only with `spends`: dead in the belief, D3)
-    ["mage_world Arcane"] = with(
+    ["mage_world Arcane"] = withMana(
         locked(
             { "arcane_blast", "arcane" },
             { "amplify_magic", "arcane" },
@@ -256,8 +265,11 @@ local KNOWN_MISSING = {
     ),
     -- seal_up: a RegisterStateExpr of the core's. Judgement is `ladder = false` (the belief never runs it); Swift
     -- Judgement's runs and answers nil, so the belief never reads its short answer as mana (D4)
-    ["paladin_world Retribution"] = with({ "judgement.usable reads seal_up", "swift_judgement.usable reads seal_up" }),
-    ["priest_world Shadow"] = with(
+    ["paladin_world Retribution"] = withMana({
+        "judgement.usable reads seal_up",
+        "swift_judgement.usable reads seal_up",
+    }),
+    ["priest_world Shadow"] = withMana(
         locked(
             { "dark_sacrifice", "shadow" },
             { "devouring_plague", "shadow" },
@@ -275,7 +287,7 @@ local KNOWN_MISSING = {
         )
     ),
     -- pet: the simulation's demon; the belief's context has none by the pack's design (Warlock.lua demonic_sacrifice, D5)
-    ["warlock_world Affliction"] = with(
+    ["warlock_world Affliction"] = withMana(
         {
             "demonic_sacrifice.now reads pet",
             "demonic_sacrifice.usable reads pet",

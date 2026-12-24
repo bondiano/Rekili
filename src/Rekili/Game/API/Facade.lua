@@ -1415,6 +1415,9 @@ local PASSTHROUGH = {
     { "GetFileIDFromPath", "plain [owner probe 2026-11-12: nil for a missing path]; read at script load (APL icon=)" },
     { "GetFrameCPUUsage", "plain [W sweep 2026-10-16]" },
     { "GetFramerate", "plain [W sweep 2026-10-16]" },
+    { "GetInboxHeaderInfo", "open mailbox out of combat, secret-gated (SupplyStock.lua)" },
+    { "GetInboxItem", "open mailbox out of combat, secret-gated (SupplyStock.lua)" },
+    { "GetInboxNumItems", "open mailbox out of combat, secret-gated (SupplyStock.lua)" },
     { "GetInstanceInfo", "plain [W sweep 2026-10-16]" },
     { "GetInventoryItemID", "plain [W PR13]" },
     { "GetMacroItem", "unprobed; plain by the secrecy rule [W action bar glow]" },
@@ -1551,6 +1554,11 @@ end
 --- releases its hold). Allocates nothing.
 function Facade.FactCount()
     return I.facts
+end
+
+--- The last readable count for this target. Never show points from a different target's pool.
+function Facade.ObservedComboPoints()
+    return I.observedComboPoints
 end
 
 --- HUD only. Presence, applications, expiry and native instance ID from the client, without cast predictions.

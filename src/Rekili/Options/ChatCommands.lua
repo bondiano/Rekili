@@ -72,6 +72,10 @@ local commandHandlers = {
     snapshot = function ( self ) self:MakeSnapshot() end,
     skeleton = function ( self, args, input ) self:HandleSkeletonCommand( input ) end,
     trackers = function ( _, args ) ns.Trackers.Command( args ) end,
+    shop     = function () ns.Supplies.Open( "shop" ) end,
+    shopping = function () ns.Supplies.Open( "shop" ) end,
+    raid     = function () ns.Supplies.Open( "raid" ) end,
+    supplies = function ( _, args ) ns.Supplies.Open( args[2] == "raid" and "raid" or "shop" ) end,
     log      = function ( _, args ) ns.RotationLog.Command( args[2] ) end,
     uikit    = function () ns.UIKit.OpenGallery() end -- the UI kit's developer gallery (unlisted)
 }
@@ -576,6 +580,7 @@ function Rekili:DisplayChatCommandList( list )
         self:Print( L["Presets: |cFFFFD100/rek set preset name|r applies one of your specialization's presets (unsaved changes are discarded)."] )
         self:Print( getOtherCommandsChunk() )
         self:Print( L["Use /rek log, /rek log on, /rek log off or /rek log clear."] )
+        self:Print( L["Use /rek shop to plan purchases and /rek raid to check your consumables."] )
     elseif list == "toggles" then
         self:Print( getTogglesChunk() )
     elseif list == "modes" then

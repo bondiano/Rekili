@@ -58,6 +58,16 @@ L["Rekili reads your health in whole percents, and only while the game shows it 
 L["Automatic"] = true
 L["Moonlight"] = true
 
+-- Rekili/UI/Supplies/Advisor.lua
+L["Health"] = true
+L["Energy"] = true
+L["Mana"] = true
+L["Area damage"] = true
+L["Boss"] = true
+L["Frenzy"] = true
+L["Damage"] = true
+L["Prepare"] = true
+
 -- Rekili/Engine/Sim/Targets.lua
 L["Enemy nameplates are off, so in this instance Rekili counts only your target. Turn on Show Enemy Nameplates and Show All Nameplates."] = true
 
@@ -114,6 +124,7 @@ L["\nExample command for setting numeric values:\n - Set to a value within range
 L["Other available commands:\n - |cFFFFD100/rekili priority|r - View or change priority settings\n - |cFFFFD100/rekili profile|r - View or change profiles\n - |cFFFFD100/rekili move|r - Unlock or lock the UI for positioning\n - |cFFFFD100/rekili enable|r or |cFFFFD100/rekili disable|r - Enable or disable the addon\n"] = true
 L["Presets: |cFFFFD100/rek set preset name|r applies one of your specialization's presets (unsaved changes are discarded)."] = true
 L["Use /rek log, /rek log on, /rek log off or /rek log clear."] = true
+L["Use /rek shop to plan purchases and /rek raid to check your consumables."] = true
 L["Addon will now gather specialization information. Select all talents and use all abilities for best results."] = true
 L["Use |cFFFFD100/rekili profile name|r to swap profiles. Valid profile names are:"] = true
 L["|cFF00FF00(current)|r"] = true
@@ -389,6 +400,8 @@ L["Fonts"] = true
 L["Changing the font below will modify |cFFFF0000ALL|r text on all displays.\nTo modify one bit of text individually, select the Display (at left) and select the appropriate text."] = true
 L["Class trackers"] = true
 L["Preview your class effects and customize the current action and timers."] = true
+L["Consumables"] = true
+L["Check raid buffs and plan purchases for any specialization."] = true
 L["Action Bar Glow"] = true
 L["Preferences for the glow around your action bar buttons."] = true
 L["|cFF1EFF00Action Bar Glow|r"] = true
@@ -1153,7 +1166,6 @@ L["Entered in %s."] = true
 L["%s %s"] = true
 L["Rekili uses this priority now."] = true
 L["Show and change this priority's settings. The Priority drop-down above picks the one Rekili uses."] = true
-L["Consumables"] = true
 L["on"] = true
 L["off"] = true
 L["In APL: %s"] = true
@@ -1297,10 +1309,65 @@ L["Hidden"] = true
 L["Visible"] = true
 L["Player"] = true
 L["Min. resource"] = true
+L["Crystals"] = true
 L["Trackers only"] = true
 L["Active specialization"] = true
 L["HUD theme"] = true
 L["Edit trackers after combat."] = true
+
+-- Rekili/Options/SupplyPlanner.lua
+L["In effect"] = true
+L["Ready"] = true
+L["Not in bags"] = true
+L["Unknown"] = true
+L["Level %d"] = true
+L["Unavailable"] = true
+L["Skipped"] = true
+L["Copy with Ctrl+C or Cmd+C"] = true
+L["Close"] = true
+L["Bags %d   Bank %s   Mail %s"] = true
+L["Alts %d"] = true
+L["Click to copy the name for the auction house."] = true
+L["Enter a target and press Enter. Zero skips this item for this preset."] = true
+L["Skip for this duration or restore its default target."] = true
+L["Stocked"] = true
+L["Buy %d"] = true
+L["Apply before pull"] = true
+L["Restore"] = true
+L["Skip"] = true
+L["Buy %d items across %d types"] = true
+L["%d to prepare"] = true
+L["Nothing to buy."] = true
+L["All set for the raid."] = true
+L["Alts included"] = true
+L["Include alts"] = true
+L["Missing only"] = true
+L["Needs attention"] = true
+L["Potions on"] = true
+L["Potions off"] = true
+L["Auto-open at AH on"] = true
+L["Auto-open at AH off"] = true
+L["Unlock"] = true
+L["Lock"] = true
+L["?  Open your bank or mail to update saved counts."] = true
+L["Only items in your bags are available in combat."] = true
+L["%d h"] = true
+L["Raid"] = true
+L["Shopping"] = true
+L["Current specialization"] = true
+L["Include the last saved counts for other characters of the same faction on this realm."] = true
+L["Restore targets for this specialization and duration."] = true
+L["Item and location"] = true
+L["Stock / target"] = true
+L["To buy"] = true
+L["Item and timing"] = true
+L["Bags"] = true
+L["Status"] = true
+L["Time left"] = true
+L["Tracking"] = true
+L["Copy list"] = true
+L["Show preparation and combat item hints beside the rotation. Healing uses Defensives."] = true
+L["Open the supply planner after combat."] = true
 
 -- Rekili/Options/EllesmereUI.lua
 L["Position and scale"] = true

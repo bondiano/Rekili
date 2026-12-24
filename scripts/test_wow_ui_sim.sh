@@ -22,9 +22,13 @@ run_suite() {
     unzip -q "$archive" -d "$root/AddOns"
 
     core="$root/AddOns/Rekili"
-    cp "tests/wow-ui-sim/fixtures/$catalog" "$core/"
-    # Load the fixture before the core captures the client APIs.
-    awk -v catalog="$catalog" '/^embeds.xml/ { print catalog } { print }' "$core/Rekili.toc" > "$root/Rekili.toc"
+    cp "tests/wow-ui-sim/fixtures/$catalog" tests/wow-ui-sim/fixtures/RotationEnvironment.lua "$core/"
+    # Install spell metadata before API capture and the rotation fixture once Rekili.State exists.
+    awk -v catalog="$catalog" '
+        /^embeds[.]xml/ { print catalog }
+        { print }
+        /^Rekili[.]lua[[:space:]]*$/ { print "RotationEnvironment.lua" }
+    ' "$core/Rekili.toc" > "$root/Rekili.toc"
     mv "$root/Rekili.toc" "$core/Rekili.toc"
 
     tests="$root/AddOns/$addon/tests"

@@ -2084,6 +2084,17 @@ local function altPasses( dispName, packName, Queue, numFilled, abilityOpts )
     return ran
 end
 
+local function publishStatus( specID, packName, numTargets )
+    -- The engine's status record: published only when one of its fields changed.
+    local status = Displays.status
+    local combat = state.combat > 0
+    if status.combatStart ~= state.combat or status.numTargets ~= numTargets or status.specID ~= specID or status.packName ~= packName or status.specKey ~= state.spec.key then
+        status.combat, status.combatStart, status.numTargets, status.specID, status.specKey, status.packName = combat, state.combat, numTargets, specID, state.spec.key, packName
+        status.specName = state.spec.name
+        Output.Publish( "status", 1 )
+    end
+end
+
 local lastSnapshot = {}
 
 function Rekili.Update()
@@ -2107,6 +2118,8 @@ function Rekili.Update()
     -- A tracker-only healer still needs fresh observations, without a rotation to simulate.
     if Rekili.Engine.observerSpecID == specID and class.specs[ specID ].unsupported then
         ns.VirtualState.Drain( GetTime() )
+        -- Combat visibility and supply hints still need pull/exit updates. No pack or target scan here.
+        publishStatus( specID, nil, 0 )
         return
     end
 
@@ -2136,14 +2149,7 @@ function Rekili.Update()
 
     local numTargets = Rekili:GetNumTargets( true )
 
-    -- The engine's status record: published only when one of its fields changed.
-    local status = Displays.status
-    local combat = state.combat > 0
-    if status.combatStart ~= state.combat or status.numTargets ~= numTargets or status.specID ~= specID or status.packName ~= packName or status.specKey ~= state.spec.key then
-        status.combat, status.combatStart, status.numTargets, status.specID, status.specKey, status.packName = combat, state.combat, numTargets, specID, state.spec.key, packName
-        status.specName = state.spec.name
-        Output.Publish( "status", 1 )
-    end
+    publishStatus( specID, packName, numTargets )
 
     -- E-D6: the resource forecast's horizon, the longest window a display in use walks: the global forecast window
     -- (Primary, AOE), or a separate display's Forecast Period (it reuses this update's first reset's forecast). No allocation.

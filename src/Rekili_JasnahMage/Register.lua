@@ -11,7 +11,7 @@ if class ~= "MAGE" then
 end
 
 local SHARE_FORMAT = "Rekili:1"
-local DEFAULT_VERSION = 20261211002
+local DEFAULT_VERSION = 20261224002
 local registered = false
 
 local function mutePackBanners()
@@ -60,6 +60,7 @@ local function registerPacks()
     -- Well of Sorrow puts the free-cast debuff on individual players.
     kit:RegisterAura("power_overwhelming", { id = 1293537, shared = "player", dot = "debuff" })
     kit:RegisterCostMod({ aura = "power_overwhelming", playerDebuff = true, pct = -1 })
+    addon.RegisterConsumables(Rekili, kit)
 
     for index, pack in ipairs(addon.packs) do
         local version = pack.version or DEFAULT_VERSION

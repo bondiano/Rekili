@@ -645,6 +645,7 @@ spec:RegisterAuras({
         copy = { 441260, 408248 }, -- 408248: the talent's CDM item (cooldownID 199506)
         duration = 15,
         max_stack = 4,
+        track_stacks = true,
     },
     entangling_roots = {
         id = 339,

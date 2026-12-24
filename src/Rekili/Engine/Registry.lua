@@ -62,6 +62,22 @@ function Registry.SpecShareKey(id)
     return ns.SpecShareKey(class.specs[id])
 end
 
+--- The active pack's setting including overrides and registered defaults.
+function Registry.EffectiveSetting(key)
+    return Rekili.Engine.effective[key]
+end
+
+--- Live target estimate for item planning. Dummy and unknown sentinel
+--- values are not predictions of how long a player intends to fight.
+function Registry.TargetTimeLeft()
+    if not state.target.is_dummy then
+        local seconds = Rekili:GetTTD("target")
+        if seconds and seconds > 0 and seconds < 3600 then
+            return seconds
+        end
+    end
+end
+
 --- The AceOption settings list `specID` registered with RegisterSetting ({ name, default, info } entries), or nil.
 function Registry.Settings(specID)
     local spec = class.specs[specID]

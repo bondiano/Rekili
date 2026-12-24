@@ -1183,6 +1183,7 @@ do
             local draw = self.NewRecommendations or self.timer < 0
             if draw then ns.UI.Resolve( self, conf, out, now ) end
             style.Tick( self, conf, out, now, elapsed )
+            if self.id == "Primary" then ns.Supplies.Tick( self, out, now ) end
             if self.truthOn then ns.UI.Truth.Tick( self, conf, out, now ) end
 
             if draw then
@@ -1302,6 +1303,7 @@ do
 
         function d:Deactivate()
             self.Active = false
+            if self.supplyHint then self.supplyHint:Hide() end
             ns.RotationLog.Hide( self.id )
 
             self:SetScript( "OnUpdate", nil )

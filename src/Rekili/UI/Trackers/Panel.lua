@@ -371,7 +371,7 @@ function T.ConfigurePanel(f, spec, p, mode)
     end
     appearance(f, p.theme, mode ~= "edit")
     layout(f, nOrbs, nTimers, orbHeight, timerHeight, mode)
-    T.ConfigureMage(f)
+    T.ConfigureCrystals(f)
     f.rail:SetShown(p.timeline ~= false)
 end
 
@@ -489,6 +489,12 @@ local demoIcons = {
     garrote = { texture = 132297, spell = 703 },
     soul_fire = { texture = 135808, spell = 6353 },
     maul = { texture = 132136, spell = 6807 },
+    arcane_shot = { texture = 132218, spell = 3044 },
+    mongoose_bite = { texture = 132215, spell = 1495 },
+    holy_shock = { texture = 135972, spell = 1311606 },
+    lightning_bolt = { texture = 136048, spell = 403 },
+    overpower = { texture = 132223, spell = 7384 },
+    revenge = { texture = 132353, spell = 6572 },
 }
 
 local function demoAction(f, elapsed)
@@ -654,7 +660,7 @@ function T.Paint(f, now, out, elapsed, resolved)
         end
     end
     clearExtra(f.orbs, seen)
-    T.PaintMage(f)
+    T.PaintCrystals(f)
     timers(f, lane)
     if resource then
         meter(f, resource)

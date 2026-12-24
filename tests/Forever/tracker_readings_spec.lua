@@ -3,7 +3,7 @@ local SECRET = {}
 local barrage = { kind = "proc", id = 400589 }
 local dot = { kind = "debuff", id = 589, ranks = { 594, 970 } }
 local cd = { kind = "cooldown", id = 12042 }
-local resource = { kind = "resource", power = 4 }
+local resource = { kind = "resource", power = 3 }
 
 describe("class tracker readings", function()
     local T, app, actor, target, timers, primary, observations
@@ -31,7 +31,7 @@ describe("class tracker readings", function()
             end,
             KNOWN_POWER = 2,
             Known = function(kind, power)
-                return kind == 2 and (power == 4 or power == 0) and observations.powerKnown
+                return kind == 2 and (power == 3 or power == 0) and observations.powerKnown
             end,
             UnitPower = function()
                 return observations.power
@@ -244,7 +244,7 @@ describe("tracker observations in the Mage class kit", function()
             VS.Drain(t + 0.1)
             S.reset("Primary", true)
             T.Paint(panel, t + 0.1)
-            assert.equals(charges, panel.mage.count)
+            assert.equals(charges, panel.crystals.count)
             assert.equals(charges, S.buff.arcane_blast.stack)
             if instance then
                 assert.equals(instance, panel.orbs[1].tipInstance)
@@ -282,26 +282,26 @@ describe("tracker observations in the Mage class kit", function()
         assert.equals(4, select(2, VS.Aura("player", 400573, t)))
         T.Paint(panel, t)
         assert.is_false(panel.cells[1].visible)
-        assert.equals(0, panel.mage.count)
+        assert.equals(0, panel.crystals.count)
 
         buffs[1] = { spellId = 400573, applications = 2, expirationTime = t + 12, auraInstanceID = 723 }
         H.Fire("UNIT_AURA", "player")
         T.Paint(panel, t)
-        assert.equals(2, panel.mage.count)
+        assert.equals(2, panel.crystals.count)
         assert.equals(12, panel.cells[1].left)
         assert.equals(723, panel.orbs[1].tipInstance)
         I.AuraModel(1, j, 0, 0, 0, t + 1, VS.Obs.CastSuccess, false, true)
         assert.is_nil(VS.Aura("player", 400573, t + 1))
         T.Paint(panel, t + 1)
-        assert.equals(2, panel.mage.count)
+        assert.equals(2, panel.crystals.count)
         buffs[1].applications = 1
         H.Fire("UNIT_AURA", "player")
         T.Paint(panel, t + 1)
-        assert.equals(1, panel.mage.count)
+        assert.equals(1, panel.crystals.count)
         buffs[1] = nil
         H.Fire("UNIT_AURA", "player")
         T.Paint(panel, t + 1)
-        assert.equals(0, panel.mage.count)
+        assert.equals(0, panel.crystals.count)
         assert.same({}, H.errors)
     end)
 
@@ -358,5 +358,175 @@ describe("tracker observations in the Mage class kit", function()
         H.ns.VirtualState.Drain(t + 1)
         assert.is_false(read(barrage, t + 1))
         assert.same({}, H.errors)
+    end)
+end)
+
+describe("class crystal sources", function()
+    local headless = require("Game.harness.headless")
+
+    local function boot(world)
+        local H = headless.new({ character = world.character(), pack = world.PACK })
+        assert.same({}, H.loadErrors)
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        local d = H.ns.UI.Displays.Primary
+        d.alpha = 1
+        H.ns.Trackers.Style.Draw(d, nil, H.Rekili.Engine.Output.Primary)
+        assert.equals(world.SPEC, H.Rekili.Engine.Output.status.specID)
+        return H, d.styleFrames.trackers
+    end
+
+    it("uses the current target's combo points even when the shared pool still has five", function()
+        for _, world in ipairs({
+            require("Forever.helpers.rogue_world").Combat,
+            require("Forever.helpers.druid_loop_world").Feral,
+        }) do
+            local H, panel = boot(world)
+            local ring = panel.crystals
+            assert.equals("combo_points", ring.row.e.key)
+            H.ctl.power[4] = 5
+            for _, value in ipairs({ 5, 0, 3, false }) do
+                H.ctl.comboPoints.target = value
+                H.Fire("COMBO_TARGET_CHANGED")
+                H.ns.Trackers.Paint(panel, H.ctl.now)
+                assert.equals(value or 0, ring.count)
+                assert.equals(value ~= false, ring.row.visible)
+            end
+            assert.same({}, H.errors)
+        end
+    end)
+
+    it("drops the old target's debuff crystals on a swap and at expiry", function()
+        local map = require("Forever.helpers.map_world")
+        for _, case in ipairs({
+            { require("Forever.helpers.priest_world").Shadow, "shadow_weaving", 15258, 5 },
+            { require("Forever.helpers.warlock_world").Demonology, "demonic_brand", 1293696, 6 },
+            { require("Forever.helpers.druid_loop_world").Guardian, "lacerate", 1328617, 5 },
+        }) do
+            local world, key, spell, max = unpack(case)
+            local H, panel = boot(world)
+            local ring = panel.crystals
+            assert.equals(key, ring.row.e.key)
+            local debuffs, t = H.ctl.auras.target.HARMFUL, H.ctl.now
+            local aura = { spellId = spell, applications = max, sourceUnit = "player", expirationTime = t + 6 }
+            debuffs[1] = aura
+            map.target(H, 1)
+            H.ns.Trackers.Paint(panel, t)
+            assert.equals(max, ring.count, key)
+            debuffs[1] = nil
+            map.target(H, 2)
+            H.ns.Trackers.Paint(panel, t)
+            assert.equals(0, ring.count, key)
+            aura.applications, debuffs[1] = 2, aura
+            H.Fire("UNIT_AURA", "target")
+            H.ns.Trackers.Paint(panel, t)
+            assert.equals(2, ring.count, key)
+            H.ns.Trackers.Paint(panel, t + 6)
+            assert.equals(0, ring.count, key)
+            assert.same({}, H.errors)
+        end
+    end)
+
+    it("reads Overpower and Revenge from the live combat events even without a player aura", function()
+        local ww = require("Forever.helpers.warrior_world")
+        local character = ww.character()
+        for _, id in ipairs({ 6572, 6574, 7379, 11600, 11601, 25288 }) do
+            character.known[#character.known + 1] = id
+        end
+        local H = headless.new({ character = character, pack = ww.PACK })
+        local T = H.ns.Trackers
+        local function effect(key, action)
+            for _, row in ipairs(T.byKey[key].effects) do
+                if row.action == action then
+                    return row
+                end
+            end
+            error(action)
+        end
+        local overpower = effect("WARRIOR:arms", "overpower")
+        local revenge = effect("WARRIOR:protection", "revenge")
+        H.ctl.inRange.target, H.ctl.level.target = true, 60
+        H.Fire("PLAYER_TARGET_CHANGED")
+        H.ctl.combat, H.ctl.form = true, 3 -- Berserker Stance
+        H.Fire("PLAYER_REGEN_DISABLED")
+        local function advance(dt)
+            H.ctl.now = H.ctl.now + dt
+            H.Fire("SPELL_UPDATE_USABLE")
+            assert(headless.cycle(H, H.ctl.now))
+        end
+        advance(0.2)
+        H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", 21553)
+        advance(0.1)
+        H.Fire("UNIT_COMBAT", "target", "DODGE", "", 0, 1)
+        H.ctl.usable[25288] = { false, true }
+        H.Fire("UNIT_COMBAT", "player", "PARRY", "", 0, 1)
+        advance(0.2)
+        for _, row in ipairs({ overpower, revenge }) do
+            local active, count, left = T.Read(row, H.ctl.now)
+            assert.is_true(active, row.key)
+            assert.equals(1, count)
+            assert.near(4.8, left, 0.001)
+            assert.is_false(T.Read(row, H.ctl.now + 5))
+        end
+        H.ctl.usable[25288] = nil
+        advance(0.2)
+        assert.is_false(T.Read(revenge, H.ctl.now))
+        assert.same({}, H.errors)
+    end)
+
+    it("lights a recommended spender only while the matching charges are present", function()
+        for _, case in ipairs({
+            { require("Forever.helpers.hunter_world").MarksmanshipTurret, 1310786, "arcane_shot", "serpent_sting" },
+            { require("Forever.helpers.shaman_world").Enhancement, 408505, "lightning_bolt", "stormstrike" },
+        }) do
+            local world, spell, spender, other = unpack(case)
+            local H, panel = boot(world)
+            local T, out, t = H.ns.Trackers, H.Rekili.Engine.Output.Primary, H.ctl.now
+            local rec = out.recs[1]
+            out.count, out.wanted = 1, 1
+            rec.exact_time, rec.texture, rec.actionName = t, 136048, spender
+            assert.is_nil(T.Paint(panel, t, out))
+            H.ctl.auras.player.HELPFUL[1] = { spellId = spell, applications = 3, expirationTime = t + 6 }
+            H.Fire("UNIT_AURA", "player")
+            assert.equals(spender, T.Paint(panel, t, out))
+            assert.equals(3, panel.crystals.count)
+            rec.actionName = other
+            assert.is_nil(T.Paint(panel, t, out))
+            assert.equals(3, panel.crystals.count)
+            rec.actionName = spender
+            assert.is_nil(T.Paint(panel, t + 6, out))
+            assert.equals(0, panel.crystals.count)
+            assert.same({}, H.errors)
+        end
+    end)
+
+    it("tracks real player charges across ranks and clears them on removal for every new kit", function()
+        for _, case in ipairs({
+            { require("Forever.helpers.druid_loop_world").Balance, "eclipse", 441260, 4 },
+            { require("Forever.helpers.hunter_world").MarksmanshipTurret, "sniper_shot", 1310785, 3 },
+            { require("Forever.helpers.paladin_world").Protection, "holy_shield", 20928, 4 },
+            { require("Forever.helpers.shaman_world").Enhancement, "maelstrom_weapon", 408505, 5 },
+            { require("Forever.helpers.warrior_world"), "sweeping_strikes", 12292, 5 },
+        }) do
+            local world, key, spell, max = unpack(case)
+            local H, panel = boot(world)
+            local ring = panel.crystals
+            assert.equals(key, ring.row.e.key)
+            local edges = H.ns.VirtualStateInternal.def.bandStacks[key]
+            for i = 2, max do
+                assert.equals(i, edges[i - 1], key)
+            end
+            local t, buffs = H.ctl.now + 1, H.ctl.auras.player.HELPFUL
+            H.ctl.now = t
+            buffs[1] = { spellId = spell, applications = max, expirationTime = t + 6, auraInstanceID = 43 }
+            H.Fire("UNIT_AURA", "player")
+            H.ns.Trackers.Paint(panel, t)
+            assert.equals(max, ring.count, key)
+            assert.equals(43, ring.row.instance, key)
+            buffs[1] = nil
+            H.Fire("UNIT_AURA", "player")
+            H.ns.Trackers.Paint(panel, t)
+            assert.equals(0, ring.count, key)
+            assert.same({}, H.errors)
+        end
     end)
 end)

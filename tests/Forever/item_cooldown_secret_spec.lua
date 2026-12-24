@@ -9,7 +9,8 @@ local C = require("Forever.helpers.mage_world").Frost
 
 local SECRET = fake.SECRET
 local POTION, POTION_SPELL = 13444, 17531 -- Major Mana Potion and its use spell (Rekili_Shared Consumables.lua)
-local STONE = 5509 -- a Healthstone: no use spell declared, so no ability the belief tracks
+local STONE, STONE_SPELL = 5509, 5720 -- a Healthstone and this rank's use spell
+local FOOD = 250072 -- Swiftstrike Steak has no tracked cooldown ability
 
 local function boot()
     local H = headless.new({ character = C.character(), pack = C.PACK })
@@ -78,13 +79,25 @@ describe("an item cooldown read secret in combat", function()
 
     it("reads an item no tracked ability uses as not ready, with no error", function()
         local H, t = boot()
+        H.ctl.itemCount[FOOD], H.ctl.itemUsable[FOOD] = 1, true
+        H.ctl.itemCooldown[FOOD] = { SECRET, SECRET }
+        assert(headless.cycle(H, t + 0.2))
+        local start, duration = H.ns.Facade.C_Item.GetItemCooldown(FOOD)
+        assert.is_true(start + duration > t + 600)
+        assert.are.same({}, H.errors)
+    end)
+
+    it("tracks the cast of a Healthstone rank even with a hidden cooldown and Defensives off", function()
+        local H, t = boot()
         H.ctl.itemCount[STONE], H.ctl.itemUsable[STONE] = 1, true
         H.ctl.itemCooldown[STONE] = { SECRET, SECRET }
-        t = t + 0.2
+        H.ctl.now = t + 0.1
+        H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", STONE_SPELL)
+        t = t + 10
         assert(headless.cycle(H, t))
         local st = H.Rekili.State
         st.reset("Primary", true)
-        assert.is_true(st.cooldown.healthstone.true_remains > 600) -- the Defensives toggle (off) feigns `remains`
+        assert.is_true(math.abs(st.cooldown.healthstone.true_remains - 110.1) < 0.5)
         assert.are.same({}, H.errors)
     end)
 end)

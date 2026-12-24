@@ -269,3 +269,101 @@ function T.Field(w)
     end
     return w
 end
+
+-- Fixed-position controls shared by the tracker workshop and supply planner.
+local F, theme, gui = ns.Facade, T, AceGUI
+local create = F.CreateFrame
+local function place(obj, x, y, w, h)
+    obj:SetPoint("TOPLEFT", x, -y)
+    obj:SetSize(w, h)
+    return obj
+end
+
+local function text(parent, role, value, x, y, w, h, justify)
+    local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    theme.Type(fs, role)
+    fs:SetText(value)
+    fs:SetJustifyH(justify or "LEFT")
+    fs:SetWordWrap(false)
+    return place(fs, x, y, w, h)
+end
+
+local function image(parent, texture, x, y, size)
+    local t = place(parent:CreateTexture(nil, "ARTWORK"), x, y, size, size)
+    t:SetTexture(texture)
+    t:SetTexCoord(0.06, 0.94, 0.06, 0.94)
+    return t
+end
+
+local function line(parent, x, y, w)
+    place(parent:CreateTexture(nil, "BACKGROUND"), x, y, w, 1):SetColorTexture(unpack(c.divider))
+end
+
+local function highlight(b)
+    local t = b:CreateTexture(nil, "HIGHLIGHT")
+    t:SetAllPoints()
+    t:SetColorTexture(0.56, 0.8, 0.74, 0.13)
+end
+
+local function mark(b, on)
+    theme.Panel(b, on and "selected" or "control")
+    if b.label then
+        b.label:SetTextColor(unpack(on and c.teal or c.text))
+    end
+end
+
+local function button(parent, title, x, y, w, h, click)
+    local b = place(create("Button", nil, parent), x, y, w, h)
+    if title then
+        b.label = text(b, "label", title, 4, 0, w - 8, h, "CENTER")
+    end
+    highlight(b)
+    mark(b, false)
+    b:SetScript("OnClick", function(self)
+        if not F.InCombatLockdown() then
+            click(self)
+        end
+    end)
+    return b
+end
+
+local function tip(owner, value)
+    owner.tip = value
+    owner:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(self.tip, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    owner:SetScript("OnLeave", function(self)
+        if GameTooltip:GetOwner() == self then
+            GameTooltip:Hide()
+        end
+    end)
+end
+
+local function dropdown(parent, x, y, w, change)
+    local d = theme.Field(gui:Create("Dropdown"))
+    d.frame:SetParent(parent)
+    d.frame:ClearAllPoints()
+    d.frame:SetPoint("TOPLEFT", x, -y)
+    d:SetWidth(w)
+    d:SetCallback("OnValueChanged", function(_, _, key)
+        if not F.InCombatLockdown() then
+            change(key)
+        end
+    end)
+    d.frame:Show()
+    return d
+end
+
+T.controls = {
+    place = place,
+    text = text,
+    image = image,
+    line = line,
+    highlight = highlight,
+    mark = mark,
+    button = button,
+    tip = tip,
+    dropdown = dropdown,
+}

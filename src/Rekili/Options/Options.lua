@@ -312,6 +312,7 @@ do
                 enabled = true,
                 minimapIcon = false,
                 trackers = { enabled = true, profiles = {} },
+                supplies = { hours = 2, includeAlts = false, goals = {} },
                 screenshot = true,
 
                 -- the action bar glow (UI/BarGlow.lua): one global setting, off until the player turns it on
@@ -2021,6 +2022,17 @@ return L["Position"] end,
                     func = function()
                         ACD:Close( "Rekili" )
                         ns.Trackers.Open()
+                    end,
+                },
+
+                supplyPlanner = {
+                    type = "execute",
+                    name = L["Consumables"],
+                    desc = L["Check raid buffs and plan purchases for any specialization."],
+                    order = 959.5,
+                    func = function()
+                        ACD:Close( "Rekili" )
+                        ns.Supplies.Open( "shop" )
                     end,
                 },
 

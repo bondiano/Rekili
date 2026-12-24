@@ -1,4 +1,4 @@
--- One non-combat workshop for all five classes. Browsing another tree only
+-- One non-combat workshop for all classes. Browsing another tree only
 -- changes the preview. The selected character's talents and pack stay put.
 local _, ns = ...
 local T, theme = ns.Trackers, ns.RotationEditorTheme
@@ -22,88 +22,10 @@ local palette = {
     { 1, 0.97, 0.88 },
 }
 
-local function place(obj, x, y, w, h)
-    obj:SetPoint("TOPLEFT", x, -y)
-    obj:SetSize(w, h)
-    return obj
-end
-
-local function text(parent, role, value, x, y, w, h, justify)
-    local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    theme.Type(fs, role)
-    fs:SetText(value)
-    fs:SetJustifyH(justify or "LEFT")
-    fs:SetWordWrap(false)
-    return place(fs, x, y, w, h)
-end
-
-local function image(parent, texture, x, y, size)
-    local t = place(parent:CreateTexture(nil, "ARTWORK"), x, y, size, size)
-    t:SetTexture(texture)
-    t:SetTexCoord(0.06, 0.94, 0.06, 0.94)
-    return t
-end
-
-local function line(parent, x, y, w)
-    place(parent:CreateTexture(nil, "BACKGROUND"), x, y, w, 1):SetColorTexture(unpack(ink.divider))
-end
-
-local function highlight(b)
-    local t = b:CreateTexture(nil, "HIGHLIGHT")
-    t:SetAllPoints()
-    t:SetColorTexture(0.56, 0.8, 0.74, 0.13)
-end
-
-local function mark(b, on)
-    theme.Panel(b, on and "selected" or "control")
-    if b.label then
-        b.label:SetTextColor(unpack(on and ink.teal or ink.text))
-    end
-end
-
-local function button(parent, title, x, y, w, h, click)
-    local b = place(create("Button", nil, parent), x, y, w, h)
-    if title then
-        b.label = text(b, "label", title, 4, 0, w - 8, h, "CENTER")
-    end
-    highlight(b)
-    mark(b, false)
-    b:SetScript("OnClick", function(self)
-        if not F.InCombatLockdown() then
-            click(self)
-        end
-    end)
-    return b
-end
-
-local function tip(owner, value)
-    owner.tip = value
-    owner:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(self.tip, 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    owner:SetScript("OnLeave", function(self)
-        if GameTooltip:GetOwner() == self then
-            GameTooltip:Hide()
-        end
-    end)
-end
-
-local function dropdown(parent, x, y, w, change)
-    local d = theme.Field(gui:Create("Dropdown"))
-    d.frame:SetParent(parent)
-    d.frame:ClearAllPoints()
-    d.frame:SetPoint("TOPLEFT", x, -y)
-    d:SetWidth(w)
-    d:SetCallback("OnValueChanged", function(_, _, key)
-        if not F.InCombatLockdown() then
-            change(key)
-        end
-    end)
-    d.frame:Show()
-    return d
-end
+local controls = theme.controls
+local place, text, image, line = controls.place, controls.text, controls.image, controls.line
+local highlight, mark, button, tip, dropdown =
+    controls.highlight, controls.mark, controls.button, controls.tip, controls.dropdown
 
 local function current(f)
     local p = T.Settings(f.db, f.spec)
@@ -225,25 +147,28 @@ end
 
 local function buildRail(f)
     f.classes, f.rows = {}, {}
-    local x = 15
+    -- Center five class emblems above four within the existing sidebar.
+    local index = 0
     for _, spec in ipairs(T.catalog) do
         if not f.classes[spec.class] then
-            local b = button(f, nil, x, 63, 42, 42, function()
+            local x = (index < 5 and 17 or 41) + index % 5 * 48
+            local y = index < 5 and 57 or 99
+            local b = button(f, nil, x, y, 38, 38, function()
                 selectSpec(f, spec)
             end)
-            image(b, ns.MenuIcon(spec.class), 4, 4, 34)
+            image(b, ns.MenuIcon(spec.class), 3, 3, 32)
             tip(b, className(spec))
             f.classes[spec.class] = b
-            x = x + 48
+            index = index + 1
         end
     end
-    f.tree = dropdown(f, 15, 115, 234, function(key)
+    f.tree = dropdown(f, 15, 145, 234, function(key)
         selectSpec(f, T.byKey[key])
     end)
-    text(f, "title", L["Effects"], 16, 153, 125, 24)
-    f.page = text(f, "small", "", 137, 154, 49, 22, "CENTER")
+    text(f, "title", L["Effects"], 16, 183, 125, 24)
+    f.page = text(f, "small", "", 137, 184, 49, 22, "CENTER")
     for sign = -1, 1, 2 do
-        local b = button(f, nil, sign < 0 and 192 or 222, 152, 26, 24, function()
+        local b = button(f, nil, sign < 0 and 192 or 222, 182, 26, 24, function()
             local page = math.floor((f.index - 1) / pageSize)
             f.index = (page + sign) * pageSize + 1
             refresh(f)
@@ -259,15 +184,15 @@ local function buildRail(f)
         end
     end
     for i = 1, pageSize do
-        local b = button(f, nil, 12, 185 + (i - 1) * 39, 240, 38, function(self)
+        local b = button(f, nil, 12, 214 + (i - 1) * 36, 240, 35, function(self)
             f.index = self.index
             refresh(f)
         end)
-        b.icon = image(b, nil, 7, 6, 26)
-        b.nameText = text(b, "label", "", 43, 0, 170, 38)
+        b.icon = image(b, nil, 7, 4, 26)
+        b.nameText = text(b, "label", "", 43, 0, 167, 35)
         b.nameText:SetWordWrap(true)
         b.nameText:SetMaxLines(2)
-        b.visibility = place(create("Button", nil, b), 210, 3, 29, 32)
+        b.visibility = place(create("Button", nil, b), 210, 1, 29, 32)
         b.eye = image(b.visibility, ns.MenuIcon("WhiteEye"), 8, 9, 14)
         highlight(b.visibility)
         b.visibility:SetScript("OnClick", function()
@@ -329,6 +254,7 @@ local function buildControls(f)
     theme.Panel(f.preview, "card")
     f.preview:SetClipsChildren(true)
     text(f.preview, "small", L["Live preview"], 11, 6, 125, 19)
+    f.crystalName = text(f.preview, "small", "", 137, 6, w - 312, 19, "CENTER")
     f.mode = text(f.preview, "small", "", w - 173, 6, 161, 19, "RIGHT")
 
     f.toggle = button(f, "", x, 302, 162, 28, function()
@@ -475,6 +401,8 @@ refresh = function(f)
     end
     f.loading = false
     T.Preview(f.preview, f.spec, e.key)
+    local crystal = f.preview.trackerPreview.crystals.row
+    f.crystalName:SetText(crystal and (L["Crystals"] .. " · " .. crystal.title) or "")
 end
 
 selectSpec = function(f, spec)
@@ -534,7 +462,11 @@ local function createEditor()
     trim:SetAlpha(0.72)
     image(header, ns.MenuIcon("Rekili"), 12, 8, 30)
     text(header, "title", "Rekili", 51, 0, 64, 46) -- l10n: verbatim
-    text(header, "body", L["Class trackers"], 116, 0, 420, 46)
+    text(header, "body", L["Class trackers"], 116, 0, 230, 46)
+    button(header, L["Consumables"], 352, 10, 148, 26, function()
+        f:Hide()
+        ns.Supplies.Open("shop", f.spec)
+    end)
     text(header, "label", L["HUD theme"], 552, 0, 170, 46, "RIGHT")
     f.theme = dropdown(header, 732, 10, 186, function(key)
         changed(f, "theme", key, true)

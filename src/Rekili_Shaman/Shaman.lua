@@ -671,6 +671,7 @@ spec:RegisterAuras({
         copy = rest(LIGHTNING_SHIELD),
         duration = 600,
         max_stack = 3,
+        track_stacks = true,
         consumedBy = { WOUND = true, BLOCKED = true },
     },
     -- Water Shield (408510, Forever's): 3 globes (wowsims's ProcCharges), each hit that lands on us and each crit of our
@@ -681,6 +682,7 @@ spec:RegisterAuras({
         id = 408510,
         duration = 600,
         max_stack = 3,
+        track_stacks = true,
         consumeIcd = 3.5,
     },
     -- Elemental Mastery (16166; wowsims's data, absent from the DB2): 15 s, not spent by a cast (wowsims: the tooltip's
@@ -689,7 +691,7 @@ spec:RegisterAuras({
     -- Revelation (1323418; wowsims's data): the weapon enchant's (8217) Shaman buff, one charge, 15 s.
     revelation = { id = 1323418, duration = 15, max_stack = 1, reapplies = true },
     -- Maelstrom Weapon (408498, a rune: D4, inert until learned): our melee hits stack it to 5, Lightning Bolt spends it.
-    maelstrom_weapon = { id = 408505, duration = 30, max_stack = 5, reapplies = true },
+    maelstrom_weapon = { id = 408505, duration = 30, max_stack = 5, track_stacks = true, reapplies = true },
     -- The weapon imbues (id-less): up while a weapon carries one of the rank's enchant IDs (DB2 70707, Effect 360's
     -- misc value, lowest rank first; Rockbiter rank 2's 6 read in game, 2026-11-05), read from the client.
     rockbiter_weapon = { enchants = { 29, 6, 1, 503, 1663, 683, 1664 }, duration = 3600, max_stack = 1 },

@@ -1,6 +1,6 @@
 -- tests/Game/harness/replay_spec.lua (wowsims packs plan, Task 3): the wowsims log parser and the log-driven world on
 -- the fixture (fixtures/wowsims_test.log, invented IDs), each of the plan's Review Focus lies pinned. The class
--- data is a stand-in H (replay.new reads only H.Rekili.Class).
+-- data is a stand-in H (class data, with inventory and profile only for optional supply hints).
 local replay = require("Game.harness.replay")
 local observer = require("Game.harness.observer")
 
@@ -884,6 +884,44 @@ describe("the replay's casts: tags, items, pets, totems", function()
         },
     }
     local OT = { procs = { ["900005:1"] = true }, totems = { fire_post = { 1, 300 } } }
+
+    it("scores a supply hint only when carried or selected by the active priority", function()
+        local tonic = { key = "tonic", id = -102, copy = { 900077 }, items = { 800003 }, supplyHint = true }
+        local list = {}
+        local profile = {
+            specs = { [1] = { package = "active" } },
+            packs = {
+                active = { lists = { default = list } },
+                inactive = { lists = { default = { { action = "tonic" } } } },
+            },
+        }
+        local boot = {
+            ctl = { itemCount = {} },
+            Rekili = {
+                Class = { abilities = { tonic = tonic }, auras = {} },
+                State = { spec = { id = 1 } },
+                DB = { profile = profile },
+            },
+        }
+        local function count()
+            return #replay.new(LOG, boot, OT).decisions
+        end
+        local bare = { Rekili = { Class = boot.Rekili.Class } }
+        assert.are.equal(0, #replay.new(LOG, bare, OT).decisions)
+        assert.are.equal(0, count())
+        boot.ctl.itemCount[800003] = 1
+        assert.are.equal(1, count())
+        boot.ctl.itemCount[800003] = 0
+        list[1] = { action = "tonic", enabled = false }
+        assert.are.equal(0, count())
+        list[1].enabled = true
+        assert.are.equal(1, count())
+        list[1] = { action = "sequence", steps = { { action = "tonic" } } }
+        assert.are.equal(1, count())
+        list[1] = nil
+        local R = replay.new(LOG, bare, { bags = { [800003] = 1 } })
+        assert.are.equal("tonic", R.decisions[1].key)
+    end)
 
     it("drops only the proc's tag, maps an item cast, skips a pet's, summons a totem", function()
         local R = replay.new(LOG, HT, OT)

@@ -94,6 +94,9 @@ GetFileIDFromPath	passthrough
 GetFrameCPUUsage	passthrough
 GetFramerate	passthrough
 GetHaste	hybrid
+GetInboxHeaderInfo	passthrough
+GetInboxItem	passthrough
+GetInboxNumItems	passthrough
 GetInstanceInfo	passthrough
 GetInventoryItemID	passthrough
 GetItemGem	virtual

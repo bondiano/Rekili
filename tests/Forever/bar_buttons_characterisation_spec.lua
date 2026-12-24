@@ -77,6 +77,7 @@ end
 
 -- Glows on, following Primary; `put(name)` publishes one record into Primary.
 local function glowing(H)
+    H.Rekili:CmdLine("trackers off") -- follow every recommendation, including those without a proc
     local BG = H.ns.UI.BarGlow
     local g = recorder()
     BG.Glower = g

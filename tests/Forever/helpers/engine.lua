@@ -57,7 +57,7 @@ local function newState(class, race)
         { up = false, down = true, remains = 0, applied = 0, stack = 0, rank = 0, enabled = false, in_range = true },
         "leaf"
     )
-    local resource = strict({ current = 0, lo = 0, hi = 0, max = 100 }, "resource") -- lo, hi: the sim's streams (border batch 2)
+    local resource = strict({ current = 0, lo = 0, hi = 0, max = 100, known = false, pct = 0 }, "resource") -- lo, hi: the sim's streams (border batch 2)
     local s = {
         table = table,
         max = math.max,

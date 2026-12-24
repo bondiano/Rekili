@@ -134,6 +134,7 @@ local focus = effect(
 local infusion = effect("power_infusion", "cooldown", 10060, 135939, 180, "Power Infusion", "Придание сил")
 
 local freeDruid = effect("clearcasting", "proc", 16870, 136170, 15, "Clearcasting", "Ясность мысли", {
+    observed = true,
     action = "shred",
     also = {
         claw = true,
@@ -163,6 +164,7 @@ local rupture = effect("rupture", "debuff", 1943, 132302, 16, "Rupture", "Рва
     ranks = { 8639, 8640, 11273, 11274, 11275 },
 })
 local knife = effect("boot_knife", "proc", 1329285, 135342, 10, "Boot Knife", "Засапожный нож", {
+    observed = true,
     action = "eviscerate",
     also = { slice_and_dice = true, expose_armor = true, rupture = true, kidney_shot = true, death_mark = true },
 })
@@ -170,11 +172,12 @@ local vanish =
     effect("vanish", "cooldown", 1856, 132331, 300, "Vanish", "Исчезновение", { ranks = { 1857, 1285372 } })
 
 local trance = effect("shadow_trance", "proc", 17941, 136223, 10, "Shadow Trance", "Теневой транс", {
+    observed = true,
     action = "shadow_bolt",
     ranks = { 18094 },
 })
 local decimation =
-    effect("decimation", "proc", 440873, 135808, 10, "Decimation", "Истребление", { action = "soul_fire" })
+    effect("decimation", "proc", 440873, 135808, 10, "Decimation", "Истребление", { action = "soul_fire", observed = true })
 local corruption = effect("corruption", "debuff", 172, 136118, 18, "Corruption", "Порча", {
     ranks = { 6222, 6223, 7648, 11671, 11672, 25311 },
 })
@@ -194,6 +197,75 @@ local coil = effect(
     "Лик смерти",
     { ranks = { 17925, 17926 } }
 )
+
+local sting = effect("serpent_sting", "debuff", 1978, 132272, 15, "Serpent Sting", "Укус змеи", {
+    ranks = { 13549, 13550, 13551, 13552, 13553, 13554, 13555, 25295 },
+})
+local mark = effect("hunters_mark", "debuff", 1130, 132212, 120, "Hunter's Mark", "Метка охотника", {
+    ranks = { 14323, 14324, 14325, 1213268 },
+})
+local quickShots = effect("quick_shots", "proc", 6150, 132204, 12, "Quick Shots", "Быстрые выстрелы", {
+    observed = true,
+})
+local otherShots = { aimed_shot = true, aimed_shot_rank1 = true, multi_shot = true }
+local rapidKilling = effect("rapid_killing", "proc", 415407, 132205, 20, "Rapid Killing", "Быстрое убийство", {
+    observed = true,
+    action = "arcane_shot",
+    also = otherShots,
+})
+local rapidFire = effect("rapid_fire", "cooldown", 3045, 132208, 300, "Rapid Fire", "Быстрая стрельба")
+local aimedShot = effect("aimed_shot", "cooldown", 19434, 132157, 6, "Aimed Shot", "Прицельный выстрел", {
+    ranks = { 20900, 20901, 20902, 20903, 20904 },
+})
+
+-- The Warrior kit derives these short Overpower and Revenge windows from
+-- combat events and usability, even when there is no player buff to read.
+local overpower = effect("overpower_ready", "proc", 1282733, 132223, 5, "Overpower", "Превосходство", {
+    window = "overpower",
+    action = "overpower",
+})
+local sunder = effect("sunder_armor", "debuff", 7386, 132363, 30, "Sunder Armor", "Раскол брони", {
+    max = 5,
+    ranks = { 7405, 8380, 11596, 11597 },
+})
+local rend = effect("rend", "debuff", 772, 132155, 21, "Rend", "Кровопускание", {
+    ranks = { 6546, 6547, 6548, 11572, 11573, 11574 },
+})
+local whirlwind = effect("whirlwind", "cooldown", 1680, 132369, 10, "Whirlwind", "Вихрь")
+
+local holyShock = effect("holy_shock", "cooldown", 1311606, 135972, 10, "Holy Shock", "Шок небес", {
+    ranks = { 20473, 20929, 20930 },
+})
+local judgement = effect("judgement", "cooldown", 20271, 135959, 10, "Judgement", "Правосудие")
+local divineShield = effect("divine_shield", "cooldown", 642, 524354, 300, "Divine Shield", "Божественный щит", {
+    ranks = { 1020 },
+})
+
+local waterShield = effect("water_shield", "buff", 408510, 132315, 600, "Water Shield", "Водный щит", {
+    max = 3,
+    observed = true,
+})
+local flameShock = effect("flame_shock", "debuff", 8050, 135813, 12, "Flame Shock", "Огненный шок", {
+    ranks = { 8052, 8053, 10447, 10448, 29228 },
+})
+local chainLightning = effect("chain_lightning", "cooldown", 421, 136015, 6, "Chain Lightning", "Цепная молния", {
+    ranks = { 930, 2860, 10605 },
+})
+local fireNova = effect("fire_nova", "cooldown", 408341, 135826, 10, "Fire Nova", "Кольцо огня", {
+    ranks = { 408342, 408343, 408344, 408345 },
+})
+local freeShaman = effect("clearcasting", "proc", 16246, 136170, 15, "Clearcasting", "Ясность мысли", {
+    observed = true,
+    action = "lightning_bolt",
+    also = {
+        chain_lightning = true,
+        earth_shock = true,
+        earth_shock_interrupt = true,
+        flame_shock = true,
+        fire_nova = true,
+        frost_shock = true,
+    },
+})
 
 T.catalog = {
     profile("MAGE", "arcane", "Arcane", "Тайная магия", {
@@ -346,7 +418,7 @@ T.catalog = {
             15,
             "Shadow Weaving",
             "Плетение Тьмы",
-            { max = 5, ranks = { 15257 } }
+            { max = 5, observed = true, ranks = { 15257 } }
         ),
         effect("spirit_tap", "proc", 15271, 136188, 15, "Spirit Tap", "Захват духа", { ranks = { 15270 } }),
         mana,
@@ -365,7 +437,7 @@ T.catalog = {
             15,
             "Eclipse",
             "Затмение",
-            { action = "starfire", max = 4, ranks = { 441260, 408248 } }
+            { action = "starfire", max = 4, observed = true, ranks = { 441260, 408248 } }
         ),
         effect("moonfire", "debuff", 8921, 136096, 12, "Moonfire", "Лунный огонь", {
             ranks = { 8924, 8925, 8926, 8927, 8928, 8929, 9833, 9834, 9835 },
@@ -425,6 +497,7 @@ T.catalog = {
     profile("DRUID", "guardian", "Guardian", "Страж", {
         effect("lacerate", "debuff", 1328617, 132131, 15, "Lacerate", "Растерзать", {
             max = 5,
+            observed = true,
             ranks = { 1328616, 414644, 1235826, 1235827, 414647 },
         }),
         effect(
@@ -520,6 +593,7 @@ T.catalog = {
         slice,
         rupture,
         effect("ghostly_strike_next", "proc", 1329326, 135952, 7, "Ghostly Strike", "Призрачный удар", {
+            observed = true,
             action = "garrote",
             also = { ambush = true },
         }),
@@ -568,7 +642,7 @@ T.catalog = {
             10,
             "Demonic Brand",
             "Демоническое клеймо",
-            { max = 6 }
+            { max = 6, observed = true }
         ),
         decimation,
         trance,
@@ -618,6 +692,182 @@ T.catalog = {
             "Поджигание",
             { ranks = { 1293818, 17962, 18930, 18931, 18932 } }
         ),
+    }),
+
+    profile("HUNTER", "beast_mastery", "Beast Mastery", "Повелитель зверей", {
+        sting,
+        mark,
+        quickShots,
+        rapidKilling,
+        mana,
+        effect("bestial_wrath", "cooldown", 19574, 132127, 120, "Bestial Wrath", "Звериный гнев"),
+        rapidFire,
+    }),
+    profile("HUNTER", "marksmanship", "Marksmanship", "Стрельба", {
+        sting,
+        mark,
+        effect("sniper_shot", "proc", 1310786, 236203, 10, "Sniper Shot", "Снайперский выстрел", {
+            observed = true,
+            action = "arcane_shot",
+            also = otherShots,
+            max = 3,
+            ranks = { 1310687, 1310785 },
+        }),
+        rapidKilling,
+        quickShots,
+        mana,
+        aimedShot,
+        rapidFire,
+    }),
+    profile("HUNTER", "survival", "Survival", "Выживание", {
+        sting,
+        mark,
+        effect("expose_prey", "proc", 1310726, 236188, 10, "Expose Prey", "Уязвимая добыча", {
+            observed = true,
+            action = "mongoose_bite",
+        }),
+        effect("lacerating_strikes", "debuff", 1310536, 132140, 21, "Lacerating Strikes", "Рваные раны"),
+        mana,
+        effect("mongoose_bite", "cooldown", 1495, 132215, 5, "Mongoose Bite", "Укус мангуста", {
+            ranks = { 14269, 14270, 14271 },
+        }),
+        rapidFire,
+    }),
+
+    profile("PALADIN", "holy", "Holy", "Свет", {
+        effect("infusion_of_light", "proc", 437063, 236254, 15, "Infusion of Light", "Прилив Света", {
+            observed = true,
+        }),
+        effect("divine_favor", "buff", 20216, 135915, 3600, "Divine Favor", "Божественное одобрение"),
+        mana,
+        holyShock,
+        divineShield,
+    }, true),
+    profile("PALADIN", "protection", "Protection", "Защита", {
+        effect("holy_shield", "buff", 20925, 135880, 10, "Holy Shield", "Щит небес", {
+            ranks = { 20927, 20928, 1239570 },
+            max = 4,
+            observed = true,
+        }),
+        judgement,
+        effect("redoubt", "proc", 20128, 132110, 10, "Redoubt", "Оплот", {
+            ranks = { 20127 },
+            max = 5,
+            observed = true,
+        }),
+        effect("templars_bulwark", "buff", 1311015, 236264, 8, "Templar's Bulwark", "Оплот храмовника"),
+        effect("righteous_fury", "buff", 25780, 135962, 1800, "Righteous Fury", "Праведное неистовство", {
+            ranks = { 407627 },
+        }),
+        mana,
+        effect("consecration", "cooldown", 26573, 135926, 8, "Consecration", "Освящение", {
+            ranks = { 20116, 20922, 20923, 20924 },
+        }),
+        divineShield,
+    }),
+    profile("PALADIN", "retribution", "Retribution", "Воздаяние", {
+        judgement,
+        effect("vengeance", "proc", 20050, 132347, 30, "Vengeance", "Отмщение", { max = 5, observed = true }),
+        -- A landed swing under another seal spends the Echoes, not the seal cast itself.
+        effect("echo_of_command", "buff", 1311703, 135963, 15, "Echo of Command", "Эхо повиновения", { max = 3 }),
+        effect("echo_of_righteousness", "buff", 1311704, 135965, 15, "Echo of Righteousness", "Эхо праведности", { max = 3 }),
+        effect("echo_of_fury", "buff", 1311701, 135962, 15, "Echo of Fury", "Эхо ярости", { max = 3 }),
+        effect("divine_favor", "proc", 20216, 135915, 3600, "Divine Favor", "Божественное одобрение", {
+            observed = true,
+            action = "holy_shock",
+            also = { holy_light = true, flash_of_light = true },
+        }),
+        mana,
+        holyShock,
+    }),
+
+    profile("SHAMAN", "elemental", "Elemental", "Стихии", {
+        flameShock,
+        freeShaman,
+        waterShield,
+        effect("lightning_shield", "buff", 324, 136051, 600, "Lightning Shield", "Щит молний", {
+            ranks = { 325, 905, 945, 8134, 10431, 10432 },
+            max = 3,
+            observed = true,
+        }),
+        effect("elemental_mastery", "buff", 16166, 136115, 15, "Elemental Mastery", "Покорение стихий"),
+        mana,
+        chainLightning,
+        fireNova,
+    }),
+    profile("SHAMAN", "enhancement", "Enhancement", "Совершенствование", {
+        flameShock,
+        effect("maelstrom_weapon", "proc", 408505, 237584, 30, "Maelstrom Weapon", "Оружие Водоворота", {
+            observed = true,
+            action = "lightning_bolt",
+            max = 5,
+        }),
+        freeShaman,
+        waterShield,
+        effect("stormstrike", "debuff", 17364, 132314, 12, "Stormstrike", "Удар бури", { ranks = { 410156 } }),
+        mana,
+        chainLightning,
+        fireNova,
+    }),
+    profile("SHAMAN", "restoration", "Restoration", "Исцеление", {
+        waterShield,
+        effect("natures_swiftness", "buff", 16188, 136076, 3600, "Nature's Swiftness", "Природная стремительность"),
+        mana,
+        effect("riptide", "cooldown", 408521, 252995, 12, "Riptide", "Быстрина", {
+            ranks = { 1239242, 1239243 },
+        }),
+        effect("mana_tide_totem", "cooldown", 16190, 135861, 300, "Mana Tide Totem", "Тотем прилива маны", {
+            ranks = { 17354, 17359, 1325256 },
+        }),
+    }, true),
+
+    profile("WARRIOR", "arms", "Arms", "Оружие", {
+        rend,
+        overpower,
+        effect("sweeping_strikes", "buff", 12292, 132338, 20, "Sweeping Strikes", "Размашистые удары", {
+            observed = true,
+            max = 5,
+        }),
+        sunder,
+        rage,
+        effect("mortal_strike", "cooldown", 12294, 132355, 6, "Mortal Strike", "Смертельный удар", {
+            ranks = { 21551, 21552, 21553 },
+        }),
+        whirlwind,
+    }),
+    profile("WARRIOR", "fury", "Fury", "Неистовство", {
+        rend,
+        overpower,
+        effect("flurry", "proc", 12966, 132147, 15, "Flurry", "Шквал", {
+            observed = true,
+            max = 3,
+            ranks = { 12967, 12968, 12969, 12970 },
+        }),
+        sunder,
+        rage,
+        effect("bloodthirst", "cooldown", 23881, 136012, 6, "Bloodthirst", "Кровожадность", {
+            ranks = { 23892, 23893, 23894 },
+        }),
+        whirlwind,
+    }),
+    profile("WARRIOR", "protection", "Protection", "Защита", {
+        sunder,
+        effect("revenge_usable", "proc", 5302, 132353, 5, "Revenge", "Реванш", {
+            window = "revenge",
+            action = "revenge",
+        }),
+        effect("shield_block", "buff", 2565, 132110, 7, "Shield Block", "Блок щитом", {
+            observed = true,
+            max = 2,
+        }),
+        effect("demoralizing_shout", "debuff", 1160, 132366, 45, "Demoralizing Shout", "Деморализующий крик", {
+            ranks = { 6190, 11554, 11555, 11556 },
+        }),
+        rage,
+        effect("shield_slam", "cooldown", 23922, 134951, 6, "Shield Slam", "Мощный удар щитом", {
+            ranks = { 23923, 23924, 23925 },
+        }),
+        effect("shield_wall", "cooldown", 871, 132362, 900, "Shield Wall", "Глухая оборона"),
     }),
 }
 
@@ -703,6 +953,47 @@ local descriptions = {
     [1293696] = { "Your demon’s attacks consume charges to deal extra Fire or Shadow damage. Holds up to 6 charges for 10 sec.", "Атаки вашего демона расходуют заряды и наносят дополнительный урон от огня или тёмной магии. Можно накопить до 6 зарядов на 10 сек." },
     [1293816] = { "Conflagrate increases your Shadow damage for 20 sec.", "«Поджигание» повышает ваш урон от тёмной магии на 20 сек." },
     [426311] = { "Shadowburn increases your Fire damage for 20 sec.", "«Ожог Тьмы» повышает ваш урон от огня на 20 сек." },
+
+    -- Hunter
+    [1978] = { "Poisons the target, dealing Nature damage over time.", "Отравляет цель, периодически нанося урон от сил природы." },
+    [1130] = { "Increases ranged attack power against the marked target.", "Повышает силу атаки дальнего боя против отмеченной цели." },
+    [6150] = { "Increases ranged attack speed by 30% for 12 sec.", "На 12 сек. повышает скорость атак дальнего боя на 30%." },
+    [415407] = { "A killing blow increases the damage of your next eligible shot for 20 sec.", "После убийства противника следующий подходящий выстрел в течение 20 сек. наносит больше урона." },
+    [1310786] = { "Increases the range of your next three shots by 10 yards for 10 sec.", "В течение 10 сек. дальность трёх следующих выстрелов увеличена на 10 м." },
+    [1310726] = { "You can use Mongoose Bite for 10 sec without dodging an attack.", "В течение 10 сек. можно применить «Укус мангуста», даже если вы не уклонились от атаки." },
+    [1310536] = { "Mongoose Bite causes the target to bleed for 21 sec.", "«Укус мангуста» вызывает у цели кровотечение на 21 сек." },
+
+    -- Warrior
+    [1282733] = { "You can use Overpower in Battle Stance for 5 sec.", "В течение 5 сек. можно применить «Превосходство» в боевой стойке." },
+    [7386] = { "Reduces the target’s armor for 30 sec. Stacks up to 5 times.", "На 30 сек. снижает броню цели. Эффект суммируется до 5 раз." },
+    [772] = { "Causes the target to bleed over time.", "Вызывает у цели кровотечение, наносящее периодический урон." },
+    [12292] = { "Your next five melee attacks also hit a nearby enemy.", "Пять следующих атак ближнего боя также поражают находящегося рядом противника." },
+    [12966] = { "A melee critical hit speeds up your next three swings.", "Критический удар в ближнем бою ускоряет три следующие атаки." },
+    [5302] = { "Blocking, dodging or parrying an attack lets you use Revenge for 5 sec.", "После блока, уклонения или парирования в течение 5 сек. можно применить «Реванш»." },
+    [2565] = { "Increases your chance to block for 7 sec or until you block twice.", "Повышает вероятность блока на 7 сек. или до двух блокирований." },
+    [1160] = { "Reduces the melee attack power of nearby enemies.", "Снижает силу атаки ближайших противников в ближнем бою." },
+
+    -- Paladin
+    [437063] = { "A critical Holy Shock or Flash of Light grants Infusion of Light for 15 sec.", "Критический эффект «Шока небес» или «Вспышки Света» даёт «Прилив Света» на 15 сек." },
+    [20216] = { "Your next Holy Light, Flash of Light or Holy Shock is guaranteed to critically hit.", "Следующее заклинание «Свет небес», «Вспышка Света» или «Шок небес» гарантированно даст критический эффект." },
+    [20925] = { "Increases block chance by 30% for 10 sec. Each block consumes one of 4 charges.", "Повышает вероятность блока на 30% на 10 сек. Каждый блок расходует один из 4 зарядов." },
+    [20128] = { "Increases block chance for 10 sec or until you block 5 attacks.", "Повышает вероятность блока на 10 сек. или до блокирования 5 атак." },
+    [1311015] = { "Absorbs damage for 8 sec and causes Forbearance.", "Поглощает урон в течение 8 сек. и накладывает «Воздержанность»." },
+    [25780] = { "Increases the threat generated by your Holy attacks.", "Повышает угрозу от ваших атак светлой магией." },
+    [20050] = { "Critical hits increase your damage for 30 sec. Stacks up to 5 times.", "Критические удары повышают ваш урон на 30 сек. Эффект суммируется до 5 раз." },
+    [1311703] = { "Melee swings with Seal of Command store up to 3 charges. A hit under another eligible seal spends them.", "Автоатаки с «Печатью повиновения» накапливают до 3 зарядов. Удар с другой подходящей печатью расходует их." },
+    [1311704] = { "Melee swings with Seal of Righteousness store up to 3 charges. A hit under another eligible seal spends them.", "Автоатаки с «Печатью праведности» накапливают до 3 зарядов. Удар с другой подходящей печатью расходует их." },
+    [1311701] = { "Melee swings with Seal of Fury store up to 3 charges. A hit under another eligible seal spends them.", "Автоатаки с «Печатью ярости» накапливают до 3 зарядов. Удар с другой подходящей печатью расходует их." },
+
+    -- Shaman
+    [408510] = { "Incoming hits and spell critical hits can consume one of 3 globes to restore mana.", "Полученные удары и критические попадания заклинаниями могут израсходовать одну из 3 сфер и восполнить ману." },
+    [8050] = { "Deals Fire damage immediately and burns the target over time.", "Наносит урон от огня сразу и затем периодически обжигает цель." },
+    [16246] = { "Your next elemental damage spell within 15 sec costs no mana.", "Следующее атакующее заклинание стихий в течение 15 сек. не требует маны." },
+    [324] = { "When you are hit, a globe deals Nature damage to the attacker. Holds 3 charges.", "При получении удара одна из 3 сфер наносит атакующему урон от сил природы." },
+    [16166] = { "For 15 sec, Lightning Bolt casts faster and Chain Lightning has no cooldown.", "В течение 15 сек. «Молния» произносится быстрее, а «Цепная молния» не требует восстановления." },
+    [408505] = { "Each stack reduces the cast time and mana cost of Lightning Bolt by 20%. At 5 stacks it is instant and free.", "Каждый заряд сокращает время произнесения и затраты маны на «Молнию» на 20%. При 5 зарядах заклинание срабатывает мгновенно и не требует маны." },
+    [17364] = { "Your next Lightning Bolt, Chain Lightning or Earth Shock hit deals 20% more Nature damage to this target.", "Следующее попадание «Молнией», «Цепной молнией» или «Земным шоком» нанесёт этой цели на 20% больше урона от сил природы." },
+    [16188] = { "Your next eligible Nature spell is instant.", "Следующее заклинание сил природы, на которое действует эффект, применяется мгновенно." },
 }
 
 function T.EffectDescription(effect, russian)

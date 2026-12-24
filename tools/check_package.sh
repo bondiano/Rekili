@@ -6,12 +6,15 @@ list=$(unzip -Z1 "$zip")
 fail=0
 need() { grep -qx "$1" <<<"$list" || { echo "missing: $1"; fail=1; }; }
 for a in Rekili Rekili_Shared Rekili_Druid Rekili_Warrior Rekili_Rogue Rekili_Paladin Rekili_Shaman Rekili_Hunter Rekili_Mage Rekili_Priest Rekili_Warlock; do need "$a/$a.toc"; done
-for f in Rekili_JasnahMage.toc Priorities.lua ReviewData.lua ReviewPanel.lua Review.lua Missiles.lua Register.lua; do need "Rekili_JasnahMage/$f"; done
+for f in Rekili_JasnahMage.toc Consumables.lua Priorities.lua ReviewData.lua ReviewPanel.lua Review.lua Missiles.lua Register.lua; do need "Rekili_JasnahMage/$f"; done
 need Rekili/LICENSE
 need Rekili/embeds.xml
 need Rekili/Media/Orbs.tga
 for f in Catalog Model Readings Panel Display; do need "Rekili/UI/Trackers/$f.lua"; done
 need Rekili/Options/TrackerEditor.lua
+for f in Catalog Timings Model Advisor Display; do need "Rekili/UI/Supplies/$f.lua"; done
+need Rekili/Integrations/SupplyStock.lua
+need Rekili/Options/SupplyPlanner.lua
 need Rekili/Options/BlizzardEditMode.lua
 for icon in Rekili General Displays Abilities Toggles Editor Cooldowns Profiles Search Snapshots Info Notifications \
     Potions Power Defensives Priorities DRUID HUNTER MAGE PALADIN PRIEST ROGUE SHAMAN WARLOCK WARRIOR JasnahMage \

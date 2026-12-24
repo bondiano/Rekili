@@ -17,6 +17,7 @@ describe("Style: None on a font", function()
     local function run(style, notify)
         local H = headless.new({ character = ww.character(), pack = ww.PACK })
         assert.are.same({}, H.loadErrors)
+        H.Rekili:CmdLine("trackers off")
         local seen = {}
         local mt = getmetatable(H.CreateFrame("Frame"))
         local inner = mt.__index

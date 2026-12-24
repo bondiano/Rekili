@@ -853,8 +853,11 @@ function M.context(set, r, log, player, encounter, tank)
         local a = set.abilities[key]
         c.ability[key] = true
         c.offGcd[key] = a.gcd == "off" or nil
+        -- The planner owns these optional items. A simulated loadout alone
+        -- must not insert them into Primary ahead of the player's spells.
+        -- Explicit action names remain valid in hand-authored priorities.
         for _, id in ipairs(type(a.items) == "table" and a.items or { a.item }) do
-            if type(id) == "number" then
+            if type(id) == "number" and not a.supplyHint then
                 c.itemKey[id] = c.itemKey[id] or key
             end
         end

@@ -8,17 +8,22 @@
 
 ### New
 
+- Plan a one-, two- or three-hour session with `/rek shop`. Adjust goals for any of the 28 specializations, include saved bank, mail and alt counts, and copy just the missing items.
+- Use `/rek raid` to check active effects and stock. Enable **Potions** for contextual item hints alongside the primary rotation. Offensive potions share a cooldown with healing and mana potions. Explosives share a separate timer.
+
 - Compare the first visible recommendation at cast request time with actual casts, Mage procs and mana. The character's local history retains up to 24,000 events. Use `/rek log` for status or `/rek log off` to pause recording. The repository includes a CSV export and combat log comparison tool.
 - With EllesmereUI, open `/rek trackers` to preview and tune the HUD inside EllesmereUI. Use Unlock Mode to position Rekili displays and tracker rows. Blizzard Edit Mode remains available when the integration is unavailable.
 - Choose Automatic, Rekili, EllesmereUI or Moonlight for each specialization. Visible EllesmereUI action buttons now show the current recommendation and supply its key binding.
 - Drag Rekili displays and notifications directly in Blizzard Edit Mode. Click a display to adjust its scale, position and visibility. Save the changes together in your Rekili profile.
-- Size the current and next spells separately and drag **Effects** to its own position in Edit Mode. Mage crystals show the current specialization’s active stacks.
+- Size the current and next spells separately and drag **Effects** to its own position in Edit Mode.
+- The compact HUD now covers all nine classes. Each damage and tank specialization has crystals for its key effect or combo points. All five healing specializations have tracker-only layouts.
 - Move and resize buffs, the cooldown timeline and the resource bar independently in Edit Mode. Existing layouts keep their positions until you move a row.
 - The compact class HUD shows the current spell and the next recommendation alongside effects, resources and cooldowns. Only the current spell can trigger the proc highlight on the action bar.
 - Hover over recommendations, effects, resources and cooldowns to see standard Blizzard tooltips in the class HUD, Classic, Timeline, the workshop and the demo.
 - Mage proc icons, crystals and highlights follow confirmed auras. Predicted casts no longer add or spend charges on the HUD.
 - `/rek trackers` opens the class tracker editor with live previews, filters, custom spell IDs and layout copying. Use `/rek trackers off` to return to your saved display.
 - Jasnah Arcane/Pyroblast shows the remaining Missiles channel and a private boss review. Use `/jasnah boss` to reopen the last result.
+- Enable Potions in Jasnah Mage priorities for pre-pull buffs, health-aware rune and gem suggestions and a choice of mana or damage potions. The boss review tracks these uses and the shorter Arcane Power cooldown with five pieces of Manaflare Regalia.
 
 - Open the Rotation Editor from Settings → AddOns → Rekili to build a priority from scratch or edit a copy. Select a rule to change its condition or move it in the list. Expand **Check condition** to test it on your character, and activate the priority when it is ready.
 

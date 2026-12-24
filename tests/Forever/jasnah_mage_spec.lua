@@ -25,10 +25,12 @@ local function boot(character, pack)
 end
 
 local function line(H, pack, action, matches)
-    local list = H.Rekili.Engine.settings.packs[pack].lists.default
-    for i, entry in ipairs(list) do
-        if entry.action == action and (not matches or matches(entry)) then
-            return pack .. ":default:" .. i, i
+    local lists = H.Rekili.Engine.settings.packs[pack].lists
+    for _, name in ipairs({ "default", "consumables" }) do
+        for i, entry in ipairs(lists[name] or {}) do
+            if entry.action == action and (not matches or matches(entry)) then
+                return pack .. ":" .. name .. ":" .. i, i
+            end
         end
     end
     error("missing " .. action .. " in " .. pack)
@@ -89,6 +91,30 @@ local function arcaneFire(race)
     return H, state, passes
 end
 
+local function supplies(ids, mana, hp)
+    local H, state, passes = arcaneFire("Human")
+    H.world = "A"
+    local ctl = H.ctl
+    for _, id in ipairs(ids) do
+        ctl.itemCount[id], ctl.itemUsable[id] = 1, true
+    end
+    ctl.healthMax, ctl.unitHealth.player = 5000, hp
+    ctl.level.target, ctl.distance.target = -1, 25
+    H.Fire("BAG_UPDATE_DELAYED")
+    H.Fire("UNIT_MAXHEALTH", "player")
+    H.Fire("UNIT_HEALTH", "player")
+    map.target(H, 1)
+    H.Rekili:FireToggle("potions", "on")
+    assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
+    if mana then
+        -- The last out-of-combat sample supplies the max health during combat.
+        assert(headless.cycle(H, ctl.now + 0.2))
+        ctl.power[0], ctl.combat = mana, true
+        H.Fire("PLAYER_REGEN_DISABLED")
+    end
+    return H, state, passes
+end
+
 describe("Jasnah Mage", function()
     it("registers and compiles six built-in priority packs through the content loader", function()
         local H = boot(mage.Frost.character())
@@ -99,6 +125,9 @@ describe("Jasnah Mage", function()
                 assert.is_truthy(pack.id:match("^jasnah%-mage%-"), name)
                 assert.is_nil(ids[pack.id], name)
                 ids[pack.id] = true
+                local frost = name:match("Frost") or name:match("Pure Arcane")
+                local school = frost and "frost" or "fire"
+                assert.are.equal("elixir_of_" .. school .. "_power", pack.lists.precombat[5].action, name)
                 for list, entries in pairs(pack.lists) do
                     for i in ipairs(entries) do
                         local id = name .. ":" .. list .. ":" .. i
@@ -111,6 +140,22 @@ describe("Jasnah Mage", function()
             end
         end
         assert.are.equal(6, count)
+    end)
+
+    it("gives Frost a way to spend Missile Barrage before a low-mana Evocation", function()
+        local H = boot(mage.Frost.character(), FROST)
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        local state, scripts = H.Rekili.State, H.Rekili.Scripts
+        state.reset("Primary", true)
+        state.mana.lo, state.target.time_to_die = 0, 60
+        local missiles = line(H, FROST, "arcane_missiles")
+        local evo = line(H, FROST, "evocation")
+        assert.is_false(scripts:CheckScript(missiles))
+        assert.is_true(scripts:CheckScript(evo))
+        state.applyBuff("missile_barrage", 10)
+        assert.is_true(scripts:CheckScript(missiles))
+        assert.is_false(scripts:CheckScript(evo))
+        assert.are.same({}, H.errors)
     end)
 
     it("suggests queuing Ice Lance on the final Fingers of Frost stack at Frostbolt completion", function()
@@ -256,8 +301,13 @@ describe("Jasnah Mage", function()
         assert.is_true(passes("arcane_power"))
         state.mana.lo = 3123
         assert.is_false(passes("arcane_power"))
-        state.combat = 804
+        state.combat = 870
         state.applyBuff("arcane_blast", 10, 2)
+        assert.is_false(passes("arcane_power"))
+        state.set_bonus.manaflare_regalia_5pc = 1
+        assert.is_true(passes("arcane_power"))
+        assert.is_false(passes("presence_of_mind"))
+        state.combat = 804
         assert.is_true(passes("arcane_power"))
         assert.is_true(passes("presence_of_mind"))
         state.mana.lo = 0
@@ -279,9 +329,12 @@ describe("Jasnah Mage", function()
         assert.is_false(passes("read_ley_line"))
         assert.is_false(passes("evocation"))
         state.removeBuff("movement")
-        state.applyBuff("innervate", 10)
-        assert.is_false(passes("read_ley_line"))
-        state.removeBuff("innervate")
+        for _, proc in ipairs({ "innervate", "missile_barrage", "clearcasting" }) do
+            state.applyBuff(proc, 10)
+            assert.is_false(passes("read_ley_line"), proc)
+            assert.is_false(passes("evocation"), proc)
+            state.removeBuff(proc)
+        end
         state.applyBuff("energized", 15)
         assert.is_false(passes("read_ley_line"))
         state.mana.lo = 1180 -- crossed 15% during the racial's GCD
@@ -310,6 +363,127 @@ describe("Jasnah Mage", function()
         profile.specs[100081].items.mana_gem.toggle = "cooldowns"
         assert.are.equal("mana_gem", update(H))
         assert.is_false(profile.toggles.potions.value)
+    end)
+
+    it("starts with a ruby and prefers a safe rune over a lower gem, observing the Potions toggle", function()
+        local H = supplies({ 8008, 8007, 20520, 12662 }, 5600, 4800)
+        assert.are.equal("mana_gem", update(H))
+        assert.are.equal(8008, H.Rekili.Engine.Output.Primary.recs[1].item)
+        H.ctl.itemCount[8008] = 0
+        H.Fire("BAG_UPDATE_DELAYED")
+        assert.are.equal("dark_rune", update(H))
+        H.ctl.itemUsable[20520] = false
+        H.Fire("BAG_UPDATE_DELAYED")
+        assert.are.equal("demonic_rune", update(H))
+        H.Rekili:FireToggle("potions", "off")
+        assert.are.equal("fire_blast", update(H))
+    end)
+
+    it("does not pay health when it is low or hidden, even if a rune is in the bags", function()
+        local H = supplies({ 20520, 8007 }, 5200, 3000)
+        assert.are.equal("mana_gem", update(H))
+        H.ctl.unitHealth.player = map.SECRET
+        H.Fire("UNIT_HEALTH", "player")
+        assert.are.equal("mana_gem", update(H))
+        H.ctl.itemCount[8007] = 0
+        H.Fire("BAG_UPDATE_DELAYED")
+        assert.are.equal("fire_blast", update(H))
+    end)
+
+    it("waits for a full rune roll instead of using a citrine at ruby deficit", function()
+        local H = supplies({ 20520, 8007 }, 6500, 4700)
+        assert.are.equal("fire_blast", update(H))
+        H.ctl.itemCount[20520] = 0
+        H.Fire("BAG_UPDATE_DELAYED")
+        assert.are.equal("mana_gem", update(H))
+    end)
+
+    it("leaves a ready Healthstone available when the mage is hurt", function()
+        local H = supplies({ 9421, 8008, 20520 }, 5000, 1200)
+        assert.are.equal("fire_blast", update(H))
+        H.ctl.itemCount[9421] = 0
+        H.Fire("BAG_UPDATE_DELAYED")
+        assert.are.equal("mana_gem", update(H))
+    end)
+
+    it("uses the highest available mana potion before Evocation and reserves the slot at low health", function()
+        local H = supplies({ 13444, 13443, 6149 }, 800, 4500)
+        assert.are.equal("major_mana_potion", update(H))
+        H.ctl.itemCount[13444] = 0
+        H.Fire("BAG_UPDATE_DELAYED")
+        assert.are.equal("mana_potion", update(H))
+        assert.are.equal(13443, H.Rekili.Engine.Output.Primary.recs[1].item)
+        H.ctl.itemUsable[13443] = false
+        H.Fire("BAG_UPDATE_DELAYED")
+        assert.are.equal("mana_potion", update(H))
+        assert.are.equal(6149, H.Rekili.Engine.Output.Primary.recs[1].item)
+        H.ctl.unitHealth.player = 1100
+        H.Fire("UNIT_HEALTH", "player")
+        assert.are.equal("evocation", update(H))
+    end)
+
+    it("reserves mana on a long or unknown fight and uses spell power during a short burn", function()
+        local H, state, passes = supplies({ 250937, 13444 }, 6500, 4500)
+        update(H)
+        state.reset("Primary", true)
+        state.boss, state.target.time_to_die = true, 90
+        state.fight_remains_known = false
+        state.applyBuff("arcane_power", 15)
+        assert.is_true(passes("eureka"))
+        assert.is_false(passes("major_spellblasting_potion"))
+        state.fight_remains_known, state.fight_remains = true, 90
+        assert.is_false(passes("major_spellblasting_potion"))
+        state.fight_remains, state.target.time_to_die = 45, 45
+        assert.is_true(passes("major_spellblasting_potion"))
+        state.removeBuff("arcane_power")
+        assert.is_false(passes("eureka"))
+        assert.is_false(passes("major_spellblasting_potion"))
+        state.applyBuff("arcane_power", 15)
+        state.mana.lo = 3000
+        assert.is_false(passes("major_spellblasting_potion"))
+        assert.is_true(passes("major_mana_potion"))
+        state.applyBuff("innervate", 10)
+        assert.is_false(passes("major_mana_potion"))
+        assert.is_true(passes("major_spellblasting_potion"))
+        assert.are.same({}, H.errors)
+    end)
+
+    it("uses Elemental Purging only against a confirmed elemental boss without that buff", function()
+        local H = supplies({ 250954 }, 7700, 4500)
+        H.ctl.creature.target = map.SECRET
+        assert.are.equal("fire_blast", update(H))
+        H.ctl.creature.target = "elemental"
+        assert.are.equal("potion_of_elemental_purging", update(H))
+        H.ctl.auras.player.HELPFUL = { { spellId = 1252558, expirationTime = H.ctl.now + 200 } }
+        H.Fire("UNIT_AURA", "player")
+        assert.are.equal("fire_blast", update(H))
+    end)
+
+    it("prepares missing boss buffs from bags, keeps other flasks and never suggests elixirs in combat", function()
+        local H = supplies({ 13512, 13454, 9155, 250337, 250341, 6373, 17708 })
+        H.ctl.level.target = 60
+        assert.are.equal("arcane_wrath", update(H))
+        H.ctl.level.target = -1
+        assert.are.equal("flask_of_supreme_power", update(H))
+        local function aura(id, action, item)
+            local auras = H.ctl.auras.player.HELPFUL
+            auras[#auras + 1] = { spellId = id, expirationTime = H.ctl.now + 900 }
+            H.Fire("UNIT_AURA", "player")
+            assert.are.equal(action, update(H))
+            if item then
+                assert.are.equal(item, H.Rekili.Engine.Output.Primary.recs[1].item)
+            end
+        end
+        aura(17627, "arcane_elixir", 13454)
+        aura(11390, "crit_elixir", 250337)
+        aura(17538, "mageblood_elixir", 250341)
+        aura(1250948, "elixir_of_fire_power", 6373)
+        aura(7844, "arcane_wrath")
+        H.ctl.auras.player.HELPFUL = {}
+        H.Fire("UNIT_AURA", "player")
+        H.ctl.combat = true
+        H.Fire("PLAYER_REGEN_DISABLED")
+        assert.are.equal("fire_blast", update(H))
     end)
 
     it("keeps Evocation available without the racial and cuts it only at a full mana bar", function()
@@ -389,6 +563,8 @@ describe("Jasnah Mage", function()
         assert.are.equal(0, state.action.fireball_rank1.cost)
         state.mana.current, state.mana.lo = 900, 900
         assert.is_false(passes("mana_gem"))
+        assert.is_false(passes("robe_of_the_archmage"))
+        assert.is_false(passes("major_mana_potion"))
         assert.is_false(passes("evocation"))
         assert.is_true(passes("arcane_blast", function(entry)
             return entry.criteria:find("power_overwhelming", 1, true)

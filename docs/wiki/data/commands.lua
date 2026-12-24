@@ -2,12 +2,15 @@
 -- in Options/ChatCommands.lua must be listed here as public (published on Slash-Commands) or internal (not
 -- published); `make wiki-check` fails on a command in neither list, and on a listed command that no longer exists.
 return {
-    -- the public commands, in the order the table lists them: what /rekili help lists, plus spec, snapshot, lock and
-    -- unlock
+    -- Public commands in display order.
     order = {
         "help",
         "set",
         "trackers",
+        "shop",
+        "shopping",
+        "raid",
+        "supplies",
         "log",
         "priority",
         "spec",
@@ -27,6 +30,17 @@ return {
         trackers = {
             usage = "trackers [on / off / demo]",
             does = "Opens class trackers. Turn the current spec's panel on or off, or preview it out of combat.",
+        },
+        shop = {
+            does = "Opens Shopping out of combat. Pick a specialization and session length, set quantities and copy missing items.",
+        },
+        shopping = { does = "The same as `/rekili shop`." },
+        raid = {
+            does = "Shows the current specialization's consumables, active effects, timers and bag counts out of combat.",
+        },
+        supplies = {
+            usage = "supplies [shop | raid]",
+            does = "Opens the consumables planner. Defaults to Shopping.",
         },
         help = { does = "Lists the chat commands, with your specialization's settings and their current values." },
         set = {

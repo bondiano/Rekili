@@ -288,7 +288,7 @@ describe("class tracker HUD", function()
         function main.time:SetTextColor(...)
             timer = { ... }
         end
-        watch(panel.mage.ring)
+        watch(panel.crystals.ring)
         local api = {
             GetAccentColor = function()
                 calls = calls + 1
@@ -304,12 +304,12 @@ describe("class tracker HUD", function()
         assert.is_nil(p.theme)
         assert.same({ 0.1, 0.8, 0.4 }, accent)
         assert.same({ "Host", 15, "" }, font)
-        assert.is_false(panel.mage.ring:IsShown())
+        assert.is_false(panel.crystals.ring:IsShown())
         for _, b in ipairs({ main, panel.next, panel.orbs[1], panel.timers[1] }) do
             assert.is_false(b.round)
         end
         T.Paint(panel, 0, nil, 3)
-        assert.is_true(panel.mage.count > 0)
+        assert.is_true(panel.crystals.count > 0)
         draw("arcane_missiles", 0, 2.5)
         assert.equals(1, calls)
         assert.is_true(main.light:IsShown())
@@ -319,7 +319,7 @@ describe("class tracker HUD", function()
         p.theme = "lunar"
         T.ConfigurePanel(panel, panel.spec, p)
         assert.same({ 0.76, 0.88, 1 }, accent)
-        assert.is_false(panel.mage.ring:IsShown())
+        assert.is_false(panel.crystals.ring:IsShown())
         assert.are_not.equal("Host", font[1])
         assert.equals("OUTLINE", font[3])
         for _, b in ipairs({ main, panel.next, panel.orbs[1], panel.timers[1] }) do
@@ -327,7 +327,7 @@ describe("class tracker HUD", function()
         end
         p.theme = "rekili"
         T.ConfigurePanel(panel, panel.spec, p)
-        assert.is_true(panel.mage.ring:IsShown())
+        assert.is_true(panel.crystals.ring:IsShown())
         assert.same({ 1, 1, 1 }, accent)
         assert.same({ 11, 9 }, { main.sprite, panel.next.sprite })
         assert.same({ 328, 120 }, { panel.width, panel.height })
@@ -449,7 +449,7 @@ describe("class tracker HUD", function()
         assert.is_true(mana.y + mana.height / 2 <= cds.y - cds.height)
     end)
 
-    it("uses observed school stacks for the mage ring and drops them on a filtered or non-mage kit", function()
+    it("keeps observed Mage charges and reuses the ring for another class", function()
         local stacks = 2
         T.Read = function(e)
             if e.key == "arcane_blast" then
@@ -457,7 +457,7 @@ describe("class tracker HUD", function()
             end
         end
         T.Paint(panel, now, out)
-        local ring = panel.mage
+        local ring = panel.crystals
         assert.equals(2, ring.count)
         stacks = nil
         T.Paint(panel, now, out)
@@ -476,9 +476,81 @@ describe("class tracker HUD", function()
         watch(ring.ring)
         local priest = T.byKey["PRIEST:shadow"]
         T.ConfigurePanel(panel, priest, T.Settings(H.Rekili.DB.profile.trackers, priest))
-        assert.is_nil(ring.row)
-        assert.is_false(ring.ring:IsShown())
+        assert.equals("shadow_weaving", ring.row.e.key)
+        assert.is_true(ring.ring:IsShown())
         assert.is_nil(lit)
+    end)
+
+    it("uses each preset's own effect, class artwork and socket count in a reused preview", function()
+        local db, ring = H.Rekili.DB.profile.trackers, panel.crystals
+        local texture
+        function ring.crystal.facet:SetTexture(file)
+            texture = file
+        end
+        watch(panel.main)
+        watch(ring.crystal)
+        for _, spec in ipairs(T.catalog) do
+            local p = T.Settings(db, spec)
+            T.ConfigurePanel(panel, spec, p)
+            T.Paint(panel, 0, nil, 1)
+            assert.equals("Interface\\AddOns\\Rekili\\Textures\\" .. spec.class, texture, spec.key)
+            assert.is_true(ring.crystal:IsShown(), spec.key)
+            if spec.trackerOnly then
+                assert.is_nil(ring.row, spec.key)
+                assert.is_false(panel.main:IsShown(), spec.key)
+                assert.is_false(panel.next:IsShown(), spec.key)
+            else
+                local row = assert(ring.row, spec.key)
+                assert.is_true(row.e.observed or row.e.power == 4, spec.key)
+                assert.is_true(panel.main:IsShown(), spec.key)
+                assert.is_true(panel.next:IsShown(), spec.key)
+                assert.equals(row.amount, ring.count, spec.key)
+                assert.equals(row.e.max or 1, ring.capacity, spec.key)
+                assert.is_true(ring.capacity <= 6, spec.key)
+            end
+        end
+        assert.same({}, H.errors)
+    end)
+
+    it("clears all six sockets when filtered, hidden or switched to a single proc", function()
+        local spec = T.byKey["WARLOCK:demonology"]
+        local p = T.Settings(H.Rekili.DB.profile.trackers, spec)
+        T.ConfigurePanel(panel, spec, p)
+        local m = panel.crystals
+        for _, gem in ipairs(m.gems) do
+            watch(gem)
+            watch(gem.tint)
+        end
+        local amount = 6
+        T.Read = function(e)
+            if e.key == "demonic_brand" or e.key == "shadow_trance" then
+                return true, amount, 5
+            end
+        end
+        p.effects.demonic_brand = { stacks = 3 }
+        T.ConfigurePanel(panel, spec, p)
+        T.Paint(panel, now, out)
+        assert.equals(6, m.count)
+        assert.is_true(m.gems[6].tint:IsShown())
+        amount = 2
+        T.Paint(panel, now, out)
+        assert.equals(0, m.count)
+        assert.is_false(m.gems[1].tint:IsShown())
+        p.effects.demonic_brand.hidden = true
+        T.ConfigurePanel(panel, spec, p)
+        for _, gem in ipairs(m.gems) do
+            assert.is_false(gem:IsShown())
+        end
+        local aff = T.byKey["WARLOCK:affliction"]
+        T.ConfigurePanel(panel, aff, T.Settings(H.Rekili.DB.profile.trackers, aff))
+        amount = nil -- confirmed presence, no application count
+        T.Paint(panel, now, out)
+        assert.equals("shadow_trance", m.row.e.key)
+        assert.equals(1, m.count)
+        assert.is_true(m.gems[1].tint:IsShown())
+        for i = 2, 6 do
+            assert.is_false(m.gems[i]:IsShown())
+        end
     end)
 
     it("keeps the compact footprint stable across procs and makes room for custom clocks", function()
@@ -590,10 +662,12 @@ describe("class tracker HUD", function()
         assert.same({}, H.errors)
     end)
 
-    it("does not replace another class's Primary", function()
+    it("uses the Warrior preset by default and restores the saved queue on request", function()
         local W = headless.new({ character = warrior.character(), pack = warrior.PACK })
         assert(headless.cycle(W, W.ctl.now + 0.2))
-        assert.is_nil(W.ns.Trackers.Current())
+        assert.equals("WARRIOR:arms", W.ns.Trackers.Current().key)
+        assert.equals(W.ns.Trackers.Style, W.ns.UI.Displays.Primary.style)
+        W.Rekili:CmdLine("trackers off")
         assert.is_false(W.ns.UI.Displays.Primary.style == W.ns.Trackers.Style)
         assert.same({}, W.errors)
     end)

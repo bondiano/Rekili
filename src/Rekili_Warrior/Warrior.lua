@@ -733,6 +733,7 @@ spec:RegisterAuras({
         copy = { 12967, 12968, 12969, 12970 },
         duration = 15,
         max_stack = 3,
+        track_stacks = true,
         reapplies = true, -- L451: wowsims ab0f00e4fc talents_fury.go registerFlurry: any melee crit
     },
     -- Gore Drinker's heal buff (the talent's trigger): 3 charges, 8 s, from the five abilities the tooltip names.
@@ -868,6 +869,7 @@ spec:RegisterAuras({
         id = 2565,
         duration = 7,
         max_stack = 2,
+        track_stacks = true,
         consumedBy = { BLOCK = true, BLOCKED = true },
     },
     shield_wall = {
@@ -885,6 +887,7 @@ spec:RegisterAuras({
         id = 12292,
         duration = 20,
         max_stack = 5,
+        track_stacks = true,
     },
     taunt = {
         id = 355,

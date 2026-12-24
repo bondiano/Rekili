@@ -79,7 +79,7 @@ describe("shared content", function()
     -- Runs Engine/Schema/Races.lua, Engine/Schema/Shared.lua and the named shared files (default: every one Rekili_Shared.toc lists) against
     -- a stand-in `all` that registers as Engine/Schema/Spec/ RegisterAbility/RegisterAura (Abilities.lua, Auras.lua): under the key, its id and
     -- every `copy` alias.
-    local function load(files)
+    local function load(files, classFile)
         all = { abilities = {}, auras = {}, exprs = {}, keys = { abilities = {}, auras = {} } }
         local function register(t, key, def)
             table.insert(all.keys[t == all.abilities and "abilities" or "auras"], key)
@@ -100,7 +100,8 @@ describe("shared content", function()
         function all:RegisterStateExpr(key, fn)
             self.exprs[key] = fn
         end
-        _G.Rekili = { State = { race_token = "BloodElf" }, Class = { specs = { [0] = all }, file = "WARRIOR" } }
+        _G.Rekili =
+            { State = { race_token = "BloodElf" }, Class = { specs = { [0] = all }, file = classFile or "WARRIOR" } }
         function _G.Rekili.GetLocale() -- the English table: a key answers itself (AceLocale's silent enUS)
             return setmetatable({}, {
                 __index = function(_, k)
@@ -357,21 +358,34 @@ describe("shared content", function()
     end)
 
     it("registers the potion action and auras core reads, and the Healthstone from Forever's items only", function()
-        load({ "Consumables" })
+        load({ "Consumables" }, "MAGE")
         assert.are.same({
             "dark_rune",
             "demonic_rune",
+            "goblin_sapper_charge",
             "healing_potion",
             "healthstone",
             "major_mana_potion",
+            "major_spellblasting_potion",
             "mana_gem",
+            "mana_potion",
             "potion",
+            "potion_of_elemental_purging",
             "robe_of_the_archmage",
-            "thistle_tea",
+            "saf_t_clever_dynamite",
         }, keys("abilities"))
-        assert.are.same({ "fake_potion", "potion" }, keys("auras"))
+        assert.are.same({
+            "fake_potion",
+            "major_spellblasting_potion",
+            "potion",
+            "potion_of_elemental_purging",
+        }, keys("auras"))
         assert.are.equal(all.abilities.potion, all.abilities.potion_default)
-        assert.are.same({ "fake_potion" }, all.auras.potion.alias)
+        assert.are.equal(#all.abilities.healing_potion.items, #all.abilities.healing_potion.copy)
+        assert.are.same(
+            { "fake_potion", "major_spellblasting_potion", "potion_of_elemental_purging" },
+            all.auras.potion.alias
+        )
         assert.are.same(
             { 19013, 19012, 9421, 19011, 19010, 5510, 19009, 19008, 5509, 19007, 19006, 5511, 19005, 19004, 5512 },
             all.abilities.healthstone.items
@@ -380,14 +394,329 @@ describe("shared content", function()
             { 120, "off", "defensives" },
             { all.abilities.healthstone.cooldown, all.abilities.healthstone.gcd, all.abilities.healthstone.toggle }
         )
-        assert.is_nil(all.abilities.healthstone.now or all.abilities.potion.now) -- item actions: no cast the belief sees
+        assert.is_nil(all.abilities.potion.now)
+        assert.are.equal(#all.abilities.healthstone.items, #all.abilities.healthstone.copy)
+        assert.is_nil(all.auras.major_spellblasting_potion.cdm)
         for _, path in ipairs({ "src/Rekili/Engine/Sim/Core.lua", "src/Rekili/Options/DevTools.lua" }) do
             assert.is_false(names(read(path), "tempered_potion"), path) -- the `potion` verb's old fallback
         end
     end)
 
-    it("registers Forever's mana and energy consumables (ItemSparse IDs), each offered only from the bags", function()
+    it("registers matching combat potions for physical, spell and hybrid classes", function()
+        local classes = {
+            WARRIOR = { true, false, false },
+            ROGUE = { true, false, false },
+            HUNTER = { true, false, true },
+            DRUID = { true, true, true },
+            PALADIN = { true, true, true },
+            SHAMAN = { true, true, true },
+            MAGE = { false, true, true },
+            PRIEST = { false, true, true },
+            WARLOCK = { false, true, true },
+        }
+        for file, flags in pairs(classes) do
+            load({ "Consumables" }, file)
+            local a = all.abilities
+            local tea = file == "ROGUE" or file == "DRUID"
+            assert.are.equal(tea, a.thistle_tea ~= nil)
+            assert.are.equal(tea, a[9512] ~= nil)
+            assert.are.equal(file == "WARRIOR", a[17528] ~= nil, file)
+            assert.are.equal(file == "WARRIOR" or file == "DRUID" or file == "PALADIN", a[17540] ~= nil, file)
+            for _, spell in ipairs({ 17528, 17540 }) do
+                if a[spell] then
+                    assert.is_true(a[spell].supplyHint)
+                    assert.is_false(all.auras[spell].cdm)
+                end
+            end
+            assert.is_true(a.goblin_sapper_charge.supplyHint)
+            assert.is_true(a.saf_t_clever_dynamite.supplyHint)
+            if flags[2] then
+                assert.are.equal(file ~= "MAGE", a.major_spellblasting_potion.supplyHint)
+            end
+            for _, spell in ipairs({ 1251940, 1252559, 11406 }) do
+                assert.are.equal(flags[1], a[spell] ~= nil, file)
+            end
+            for _, spell in ipairs({ 1251932, 1252558 }) do
+                assert.are.equal(flags[2], a[spell] ~= nil, file)
+            end
+            for _, key in ipairs({ "mana_potion", 17530, 11903 }) do
+                assert.are.equal(flags[3], a[key] ~= nil, file)
+            end
+            assert.are.equal("fake_potion", all.auras.potion.alias[1])
+        end
+    end)
+
+    it("checks bag availability and any creature restrictions on combat potions", function()
+        load({ "Consumables" }, "DRUID")
+        for key, data in pairs({
+            major_spellblasting_potion = { 250937, 1251932, 30 },
+            potion_of_elemental_purging = { 250954, 1252558, 300, "elemental" },
+            major_frenzy_potion = { 250943, 1251940, 30 },
+            potion_of_beast_slaying = { 250955, 1252559, 300, "beast" },
+            potion_of_demon_slaying = { 9224, 11406, 300, "demon" },
+            greater_stoneshield_potion = { 13455, 17540, 120 },
+        }) do
+            local item, spell, duration, creature = unpack(data)
+            local a, aura = all.abilities[key], all.auras[key]
+            assert.are.equal(a, all.abilities[spell])
+            assert.are.equal(aura, all.auras[spell])
+            assert.are.equal(duration, aura.duration)
+            assert.is_false(aura.cdm)
+            assert.are.same({ "potions", "off", false, true, { item } }, {
+                a.toggle,
+                a.gcd,
+                a.startsCombat,
+                a.bagItem,
+                a.items,
+            })
+            local target = { creature_type = "unknown" }
+            setfenv(a.usable, { target = target })
+            assert.is_false((a.usable()))
+            bags[item] = SECRET
+            assert.is_false((a.usable()))
+            bags[item] = 1
+            assert.are.equal(not creature, a.usable())
+            target.creature_type = creature
+            usableAnswer = SECRET
+            assert.is_false((a.usable()))
+            usableAnswer = false
+            assert.is_false((a.usable()))
+            usableAnswer = true
+            assert.is_true((a.usable()))
+        end
+    end)
+
+    it("shares potion timers and tracks the Mighty Rage roll separately from its Strength buff", function()
+        local headless = require("Game.harness.headless")
+        local warrior = require("Forever.helpers.warrior_world")
+        local H = headless.new({ character = warrior.character(), pack = warrior.PACK })
+        assert.are.same({}, H.loadErrors)
+        local S, t = H.Rekili.State, H.ctl.now
+        H.ctl.power[1] = 10
+        for _, item in ipairs({ 13442, 13455, 250943, 13446 }) do
+            H.ctl.itemCount[item], H.ctl.itemUsable[item] = 1, true
+            H.ctl.itemCooldown[item] = { SECRET, SECRET }
+        end
+        H.Fire("BAG_UPDATE_DELAYED")
+        H.ctl.combat = true
+        H.Fire("PLAYER_REGEN_DISABLED")
+        assert(headless.cycle(H, t + 0.2))
+        S.reset("Primary", true)
+        H.ctl.power[1] = SECRET
+        S.runHandler("mighty_rage_potion")
+        assert.are.equal(70, S.rage.current)
+        assert.are.equal(20, S.buff.mighty_rage_potion.remains)
+        assert.is_true(S.buff.potion.up)
+        assert.are.equal(120, S.cooldown.greater_stoneshield_potion.true_remains)
+        S.reset("Primary", true)
+        S.runHandler("greater_stoneshield_potion")
+        assert.are.equal(10, S.rage.current)
+        assert.are.equal(120, S.buff.greater_stoneshield_potion.remains)
+        assert.are.equal(120, S.cooldown.mighty_rage_potion.true_remains)
+
+        local function cast(spell, offset)
+            H.ctl.now = t + offset
+            H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-" .. offset, spell)
+            assert(headless.cycle(H, t + offset + 1))
+            S.reset("Primary", true)
+        end
+        cast(17528, 1)
+        local rage = H.ns.VirtualState.Power(1, t + 2)
+        assert.are.same({ 55, 70, 85 }, { rage.lo, rage.est, rage.hi })
+        assert.are.equal(119, S.cooldown.greater_stoneshield_potion.true_remains)
+        assert.are.equal(119, S.cooldown.healing_potion.true_remains)
+        cast(17540, 123)
+        assert.are.equal(119, S.cooldown.mighty_rage_potion.true_remains)
+        assert.are.equal(119, S.cooldown.major_frenzy_potion.true_remains)
+        assert.are.same({}, H.errors)
+    end)
+
+    it("gates the Sapper on health and keeps its self-damage in the simulation", function()
         load({ "Consumables" })
+        local sapper, dynamite = all.abilities.goblin_sapper_charge, all.abilities.saf_t_clever_dynamite
+        assert.are.equal(sapper, all.abilities[13241])
+        assert.are.equal(dynamite, all.abilities[1269282])
+        assert.are.same({ 0, 300, 1, 60 }, { sapper.cast, sapper.cooldown, dynamite.cast, dynamite.cooldown })
+        local hp = { known = false, current = 2000, pct = 100 }
+        setfenv(sapper.usable, { health = hp })
+        for _, a in ipairs({ sapper, dynamite }) do
+            assert.are.same({ "potions", true, true }, { a.toggle, a.startsCombat, a.bagItem })
+            assert.is_false((a.usable()))
+            bags[a.item()] = 1
+        end
+        assert.is_false((sapper.usable()))
+        assert.is_true((dynamite.usable()))
+        hp.known, hp.current = true, 625
+        assert.is_false((sapper.usable()))
+        hp.current, hp.pct = 1500, 49
+        assert.is_false((sapper.usable()))
+        hp.pct = 50
+        assert.is_true((sapper.usable()))
+        usableAnswer = SECRET
+        assert.is_false((sapper.usable()))
+        assert.is_false((dynamite.usable()))
+        local spent
+        local env = {
+            lockCooldown = function() end,
+            spend = function(...)
+                spent = { ... }
+            end,
+        }
+        setfenv(sapper.now, env)()
+        assert.is_nil(spent)
+        setfenv(sapper.handler, env)()
+        assert.are.same({ 500, "health" }, spent)
+    end)
+
+    it("keeps carried explosives out of use_items and allows explicit priority lines", function()
+        local headless = require("Game.harness.headless")
+        local mage = require("Forever.helpers.mage_world").Frost
+        local H = headless.new({ character = mage.character(), pack = mage.PACK })
+        local hk = H.Rekili
+        for _, id in ipairs({ 10646, 260814 }) do
+            H.ctl.itemCount[id], H.ctl.itemUsable[id] = 1, true
+        end
+        H.ctl.inRange.target, H.ctl.level.target = true, 60
+        H.Fire("PLAYER_TARGET_CHANGED")
+        H.Fire("BAG_UPDATE_DELAYED")
+        H.Fire("PLAYER_EQUIPMENT_CHANGED")
+        assert(headless.cycle(H, H.ctl.now + 1.5))
+        hk:FireToggle("cooldowns", "on")
+        hk:FireToggle("potions", "on")
+        assert.is_true(hk.Engine.Subscribe("Primary", function() end))
+        H.Fire("PLAYER_REGEN_DISABLED")
+        local function recommends(action)
+            hk.DB.profile.packs[mage.PACK].lists = {
+                precombat = {},
+                default = { { enabled = true, action = action }, { enabled = true, action = "frostbolt" } },
+            }
+            hk:LoadScripts()
+            assert(headless.cycle(H, H.ctl.now + 0.2))
+            return hk.Engine.Output.Primary.recs[1].actionName
+        end
+        assert.are.equal("frostbolt", recommends("use_items"))
+        assert.are.equal("saf_t_clever_dynamite", recommends("saf_t_clever_dynamite"))
+        assert.are.same({}, H.errors)
+    end)
+
+    it("preserves the Sapper cooldown through later dynamite throws, even with restricted timers", function()
+        local headless = require("Game.harness.headless")
+        local warrior = require("Forever.helpers.warrior_world")
+        local H = headless.new({ character = warrior.character(), pack = warrior.PACK })
+        assert.are.same({}, H.loadErrors)
+        for _, id in ipairs({ 10646, 260814, 250943, 250955, 9224, 13446 }) do
+            H.ctl.itemCount[id], H.ctl.itemUsable[id] = 1, true
+            H.ctl.itemCooldown[id] = { SECRET, SECRET }
+        end
+        H.Fire("BAG_UPDATE_DELAYED")
+        H.Fire("PLAYER_REGEN_DISABLED")
+        local state, t = H.Rekili.State, H.ctl.now
+        assert(headless.cycle(H, t + 0.2))
+        local function cast(spell, offset)
+            H.ctl.now = t + offset
+            H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-" .. offset, spell)
+            assert(headless.cycle(H, t + offset + 1))
+            state.reset("Primary", true)
+        end
+        cast(13241, 1)
+        assert.are.equal(299, state.cooldown.goblin_sapper_charge.true_remains)
+        assert.are.equal(59, state.cooldown.saf_t_clever_dynamite.true_remains)
+        cast(1251940, 3)
+        assert.are.equal(119, state.cooldown.potion_of_beast_slaying.true_remains)
+        assert.are.equal(119, state.cooldown.potion_of_demon_slaying.true_remains)
+        assert.are.equal(57, state.cooldown.saf_t_clever_dynamite.true_remains)
+        cast(1269282, 63)
+        assert.are.equal(237, state.cooldown.goblin_sapper_charge.true_remains)
+        assert.are.equal(59, state.cooldown.saf_t_clever_dynamite.true_remains)
+        cast(17534, 125)
+        assert.are.equal(119, state.cooldown.major_frenzy_potion.true_remains)
+        assert.are.equal(119, state.cooldown.potion_of_beast_slaying.true_remains)
+        assert.are.equal(119, state.cooldown.potion_of_demon_slaying.true_remains)
+        assert.are.equal(175, state.cooldown.goblin_sapper_charge.true_remains)
+        assert.are.same({}, H.errors)
+    end)
+
+    it("projects both independent 120-second categories in either direction, including healing items", function()
+        local headless = require("Game.harness.headless")
+        local mage = require("Forever.helpers.mage_world").Arcane
+        local H = headless.new({ character = mage.character(), pack = mage.PACK })
+        assert.are.same({}, H.loadErrors)
+        local state = H.Rekili.State
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        local groups = {
+            {
+                "healing_potion",
+                "major_mana_potion",
+                "mana_potion",
+                "major_spellblasting_potion",
+                "potion_of_elemental_purging",
+            },
+            { "healthstone", "mana_gem", "dark_rune", "demonic_rune" },
+        }
+        local buffs = { major_spellblasting_potion = 30, potion_of_elemental_purging = 300 }
+        for _, group in ipairs(groups) do
+            for _, key in ipairs(group) do
+                state.reset("Primary", true)
+                state.runHandler(key)
+                if buffs[key] then
+                    assert.are.equal(buffs[key], state.buff[key].remains)
+                    assert.is_true(state.buff.potion.up)
+                end
+                for _, otherGroup in ipairs(groups) do
+                    for _, other in ipairs(otherGroup) do
+                        if other ~= key then
+                            assert.are.equal(
+                                group == otherGroup and 120 or 0,
+                                state.cooldown[other].true_remains,
+                                key .. " to " .. other
+                            )
+                        end
+                    end
+                end
+            end
+        end
+        assert.are.same({}, H.errors)
+    end)
+
+    it("uses observed rune and potion casts to recover shared timers when item cooldowns are restricted", function()
+        local headless = require("Game.harness.headless")
+        local mage = require("Forever.helpers.mage_world").Arcane
+        local H = headless.new({ character = mage.character(), pack = mage.PACK })
+        for _, item in ipairs({ 8008, 20520, 13444, 13443, 250937, 250954 }) do
+            H.ctl.itemCount[item], H.ctl.itemUsable[item] = 1, true
+            H.ctl.itemCooldown[item] = { SECRET, SECRET }
+        end
+        H.Fire("BAG_UPDATE_DELAYED")
+        H.Fire("PLAYER_REGEN_DISABLED")
+        local t = H.ctl.now
+        assert(headless.cycle(H, t + 0.2))
+        local state = H.Rekili.State
+        H.ctl.now = t + 1
+        H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", 27869)
+        assert(headless.cycle(H, t + 2))
+        state.reset("Primary", true)
+        assert.are.equal(119, state.cooldown.mana_gem.true_remains)
+        assert.are.equal(0, state.cooldown.major_spellblasting_potion.true_remains)
+        H.ctl.now = t + 3
+        H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-2", 1251932)
+        assert(headless.cycle(H, t + 4))
+        state.reset("Primary", true)
+        assert.are.equal(117, state.cooldown.mana_gem.true_remains)
+        assert.are.equal(119, state.cooldown.major_mana_potion.true_remains)
+        assert.are.equal(119, state.cooldown.mana_potion.true_remains)
+        assert.are.equal(119, state.cooldown.potion_of_elemental_purging.true_remains)
+        -- Combat and Superior share a use spell. Either must also hold the damage potion.
+        H.ctl.now = t + 125
+        H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3", 17530)
+        assert(headless.cycle(H, t + 126))
+        state.reset("Primary", true)
+        assert.are.equal(0, state.cooldown.mana_gem.true_remains)
+        assert.are.equal(119, state.cooldown.major_spellblasting_potion.true_remains)
+        assert.are.same({}, H.errors)
+    end)
+
+    it("registers Forever's mana and energy consumables (ItemSparse IDs), each offered only from the bags", function()
+        load({ "Consumables" }, "ROGUE")
         local a = all.abilities
         -- item IDs from wowdb's ItemSparse (build 1.60.1.70338); the cooldowns from wowsims/forever's db.json (MIT)
         assert.are.same({ { 13444 }, 120 }, { a.major_mana_potion.items, a.major_mana_potion.cooldown })
@@ -401,13 +730,160 @@ describe("shared content", function()
             assert.are.equal("potions", a[key].toggle, key) -- a resource consumable: under Potions (user, 2026-10-21)
             assert.is_false((a[key].usable()), key)
         end
-        assert.is_nil(a.thistle_tea.now) -- no use spell the belief tracks
+        assert.are.equal(a.thistle_tea, a[9512])
+        assert.is_nil(a.thistle_tea.form)
         assert.are.equal(5514, a.mana_gem.item()) -- the lowest rank when none is in the bags
         bags[5513], bags[8007] = 1, 1
         assert.are.equal(8007, a.mana_gem.item()) -- the best one in the bags
         assert.is_true(a.mana_gem.usable())
         bags[7676] = 2
         assert.is_true(a.thistle_tea.usable())
+    end)
+
+    it("credits Tea to Energy only, applying the two-minute category to each sibling", function()
+        for _, file in ipairs({ "ROGUE", "DRUID" }) do
+            load({ "Consumables" }, file)
+            local tea = all.abilities.thistle_tea
+            assert.are.equal(file == "DRUID" and "cat_form" or nil, tea.form)
+            assert.are.equal(tea, all.abilities[9512])
+            assert.are_not.equal(tea.handler, tea.now)
+            for _, fn in ipairs({ tea.handler, tea.now }) do
+                local gained, held = {}, {}
+                setfenv(fn, {
+                    gain = function(...)
+                        gained[#gained + 1] = { ... }
+                    end,
+                    setCooldown = function(k, n)
+                        held[k] = n
+                    end,
+                })()
+                assert.are.same({ { 100, "energy" } }, gained)
+                assert.are.same({ healthstone = 120, mana_gem = 120, demonic_rune = 120, dark_rune = 120 }, held)
+            end
+        end
+    end)
+
+    it("tracks Tea and Healthstone uses in both directions without shortening the Tea timer", function()
+        local headless = require("Game.harness.headless")
+        for _, C in ipairs({
+            require("Forever.helpers.rogue_world").Combat,
+            require("Forever.helpers.druid_loop_world").Feral,
+        }) do
+            local H = headless.new({ character = C.character(), pack = C.PACK })
+            assert.are.same({}, H.loadErrors)
+            local S, t = H.Rekili.State, H.ctl.now
+            H.ctl.power[3] = 15
+            for _, id in ipairs({ 7676, 9421, 8008, 20520, 12662 }) do
+                H.ctl.itemCount[id], H.ctl.itemUsable[id] = 1, true
+                H.ctl.itemCooldown[id] = { SECRET, SECRET }
+            end
+            H.Fire("BAG_UPDATE_DELAYED")
+            H.Rekili:FireToggle("potions", "on")
+            assert(headless.cycle(H, t + 0.25))
+            S.reset("Primary", true)
+            assert.is_true(S.energy.current < S.energy.max)
+            S.runHandler("thistle_tea")
+            assert.are.equal(S.energy.max, S.energy.current)
+            assert.are.equal(120, S.cooldown.healthstone.true_remains)
+            S.reset("Primary", true)
+            S.runHandler("healthstone")
+            assert.are.equal(120, S.cooldown.thistle_tea.true_remains)
+            S.setCooldown("thistle_tea", 170)
+            S.runHandler("healthstone")
+            assert.are.equal(170, S.cooldown.thistle_tea.true_remains)
+
+            H.ctl.combat, H.ctl.power[3] = true, SECRET
+            H.Fire("PLAYER_REGEN_DISABLED")
+            local function cast(spell, offset)
+                H.ctl.now = t + offset
+                H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-" .. offset, spell)
+                assert(headless.cycle(H, t + offset + 1))
+                S.reset("Primary", true)
+            end
+            cast(9512, 1)
+            assert.are.equal(S.energy.max, H.ns.VirtualState.Power(3, t + 2).est)
+            assert.are.equal(299, S.cooldown.thistle_tea.true_remains)
+            assert.are.equal(119, S.cooldown.healthstone.true_remains)
+            assert.are.equal(119, S.cooldown.dark_rune.true_remains)
+            assert.are.equal(119, S.cooldown.mana_gem.true_remains)
+            cast(11732, 123)
+            assert.are.equal(177, S.cooldown.thistle_tea.true_remains)
+            cast(11732, 245)
+            assert.are.equal(119, S.cooldown.thistle_tea.true_remains)
+            assert.are.same({}, H.errors)
+        end
+    end)
+
+    it("keeps lower mana potions separate and credits each rank by item and observed spell", function()
+        load({ "Consumables" }, "MAGE")
+        local a = all.abilities.mana_potion
+        local got
+        local env = {
+            mana = { max = 8000, active_regen = 20 },
+            setCooldown = function() end,
+            gain = function(...)
+                got = { ... }
+            end,
+        }
+        setfenv(a.usable, env)
+        setfenv(a.handler, env)
+        setfenv(a.now, env)
+        assert.are.equal("potions", a.toggle)
+        assert.is_false((a.usable()))
+        for _, row in ipairs({ { 6149, 11903, 800, 100 }, { 18841, 17530, 1200, 300 }, { 13443, 17530, 1200, 300 } }) do
+            local item, spell, mid, spread = unpack(row)
+            bags[item] = 1
+            env.cast_id = spell
+            assert.are.equal(item, a.item())
+            assert.are.equal(a, all.abilities[spell])
+            assert.is_false((all.abilities.major_mana_potion.usable()))
+            env.mana.hi = env.mana.max - mid - spread - 100
+            assert.is_true((a.usable()))
+            env.mana.hi = env.mana.hi + 1
+            assert.is_false((a.usable()))
+            a.handler()
+            assert.are.same({ mid, "mana" }, got)
+            a.now()
+            assert.are.same({ mid, "mana", spread }, got)
+        end
+    end)
+
+    it("matches the recommendation icon to the best mana potion still in the bags", function()
+        local headless = require("Game.harness.headless")
+        local mage = require("Forever.helpers.mage_world").Frost
+        local H = headless.new({ character = mage.character(), pack = mage.PACK })
+        local client = H.ns.Facade.C_Item
+        local instant = client.GetItemInfoInstant
+        local icons = { [13443] = 1001, [18841] = 1002, [6149] = 1003 }
+        client.GetItemInfoInstant = function(id)
+            if icons[id] then
+                return id, nil, nil, nil, icons[id]
+            end
+            return instant(id)
+        end
+        H.ctl.inRange.target, H.ctl.level.target = true, 60
+        H.ctl.power[0] = H.ctl.powerMax[0] - 3000
+        H.Fire("PLAYER_TARGET_CHANGED")
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        for id in pairs(icons) do
+            H.ctl.itemCount[id], H.ctl.itemUsable[id] = 1, true
+        end
+        local lines = { { enabled = true, action = "mana_potion" }, { enabled = true, action = "frostbolt" } }
+        H.Rekili.DB.profile.packs[mage.PACK].lists = { precombat = {}, default = lines }
+        H.Rekili:LoadScripts()
+        H.Rekili:FireToggle("potions", "on")
+        H.Fire("PLAYER_REGEN_DISABLED")
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
+        for _, item in ipairs({ 13443, 18841, 6149 }) do
+            H.Fire("BAG_UPDATE_DELAYED")
+            assert(headless.cycle(H, H.ctl.now + 0.2))
+            local rec = H.Rekili.Engine.Output.Primary.recs[1]
+            assert.are.equal("mana_potion", rec.actionName)
+            assert.are.equal(item, rec.item)
+            assert.are.equal(icons[item], rec.texture)
+            H.ctl.itemCount[item] = 0
+        end
+        assert.are.same({}, H.errors)
     end)
 
     -- L2136 (POT-1): a mana refill is offered only when it cannot waste, wowsims's own rule: the potion's and the rune's
@@ -469,28 +945,22 @@ describe("shared content", function()
         load({ "Consumables" })
         local a = all.abilities
         -- Dark Rune: its use spell 27869 has Demonic Rune's numbers (09ff1b358c spelldata: 1200, Variance 0.5)
-        local share = { major_mana_potion = "healing_potion", demonic_rune = "dark_rune", dark_rune = "demonic_rune" }
         for key, want in pairs({
             major_mana_potion = { 17531, 1800, 450 },
             demonic_rune = { 16666, 1200, 300 },
             dark_rune = { 27869, 1200, 300 },
         }) do
             assert.are.equal(a[key], a[want[1]], key) -- the use spell's success is the item's cast
-            local got, cds = {}, {}
+            local got = {}
             local env = {
                 gain = function(...)
                     got[#got + 1] = { ... }
                 end,
-                setCooldown = function(...)
-                    cds[#cds + 1] = { ... }
-                end,
+                setCooldown = function() end,
             }
             setfenv(a[key].now, env)()
             setfenv(a[key].handler, env)()
             assert.are.same({ { want[2], "mana", want[3] }, { want[2], "mana" } }, got, key)
-            -- (L1808) the potions' shared category: a mana potion starts the healing potion's cooldown; the two runes
-            -- share on-use category 1153 (TR-A, L2234), so either starts the other's
-            assert.are.same({ { share[key], 120 } }, cds, key)
             assert.are_not.equal(a[key].now, a[key].handler, key) -- the belief rejects a `now` that is its handler
         end
     end)
@@ -518,6 +988,7 @@ describe("shared content", function()
             local got
             setfenv(gem.now, {
                 cast_id = id,
+                setCooldown = function() end,
                 gain = function(...)
                     got = { ... }
                 end,
@@ -526,6 +997,7 @@ describe("shared content", function()
         end
         local got
         local env = {
+            setCooldown = function() end,
             gain = function(...)
                 got = { ... }
             end,

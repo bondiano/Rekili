@@ -23,6 +23,7 @@ local function boot()
     H.ctl.inRange.target, H.ctl.level.target = true, 60
     H.Fire("PLAYER_TARGET_CHANGED")
     assert(headless.cycle(H, H.ctl.now + 0.2))
+    H.Rekili:CmdLine("trackers off") -- isolate the Classic spiral from the tracker cooldown strip
     local conf = H.Rekili.DB.profile.displays.Primary.classic
     conf.delays.type, conf.delays.desaturate = "TEXT", true -- the delay text: the string the moving clock changes
     return H, rawget(H.env, "RekiliDisplayPrimary")

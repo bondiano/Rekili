@@ -115,6 +115,7 @@ return {
     ["Game/State/Sources/Auras.lua: OVL_J"] = BASE,
     ["Game/State/Sources/Auras.lua: TALENT_COPY"] = BASE,
     ["Game/State/Sources/Auras.lua: WALK"] = BASE,
+    ["Game/State/Sources/Auras.lua: displayBuffs"] = "HUD-only spell IDs rebuilt at OnBuild and invalidated by the player walk serial, outside the per-record arrays",
     ["Game/State/Sources/Auras.lua: found"] = BASE,
     ["Game/State/Sources/Auras.lua: seen"] = BASE,
     ["Game/State/Sources/Auras.lua: upD"] = "made at each build with found and seen; holds drain serials, a stale one never matches",

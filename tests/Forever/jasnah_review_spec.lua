@@ -261,6 +261,76 @@ describe("Jasnah boss review", function()
         assert.are.equal(39, tips[2].at)
     end)
 
+    it("tracks gems and runes on one chronological cooldown and keeps potions separate", function()
+        local H, seen, addon = boot()
+        seen.start()
+        seen.combat(true)
+        for _, cast in ipairs({
+            { 15, 10058 },
+            { 15, 18385 },
+            { 119, 17531 },
+            { 137, 10057 },
+            { 241, 1251932 },
+            { 262, 27869 },
+            { 365, 1252558 },
+            { 395, 16666 },
+        }) do
+            seen.at(cast[1])
+            H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-" .. cast[2], cast[2])
+        end
+        seen.at(417)
+        seen.finish(1)
+        seen.combat(false)
+        seen.tick(3)
+        local pull = seen.result
+        assert.are.same({ 15, 137 }, pull.mana_gem)
+        assert.are.same({ 262 }, pull.dark_rune)
+        assert.are.same({ 395 }, pull.demonic_rune)
+        assert.are.same({ 119 }, pull.major_mana_potion)
+        assert.are.same({ 241 }, pull.major_spellblasting_potion)
+        assert.are.same({ 365 }, pull.potion_of_elemental_purging)
+        assert.are.same({ 15 }, pull.robe_of_the_archmage)
+        assert.are.same({ 15, 137, 262, 395 }, addon.ManaTimes(pull))
+        seen.command()
+        assert.matches("4:22", seen.messages[2], 1, true)
+        assert.matches("6:35", seen.messages[2], 1, true)
+    end)
+
+    it("uses the five-piece Manaflare cooldown at pull time and records smaller potions", function()
+        local H, seen, addon = boot()
+        H.Rekili.State.set_bonus.manaflare_regalia_5pc = 1
+        seen.start()
+        seen.combat(true)
+        for _, cast in ipairs({ { 10, 12042 }, { 12, 17530 }, { 132, 10199 }, { 135, 11903 }, { 139, 10199 } }) do
+            seen.at(cast[1])
+            H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-" .. cast[1], cast[2])
+        end
+        seen.at(150)
+        seen.finish(1)
+        seen.combat(false)
+        seen.tick(3)
+        H.Rekili.State.set_bonus.manaflare_regalia_5pc = 0
+        assert.are.same({ 12, 135 }, seen.result.mana_potion)
+        assert.are.equal(130, addon.Analyze(seen.result)[1].at)
+    end)
+
+    it("uses the shared 120 s deadline without treating a late rune as a late gem", function()
+        local _, _, addon = boot()
+        local p = addon.Example()
+        p.mana_gem = { 97 }
+        addon.Cast(p, "dark_rune", 219)
+        local tips = addon.Analyze(p)
+        assert.matches("1:16", tips[1].text, 1, true)
+        assert.are.equal(219, tips[3].at)
+        assert.is_nil(tips[3].text:find("1,200", 1, true))
+        p.mana_gem = { 219 }
+        p.dark_rune = { 97 }
+        assert.are.same({ 97, 219 }, addon.ManaTimes(p))
+        assert.matches("1:16", addon.Analyze(p)[1].text, 1, true)
+        p.dark_rune = { 73 }
+        assert.is_nil(addon.Analyze(p)[1].text:find("1:16", 1, true))
+    end)
+
     it("rejects a new group segment even before its first damage update", function()
         local H, seen = boot()
         seen.start()

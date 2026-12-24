@@ -298,6 +298,7 @@ describe("gamepad keybinds on the icons", function()
 
     local function setup(style)
         local H = boot()
+        H.Rekili:CmdLine("trackers off")
         world.actions[186] = id(H, "mortal_strike")
         world.keys.ACTIONBUTTON1 = "5"
         world.actions[1] = id(H, "overpower")

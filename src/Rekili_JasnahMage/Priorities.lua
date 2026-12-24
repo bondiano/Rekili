@@ -40,16 +40,92 @@ local function flamestrike()
     )
 end
 
-local function manaGem(criteria)
-    return line("mana_gem", criteria or "mana.pct_lo<=70", { use_off_gcd = 1 })
+local function offGCD(action, criteria)
+    return line(action, criteria, { use_off_gcd = 1 })
+end
+
+local function prepare(school, ...)
+    local boss = "target.is_boss&!target.is_dead&!buff.casting.up"
+    local actions = {
+        offGCD("flask_of_supreme_power", boss),
+        offGCD("arcane_elixir", boss),
+        offGCD("crit_elixir", boss),
+        offGCD("mageblood_elixir", boss),
+    }
+    if school then
+        actions[#actions + 1] = offGCD("elixir_of_" .. school .. "_power", boss)
+    end
+    for _, action in ipairs({ ... }) do
+        actions[#actions + 1] = action
+    end
+    return actions
+end
+
+local freeCasts = "debuff.power_overwhelming.up"
+local recovering = "buff.innervate.up||buff.evocation.up"
+local conserve = "!(" .. freeCasts .. "||" .. recovering .. ")"
+local arcaneWindow = "buff.arcane_power.up"
+
+-- Check instant restores before starting a channel. Shared item handlers check
+-- bag counts, the high end of the mana estimate, regeneration and cooldowns.
+local function consumables(window, gem, manaFrom)
+    -- Preserve the measured 32/16/3 remaining-time rule. The other five
+    -- profiles were compared using the estimated whole encounter length.
+    local short = manaFrom and ("time+fight_remains<" .. manaFrom) or "fight_remains<=55"
+    local spend = manaFrom and "mana.deficit>=2250" or "mana.pct_lo<=60"
+    local conjured = conserve .. "&!mage_save_healthstone"
+    local rune = "mage_prefer_rune&target.time_to_die>5"
+    local potion = "boss&!mage_save_potion&target.time_to_die>=8"
+    local damage = potion .. "&(mana.pct_lo>=60||" .. freeCasts .. "||buff.innervate.up)"
+    local mana = "!mage_save_potion&"
+        .. conserve
+        .. "&"
+        .. spend
+        .. "&(boss||mana.pct_lo<15)"
+        .. "&(target.time_to_die>15||(mana.pct_lo<15&target.time_to_die>3))"
+    return {
+        offGCD("dark_rune", conjured .. "&" .. rune),
+        offGCD("demonic_rune", conjured .. "&" .. rune),
+        offGCD("mana_gem", gem .. "&" .. conjured .. "&(!(" .. rune .. ")||mana.pct_lo<15)"),
+        offGCD("robe_of_the_archmage", conserve .. "&target.time_to_die>3"),
+        offGCD("potion_of_elemental_purging", damage .. "&mage_elemental&buff.potion_of_elemental_purging.down"),
+        -- Unknown duration is not evidence for a short burn. Reserve the
+        -- potion slot for mana unless there is no mana potion or mana is free.
+        offGCD(
+            "major_spellblasting_potion",
+            damage
+                .. "&"
+                .. window
+                .. "&(!mage_has_mana_potion||(fight_remains_known&"
+                .. short
+                .. ")||"
+                .. freeCasts
+                .. "||buff.innervate.up)"
+        ),
+        offGCD("major_mana_potion", mana),
+        offGCD("mana_potion", mana .. "&!mage_has_major_mana_potion"),
+    }
+end
+
+local function useConsumables()
+    return line("call_action_list", "time>0", { list_name = "consumables" })
+end
+
+local function recover(seconds)
+    return stationary
+        .. "&target.time_to_die>"
+        .. seconds
+        .. "&"
+        .. conserve
+        .. "&!buff.missile_barrage.up&!buff.clearcasting.up"
 end
 
 local function evocation(percent, seconds)
-    return line("evocation", "mana.pct_lo<" .. percent .. "&target.time_to_die>" .. seconds .. "&" .. stationary)
+    return line("evocation", "mana.pct_lo<" .. percent .. "&" .. recover(seconds))
 end
 
 local function addBurstItems(actions, window)
-    for _, action in ipairs({ "blood_fury", "berserking", "use_items" }) do
+    for _, action in ipairs({ "eureka", "blood_fury", "berserking", "use_items" }) do
         actions[#actions + 1] = line(action, window, { use_off_gcd = 1 })
     end
 end
@@ -77,7 +153,8 @@ end
 local function frost(canCone)
     local actions = {}
     addBurstItems(actions, fingers .. ".up")
-    actions[#actions + 1] = manaGem("mana.deficit>=1200")
+    actions[#actions + 1] = useConsumables()
+    actions[#actions + 1] = line("arcane_missiles", procMissiles .. "&mana.pct_lo<15&" .. stationary, { focus = 1 })
     actions[#actions + 1] = evocation(15, 20)
     actions[#actions + 1] = aoe(frostOrArcaneTargets)
     if canCone then
@@ -101,7 +178,8 @@ local function frost(canCone)
     actions[#actions + 1] = line("ice_lance", fingers .. ".up&buff.movement.up", { focus = 1 })
     actions[#actions + 1] = line("frostbolt")
     return {
-        precombat = { line("ice_barrier", frostBarrier), line("frostbolt") },
+        precombat = prepare("frost", line("ice_barrier", frostBarrier), line("frostbolt")),
+        consumables = consumables(fingers .. ".up", "mana.deficit>=1200", canCone and 120 or 195),
         default = actions,
         aoe = frostAoE(),
     }
@@ -124,33 +202,34 @@ local spendStacks = fourStacks .. "||(" .. arcaneStacks .. ">0&mana.pct_lo<35)"
 local highManaFiller = "mana.pct_lo>=70||buff.clearcasting.up"
 local setUpWrath = fourStacks .. "&" .. wrathReady
 
--- Arcane Fire. The engine already checks spell cooldowns. After three minutes a
--- second burst can fit even when there is too little mana to build four stacks.
-local freeCasts = "debuff.power_overwhelming.up"
-local recover = stationary .. "&target.time_to_die>20&!" .. freeCasts
+-- Five pieces of Manaflare shorten Arcane Power to 120 s. Presence of Mind
+-- still takes 180 s. The engine checks actual readiness for both.
 local canBurn = "mana.lo>=1.3*action.arcane_wrath.cost||" .. procMissiles .. "||" .. freeCasts
-local burn = "(" .. fourStacks .. "&mana.pct_lo>=45)||(time>=180&(" .. canBurn .. "))"
+local burn = "(" .. fourStacks .. "&mana.pct_lo>=45)||(time>=action.arcane_power.cooldown&(" .. canBurn .. "))"
 
 local arcanePyro = {
-    precombat = {
+    precombat = prepare(
+        "fire",
         line("flamestrike", fireTargets .. "&!aggro&!action.flamestrike.executing&" .. stationary),
         line("arcane_wrath", stationary .. "&!action.arcane_wrath.executing"),
-        line("arcane_blast"),
-    },
+        line("arcane_blast")
+    ),
+    consumables = consumables(arcaneWindow, "mana.deficit>=1200"),
     default = {
         line("arcane_wrath", "buff.presence_of_mind.up&" .. wrathReady),
-        manaGem("mana.deficit>=1200&!" .. freeCasts),
+        useConsumables(),
         line(
             "read_ley_line",
-            recover
+            recover(20)
                 .. "&mana.pct_lo<15&action.evocation.known&!action.evocation.disabled&cooldown.evocation.ready"
-                .. "&action.read_ley_line.known&!buff.energized.up&!buff.innervate.up"
+                .. "&action.read_ley_line.known&!buff.energized.up"
         ),
         -- Regeneration during Read Ley Line's GCD can push mana just past 15%.
-        line("evocation", recover .. "&(mana.pct_lo<15||(buff.energized.up&mana.pct_lo<20))", {
+        line("evocation", recover(20) .. "&(mana.pct_lo<15||(buff.energized.up&mana.pct_lo<20))", {
             interrupt_if = "mana.pct_lo>=99",
         }),
         line("arcane_power", burn, { use_off_gcd = 1 }),
+        offGCD("eureka", arcaneWindow),
         line("blood_fury", "buff.arcane_power.up", { use_off_gcd = 1 }),
         line("berserking", "buff.arcane_power.up", { use_off_gcd = 1 }),
         line("use_items", "buff.arcane_power.up", { use_off_gcd = 1 }),
@@ -169,11 +248,13 @@ local arcanePyro = {
 }
 
 local arcanePure = {
-    precombat = { line("arcane_blast") },
+    precombat = prepare("frost", line("arcane_blast")),
+    consumables = consumables(arcaneWindow, "mana.deficit>=1200", 53),
     default = {
-        manaGem(),
+        useConsumables(),
         evocation(15, 20),
         arcanePower(procMissiles .. "||(" .. setUpWrath .. ")"),
+        offGCD("eureka", arcaneWindow),
         line("blood_fury", "buff.arcane_power.up", { use_off_gcd = 1 }),
         line("berserking", "buff.arcane_power.up", { use_off_gcd = 1 }),
         line("use_items", "buff.arcane_power.up", { use_off_gcd = 1 }),
@@ -189,12 +270,14 @@ local arcanePure = {
 }
 
 local fire = {
-    precombat = { line("fireball") },
+    precombat = prepare("fire", line("fireball")),
+    consumables = consumables("time>=6&buff.combustion.up", "mana.deficit>=1200", 120),
     default = {
-        manaGem(),
+        useConsumables(),
         evocation(10, 15),
         aoe(anyMageTargets),
         line("combustion", "debuff.fire_vulnerability.stack=5", { use_off_gcd = 1 }),
+        offGCD("eureka", "buff.combustion.up"),
         line("blood_fury", "buff.combustion.up", { use_off_gcd = 1 }),
         line("berserking", "buff.combustion.up", { use_off_gcd = 1 }),
         line("use_items", "buff.combustion.up", { use_off_gcd = 1 }),
@@ -249,7 +332,7 @@ addon.packs = {
     },
     {
         name = addon.arcaneFireName,
-        version = 20261223001,
+        version = 20261224001,
         id = "jasnah-mage-arcane-pyroblast-32-16-3",
         spec = "arcane",
         description = "Arcane Fire. Precast Arcane Wrath. Pair Presence of Mind with Wrath and Read Ley Line with Evocation. Let the amber bar disappear before the next cast after Arcane Missiles.",

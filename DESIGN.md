@@ -59,7 +59,7 @@ Dimensions are WoW UI units before scaling. The default action panel measures 32
 
 **Spell pair.** Circular masks expose the game’s spell artwork inside the rims from `Rekili/Media/Orbs.tga`. The current icon defaults to 72 units (40–112), the forecast to 50 (32–96). Show the second recommendation even when it repeats the first. Hide the next icon, binding and caption together when the forecast disappears.
 
-**Mage.** A school-colored inset and bronze sockets frame the current action. Crystals along its left edge fill with observed stacks of Arcane Blast (four violet), Heating Up (three amber) or Fingers of Frost (two ice blue). A matching crystal anchors the mana bar. The bright outer glow remains the signal to spend a proc.
+**Class crystals.** A specialization-colored inset and bronze sockets frame the current action. One crystal signals an active proc. Two to six crystals fill with observed charges, stacks or combo points. Mage keeps four violet sockets for Arcane Blast, three amber for Heating Up and two ice blue for Fingers of Frost. Five and six sockets use smaller crystals along the same left arc. A matching class emblem anchors the resource bar, including on tracker-only presets. The bright outer glow remains the signal to spend a proc.
 
 **Edit Mode.** Drag any highlighted block immediately or click it to open settings. The 292-unit-wide window fits the selection, with two icon sliders for spells or a single scale slider for each row. Keep the selection title outside the tracker. Save and Cancel remain accessible after a drag with the window closed.
 

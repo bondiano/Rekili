@@ -297,6 +297,11 @@ describe("the active priority's bands", function()
         assert.is_nil(H.Rekili.Scripts:BandWarning(PACK))
     end)
 
+    -- The HUD watches these buffs even with a priority that does not read them.
+    local function warriorStacks(reckless)
+        return { flurry = { 2, 3 }, shield_block = { 2 }, sweeping_strikes = { 2, 3, 4, 5 }, reckless_swings = reckless }
+    end
+
     -- (lane aura-stacks, L2023) a player buff's stack literals go to the belief as edges: N and N + 1 each (the pair
     -- decides every comparison of a whole count), sorted and distinct, by the aura's own key; a target debuff's, a
     -- seconds read and an aura the spec does not know send none
@@ -304,33 +309,33 @@ describe("the active priority's bands", function()
         local gen = VSI.def.bandGen
         install(
             PACK,
-            "actions+=/berserker_stance,if=buff.flurry.stack=3\n"
-                .. "actions+=/berserker_stance,if=buff.flurry.stack>=1.5&rage>=40\n"
-                .. "actions+=/berserker_stance,if=debuff.sunder_armor.stack<5&buff.flurry.remains<2\n"
+            "actions+=/berserker_stance,if=buff.reckless_swings.stack=3\n"
+                .. "actions+=/berserker_stance,if=buff.reckless_swings.stack>=1.5&rage>=40\n"
+                .. "actions+=/berserker_stance,if=debuff.sunder_armor.stack<5&buff.reckless_swings.remains<2\n"
                 .. "actions+=/berserker_stance,if=buff.no_such_aura.stack>2"
         )
         local _, stacks = H.Rekili.Scripts:PackBands(PACK)
-        assert.are.same({ flurry = { 2, 3, 4 } }, stacks)
-        assert.are.same({ flurry = { 2, 3, 4 } }, VSI.def.bandStacks)
+        assert.are.same({ reckless_swings = { 2, 3, 4 } }, stacks)
+        assert.are.same(warriorStacks({ 2, 3, 4 }), VSI.def.bandStacks)
         assert.are_not.equal(gen, VSI.def.bandGen)
         assert.are.same({ 40 }, VSI.def.bandPoints[RAGE].points) -- the power points unchanged beside them
         install(PACK, "actions+=/berserker_stance,if=rage>=40")
-        assert.are.same({}, VSI.def.bandStacks)
+        assert.are.same(warriorStacks(), VSI.def.bandStacks)
     end)
 
     -- (aura-stacks review m1) at the def, an alias key resolves to the tracked aura's own key, and a class aura the
     -- build does not track is dropped
     it("def.bandStacks takes an alias by the tracked aura's key and drops an untracked class aura", function()
         local auras = H.Rekili.Class.auras
-        auras.flurry_alias = auras.flurry -- an alias: the same record, its own key "flurry"
+        auras.swings_alias = auras.reckless_swings -- an alias with the original record's key
         auras.untracked_proc = { key = "untracked_proc" } -- known to the class, no ID: not in the build's def
         install(
             PACK,
-            "actions+=/berserker_stance,if=buff.flurry_alias.stack=3\n"
+            "actions+=/berserker_stance,if=buff.swings_alias.stack=3\n"
                 .. "actions+=/berserker_stance,if=buff.untracked_proc.stack=2"
         )
-        auras.flurry_alias, auras.untracked_proc = nil, nil
-        assert.are.same({ flurry = { 3, 4 } }, VSI.def.bandStacks)
+        auras.swings_alias, auras.untracked_proc = nil, nil
+        assert.are.same(warriorStacks({ 3, 4 }), VSI.def.bandStacks)
     end)
 
     it("one entry loaded outside a full load sends the pack's points again", function()

@@ -59,9 +59,15 @@ end
 local SpellQueueWindow = 0.4
 
 local function UpdateSpellQueueWindow( event, variable, value )
-    if variable == "SpellQueueWindow" then
-        SpellQueueWindow = ( tonumber( value ) or 400 ) / 1000
+    if event == "CVAR_UPDATE" then
+        if Facade.issecretvalue( variable ) or type( variable ) ~= "string" or variable:lower() ~= "spellqueuewindow" then return end
+    else
+        value = nil
     end
+    if Facade.issecretvalue( value ) or not value then value = Facade.GetCVar( "SpellQueueWindow" ) end
+    local ms = not Facade.issecretvalue( value ) and tonumber( value )
+    if ms and ms >= 0 then SpellQueueWindow = ms / 1000 end
+    state.spell_queue_window = SpellQueueWindow
 end
 
 --- The client's spell queue window in seconds (the strict sequence start's NOW_TOL, windows design v6 ruling 27).
@@ -72,7 +78,9 @@ end
 RegisterEvent( "CVAR_UPDATE", UpdateSpellQueueWindow )
 RegisterEvent( "VARIABLES_LOADED", UpdateSpellQueueWindow )
 
-C_Timer.After( 60, UpdateSpellQueueWindow )
+RegisterEvent( "PLAYER_ENTERING_WORLD", UpdateSpellQueueWindow )
+Rekili.Engine.SpellQueueWindow = ns.SpellQueueWindow
+UpdateSpellQueueWindow()
 
 
 do

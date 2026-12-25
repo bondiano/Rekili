@@ -139,6 +139,42 @@ function Output.Acted()
     acts = acts + 1
 end
 
+-- Only a visible, queueable Primary countdown may ask for the next
+-- publish to keep it. The cue renews this while the same cast/GCD runs.
+local queueSlot, queueEnd
+function Engine.QueueCountdown(slot, deadline)
+    queueSlot, queueEnd = slot, deadline
+end
+
+local function sameQueue(o, built, count, i)
+    local old, new = o.recs[i], built[i]
+    if
+        new.offGCD
+        or new.item
+        or not new.actionID
+        or new.actionID <= 0
+        or new.indicator == "cycle"
+        or not new.exact_time
+        or math.abs(new.exact_time - queueEnd) > READY
+        or not old.exact_time
+        or math.abs(old.exact_time - queueEnd) > READY
+    then
+        return false
+    end
+    local left = queueEnd - Facade.GetTime()
+    if left <= READY then
+        return false
+    end
+    -- A changed lead-in or a duplicate in the new plan invalidates the hold.
+    for j = 1, count do
+        if j < i and built[j].actionName ~= o.recs[j].actionName or j > i and built[j].actionName == old.actionName then
+            return false
+        end
+    end
+    old.time = left
+    return true
+end
+
 -- Holds, per slot, a shown countdown icon that the new set would replace with another countdown icon: the shown
 -- record moves into the new set and the new one into the old. `streak[i]` counts the consecutive publishes the raw
 -- set had the same countdown icon in slot i (0 after a ready icon or a different one); the swap is held while the
@@ -174,6 +210,18 @@ local function steady(o, built, count)
                 and (old.time or 0) > READY
                 and old.actionName ~= name
                 and run <= hold
+            -- No hold across a fact (including a confirmed proc), an
+            -- action, an immediate recommendation or a changed deadline.
+            if
+                i == queueSlot
+                and o == Displays.Primary
+                and not acted
+                and i <= last
+                and name ~= old.actionName
+                and t > READY
+            then
+                keep = sameQueue(o, built, count, i)
+            end
             if keep then
                 built[i], recs[i] = old, new
             elseif i <= last and old.actionName ~= name and not cast then
@@ -247,6 +295,9 @@ function Output.Publish(name, count)
         end
         if Output.steady then
             steady(o, built, count)
+        end
+        if o == Displays.Primary then
+            queueSlot = nil
         end
         o.acts, o.facts = acts, Facade.FactCount()
         o.scratch, o.recs, o.count = o.recs, built, count

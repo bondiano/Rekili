@@ -97,7 +97,7 @@ describe("Supply catalog", function()
                 assert.is_table(S.Timing(key), key)
             end
         end
-        assert.equals(39, count)
+        assert.equals(43, count)
         local function has(key, name, id)
             for _, row in ipairs(S.Plan(key, name)) do
                 if row.id == id then

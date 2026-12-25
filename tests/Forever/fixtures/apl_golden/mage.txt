@@ -1859,14 +1859,15 @@ warnings = "Imported 3 action lists."
 .Bands[3].kind = "aura"
 .Bands[3].n = 4
 .Conditions = <function>
-.Debug = "-- Fire (wowsims.com):default:12 condition debug\010local prev_action = this_action\010this_action = \"scorch\"\010\010local arg1 = debugformat( debuff.fire_vulnerability.stack )\010local arg2 = debugformat( debuff.fire_vulnerability.remains )\010local arg3 = debugformat( action.scorch.executing )\010this_action = prev_action\010return format( \"((debuff.fire_vulnerability.stack[%s]<5||debuff.fire_vulnerability.remains[%s]<5)&(debuff.fire_vulnerability.stack[%s]<4||!action.scorch.executing[%s]))\", arg1, arg2, arg1, arg3 )"
+.Debug = "-- Fire (wowsims.com):default:12 condition debug\010local prev_action = this_action\010this_action = \"scorch\"\010\010local arg1 = debugformat( debuff.fire_vulnerability.stack )\010local arg2 = debugformat( debuff.fire_vulnerability.remains )\010local arg3 = debugformat( action.scorch.executing )\010local arg4 = debugformat( talent.improved_scorch.enabled )\010this_action = prev_action\010return format( \"((debuff.fire_vulnerability.stack[%s]<5||debuff.fire_vulnerability.remains[%s]<5)&(debuff.fire_vulnerability.stack[%s]<4||!action.scorch.executing[%s]))&talent.improved_scorch.enabled[%s]\", arg1, arg2, arg1, arg3, arg4 )"
 .Elements["action.scorch.executing"] = <function>
 .Elements["debuff.fire_vulnerability.remains"] = <function>
 .Elements["debuff.fire_vulnerability.stack"] = <function>
-.EmuPreSim = "((debuff.fire_vulnerability.stack<5||debuff.fire_vulnerability.remains<5)&(debuff.fire_vulnerability.stack<4||!action.scorch.executing))"
-.Emulated = "((debuff.fire_vulnerability.stack<5 or debuff.fire_vulnerability.remains<5) and (debuff.fire_vulnerability.stack<4 or not (action.scorch.executing)))"
+.Elements["talent.improved_scorch.enabled"] = <function>
+.EmuPreSim = "((debuff.fire_vulnerability.stack<5||debuff.fire_vulnerability.remains<5)&(debuff.fire_vulnerability.stack<4||!action.scorch.executing))&talent.improved_scorch.enabled"
+.Emulated = "((debuff.fire_vulnerability.stack<5 or debuff.fire_vulnerability.remains<5) and (debuff.fire_vulnerability.stack<4 or not (action.scorch.executing))) and talent.improved_scorch.enabled"
 .ID = "Fire (wowsims.com):default:12"
-.Lua = "((debuff.fire_vulnerability.stack<5 or debuff.fire_vulnerability.remains<5) and (debuff.fire_vulnerability.stack<4 or not (action.scorch.executing)))"
+.Lua = "((debuff.fire_vulnerability.stack<5 or debuff.fire_vulnerability.remains<5) and (debuff.fire_vulnerability.stack<4 or not (action.scorch.executing))) and talent.improved_scorch.enabled"
 .ModElements = {}
 .ModEmulates = {}
 .ModSimC = {}
@@ -1885,7 +1886,7 @@ warnings = "Imported 3 action lists."
 .RecheckParts["0.01+debuff.fire_vulnerability.remains"] = true
 .RecheckParts["action.scorch.execute_remains"] = true
 .RecheckScript = "0.01+debuff.fire_vulnerability.remains, (debuff.fire_vulnerability.remains+0.01)-(5), action.scorch.execute_remains"
-.SimC = "((debuff.fire_vulnerability.stack<5||debuff.fire_vulnerability.remains<5)&(debuff.fire_vulnerability.stack<4||!action.scorch.executing))"
+.SimC = "((debuff.fire_vulnerability.stack<5||debuff.fire_vulnerability.remains<5)&(debuff.fire_vulnerability.stack<4||!action.scorch.executing))&talent.improved_scorch.enabled"
 .SpecialMods = ""
 .action = "scorch"
 [script "Fire (wowsims.com):default:13"]
@@ -1893,12 +1894,13 @@ warnings = "Imported 3 action lists."
 .Bands[1].kind = "aura"
 .Bands[1].n = 5
 .Conditions = <function>
-.Debug = "-- Fire (wowsims.com):default:13 condition debug\010local prev_action = this_action\010this_action = \"eureka\"\010\010local arg1 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"debuff.fire_vulnerability.stack[%s]=5\", arg1 )"
+.Debug = "-- Fire (wowsims.com):default:13 condition debug\010local prev_action = this_action\010this_action = \"eureka\"\010\010local arg1 = debugformat( talent.improved_scorch.enabled )\010local arg2 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"(!talent.improved_scorch.enabled[%s]||debuff.fire_vulnerability.stack[%s]=5)\", arg1, arg2 )"
 .Elements["debuff.fire_vulnerability.stack"] = <function>
-.EmuPreSim = "debuff.fire_vulnerability.stack=5"
-.Emulated = "debuff.fire_vulnerability.stack==5"
+.Elements["talent.improved_scorch.enabled"] = <function>
+.EmuPreSim = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
+.Emulated = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ID = "Fire (wowsims.com):default:13"
-.Lua = "debuff.fire_vulnerability.stack==5"
+.Lua = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ModElements = {}
 .ModEmulates.use_off_gcd = 1
 .ModSimC = {}
@@ -1908,7 +1910,7 @@ warnings = "Imported 3 action lists."
 .Print = <function>
 .ReadsWindow = false
 .RecheckParts = {}
-.SimC = "debuff.fire_vulnerability.stack=5"
+.SimC = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
 .SpecialMods = " - use_off_gcd : 1"
 .action = "eureka"
 [script "Fire (wowsims.com):default:14"]
@@ -1916,12 +1918,13 @@ warnings = "Imported 3 action lists."
 .Bands[1].kind = "aura"
 .Bands[1].n = 5
 .Conditions = <function>
-.Debug = "-- Fire (wowsims.com):default:14 condition debug\010local prev_action = this_action\010this_action = \"blood_fury\"\010\010local arg1 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"debuff.fire_vulnerability.stack[%s]=5\", arg1 )"
+.Debug = "-- Fire (wowsims.com):default:14 condition debug\010local prev_action = this_action\010this_action = \"blood_fury\"\010\010local arg1 = debugformat( talent.improved_scorch.enabled )\010local arg2 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"(!talent.improved_scorch.enabled[%s]||debuff.fire_vulnerability.stack[%s]=5)\", arg1, arg2 )"
 .Elements["debuff.fire_vulnerability.stack"] = <function>
-.EmuPreSim = "debuff.fire_vulnerability.stack=5"
-.Emulated = "debuff.fire_vulnerability.stack==5"
+.Elements["talent.improved_scorch.enabled"] = <function>
+.EmuPreSim = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
+.Emulated = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ID = "Fire (wowsims.com):default:14"
-.Lua = "debuff.fire_vulnerability.stack==5"
+.Lua = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ModElements = {}
 .ModEmulates.use_off_gcd = 1
 .ModSimC = {}
@@ -1931,7 +1934,7 @@ warnings = "Imported 3 action lists."
 .Print = <function>
 .ReadsWindow = false
 .RecheckParts = {}
-.SimC = "debuff.fire_vulnerability.stack=5"
+.SimC = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
 .SpecialMods = " - use_off_gcd : 1"
 .action = "blood_fury"
 [script "Fire (wowsims.com):default:15"]
@@ -1939,12 +1942,13 @@ warnings = "Imported 3 action lists."
 .Bands[1].kind = "aura"
 .Bands[1].n = 5
 .Conditions = <function>
-.Debug = "-- Fire (wowsims.com):default:15 condition debug\010local prev_action = this_action\010this_action = \"berserking\"\010\010local arg1 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"debuff.fire_vulnerability.stack[%s]=5\", arg1 )"
+.Debug = "-- Fire (wowsims.com):default:15 condition debug\010local prev_action = this_action\010this_action = \"berserking\"\010\010local arg1 = debugformat( talent.improved_scorch.enabled )\010local arg2 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"(!talent.improved_scorch.enabled[%s]||debuff.fire_vulnerability.stack[%s]=5)\", arg1, arg2 )"
 .Elements["debuff.fire_vulnerability.stack"] = <function>
-.EmuPreSim = "debuff.fire_vulnerability.stack=5"
-.Emulated = "debuff.fire_vulnerability.stack==5"
+.Elements["talent.improved_scorch.enabled"] = <function>
+.EmuPreSim = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
+.Emulated = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ID = "Fire (wowsims.com):default:15"
-.Lua = "debuff.fire_vulnerability.stack==5"
+.Lua = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ModElements = {}
 .ModEmulates.use_off_gcd = 1
 .ModSimC = {}
@@ -1954,7 +1958,7 @@ warnings = "Imported 3 action lists."
 .Print = <function>
 .ReadsWindow = false
 .RecheckParts = {}
-.SimC = "debuff.fire_vulnerability.stack=5"
+.SimC = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
 .SpecialMods = " - use_off_gcd : 1"
 .action = "berserking"
 [script "Fire (wowsims.com):default:16"]
@@ -1962,12 +1966,13 @@ warnings = "Imported 3 action lists."
 .Bands[1].kind = "aura"
 .Bands[1].n = 5
 .Conditions = <function>
-.Debug = "-- Fire (wowsims.com):default:16 condition debug\010local prev_action = this_action\010this_action = \"robe_of_the_archmage\"\010\010local arg1 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"debuff.fire_vulnerability.stack[%s]=5\", arg1 )"
+.Debug = "-- Fire (wowsims.com):default:16 condition debug\010local prev_action = this_action\010this_action = \"robe_of_the_archmage\"\010\010local arg1 = debugformat( talent.improved_scorch.enabled )\010local arg2 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"(!talent.improved_scorch.enabled[%s]||debuff.fire_vulnerability.stack[%s]=5)\", arg1, arg2 )"
 .Elements["debuff.fire_vulnerability.stack"] = <function>
-.EmuPreSim = "debuff.fire_vulnerability.stack=5"
-.Emulated = "debuff.fire_vulnerability.stack==5"
+.Elements["talent.improved_scorch.enabled"] = <function>
+.EmuPreSim = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
+.Emulated = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ID = "Fire (wowsims.com):default:16"
-.Lua = "debuff.fire_vulnerability.stack==5"
+.Lua = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ModElements = {}
 .ModEmulates.use_off_gcd = 1
 .ModSimC = {}
@@ -1977,7 +1982,7 @@ warnings = "Imported 3 action lists."
 .Print = <function>
 .ReadsWindow = false
 .RecheckParts = {}
-.SimC = "debuff.fire_vulnerability.stack=5"
+.SimC = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
 .SpecialMods = " - use_off_gcd : 1"
 .action = "robe_of_the_archmage"
 [script "Fire (wowsims.com):default:17"]
@@ -1985,12 +1990,13 @@ warnings = "Imported 3 action lists."
 .Bands[1].kind = "aura"
 .Bands[1].n = 5
 .Conditions = <function>
-.Debug = "-- Fire (wowsims.com):default:17 condition debug\010local prev_action = this_action\010this_action = \"use_items\"\010\010local arg1 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"debuff.fire_vulnerability.stack[%s]=5\", arg1 )"
+.Debug = "-- Fire (wowsims.com):default:17 condition debug\010local prev_action = this_action\010this_action = \"use_items\"\010\010local arg1 = debugformat( talent.improved_scorch.enabled )\010local arg2 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"(!talent.improved_scorch.enabled[%s]||debuff.fire_vulnerability.stack[%s]=5)\", arg1, arg2 )"
 .Elements["debuff.fire_vulnerability.stack"] = <function>
-.EmuPreSim = "debuff.fire_vulnerability.stack=5"
-.Emulated = "debuff.fire_vulnerability.stack==5"
+.Elements["talent.improved_scorch.enabled"] = <function>
+.EmuPreSim = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
+.Emulated = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ID = "Fire (wowsims.com):default:17"
-.Lua = "debuff.fire_vulnerability.stack==5"
+.Lua = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ModElements = {}
 .ModEmulates.use_off_gcd = 1
 .ModSimC = {}
@@ -2000,7 +2006,7 @@ warnings = "Imported 3 action lists."
 .Print = <function>
 .ReadsWindow = false
 .RecheckParts = {}
-.SimC = "debuff.fire_vulnerability.stack=5"
+.SimC = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
 .SpecialMods = " - use_off_gcd : 1"
 .action = "use_items"
 [script "Fire (wowsims.com):default:18"]
@@ -2008,12 +2014,13 @@ warnings = "Imported 3 action lists."
 .Bands[1].kind = "aura"
 .Bands[1].n = 5
 .Conditions = <function>
-.Debug = "-- Fire (wowsims.com):default:18 condition debug\010local prev_action = this_action\010this_action = \"combustion\"\010\010local arg1 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"debuff.fire_vulnerability.stack[%s]=5\", arg1 )"
+.Debug = "-- Fire (wowsims.com):default:18 condition debug\010local prev_action = this_action\010this_action = \"combustion\"\010\010local arg1 = debugformat( talent.improved_scorch.enabled )\010local arg2 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"(!talent.improved_scorch.enabled[%s]||debuff.fire_vulnerability.stack[%s]=5)\", arg1, arg2 )"
 .Elements["debuff.fire_vulnerability.stack"] = <function>
-.EmuPreSim = "debuff.fire_vulnerability.stack=5"
-.Emulated = "debuff.fire_vulnerability.stack==5"
+.Elements["talent.improved_scorch.enabled"] = <function>
+.EmuPreSim = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
+.Emulated = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ID = "Fire (wowsims.com):default:18"
-.Lua = "debuff.fire_vulnerability.stack==5"
+.Lua = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ModElements = {}
 .ModEmulates.use_off_gcd = 1
 .ModSimC = {}
@@ -2023,7 +2030,7 @@ warnings = "Imported 3 action lists."
 .Print = <function>
 .ReadsWindow = false
 .RecheckParts = {}
-.SimC = "debuff.fire_vulnerability.stack=5"
+.SimC = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
 .SpecialMods = " - use_off_gcd : 1"
 .action = "combustion"
 [script "Fire (wowsims.com):default:19"]
@@ -2031,12 +2038,13 @@ warnings = "Imported 3 action lists."
 .Bands[1].kind = "aura"
 .Bands[1].n = 5
 .Conditions = <function>
-.Debug = "-- Fire (wowsims.com):default:19 condition debug\010local prev_action = this_action\010this_action = \"mana_gem\"\010\010local arg1 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"debuff.fire_vulnerability.stack[%s]=5\", arg1 )"
+.Debug = "-- Fire (wowsims.com):default:19 condition debug\010local prev_action = this_action\010this_action = \"mana_gem\"\010\010local arg1 = debugformat( talent.improved_scorch.enabled )\010local arg2 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"(!talent.improved_scorch.enabled[%s]||debuff.fire_vulnerability.stack[%s]=5)\", arg1, arg2 )"
 .Elements["debuff.fire_vulnerability.stack"] = <function>
-.EmuPreSim = "debuff.fire_vulnerability.stack=5"
-.Emulated = "debuff.fire_vulnerability.stack==5"
+.Elements["talent.improved_scorch.enabled"] = <function>
+.EmuPreSim = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
+.Emulated = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ID = "Fire (wowsims.com):default:19"
-.Lua = "debuff.fire_vulnerability.stack==5"
+.Lua = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ModElements = {}
 .ModEmulates.use_off_gcd = 1
 .ModSimC = {}
@@ -2046,7 +2054,7 @@ warnings = "Imported 3 action lists."
 .Print = <function>
 .ReadsWindow = false
 .RecheckParts = {}
-.SimC = "debuff.fire_vulnerability.stack=5"
+.SimC = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
 .SpecialMods = " - use_off_gcd : 1"
 .action = "mana_gem"
 [script "Fire (wowsims.com):default:2"]
@@ -2536,35 +2544,35 @@ import.default[10].focus = 1
 import.default[11].action = "fire_blast"
 import.default[11].enabled = true
 import.default[12].action = "scorch"
-import.default[12].criteria = "( ( debuff.fire_vulnerability.stack < 5 || debuff.fire_vulnerability.remains < 5 ) & ( debuff.fire_vulnerability.stack < 4 || ! action.scorch.executing ) )"
+import.default[12].criteria = "( ( debuff.fire_vulnerability.stack < 5 || debuff.fire_vulnerability.remains < 5 ) & ( debuff.fire_vulnerability.stack < 4 || ! action.scorch.executing ) ) & talent.improved_scorch.enabled"
 import.default[12].enabled = true
 import.default[12].focus = 2
 import.default[13].action = "eureka"
-import.default[13].criteria = "debuff.fire_vulnerability.stack = 5"
+import.default[13].criteria = "( ! talent.improved_scorch.enabled || debuff.fire_vulnerability.stack = 5 )"
 import.default[13].enabled = true
 import.default[13].use_off_gcd = 1
 import.default[14].action = "blood_fury"
-import.default[14].criteria = "debuff.fire_vulnerability.stack = 5"
+import.default[14].criteria = "( ! talent.improved_scorch.enabled || debuff.fire_vulnerability.stack = 5 )"
 import.default[14].enabled = true
 import.default[14].use_off_gcd = 1
 import.default[15].action = "berserking"
-import.default[15].criteria = "debuff.fire_vulnerability.stack = 5"
+import.default[15].criteria = "( ! talent.improved_scorch.enabled || debuff.fire_vulnerability.stack = 5 )"
 import.default[15].enabled = true
 import.default[15].use_off_gcd = 1
 import.default[16].action = "robe_of_the_archmage"
-import.default[16].criteria = "debuff.fire_vulnerability.stack = 5"
+import.default[16].criteria = "( ! talent.improved_scorch.enabled || debuff.fire_vulnerability.stack = 5 )"
 import.default[16].enabled = true
 import.default[16].use_off_gcd = 1
 import.default[17].action = "use_items"
-import.default[17].criteria = "debuff.fire_vulnerability.stack = 5"
+import.default[17].criteria = "( ! talent.improved_scorch.enabled || debuff.fire_vulnerability.stack = 5 )"
 import.default[17].enabled = true
 import.default[17].use_off_gcd = 1
 import.default[18].action = "combustion"
-import.default[18].criteria = "debuff.fire_vulnerability.stack = 5"
+import.default[18].criteria = "( ! talent.improved_scorch.enabled || debuff.fire_vulnerability.stack = 5 )"
 import.default[18].enabled = true
 import.default[18].use_off_gcd = 1
 import.default[19].action = "mana_gem"
-import.default[19].criteria = "debuff.fire_vulnerability.stack = 5"
+import.default[19].criteria = "( ! talent.improved_scorch.enabled || debuff.fire_vulnerability.stack = 5 )"
 import.default[19].enabled = true
 import.default[19].use_off_gcd = 1
 import.default[20].action = "arcane_blast"
@@ -2635,14 +2643,15 @@ warnings = "Imported 3 action lists."
 .Bands[3].kind = "aura"
 .Bands[3].n = 4
 .Conditions = <function>
-.Debug = "-- Frostfire (wowsims.com):default:10 condition debug\010local prev_action = this_action\010this_action = \"scorch\"\010\010local arg1 = debugformat( debuff.fire_vulnerability.stack )\010local arg2 = debugformat( debuff.fire_vulnerability.remains )\010local arg3 = debugformat( action.scorch.executing )\010this_action = prev_action\010return format( \"((debuff.fire_vulnerability.stack[%s]<5||debuff.fire_vulnerability.remains[%s]<5)&(debuff.fire_vulnerability.stack[%s]<4||!action.scorch.executing[%s]))\", arg1, arg2, arg1, arg3 )"
+.Debug = "-- Frostfire (wowsims.com):default:10 condition debug\010local prev_action = this_action\010this_action = \"scorch\"\010\010local arg1 = debugformat( debuff.fire_vulnerability.stack )\010local arg2 = debugformat( debuff.fire_vulnerability.remains )\010local arg3 = debugformat( action.scorch.executing )\010local arg4 = debugformat( talent.improved_scorch.enabled )\010this_action = prev_action\010return format( \"((debuff.fire_vulnerability.stack[%s]<5||debuff.fire_vulnerability.remains[%s]<5)&(debuff.fire_vulnerability.stack[%s]<4||!action.scorch.executing[%s]))&talent.improved_scorch.enabled[%s]\", arg1, arg2, arg1, arg3, arg4 )"
 .Elements["action.scorch.executing"] = <function>
 .Elements["debuff.fire_vulnerability.remains"] = <function>
 .Elements["debuff.fire_vulnerability.stack"] = <function>
-.EmuPreSim = "((debuff.fire_vulnerability.stack<5||debuff.fire_vulnerability.remains<5)&(debuff.fire_vulnerability.stack<4||!action.scorch.executing))"
-.Emulated = "((debuff.fire_vulnerability.stack<5 or debuff.fire_vulnerability.remains<5) and (debuff.fire_vulnerability.stack<4 or not (action.scorch.executing)))"
+.Elements["talent.improved_scorch.enabled"] = <function>
+.EmuPreSim = "((debuff.fire_vulnerability.stack<5||debuff.fire_vulnerability.remains<5)&(debuff.fire_vulnerability.stack<4||!action.scorch.executing))&talent.improved_scorch.enabled"
+.Emulated = "((debuff.fire_vulnerability.stack<5 or debuff.fire_vulnerability.remains<5) and (debuff.fire_vulnerability.stack<4 or not (action.scorch.executing))) and talent.improved_scorch.enabled"
 .ID = "Frostfire (wowsims.com):default:10"
-.Lua = "((debuff.fire_vulnerability.stack<5 or debuff.fire_vulnerability.remains<5) and (debuff.fire_vulnerability.stack<4 or not (action.scorch.executing)))"
+.Lua = "((debuff.fire_vulnerability.stack<5 or debuff.fire_vulnerability.remains<5) and (debuff.fire_vulnerability.stack<4 or not (action.scorch.executing))) and talent.improved_scorch.enabled"
 .ModElements = {}
 .ModEmulates = {}
 .ModSimC = {}
@@ -2661,7 +2670,7 @@ warnings = "Imported 3 action lists."
 .RecheckParts["0.01+debuff.fire_vulnerability.remains"] = true
 .RecheckParts["action.scorch.execute_remains"] = true
 .RecheckScript = "0.01+debuff.fire_vulnerability.remains, (debuff.fire_vulnerability.remains+0.01)-(5), action.scorch.execute_remains"
-.SimC = "((debuff.fire_vulnerability.stack<5||debuff.fire_vulnerability.remains<5)&(debuff.fire_vulnerability.stack<4||!action.scorch.executing))"
+.SimC = "((debuff.fire_vulnerability.stack<5||debuff.fire_vulnerability.remains<5)&(debuff.fire_vulnerability.stack<4||!action.scorch.executing))&talent.improved_scorch.enabled"
 .SpecialMods = ""
 .action = "scorch"
 [script "Frostfire (wowsims.com):default:11"]
@@ -2669,12 +2678,13 @@ warnings = "Imported 3 action lists."
 .Bands[1].kind = "aura"
 .Bands[1].n = 5
 .Conditions = <function>
-.Debug = "-- Frostfire (wowsims.com):default:11 condition debug\010local prev_action = this_action\010this_action = \"eureka\"\010\010local arg1 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"debuff.fire_vulnerability.stack[%s]=5\", arg1 )"
+.Debug = "-- Frostfire (wowsims.com):default:11 condition debug\010local prev_action = this_action\010this_action = \"eureka\"\010\010local arg1 = debugformat( talent.improved_scorch.enabled )\010local arg2 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"(!talent.improved_scorch.enabled[%s]||debuff.fire_vulnerability.stack[%s]=5)\", arg1, arg2 )"
 .Elements["debuff.fire_vulnerability.stack"] = <function>
-.EmuPreSim = "debuff.fire_vulnerability.stack=5"
-.Emulated = "debuff.fire_vulnerability.stack==5"
+.Elements["talent.improved_scorch.enabled"] = <function>
+.EmuPreSim = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
+.Emulated = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ID = "Frostfire (wowsims.com):default:11"
-.Lua = "debuff.fire_vulnerability.stack==5"
+.Lua = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ModElements = {}
 .ModEmulates.use_off_gcd = 1
 .ModSimC = {}
@@ -2684,7 +2694,7 @@ warnings = "Imported 3 action lists."
 .Print = <function>
 .ReadsWindow = false
 .RecheckParts = {}
-.SimC = "debuff.fire_vulnerability.stack=5"
+.SimC = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
 .SpecialMods = " - use_off_gcd : 1"
 .action = "eureka"
 [script "Frostfire (wowsims.com):default:12"]
@@ -2692,12 +2702,13 @@ warnings = "Imported 3 action lists."
 .Bands[1].kind = "aura"
 .Bands[1].n = 5
 .Conditions = <function>
-.Debug = "-- Frostfire (wowsims.com):default:12 condition debug\010local prev_action = this_action\010this_action = \"blood_fury\"\010\010local arg1 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"debuff.fire_vulnerability.stack[%s]=5\", arg1 )"
+.Debug = "-- Frostfire (wowsims.com):default:12 condition debug\010local prev_action = this_action\010this_action = \"blood_fury\"\010\010local arg1 = debugformat( talent.improved_scorch.enabled )\010local arg2 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"(!talent.improved_scorch.enabled[%s]||debuff.fire_vulnerability.stack[%s]=5)\", arg1, arg2 )"
 .Elements["debuff.fire_vulnerability.stack"] = <function>
-.EmuPreSim = "debuff.fire_vulnerability.stack=5"
-.Emulated = "debuff.fire_vulnerability.stack==5"
+.Elements["talent.improved_scorch.enabled"] = <function>
+.EmuPreSim = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
+.Emulated = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ID = "Frostfire (wowsims.com):default:12"
-.Lua = "debuff.fire_vulnerability.stack==5"
+.Lua = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ModElements = {}
 .ModEmulates.use_off_gcd = 1
 .ModSimC = {}
@@ -2707,7 +2718,7 @@ warnings = "Imported 3 action lists."
 .Print = <function>
 .ReadsWindow = false
 .RecheckParts = {}
-.SimC = "debuff.fire_vulnerability.stack=5"
+.SimC = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
 .SpecialMods = " - use_off_gcd : 1"
 .action = "blood_fury"
 [script "Frostfire (wowsims.com):default:13"]
@@ -2715,12 +2726,13 @@ warnings = "Imported 3 action lists."
 .Bands[1].kind = "aura"
 .Bands[1].n = 5
 .Conditions = <function>
-.Debug = "-- Frostfire (wowsims.com):default:13 condition debug\010local prev_action = this_action\010this_action = \"berserking\"\010\010local arg1 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"debuff.fire_vulnerability.stack[%s]=5\", arg1 )"
+.Debug = "-- Frostfire (wowsims.com):default:13 condition debug\010local prev_action = this_action\010this_action = \"berserking\"\010\010local arg1 = debugformat( talent.improved_scorch.enabled )\010local arg2 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"(!talent.improved_scorch.enabled[%s]||debuff.fire_vulnerability.stack[%s]=5)\", arg1, arg2 )"
 .Elements["debuff.fire_vulnerability.stack"] = <function>
-.EmuPreSim = "debuff.fire_vulnerability.stack=5"
-.Emulated = "debuff.fire_vulnerability.stack==5"
+.Elements["talent.improved_scorch.enabled"] = <function>
+.EmuPreSim = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
+.Emulated = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ID = "Frostfire (wowsims.com):default:13"
-.Lua = "debuff.fire_vulnerability.stack==5"
+.Lua = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ModElements = {}
 .ModEmulates.use_off_gcd = 1
 .ModSimC = {}
@@ -2730,7 +2742,7 @@ warnings = "Imported 3 action lists."
 .Print = <function>
 .ReadsWindow = false
 .RecheckParts = {}
-.SimC = "debuff.fire_vulnerability.stack=5"
+.SimC = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
 .SpecialMods = " - use_off_gcd : 1"
 .action = "berserking"
 [script "Frostfire (wowsims.com):default:14"]
@@ -2738,12 +2750,13 @@ warnings = "Imported 3 action lists."
 .Bands[1].kind = "aura"
 .Bands[1].n = 5
 .Conditions = <function>
-.Debug = "-- Frostfire (wowsims.com):default:14 condition debug\010local prev_action = this_action\010this_action = \"robe_of_the_archmage\"\010\010local arg1 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"debuff.fire_vulnerability.stack[%s]=5\", arg1 )"
+.Debug = "-- Frostfire (wowsims.com):default:14 condition debug\010local prev_action = this_action\010this_action = \"robe_of_the_archmage\"\010\010local arg1 = debugformat( talent.improved_scorch.enabled )\010local arg2 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"(!talent.improved_scorch.enabled[%s]||debuff.fire_vulnerability.stack[%s]=5)\", arg1, arg2 )"
 .Elements["debuff.fire_vulnerability.stack"] = <function>
-.EmuPreSim = "debuff.fire_vulnerability.stack=5"
-.Emulated = "debuff.fire_vulnerability.stack==5"
+.Elements["talent.improved_scorch.enabled"] = <function>
+.EmuPreSim = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
+.Emulated = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ID = "Frostfire (wowsims.com):default:14"
-.Lua = "debuff.fire_vulnerability.stack==5"
+.Lua = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ModElements = {}
 .ModEmulates.use_off_gcd = 1
 .ModSimC = {}
@@ -2753,7 +2766,7 @@ warnings = "Imported 3 action lists."
 .Print = <function>
 .ReadsWindow = false
 .RecheckParts = {}
-.SimC = "debuff.fire_vulnerability.stack=5"
+.SimC = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
 .SpecialMods = " - use_off_gcd : 1"
 .action = "robe_of_the_archmage"
 [script "Frostfire (wowsims.com):default:15"]
@@ -2761,12 +2774,13 @@ warnings = "Imported 3 action lists."
 .Bands[1].kind = "aura"
 .Bands[1].n = 5
 .Conditions = <function>
-.Debug = "-- Frostfire (wowsims.com):default:15 condition debug\010local prev_action = this_action\010this_action = \"use_items\"\010\010local arg1 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"debuff.fire_vulnerability.stack[%s]=5\", arg1 )"
+.Debug = "-- Frostfire (wowsims.com):default:15 condition debug\010local prev_action = this_action\010this_action = \"use_items\"\010\010local arg1 = debugformat( talent.improved_scorch.enabled )\010local arg2 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"(!talent.improved_scorch.enabled[%s]||debuff.fire_vulnerability.stack[%s]=5)\", arg1, arg2 )"
 .Elements["debuff.fire_vulnerability.stack"] = <function>
-.EmuPreSim = "debuff.fire_vulnerability.stack=5"
-.Emulated = "debuff.fire_vulnerability.stack==5"
+.Elements["talent.improved_scorch.enabled"] = <function>
+.EmuPreSim = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
+.Emulated = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ID = "Frostfire (wowsims.com):default:15"
-.Lua = "debuff.fire_vulnerability.stack==5"
+.Lua = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ModElements = {}
 .ModEmulates.use_off_gcd = 1
 .ModSimC = {}
@@ -2776,7 +2790,7 @@ warnings = "Imported 3 action lists."
 .Print = <function>
 .ReadsWindow = false
 .RecheckParts = {}
-.SimC = "debuff.fire_vulnerability.stack=5"
+.SimC = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
 .SpecialMods = " - use_off_gcd : 1"
 .action = "use_items"
 [script "Frostfire (wowsims.com):default:16"]
@@ -2784,12 +2798,13 @@ warnings = "Imported 3 action lists."
 .Bands[1].kind = "aura"
 .Bands[1].n = 5
 .Conditions = <function>
-.Debug = "-- Frostfire (wowsims.com):default:16 condition debug\010local prev_action = this_action\010this_action = \"mana_gem\"\010\010local arg1 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"debuff.fire_vulnerability.stack[%s]=5\", arg1 )"
+.Debug = "-- Frostfire (wowsims.com):default:16 condition debug\010local prev_action = this_action\010this_action = \"mana_gem\"\010\010local arg1 = debugformat( talent.improved_scorch.enabled )\010local arg2 = debugformat( debuff.fire_vulnerability.stack )\010this_action = prev_action\010return format( \"(!talent.improved_scorch.enabled[%s]||debuff.fire_vulnerability.stack[%s]=5)\", arg1, arg2 )"
 .Elements["debuff.fire_vulnerability.stack"] = <function>
-.EmuPreSim = "debuff.fire_vulnerability.stack=5"
-.Emulated = "debuff.fire_vulnerability.stack==5"
+.Elements["talent.improved_scorch.enabled"] = <function>
+.EmuPreSim = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
+.Emulated = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ID = "Frostfire (wowsims.com):default:16"
-.Lua = "debuff.fire_vulnerability.stack==5"
+.Lua = "(not (talent.improved_scorch.enabled) or debuff.fire_vulnerability.stack==5)"
 .ModElements = {}
 .ModEmulates.use_off_gcd = 1
 .ModSimC = {}
@@ -2799,7 +2814,7 @@ warnings = "Imported 3 action lists."
 .Print = <function>
 .ReadsWindow = false
 .RecheckParts = {}
-.SimC = "debuff.fire_vulnerability.stack=5"
+.SimC = "(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)"
 .SpecialMods = " - use_off_gcd : 1"
 .action = "mana_gem"
 [script "Frostfire (wowsims.com):default:17"]
@@ -3274,31 +3289,31 @@ import.default[9].criteria = "( ! action.pyroblast.known || mana.lo < action.pyr
 import.default[9].enabled = true
 import.default[9].list_name = "evocation"
 import.default[10].action = "scorch"
-import.default[10].criteria = "( ( debuff.fire_vulnerability.stack < 5 || debuff.fire_vulnerability.remains < 5 ) & ( debuff.fire_vulnerability.stack < 4 || ! action.scorch.executing ) )"
+import.default[10].criteria = "( ( debuff.fire_vulnerability.stack < 5 || debuff.fire_vulnerability.remains < 5 ) & ( debuff.fire_vulnerability.stack < 4 || ! action.scorch.executing ) ) & talent.improved_scorch.enabled"
 import.default[10].enabled = true
 import.default[10].focus = 2
 import.default[11].action = "eureka"
-import.default[11].criteria = "debuff.fire_vulnerability.stack = 5"
+import.default[11].criteria = "( ! talent.improved_scorch.enabled || debuff.fire_vulnerability.stack = 5 )"
 import.default[11].enabled = true
 import.default[11].use_off_gcd = 1
 import.default[12].action = "blood_fury"
-import.default[12].criteria = "debuff.fire_vulnerability.stack = 5"
+import.default[12].criteria = "( ! talent.improved_scorch.enabled || debuff.fire_vulnerability.stack = 5 )"
 import.default[12].enabled = true
 import.default[12].use_off_gcd = 1
 import.default[13].action = "berserking"
-import.default[13].criteria = "debuff.fire_vulnerability.stack = 5"
+import.default[13].criteria = "( ! talent.improved_scorch.enabled || debuff.fire_vulnerability.stack = 5 )"
 import.default[13].enabled = true
 import.default[13].use_off_gcd = 1
 import.default[14].action = "robe_of_the_archmage"
-import.default[14].criteria = "debuff.fire_vulnerability.stack = 5"
+import.default[14].criteria = "( ! talent.improved_scorch.enabled || debuff.fire_vulnerability.stack = 5 )"
 import.default[14].enabled = true
 import.default[14].use_off_gcd = 1
 import.default[15].action = "use_items"
-import.default[15].criteria = "debuff.fire_vulnerability.stack = 5"
+import.default[15].criteria = "( ! talent.improved_scorch.enabled || debuff.fire_vulnerability.stack = 5 )"
 import.default[15].enabled = true
 import.default[15].use_off_gcd = 1
 import.default[16].action = "mana_gem"
-import.default[16].criteria = "debuff.fire_vulnerability.stack = 5"
+import.default[16].criteria = "( ! talent.improved_scorch.enabled || debuff.fire_vulnerability.stack = 5 )"
 import.default[16].enabled = true
 import.default[16].use_off_gcd = 1
 import.default[17].action = "pyroblast"

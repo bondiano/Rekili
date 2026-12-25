@@ -3020,7 +3020,7 @@ local function entryBody(c, e)
         c.self = nil
         body, key = "restart_sequence,name=" .. M.snake(a.resetSequence.sequenceName or ""), "restart_sequence"
     elseif kind == "autocastOtherCooldowns" or kind == "castAllStatBuffCooldowns" then
-        c.self, auto, c.auto = nil, automatic(c, kind, a[kind]), true
+        c.self, auto, c.auto, key = nil, automatic(c, kind, a[kind]), true, kind
         if #auto == 0 then
             return nil, #c.notes > 0 and table.concat(c.notes, "; ") or (kind .. ": none in the log")
         end
@@ -3036,6 +3036,12 @@ local function entryBody(c, e)
             return strictLine(c, seq, cond)
         end
         return sequence(c, seq, cond, a.condition)
+    end
+    if c.condition[key] == false then -- rule 7: `false` omits the line (an owner deviation, R69's Prowl cancel)
+        c.conditioned[key] = true
+        return nil, "the recipe's condition is false"
+    elseif c.condition[key] then -- rule 7: the recipe's condition replaces the APL's
+        cond, c.conditioned[key] = c.condition[key], true
     end
     if auto then
         local out = {}
@@ -3060,12 +3066,6 @@ local function entryBody(c, e)
             out[i] = cx and (line .. ",if=" .. cx) or line
         end
         return out
-    end
-    if c.condition[key] == false then -- rule 7: `false` omits the line (an owner deviation, R69's Prowl cancel)
-        c.conditioned[key] = true
-        return nil, "the recipe's condition is false"
-    elseif c.condition[key] then -- rule 7: the recipe's condition replaces the APL's
-        cond, c.conditioned[key] = c.condition[key], true
     end
     cond = guarded(c, key, required(c, key, cond))
     if not c.seqLater then

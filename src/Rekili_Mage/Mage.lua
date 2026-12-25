@@ -2,7 +2,7 @@
 -- The Forever Mage (Arcane, Fire and Frost, one spec a talent tree: Rekili:NewClass): the Mage kit with
 -- Forever's spell data (ranks, costs, cooldowns, cast times and durations from the Forever DB2 at build 1.60.1.70338,
 -- wowdb), mana under the five-second rule (`fsr`), the casts and the two channels (Arcane Missiles and Evocation:
--- `channeled`, `tick_time`), Arcane Blast's charges (each +175% to its own cost, a fraction of base mana), Missile
+-- `channeled`, `tick_time`), Arcane Blast's charges (each adds 100% of its unstacked cost), Missile
 -- Barrage (Arcane Missiles free, in half the time), Heating Up's cheaper Pyroblast casts, Fingers of Frost's charges
 -- spent by each damage cast, Frost Channeling's cheaper Frost casts, Fire Vulnerability's stacks from Scorch,
 -- Evocation's mana, Presence of Mind, Arcane Power's +30% cost, Clearcasting as a charged cost modifier, Counterspell,
@@ -16,10 +16,8 @@
 -- From wowsims/forever's spell data, absent from the Forever DB2 at 70338 (ruling P6; in-game checks): Arcane Wrath
 -- (1326079-1326082: ranks, levels, costs, 3.5 s cast, 6 s cooldown and its class mask), the talents' per-rank values
 -- where the DB2 holds only the top rank's row (Improved Fireball, Improved Frostbolt, Wake of Fire, Improved Scorch).
--- The DB2 and wowsims's data disagree on Arcane Blast (DB2 2.5 s cast and 8 s charges; wowsims 1.5 s and 15 s from the
--- first charge, never refreshed). Ruling M9 (wowsims packs Task 12): wowsims's, which its exported log casts (1.5 s
--- unhasted; each charge run 15 s from the first) and whose data is the newer build (1.60.1.70450, hotfix 112887, against
--- the DB2's 70338); the in-game cast bar is the check.
+-- Arcane Blast uses the 1.5 s unhasted cast from wowsims (ruling M9). Hotfix 113554 extended the charge
+-- window to 18 s from the first charge. Later casts add a stack without refreshing the timer.
 -- Unmodelled: the procs' rolls (Missile Barrage, Heating Up, Clearcasting, Fingers of Frost: crits and procs are
 -- unseen; the player aura walk reads them where plain), Combustion's crits, the DoTs and chills on the target (no
 -- priority reads them), Master of Elements' refunds where no crit is seen (a seen crit refunds: `onCrit`), pushback.
@@ -305,8 +303,9 @@ spec:RegisterResource(
     }
 )
 
--- The cost modifiers, each on the class mask's registered rank-1 IDs (DB2 SpellEffect masks against SpellClassSet 3;
--- Arcane Wrath's mask is wowsims's): Clearcasting (12536: -100%, a charge), Missile Barrage (400589: Arcane Missiles
+-- Cost modifiers include individually selectable downranks alongside the rank-1 IDs.
+-- DB2 SpellEffect masks against SpellClassSet 3 (except Arcane Wrath, from wowsims):
+-- Clearcasting (12536: -100%, a charge), Missile Barrage (400589: Arcane Missiles
 -- -100%, a charge), Arcane Power (12042: +30%; Arcane Wrath inside its mask: wowsims's data, word 1 0x9000 covering its
 -- 0x8000, and its log's 513.5 = 395 x 1.3 while Arcane Power is up).
 -- Arcane Missiles (5143) keeps Clearcasting when Missile Barrage pays for the cast (wowsims ef6fb99ee1): its own
@@ -317,7 +316,29 @@ spec:RegisterCostMod({
     charges = 1,
     -- Cone of Cold, Ice Lance, Blizzard and Frost Nova too (the mask's bits 9, 17, 7, 6; Ice Barrier and Ice Block not):
     -- wowsims's Frost log casts Cone of Cold for 0 under it (72.00)
-    spells = { 400574, 2136, 133, 116, 401502, 11366, 2948, 1326079, 120, 1312002, 10, 122, 1449, 2120, 11113, 1326053 },
+    spells = {
+        400574,
+        2136,
+        133,
+        143,
+        116,
+        401502,
+        11366,
+        2948,
+        1326079,
+        120,
+        1312002,
+        10,
+        122,
+        1449,
+        8437,
+        8438,
+        8439,
+        10201,
+        2120,
+        11113,
+        1326053,
+    },
 })
 spec:RegisterCostMod({ aura = "clearcasting", pct = -1, charges = 1, spells = { 5143 }, unless = "missile_barrage" })
 spec:RegisterCostMod({ aura = "missile_barrage", pct = -1, charges = 1, spells = { 5143 } })
@@ -327,7 +348,26 @@ spec:RegisterCostMod({ aura = "arcane_blast", pct = 1.0, perStack = true, spells
 spec:RegisterCostMod({
     aura = "arcane_power",
     pct = 0.3,
-    spells = { 400574, 5143, 2136, 133, 116, 401502, 11366, 2948, 1326079, 1449, 2120, 11113, 1326053 },
+    spells = {
+        400574,
+        5143,
+        2136,
+        133,
+        143,
+        116,
+        401502,
+        11366,
+        2948,
+        1326079,
+        1449,
+        8437,
+        8438,
+        8439,
+        10201,
+        2120,
+        11113,
+        1326053,
+    },
 })
 
 spec:RegisterAuras({
@@ -369,7 +409,7 @@ spec:RegisterAuras({
     frost_armor = { id = 168, copy = { 7300, 7301 }, duration = 1800, max_stack = 1 },
     -- The target's (unreadable in combat), modelled from our Scorches: Improved Scorch's 3% more Fire damage from us a
     -- stack, 5 at most, 30 s (wowsims: each Mage's own).
-    fire_vulnerability = { id = 22959, duration = 30, max_stack = 5 },
+    fire_vulnerability = { id = 22959, duration = 30, max_stack = 5, personal = true },
     -- The DoTs our Fireball and Pyroblast leave on the target (wowsims pin spelldata: Fireball 2 s ticks over 4 s at
     -- rank 1, 6 s at ranks 2-3, 8 s after; Pyroblast 3 s over 12 s): the belief composes their tick schedules, so a
     -- tick's crit is never read as a cast's own (ledger L1415 as reworded L1418).
@@ -465,11 +505,21 @@ local function shares(other, aura)
     end
 end
 
--- Both keys share one belief record. During a cast success the belief supplies the actual spell ID
+-- The ranks of each spell share one belief record. During a cast success the belief supplies the actual spell ID
 -- (Families/Now.lua), while the forecast chooses the rank by key.
 spec:RegisterStateExpr("cast_id", function()
     return 0
 end)
+
+local function rankedSpend(ids, costs, rank)
+    local byID = {}
+    for i, id in ipairs(ids) do
+        byID[id] = costs[i]
+    end
+    return function()
+        return byID[cast_id] or costs[rank or knownRank(ids)] or costs[1]
+    end
+end
 
 local function fireball(ids, rank)
     return {
@@ -481,30 +531,25 @@ local function fireball(ids, rank)
         school = "fire",
         copy = not rank and rest(ids) or nil,
         cast = function()
-            local base = FIREBALL_CAST[knownRank(ids)] or FIREBALL_CAST[1]
+            local base = FIREBALL_CAST[rank or knownRank(ids)] or FIREBALL_CAST[1]
             return buff.presence_of_mind.up and 0 or (base - 0.1 * talent.improved_fireball.rank) * haste
         end,
         cooldown = 0,
         gcd = "spell",
 
-        spend = function()
-            if cast_id == FIREBALL[1] then
-                return FIREBALL_COST[1]
-            end
-            return FIREBALL_COST[knownRank(ids)] or FIREBALL_COST[1]
-        end,
+        spend = rankedSpend(FIREBALL, FIREBALL_COST, rank),
         spendType = "mana",
 
         startsCombat = true,
         known = function()
-            -- With only rank 1 trained the original already owns its action-bar slot.
-            return knownRank(FIREBALL) > (rank or 0)
+            -- The highest trained rank already owns the original action-bar slot.
+            return knownRank(ids) > 0 and (not rank or knownRank(FIREBALL) > rank)
         end,
         usable = unlocked("fire"),
 
         now = casts(nil, true),
         handler = casts(true),
-        onCrit = mastered(FIREBALL_COST, ids),
+        onCrit = mastered(rank and { FIREBALL_COST[rank] } or FIREBALL_COST, ids),
     }
 end
 
@@ -618,9 +663,11 @@ spec:RegisterAbilities({
 
     fireball = fireball(FIREBALL),
     fireball_rank1 = fireball({ FIREBALL[1] }, 1),
+    fireball_rank2 = fireball({ FIREBALL[2] }, 2),
 
     scorch = {
         id = 2948,
+        school = "fire",
         copy = rest(SCORCH),
         cast = function()
             return buff.presence_of_mind.up and 0 or 1.5 * haste
@@ -838,7 +885,7 @@ spec:RegisterGear("manaflare_regalia", 273904, 273905, 273906, 273907, 280450, 2
 
 spec:RegisterAuras({
     -- The target's (unreadable in combat), modelled from our Frostbolts: Winter's Chill, 5 at most, 15 s.
-    winters_chill = { id = 12579, duration = 15, max_stack = 5 },
+    winters_chill = { id = 12579, duration = 15, max_stack = 5, personal = true },
     -- Ice Barrier's shield (60 s or until it breaks: no damage taken is modelled) and its Frigid Power (1326891, the
     -- full 60 s however soon the shield breaks: wowsims ice_barrier.go), which the pack's Ice Barrier line reads.
     ice_barrier = { id = 11426, copy = { 13031, 13032, 13033 }, duration = 60, max_stack = 1 },
@@ -1180,25 +1227,36 @@ do
         end
     end
 
-    spec:RegisterAbilities({
-        arcane_explosion = {
-            id = 1449,
+    local function explosion(rank)
+        local ids = rank and { ARCANE_EXPLOSION[rank] } or ARCANE_EXPLOSION
+        return {
+            variantOf = rank and "arcane_explosion",
+            rank = rank,
+            id = ids[1],
             school = "arcane",
-            copy = rest(ARCANE_EXPLOSION),
+            copy = not rank and rest(ids) or nil,
             cast = 0,
             cooldown = 0,
             gcd = "spell",
-
-            spend = byRank(ARCANE_EXPLOSION_COST, ARCANE_EXPLOSION),
+            spend = rankedSpend(ARCANE_EXPLOSION, ARCANE_EXPLOSION_COST, rank),
             spendType = "mana",
-
             startsCombat = true,
-            known = knows(ARCANE_EXPLOSION),
+            known = function()
+                return knownRank(ids) > 0 and (not rank or knownRank(ARCANE_EXPLOSION) > rank)
+            end,
             usable = unlocked("arcane"),
-
             now = fingered(true),
             handler = fingered(),
-        },
+        }
+    end
+
+    spec:RegisterAbilities({
+        arcane_explosion = explosion(),
+        arcane_explosion_rank1 = explosion(1),
+        arcane_explosion_rank2 = explosion(2),
+        arcane_explosion_rank3 = explosion(3),
+        arcane_explosion_rank4 = explosion(4),
+        arcane_explosion_rank5 = explosion(5),
 
         flamestrike = {
             id = 2120,
@@ -1613,13 +1671,13 @@ spec:RegisterPack(
 )
 spec:RegisterPack(
     "Fire (wowsims.com)",
-    20261222000,
-    [[Rekili:1:1IvBpkUnq4Fl7xOG6kEBxUxwT5KUQ2R6Q6DQQ5(CcMehWfN4iBNDlvi(T3X2HeN3acCNwPvKypppp2EMXZeVzEFZZvUlf75MIc2Iwd)ibfd))teo(WYHVYEvqIfJdyXJuZzhLHcvgTkJqLFoXBLNBisI9(68PZFZS5ZNpD6upxrkoWZ9lF83)TNIaG8C3qcdXMzJfbTc)thwk3aVm)DtIyC8ly(HLH4iugvEy5h)R)8Ws41hwMBEgzIIjXKyq5tctftqPuXKqmovnJXWtJ)hblz09a2CuIGcsne(ntXfrCyjkmKL8tWp2I3jgFy5VIKONArdd)YN)gaYgPmv80KjRjYnzRuYEsTPocWeK6Jp847MV4DZM(2OOXWghNfrOW(akqsyjIXPCmy8kK0zdgfgJesmx4hSbXxJVptG9zrr(RdcDMD4pAyZp7mjDhNTIcMvmSdja7VIYc2EpjsHkvUz82e2RjdYFinq(SJalLKK1IXft33mCbqa66XqCobZ9HDFCIG8cUhWw30Ckgm8odh2ZYa2(7wLb7u2VplDKTMIrjiFXgcMgEzkXYGJ8BiXAaGKbQhvM6tzFW5XP2Ck2GKWbJFqgxCHR)kM0YwR5ncjlP258LbVL5Daomn)uM6nxl(Li0cfkmlpxjsCS4A4PfyAHSawwIkWiftPnzrQcwKJdGOaaZk2HOuFZJ(uIqEVkNMd(fwasVXagx4kwejL7iQDhOSNBmCatiR4rwm09rSGmHrud1UyWsrPj)S0XcjKy15Hbn5d)V4Gm10QGQkFPF1qBLNyaJhSjNO5AIggI1CPn4LmAcMJwrOe5odNpVyF3ZGJJrKeXZlgn4S484(JA3OclHxr54moElQ550zW3zHniqkjwOFugF3Tce43G5BbvEJabhxkZ9HlN8rWYxDxZncPY6ocD6foQRdYeThR3lG0PexJJVryGThusU3RXh1KX1(9qk39nF5r)XChTkJPcWhve)uzO2dHYNsmriGlDf2HNMlamdOVPbombfvpaCfKaPswIYOY80ebmgne(H9i5lIp4yzKcjZkOz4C5v7fPMC4q5a(u8oiVvc2ibTMXWo)AY)H1xzLJFL5A01OwWufAwM6tLqLNLk9bSRC137FV5iRBWhavG8Y4zvhA0(InP2mPNYF0Obnn4MxtNqG7p169UIt5QJQEA3O9nekS775cfbkaaRvrS6AiHQW5czdp8vD934e0kko07xowEONBf68Cd4q2cob552ZTtpjiJACyVB55wB7QucL60M((7D8J39qTiF475I8uUl3I)slomG2LQEI0D4CkpIIY1Tv65RZQEv(T5quHI6LUFf0Dfv)3E5)TDWEuSwfX3pjELTfO0YJDOLk183p10w7ckQwuJkR7Lv(ifuB1pq)iUzJekAFtpOTSnH(ZCJwmuK)2lK8w6DOFkO7MpuY4DxOmSBoXM)QTLOq891qSLun17c5mTHyPIAT6yUPX38rCktVbQy20ULX100sPgkg1ZvxQLABsryx5YklzspT65JSVU5C9MSy)3TMCorxowH66XkwNZ1lG65O6YJX0GK9c8SvxRXVEENUWVS3P(ZXLMWPSTQ(ZXLMDPToU6pB9jDsJKixgfxEQIJ9P1FoQN8Oloo2cxVzyE98chr0UtRQrLT3v3pI260cSEEKsP0r7CnwdhBfSAcQ5Dvj0Xg3AnvDJwbVIEb1S3vPn55y0vgw8nFBR2WtC7CTpP8Pk7Rm7T5pxuMCdJ75(34TGZYHLd)u(N2wxQAZp2FeJhdcmF(pP2A9()p]]
+    20261225000,
+    [[Rekili:1:1M1AVTTnu0Fl5lE2ygYpACBsqCb6Wwh6WAXWu)SKPLOS5mLOajLZ8GH)TVlfLLOE5y5gHcuyXh3ZHuxE49e5mZ57o2YdXyh7yK3o0g4hrOq4))mHJpTA4lSxeKqHLhlCKAmhOmKVAsRtiu5xICw7y7JKyNVnF683pB(8ftNo1XweJ9CS)6N(9F7Paiqo2Bj((y9OXcVgd)tNwj3cnM12KaghVhZpTYhhGsOYtR(0F9NNwbnFAv20tituijMecmFIFSyckMkM4JXXQrybpz9pcw0OXqS5OibfOQp8BMclI40kKVpl6NGFSdFqyDA1VIKONAGdd)6x(oeKTszS4Pjt2qKBtwRO9KkdDeetGQ3)U7Fy(IhMn9dbbwWghNfqOW(aYtsyrcRyogM8AKC5wmYpejKyUW1BlIVbporGDzbbUB88xo70FuBo)8YjXh4S1uyA5DVK4HDxtzE7gtcurLk3ATlI9s0GShI9KpVuGLss0gHv(WD1DNhii6P9H4CcM7c7(4ibzpUdHT6uZGyWW70yyokDWoE36eyNYS9K4rMCkefHCfBjyQ)1XeJjCgFnigDaGmq9OAQUu2hxE)utmfBrs4fJRxcxCLR)stPHTwDlcjlQY75Rl8gtVLGddZnMPA5wJFreAacvmlEVsK4qXTGtdHPbW8yjrQdgXykToks1HfPLhCkaIzP5HOux9JUuIqowPPTeVN5Hs3yGjNNkMFsklrmnDGYEUw3EmHSugzExJdyEjcnPgMMIblffNCtITesqyD57guhp8)I9sudRuuv6LULpARYe9yCVTzanpfOH(4uSsNW(eAeMJwtOe5bnMpV4y7JGJdrKiXZlgn4vJZ9hpZDnlmi(ObsefhjTiHGe3ESV75HeHwtbPwJLaoHJ3HQ)AC4DxogxyvO3BxuA)d00y(Ubj8d9puqQjMVd2i6DOGCgfaUWnKUiimQl86DqvXVLt4VXiPUxlr0SO1BmuPQ)BWH9oqWRjuu2rz9bw91pMTd3)CSEJNpCMDQRuFk1Ur5IjL6Qz9KSHesecOceHPwL(2qDhPx7cjvaJQQgTgutljzwirLPz6XyuF4hM9KTi(4sJjPIKEfuxBROoNCD6LCO2ixk(aiIhH1uiLZyyRFd5)WP3FNf)sJvZRrnetLquX9aQBx4jXsxi2LQd4Xh1VYAp4dGYX2BnRCxJoMVj10u6i9b516t4hEnDbcE8sR37YFlxUx1thgDSgrHDFhBOIybeWk2du3jluUiYPn8W3snJKDwZ5xoxRSJDj4CS94GMeNGCS742PJeOrfmm3TCSRSDvqHcEAcF3Zo6)0d1I8DVLlYlLU8JKV0qcdWDPYGyQDVlLrK7DXKPVErNvT80ucrjiQ6J5gG7gSc1SxOMEXEMSgoA6gfVrpskUCFlCPKbOUXMM8oPGArfOmU5wLJKdTH5OUbCDxvkyFFhGTWZu3rUMFlf4F4kbVbJuDJbT7etrJhUsAy6uZe)YE0ur8XkrSbPMQwYEfpzgSOIVp9nnU6)IwfYBalMnTDAClo4k4qEVo2PLAP2Mua2MwwrjtPdRQEK51nVMrTfhFZC8D7w(mucsBpFByE66RQewBjuA3ILtpELYZVI6ZtPqvLR2OqHtYEHgxRQwHlZEHgxRkxtoq7fc1fLVA6DVzS46f(o7CTxOrv1Y2OXzxT9bjMxvR8mOMUplRu1St3(WQBkbRQTwqLwS4wBnC2ECzr75TvD4zZSnE9vn7X3G)4u0BRCVmH10QLZ)OanvV8fQyPY3C4sLcxCJM(F2Oe5wg3X(VX7GSLtRg(5SV9rA571)AqbmEiqWSX)KAR15)p]]
 )
 spec:RegisterPack(
     "Frostfire (wowsims.com)",
-    20261222000,
-    [[Rekili:1:1I1FVnQny4pl9FYcAvKF0M7ARAM0nTDt30UttJ7VHyatWloyKTPDzkkF2VxdeW4aKq6DQsveSFFEES9RF9JXDM7xDDK7sXUoPOGnO1WdjOTW))iNjKreo(WQXVYEvq2kSdyBTuDChLHcvr6NrOYpL4676eIKy3VmF683nB(85tNo11rKIdCD(8h(JF)jfqUoXKWqCrVXIGU54PdRKXWllF3Kigh)cMFyviocLrLhw9H)(VoScE9Hv6yKrMO4umzlmqMeMkMGsPq4r(2Wd2)RGLyDlGnhLiOGEdHNzkUiIdRqHHSKFcEydENW(WQFdjrp1Igg)5p9vaKyPmv80KjRjY4mFLSNy0vlatqQ3F39pmFXdZM((OiBy2JZIiuyYafijSeHDkhdb7JKlJXOWTiHeZfEbXi(A8TzcShlkYBDq4Yzh(ZtI5NxojDhN5tHWQAEjja75tzbBULePqLkJT3KWEnzu5psdKpVuGLssYAHDv39kAUcia982qCobZ9GzFCIG8cEaWAgAjfJgFtbh69QaS934NbZu6Vpl1sxtBrjiprmbtdVmLOfWr(lirRbGKrQFQc1JY(LL3pvNtrmsclmEbzCXfo(BesltTfVrizjgRZxg8AH3b4q38szQ3CT4xJqluOWSEDLiXBfxdpTatlKfWYsuBmsXu6PSivBwK2bWUaaZgXHOuVIF6rjc5TQQBlXVWcq5tmqWvPIv7KkteZthOSNpP5aOKtJmsraJheFBelitSCEoOJdX5PyQstEVKrtWCKpHsK7SfsOu7Zl23Dp44TisI45fwJolo3V)O(luHn()WbzQ5bRgAeNXXBqNo3Dg8xUqheOmbl0lkJV7TceSwI5Bav(gbcwtuH7bhy4HGHVQ0)Besv0DKopiCYRUSgV9nctvExz(vocJZba2NOwO9Ysld8UrNMmxNpOJAo3NaBPSswRodcMvJuNUwMOnVr4hp21ZNrLMa7d76uWDumn7DX2R6tZQ2nUKdNa6rX7GTQj4I9M5kcdZqRj)poVkDjMn6BbKwTGPkZVA3E1guvTeEwQ0d4Orv)hFSy3B3Kmco89f7znBYAFvvK2czGddlRrNgW3TXwpcDFFJ7BcymAi8KrRQFTZA)jcgwnCDaFqcaqdNHQkXcLbYk5d)4l5MrXjiFko09xp6qY1PbDUobCyZjNGCDg40QReKrhCuleN8jsvpD0NkDDmMlBiKHNV8JpHrnCV7hZWTVuO3souljrWOqQUVqUX)(YsQCXQR0ZB)W08BFjjT6O9kO7kmf3UR4(wI182omjELULvA5(o0sdRWdtnT5Iwr1cdQ0oJvLJurTMn5Hr8P(Rv0(UbqBT75HZ8joVvK)(lK8wSupmf0TNCLmE4cLHUNDD(B6wxH4Jgi2sPgtZ5NXDUMkmUbqXPpEfFLJ66GGkMnTBzCwB4l2)DZpFpg612sL3Mw5B1aWS2yxRmf3fqFaEwhP54BwySl8RVMWW5WSEwNCuDdIHZHzDQU4OTlxmC2U0svv37y4uCPLLoELKHZGzThT9gxZvrQLuvRv5YZYj0SktnH9EjLAGRVHJbYMvBQcOXTuYncywrqhB1LC0LvFx2PWft1NTRnFm9CsIXxfSplk1ZMf)5GYKXmURZ)G3alQhwn(JLFDYCBvN(rBJy8TGal7)tQzm3Vb]]
+    20261225000,
+    [[Rekili:1:1IvBpoQnq4Fl7xstuJiVSBUB3vBQ0v1EvxvVtvL7ZqmGj4gdgzBY2ufLF7DmqaZRBs6IwPveSNNNhpE84zWAH13TmLhIXwMXi3DOTWdrOq4)FMZesFchFAZ4xzVkiHcdxw4e1epqzipLLojeQ8lrwowMEij26BlNV8dlwUC185ZTmfXyxlZV(PF7xFwbKLzaXZdNnBSWTBoE(0gza8Y83nZNXX7X8tB8W(OeQ80Mp9N)XPnWRpTrhJeYmfNIzHWczMxSygkMcM77yapy83cw0KPa2CuKGc61dEMP4IioTb55XI(b4HD4dcJtB(fKe9ClAy8x)Y3bqcKYyXZZMTLidsCuYEwTPobWeK6d3)WJlx94I5F033a8ECMpHcodKRKWIegXCmySdsUoaJ8crcjMlSDdq8T4PjcSnZ33ERR36fN(9g28JRNfFGZCOGzfdVM4ITDOm3Dtj(kuPYaJDrSxJgL)Jyx5lRfyPKeTvyumD7SHlacqpDmeNtWCBW7JJeK94Ra26MMtXOX3LXH(SYa74DojGNs)9jXt01uikczlciyQ3LPendoZFgjAdaKms9tLP2u2pT(H56CkcqsyJX2nHlUW1FftAX1M9gHKfvBF(YGxZ8oahMMDmt9MBf)seAHcfML7RejouCl80cmTqMlljsDWigtPnzrQoSinCHtbaMvSdrP2z)0MseYPQSBRX7zUOuhdyCrOyXjP8aX0Wbk7Lgd7cPCQerkCzC3GP(m3eX6LPGo2dNgIPsnzVpHgH5ihcLipyiKqQ2xwDS7zWXHisK4Lvtg9M48WXZ6ptfg4)b7MO8dtMmsIO4iPbjes7Sh7zFEkrihkK(tBjGt44DOMU2X31pg9Sks136vv8uqEgMNTFc)WWtfeUG57ahXGtfeyOiWgU1YgbWOU)zWjvHFhN6ENzknn5wC4GtuXrS8JszCKIaKsqftBNeNB59JAEUTm0xh1uYBaBUUI2QUUf278vfsKFMAzfZpxHHTdJkRdSdKGrb3zXuD2zzskV4UiXZAoCzVnfFaYkfHZCLPkcdUOTK)fNEHuoMvMBgKtAbt1P4IeBf5IuPn5jXsBGJkxW90tzjQ6MKrqDg7nwuDOjhlsy2Mjx5YaYr10G3T1wpc9yFR77CzmQh8uTrv)6WKJnemSByzcL8jaaRveS6shHQw5c5d)4BP1DNFgX6NpxmOLzf6SmD5WbCobzzELUvljiJo4OuiMPos1mn1DLwM18LveY1hVm8bmQL79dZYTVqO)pXqTeebRcPQ1O0EC6lkPOGDDL(2vAvVo)(csAT49BGUBO()2BaOVTyTY4VojEJngO0YdDOLkv9FDQPTgguuTQgvA3cRIrkOwRJGRJ4MTsOO9dxbTLnkC9m3Ojdf5F8cjVLUhUof0D7hkz84fkd92t05VAJjkeFQgITKQPEFiVrJiAQOwZoz3(yN9bDkZdcQyX8ULXB2XXQJVBTUC79UODIl99Az3vRV6Po7AJlRTNQBdVrjTxqnTPsOEQ1UKqzlrdImQN0Stzu0U0GiJ65l7sgT1k1GiOlnRArBwdIkU0KSNBbBqer9KTAuCl9EvQ6IrloDUiLW6PvljS3UYkbUSLUAixp9AHbvAllTYN6Pa1Xw1vNUS6R7USY2k(KSTv4wpxDw7l(2xnzLEZS)mrjYag3Y8VW7GD1tBg)58V8CADKn)G8(mEiiW85)SYJz9Fd]]
 )
 spec:RegisterPack(
     "Frost (wowsims.com)",

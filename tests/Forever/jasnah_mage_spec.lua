@@ -8,12 +8,14 @@ local FROST = "Jasnah Frost 18/0/33"
 local ARCANE_FIRE = "Jasnah Arcane/Pyroblast 32/16/3"
 
 local function boot(character, pack)
+    local module = {}
     local H = headless.new({
         character = character,
         pack = pack,
         beforeLogin = function(core)
             local env = getfenv(core.OnInitialize)
-            local module = {}
+            -- Exercise the original priorities explicitly. The Frontier cases below use the defaults.
+            env.RekiliJasnahDB = { frontier = false }
             for _, path in ipairs(addons.files(ADDON)) do
                 setfenv(assert(loadfile(path)), env)(ADDON, module)
             end
@@ -21,6 +23,7 @@ local function boot(character, pack)
     })
     assert.are.same({}, H.loadErrors)
     assert.are.same({}, H.errors)
+    H.jasnah = module
     return H
 end
 
@@ -36,9 +39,12 @@ local function line(H, pack, action, matches)
     error("missing " .. action .. " in " .. pack)
 end
 
-local function magePull(world, pack)
+local function magePull(world, pack, extra)
     local character = mage.Frost.character()
     character.known[#character.known + 1] = 1449 -- Arcane Explosion
+    for _, id in ipairs(extra or {}) do
+        character.known[#character.known + 1] = id
+    end
     local H = boot(character, pack)
     H.world = world
     map.platesShown(H.ctl, true)
@@ -116,7 +122,7 @@ local function supplies(ids, mana, hp)
 end
 
 describe("Jasnah Mage", function()
-    it("registers and compiles six built-in priority packs through the content loader", function()
+    it("registers and compiles ten built-in priority packs through the content loader", function()
         local H = boot(mage.Frost.character())
         local count, ids = 0, {}
         for name, pack in pairs(H.Rekili.Engine.settings.packs) do
@@ -125,7 +131,7 @@ describe("Jasnah Mage", function()
                 assert.is_truthy(pack.id:match("^jasnah%-mage%-"), name)
                 assert.is_nil(ids[pack.id], name)
                 ids[pack.id] = true
-                local frost = name:match("Frost") or name:match("Pure Arcane")
+                local frost = name:match("Frost ") or name:match("Pure Arcane")
                 local school = frost and "frost" or "fire"
                 assert.are.equal("elixir_of_" .. school .. "_power", pack.lists.precombat[5].action, name)
                 for list, entries in pairs(pack.lists) do
@@ -139,7 +145,7 @@ describe("Jasnah Mage", function()
                 count = count + 1
             end
         end
-        assert.are.equal(6, count)
+        assert.are.equal(10, count)
     end)
 
     it("gives Frost a way to spend Missile Barrage before a low-mana Evocation", function()
@@ -203,6 +209,16 @@ describe("Jasnah Mage", function()
         assert.is_false(H.ns.dumpNameplateInfo()[H.ctl.guid.nameplate2])
     end)
 
+    it("recommends the selected Explosion rank and falls back to the highest trained rank", function()
+        local H = magePull("A", ARCANE_FIRE, { 8437, 8438 })
+        assert.is_true(H.jasnah.SetOption("explosionRank", 2))
+        assert.are.equal("arcane_explosion_rank2", update(H))
+        assert.is_true(H.jasnah.SetOption("explosionRank", 5))
+        assert.are.equal("arcane_explosion", update(H))
+        assert.is_true(H.jasnah.SetOption("explosionRank", 0))
+        assert.are.equal("arcane_explosion", update(H))
+    end)
+
     it("checks schools independently when the dungeon hides NPC identities", function()
         local H = magePull("B", FROST)
         assert.are.equal("blizzard", update(H))
@@ -252,6 +268,134 @@ describe("Jasnah Mage", function()
         assert.are.same({}, H.errors)
     end)
 
+    it("chooses the two Scorch builds by talent, including nearby point distributions", function()
+        local trees = dofile("tools/wowsims/talents.lua").trees("mage", "tests/Forever/fixtures/talent_trees")
+        for talentString, expected in pairs({
+            ["0502052001002-50500301230133131-003"] = "Jasnah Scorch 17/31/3",
+            ["0502050030002-50500301230133131-003"] = "Jasnah Scorch AoE 17/31/3",
+            ["0502052001001-50500301230133131-003"] = "Jasnah Scorch 17/31/3",
+            ["0502052001001-55500001230133031-003"] = "Jasnah Fireball/Arcane 16/32/3",
+        }) do
+            local character = mage.Fire.character()
+            character.talents = {}
+            for _, node in ipairs(dofile("tools/wowsims/export.lua").talents(talentString, trees)) do
+                character.talents[node[1]] = node[2]
+            end
+            local H = boot(character)
+            H.Rekili:SpecializationChanged()
+            assert.are.equal(expected, H.Rekili:GetActivePack(), talentString)
+            assert.is_true(H.Rekili:ActivatePack(mage.Fire.SPEC, mage.Fire.PACK))
+            H.Rekili:SpecializationChanged()
+            assert.are.equal(mage.Fire.PACK, H.Rekili:GetActivePack())
+        end
+    end)
+
+    it("detects deep Frost without Winter's Chill and Fire with Fingers of Frost", function()
+        local char, ranks = mage.Frost.character(), {}
+        for id, rank in pairs(char.talents) do
+            ranks[id] = rank
+        end
+        ranks[11180], ranks[11426] = 0, 1
+        char.talents = ranks
+        local H = boot(char)
+        H.Rekili:SpecializationChanged()
+        assert.are.equal("Jasnah Frost No WC", H.Rekili:GetActivePack())
+        H = boot(mage.Frostfire.character())
+        H.Rekili:SpecializationChanged()
+        assert.are.equal("Jasnah Frostfire", H.Rekili:GetActivePack())
+    end)
+
+    it("guards both sides of stack expiry and only holds non-instant Wrath for an available Fire Blast", function()
+        local H, state, passes = arcaneFire()
+        local opts = H.jasnah.Options()
+        state.latency = 0.12
+        assert.are.equal(0.22, state.mage_blast_margin)
+        state.latency = 0.8
+        assert.are.equal(0.5, state.mage_blast_margin)
+        state.latency = 0
+        assert.are.equal(0.1, state.mage_blast_margin)
+        state.applyBuff("arcane_blast", 1.45, 4)
+        assert.is_false(passes("arcane_blast"))
+        opts.margin = false
+        assert.is_true(passes("arcane_blast"))
+        opts.margin = true
+        state.applyBuff("arcane_blast", 1.55, 3)
+        assert.is_false(passes("arcane_blast"))
+        state.applyBuff("arcane_blast", 2, 3)
+        assert.is_true(passes("arcane_blast"))
+        opts.holdWrath = true
+        state.setCooldown("fire_blast", 1)
+        assert.is_false(state.mage_hold_wrath) -- target outside Fire Blast range
+        H.ctl.distance.target = 8
+        assert.is_true(state.mage_hold_wrath)
+        state.applyBuff("presence_of_mind")
+        assert.is_false(state.mage_hold_wrath)
+        state.removeBuff("presence_of_mind")
+        state.setCooldown("fire_blast", 2)
+        assert.is_false(state.mage_hold_wrath)
+        assert.are.same({}, H.errors)
+    end)
+
+    it("reserves Fire Blast and Pyro, caps low mana at two and releases both under burn", function()
+        local H, state, passes = arcaneFire()
+        local opts = H.jasnah.Options()
+        state.mana.lo = 2500
+        state.setCooldown("evocation", 180)
+        assert.is_true(state.mage_low_arcane)
+        assert.are.equal(2, state.mage_stack_cap)
+        assert.are.equal(780, state.mage_mana_reserve)
+        opts.cap = 1
+        assert.are.equal(1, state.mage_stack_cap)
+        state.applyBuff("arcane_blast", 10, 1)
+        assert.is_false(passes("arcane_blast"))
+        opts.burn = true
+        assert.are.equal(4, state.mage_stack_cap)
+        assert.are.equal(0, state.mage_mana_reserve)
+        assert.is_true(passes("arcane_blast"))
+        opts.burn, opts.cap, opts.failsafe = false, 4, false
+        state.mana.lo = 900
+        assert.is_false(passes("arcane_blast"))
+        opts.reserve = false
+        assert.is_true(passes("arcane_blast"))
+        assert.are.same({}, H.errors)
+    end)
+
+    it("offers the configured Arcane Fire filler and protects the low mana cycle", function()
+        local H, state, passes = arcaneFire()
+        local options = H.jasnah.Options()
+        state.applyBuff("arcane_blast", 10, 4)
+        local function filler(entry)
+            return entry.criteria:find("mage_fill_blast", 1, true)
+        end
+        assert.is_false(passes("scorch"))
+        assert.is_false(passes("arcane_blast", filler))
+        options.filler = "scorch"
+        assert.is_true(passes("scorch"))
+        options.filler = "blast"
+        assert.is_true(passes("arcane_blast", filler))
+        state.setCooldown("evocation", 80)
+        state.mana.lo = 2400
+        assert.is_false(passes("arcane_blast", filler))
+        options.filler = "scorch"
+        assert.is_false(passes("scorch"))
+    end)
+
+    it("uses Fireball rank 2 below 30 percent only while Evocation cannot refill", function()
+        local pack = "Jasnah Fireball/Arcane 16/32/3"
+        local H = boot(mage.Fire.character(), pack)
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        local state, scripts = H.Rekili.State, H.Rekili.Scripts
+        state.reset("Primary", true)
+        state.mana.lo = state.mana.max * 0.29
+        local id = line(H, pack, "fireball_rank2")
+        assert.is_false(scripts:CheckScript(id))
+        state.setCooldown("evocation", 60)
+        assert.is_true(scripts:CheckScript(id))
+        state.mana.lo = state.mana.max * 0.31
+        assert.is_false(scripts:CheckScript(id))
+        assert.are.same({}, H.errors)
+    end)
+
     it("leaves other Heating Up builds on the class selector", function()
         local character = mage.ArcaneFire.character()
         local ranks = {}
@@ -271,7 +415,10 @@ describe("Jasnah Mage", function()
         local lines, previous = {}, 0
         for _, cast in ipairs(casts) do
             local id, index = line(H, ARCANE_FIRE, cast, function(entry)
-                return cast ~= "arcane_wrath" or not entry.criteria
+                if cast == "fireball_rank1" then
+                    return not entry.criteria
+                end
+                return cast ~= "arcane_wrath" or entry.criteria:find("mage_hold_wrath", 1, true)
             end)
             assert.is_true(previous < index, cast)
             lines[cast], previous = id, index
@@ -291,6 +438,13 @@ describe("Jasnah Mage", function()
         state.applyBuff("arcane_blast", 10, 4)
         assert.is_false(scripts:CheckScript(lines.arcane_blast))
         assert.are.equal("Rank 1", scripts.DB[lines.fireball_rank1].Modifiers.label())
+        local cheap = line(H, ARCANE_FIRE, "fireball_rank1")
+        assert.are.equal("R1 · Mana", scripts.DB[cheap].Modifiers.label())
+        assert.is_false(scripts:CheckScript(cheap))
+        state.removeBuff("arcane_blast")
+        state.setCooldown("evocation", 180)
+        state.mana.lo = 300
+        assert.is_true(scripts:CheckScript(cheap))
     end)
 
     it("keeps the first burn at four charges and allows the next burn at Tangleclaw's 40% mana", function()
@@ -577,5 +731,136 @@ describe("Jasnah Mage", function()
         assert.are.equal(182, state.action.arcane_blast.cost)
         assert.are.equal(30, state.action.fireball_rank1.cost)
         assert.are.same({}, H.errors)
+    end)
+end)
+
+describe("Jasnah Frontier damage priorities", function()
+    local pure = "Jasnah Pure Arcane 38/10/3"
+    local fire = "Jasnah Fireball/Arcane 16/32/3"
+    local function frontier(H)
+        H.env.RekiliJasnahDB = {}
+        assert.is_true(H.jasnah.Options().frontier)
+        return H
+    end
+    local function single(build, pack)
+        local H = frontier(boot(build.character(), pack))
+        H.world = "A"
+        H.ctl.distance.target = 8
+        map.target(H, 1)
+        assert.is_true(H.Rekili.Engine.Subscribe("Primary", function() end))
+        return H
+    end
+    local function pull(H)
+        H.ctl.combat = true
+        H.Fire("PLAYER_REGEN_DISABLED")
+    end
+    local function aura(H, id, n, duration)
+        H.ctl.auras.player.HELPFUL = { { spellId = id, applications = n, expirationTime = H.ctl.now + duration } }
+        H.Fire("UNIT_AURA", "player")
+    end
+    it("keeps Fire Blast off the opener until the first damaging spell and ignores utility casts", function()
+        local H = single(mage.ArcaneFire, ARCANE_FIRE)
+        assert.equals("arcane_wrath", update(H))
+        pull(H)
+        assert.equals("arcane_wrath", update(H))
+        local recs = H.Rekili.Engine.Output.Primary.recs
+        assert.equals("fire_blast", recs[2].actionName)
+        assert.equals("arcane_blast", recs[3].actionName)
+        H.Rekili.State:AddToHistory(2139)
+        assert.equals("arcane_wrath", update(H))
+        H.Rekili.State:AddToHistory(1326079)
+        assert.equals("fire_blast", update(H))
+    end)
+    it("uses procs before the opener with a one second safety margin", function()
+        local H = single(mage.ArcaneFire, ARCANE_FIRE)
+        aura(H, 400625, 3, 10)
+        assert.equals("pyroblast", update(H))
+        aura(H, 400589, 1, 10)
+        assert.equals("arcane_missiles", update(H))
+        aura(H, 400589, 1, 1)
+        assert.equals("arcane_wrath", update(H))
+        aura(H, 400625, 3, 1)
+        assert.equals("arcane_wrath", update(H))
+    end)
+    it("uses Barrage, Wrath then Fire Blast for Pure Arcane, including at zero stacks", function()
+        local H = single(mage.Arcane, pure)
+        assert.equals("arcane_wrath", update(H))
+        aura(H, 400589, 1, 10)
+        assert.equals("arcane_missiles", update(H))
+        aura(H, 400589, 1, 1)
+        pull(H)
+        H.Rekili.State:AddToHistory(400574)
+        assert.equals("arcane_wrath", update(H))
+    end)
+    it("opens Fire with a hardcast before the pull, then Scorch when pulled by another player", function()
+        for _, name in ipairs({ fire, "Jasnah Scorch 17/31/3", "Jasnah Scorch AoE 17/31/3", "Jasnah Frostfire" }) do
+            local H = single(name == "Jasnah Frostfire" and mage.Frostfire or mage.Fire, name)
+            assert.equals("pyroblast", update(H), name)
+            pull(H)
+            assert.equals("scorch", update(H), name)
+            H.Rekili.State:AddToHistory(2948)
+            assert.equals(name == "Jasnah Frostfire" and "scorch" or "fire_blast", update(H), name)
+        end
+    end)
+    it("keeps mana items, Elixirs and recovery outside the damage cue", function()
+        local H = frontier(supplies({ 8008, 13444, 20520, 12662, 13512 }, 1200, 4800))
+        assert.equals("arcane_wrath", update(H))
+        H.ctl.distance.target = 8
+        H.Rekili.State:AddToHistory(400574)
+        assert.equals("fire_blast", update(H))
+        assert.equals("frontier", H.Rekili.Engine.Output.Primary.recs[1].listName)
+    end)
+    it("reserves Fire Blast and Pyroblast until Evocation and rounds up at half percent boundaries", function()
+        local H, state = arcaneFire()
+        frontier(H)
+        local cutoff = H.jasnah.EvocationCutoff
+        assert.equals(6, cutoff("fire", 7999, 440))
+        assert.equals(5.5, cutoff("fire", 8000, 440))
+        assert.equals(20, cutoff("fire", 1500, 440))
+        assert.equals(3, cutoff("fire", 18000, 440))
+        assert.equals(5, cutoff("frost"))
+        assert.equals(10, cutoff("arcane"))
+        state.mana.lo = 772
+        assert.is_false(state.mage_can_spend_arcane_wrath)
+        state.mana.lo = 773
+        assert.is_true(state.mage_can_spend_arcane_wrath)
+        state.setCooldown("evocation", 180)
+        assert.is_false(state.mage_can_spend_arcane_wrath)
+        state.applyBuff("clearcasting")
+        assert.is_true(state.mage_can_spend_arcane_wrath)
+    end)
+    it("shows a cheap Fireball when an in-combat Wrath opener would exhaust the reserve", function()
+        local H = frontier(supplies({}, 750, 4800))
+        assert.equals("fireball_rank1", update(H))
+    end)
+    it("prefers the chosen Explosion rank on Arcane and Blast Wave on Fire", function()
+        for pack, expected in pairs({
+            [pure] = "arcane_explosion_rank2",
+            [fire] = "blast_wave",
+            ["Jasnah Frostfire"] = "flamestrike",
+        }) do
+            local H = frontier(magePull("A", pack, { 8437, 8438, 10216, 11113 }))
+            assert(H.jasnah.SetOption("aoeCount", 3))
+            assert(H.jasnah.SetOption("aoeDelay", 0))
+            assert(H.jasnah.SetOption("explosionRank", 2))
+            assert.equals(expected, update(H), pack)
+        end
+    end)
+    it("keeps the damage bonus after an early Barrier break and refreshes it at three seconds", function()
+        local H = single(mage.Frost, FROST)
+        aura(H, 1326891, 1, 22)
+        assert.equals("frostbolt", update(H))
+        aura(H, 1326891, 1, 3)
+        assert.equals("ice_barrier", update(H))
+    end)
+    it("follows Blizzard with Cone even without Fingers and returns to Blizzard", function()
+        local H = frontier(magePull("A", FROST))
+        assert(H.jasnah.SetOption("aoeCount", 3))
+        assert(H.jasnah.SetOption("aoeDelay", 0))
+        assert.equals("blizzard", update(H))
+        H.Rekili.State:AddToHistory(10)
+        assert.equals("cone_of_cold", update(H))
+        H.Rekili.State:AddToHistory(120)
+        assert.equals("blizzard", update(H))
     end)
 end)

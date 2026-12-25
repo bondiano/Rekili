@@ -108,6 +108,13 @@ local function build()
     table.insert(_G.UISpecialFrames, f:GetName())
     theme.Panel(f, "base")
     ui.text(f, "hero", L["Encounter plan"], 20, 12, 340, 32)
+    if Rekili.OpenMageBoss then
+        ui.button(f, "Jasnah", 305, 14, 96, 27, function()
+            local row = f.history
+            f:Hide()
+            Rekili:OpenMageBoss(row and row.id, row and row.difficulty)
+        end)
+    end
     ui.button(f, L["Close"], 412, 14, 96, 27, function() f:Hide() end)
     f.specLabel = ui.text(f, "small", "", 21, 43, 485, 20)
     f.boss = ui.dropdown(f, 20, 74, 241, function(i) selectFight(f, i) end)

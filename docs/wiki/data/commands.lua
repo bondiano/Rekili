@@ -15,6 +15,8 @@ return {
         "plan",
         "review",
         "train",
+        "queue",
+        "mage",
         "why",
         "perf",
         "priority",
@@ -33,6 +35,11 @@ return {
         },
         review = { does = "Opens the last completed fight and its recorded casts and recommendations out of combat." },
         train = { does = "Arms or cancels an automatic report for the next practice fight." },
+        queue = {
+            usage = "queue [on | off | 100-400]",
+            does = "Shows or changes the queue cue. Its lead in milliseconds cannot exceed the client window.",
+        },
+        mage = { does = "Opens the Mage controls on a Mage character." },
         why = { does = "Prints the first Primary recommendation’s rule and estimated cost." },
         perf = {
             usage = "perf [on | off]",

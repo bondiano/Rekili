@@ -515,7 +515,7 @@ end
 
 -- The cast time of `key`: Presence of Mind instant, Heating Up's -25% a stack on Pyroblast, the talents' cuts.
 local function castOf(key, H, up, stacks, rank)
-    local c = key == "fireball" and rank == 1 and 1.5 or CAST[key]
+    local c = key == "fireball" and rank and rank <= 2 and (1 + 0.5 * rank) or CAST[key]
     if not c or up("presence_of_mind") then
         return 0
     end
@@ -751,6 +751,7 @@ M.MAP = {
 -- (L1808) the defensive key casts the same spell
 M.MAP.ice_barrier_defensive = M.MAP.ice_barrier
 M.MAP.fireball_rank1 = M.MAP.fireball
+M.MAP.fireball_rank2 = M.MAP.fireball
 
 -- The book ranks (Fireball 12, Frostbolt 11, Arcane Missiles 8, DB2 level 56-60) no trainer teaches: wowsims/forever's
 -- Mage registers the last trainer rank (sim/mage/fireball.go:11-12, frostbolt.go:11-12, arcane_missiles.go:11-12; its
@@ -877,14 +878,15 @@ local function content(name)
         local X = classData(H)
         local S = H.Rekili.State
         local VS = H.ns.VirtualState
-        local ids = C.IDS[key]
+        local base = a.rank and a.variantOf or key
+        -- Keep the actual rank index for cast completion and Master of Elements.
+        local ids = a.rank and C.IDS[base] and { unpack(C.IDS[base], 1, a.rank) } or C.IDS[key]
         if not ids then -- a key the world's kit lacks: every rank the class registers
             ids = { a.id }
             for _, id in ipairs(type(a.copy) == "table" and a.copy or { a.copy }) do
                 ids[#ids + 1] = id
             end
         end
-        local base = a.rank and a.variantOf or key
         local up, stacks = inBelief(H, X)
         if e then -- the press is priced on the world's own auras (HARNESS-2, T3): the oracle's belief may lag them
             up, stacks = onEntity(e, X)
@@ -933,8 +935,8 @@ local function content(name)
         for key, m in pairs(M.MAP) do
             if H.Rekili.Class.abilities[key] and C.IDS[key] then
                 local ids = C.IDS[key]
-                for _, id in ipairs(ids) do
-                    local ranks = id == 133 and { id } or ids
+                for rank, id in ipairs(ids) do
+                    local ranks = key == "fireball" and rank <= 2 and { unpack(ids, 1, rank) } or ids
                     local function answer(W, e, power)
                         if m.requires and not m.requires(W, e, X) then
                             return false, false

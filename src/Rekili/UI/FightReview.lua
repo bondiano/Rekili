@@ -6,7 +6,7 @@ local F, Log, theme = ns.Facade, ns.RotationLog, ns.RotationEditorTheme
 local ui, ink, create = theme.controls, theme.colors, F.CreateFrame
 local place, text, button = ui.place, ui.text, ui.button
 local fmt, floor, min, max = string.format, math.floor, math.min, math.max
-local W, H, LEFT, TRACK, BINS = 676, 456, 148, 502, 125
+local W, H, LEFT, TRACK, BINS = 676, 562, 148, 502, 125
 local Review = {}
 ns.FightReview = Review
 local window
@@ -88,6 +88,20 @@ local function selectCast(f, index, scrubbing)
         context = L["Request time recorded."]
     end
     f.context:SetText(context)
+    local stats = f.fight.bySpell[cast.shown]
+    local breakdown = stats
+            and fmt(
+                L["%s matched %d/%d (%d%%)"],
+                spell(cast.shown),
+                stats.matches,
+                stats.comparable,
+                floor(100 * stats.matches / stats.comparable + 0.5)
+            )
+        or "—"
+    if cast.gapMS then
+        breakdown = breakdown .. "   ·   " .. fmt(L["Gap %d ms"], cast.gapMS)
+    end
+    f.breakdown:SetText(breakdown)
 end
 
 -- Keep the drawing bounded on a long pull. A bin can hold both kinds of
@@ -134,8 +148,8 @@ local function chart(f, fight)
     end
 end
 
-local function jump(f, key, label, x)
-    local b = button(f.report, "", x, 323, 202, 27, function()
+local function jump(f, key, label, x, y)
+    local b = button(f.report, "", x, y or 323, 202, 27, function()
         local casts = f.fight.casts
         for offset = 1, #casts do
             local index = (f.index + offset - 1) % #casts + 1
@@ -175,6 +189,32 @@ local function render(f, fight)
     f.early:SetCount(fight.early)
     f.recent:SetCount(fight.recent)
     f.changes:SetCount(fight.changes)
+    f.late:SetCount(fight.late)
+    f.fireLate:SetCount(fight.fireLate)
+    if fight.timed > 0 then
+        local pct = floor(100 * (fight.timed - fight.late) / fight.timed + 0.5)
+        f.timing:SetText(fmt(L["On time %d%%  ·  Idle %.2f s"], pct, fight.idleMS / 1000))
+    else
+        f.timing:SetText(L["Timing unavailable"])
+        f.late.label:SetText("—")
+    end
+    f.late.tip = fmt(
+        L["%d intervals with visible timers. Late means a gap over %d ms after the cast and GCD. Pauses can be intentional."],
+        fight.timed,
+        fight.allowanceMS
+    )
+    if fight.fireTimed == 0 then
+        f.fireLate.label:SetText("—")
+    end
+    f.fireLate.tip = fmt(
+        L["%d matched Fire Blast requests. Late means over %d ms after the predicted press."],
+        fight.fireTimed,
+        fight.allowanceMS
+    )
+    local pair = fight.topSwap
+    f.swap:SetText(
+        pair and fmt(L["Most frequent swap: %s → %s (%d)"], spell(pair.shown), spell(pair.spell), pair.count) or ""
+    )
     f.successes:SetText(fight.successes)
     f.matches:SetText(fight.comparable > 0 and (fight.matches .. " / " .. fight.comparable) or "—")
     f.interval:SetText(fight.interval and clock(fight.interval) or "—")
@@ -313,6 +353,14 @@ local function build()
     f.nextCast = button(p, L["Next cast"], W - 166, 366, 144, 30, function()
         selectCast(f, f.index + 1)
     end)
+    ui.line(p, 22, 407, W - 44)
+    f.timing = text(p, "small", "", 22, 417, 210, 27)
+    f.late = jump(f, "late", L["Late casts %d"], 237, 417)
+    f.fireLate = jump(f, "fireLate", L["Late Fire Blasts %d"], 452, 417)
+    ui.tip(f.late, "")
+    ui.tip(f.fireLate, "")
+    f.breakdown = text(p, "body", "", 22, 451, W - 44, 24)
+    f.swap = text(p, "body", "", 22, 478, W - 44, 24)
     f:SetScript("OnHide", function()
         f.fight, f.current, f.previous = nil, nil, nil
     end)
@@ -350,7 +398,9 @@ function Review.Train()
         return
     end
     Log.practice = not Log.practice
-    Rekili:Print(Log.practice and L["Practice armed. After the next fight, your review will open."] or L["Practice cancelled."])
+    Rekili:Print(
+        Log.practice and L["Practice armed. After the next fight, your review will open."] or L["Practice cancelled."]
+    )
 end
 
 ns.RegisterEvent("PLAYER_REGEN_DISABLED", Review.Close)

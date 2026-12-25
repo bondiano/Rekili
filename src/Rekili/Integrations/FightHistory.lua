@@ -5,8 +5,8 @@ local History = {}
 ns.FightHistory = History
 
 local function sample(line, reuse)
-    local seq, ms, event, display, cast, spell, cost, due, mana, maximum, effects = line:match(
-        "^RK1|(%d+)|(%d+)|[^|]*|([^|]*)|([^|]*)|(%d*)|([^|]*)|[^|]*|([^|]*)|([^|]*)|(%d*)|(%d*)|[^|]*|[^|]*|([^|]*)$"
+    local seq, ms, event, display, cast, spell, action, cost, due, mana, maximum, effects = line:match(
+        "^RK1|(%d+)|(%d+)|[^|]*|([^|]*)|([^|]*)|(%d*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|(%d*)|(%d*)|[^|]*|[^|]*|([^|]*)$"
     )
     if not seq then
         return
@@ -14,6 +14,7 @@ local function sample(line, reuse)
     local row = reuse or {}
     row.seq, row.ms, row.event, row.display = tonumber(seq), tonumber(ms), event, display
     row.cast, row.spell, row.cost, row.due = tonumber(cast), tonumber(spell), tonumber(cost), tonumber(due)
+    row.action = action
     row.mana, row.max, row.effects = tonumber(mana), tonumber(maximum), effects
     return row
 end
@@ -109,11 +110,14 @@ local function decision(row, shown, start, proc, procTime)
         event = row.event,
         at = (row.ms - start) / 1000,
         spell = row.spell,
+        requested = row.spell,
         mana = row.mana,
         max = row.max,
     }
     if decisions[row.event] and shown then
         cast.shown, cast.cost = shown.spell, shown.cost
+        cast.action = shown.action
+        cast.saving = shown.cast == 1
         cast.shownAge = row.ms - shown.ms
         cast.delay = shown.due and row.ms - shown.due
     end
@@ -123,24 +127,225 @@ local function decision(row, shown, start, proc, procTime)
     return cast
 end
 
+-- Only player-requested attacks can establish a rotation choice. Keep this
+-- separate from the exact-id comparison and all-casts timeline in /rek review.
+local attacks = {
+    arcane_blast = true,
+    arcane_wrath = true,
+    arcane_missiles = true,
+    arcane_explosion = true,
+    frostbolt = true,
+    ice_lance = true,
+    ice_barrier = true,
+    cone_of_cold = true,
+    blizzard = true,
+    frostfire_bolt = true,
+    fireball = true,
+    scorch = true,
+    fire_blast = true,
+    pyroblast = true,
+    blast_wave = true,
+    flamestrike = true,
+}
+
+local function rotationAttack(a)
+    return a and a.gcd ~= "off" and attacks[a.variantOf or a.key]
+end
+
+-- Only intervals when the Mage was alive and could see a cue can be
+-- attributed to the rotation. Count the union of busy intervals once and
+-- remove utility casts plus up to 1.5 s to turn back to the target.
+local function activity(fight, m, abilities)
+    if not fight.windows then
+        return
+    end
+    local function visible(from, to)
+        local seconds = 0
+        for i = 1, #fight.windows, 2 do
+            seconds = seconds + math.max(0, math.min(to, fight.windows[i + 1]) - math.max(from, fight.windows[i]))
+        end
+        return seconds
+    end
+    local alive, active, endAt, aside = visible(fight.fromMS, fight.toMS), 0, fight.fromMS
+    m.visibleMS = alive
+    for _, cast in ipairs(fight.casts) do
+        if cast.event == "SENT" and cast.outcome == "SUCCESS" and not cast.offGCD then
+            local start = cast.startMS
+            if not cast.busyMS or start < endAt - 100 and start >= fight.fromMS and not aside then
+                -- A hidden timer or overlapping events cannot measure the full fight.
+                return
+            end
+            if aside then
+                alive = alive - visible(aside, math.min(start, endAt))
+                aside = nil
+                endAt = start
+            end
+            if rotationAttack(abilities[cast.spell]) then
+                active = active + visible(math.max(start, endAt), cast.busyMS)
+                endAt = cast.busyMS
+            else
+                aside, endAt = start, cast.busyMS + 1500
+            end
+        end
+    end
+    if aside then
+        alive = alive - visible(aside, endAt)
+    end
+    m.aliveMS, m.activeMS = alive, math.min(alive, active)
+end
+
+local function mageSummary(fight)
+    local abilities = Rekili.Engine.Registry.Abilities()
+    local m = {
+        matches = 0,
+        comparable = 0,
+        casts = 0,
+        forced = 0,
+        observedMS = 0,
+        idleMS = 0,
+        timed = 0,
+        late = 0,
+        fireTimed = 0,
+        fireLate = 0,
+        blasts = 0,
+        lostMS = 0,
+        bySpell = {},
+        misses = {},
+    }
+    local previous
+    for _, cast in ipairs(fight.casts) do
+        if
+            cast.event == "SENT"
+            and cast.outcome == "SUCCESS"
+            and (cast.match ~= nil or cast.startMatch)
+            and not cast.offGCD
+            and not cast.interrupted
+            and not cast.early
+            and (not cast.channel or cast.stopMS)
+            and cast.spell == cast.requested
+            and rotationAttack(abilities[cast.spell])
+            and (cast.startMatch or rotationAttack(abilities[cast.action]))
+        then
+            m.casts = m.casts + 1
+            local match = cast.match or cast.recentMatch or cast.startMatch
+            local actual = abilities[cast.spell]
+            if actual.key == "fire_blast" then
+                m.blasts = m.blasts + 1
+            end
+            if cast.action == "fire_blast" or actual.key == "fire_blast" then
+                m.blastAvailable = true
+            end
+            local lowRank = cast.spell == 133 or cast.spell == 143
+            local short = cast.mana and cast.cost and cast.mana < cast.cost
+            -- The same spell can be a planned filler or an explicit mana fallback.
+            if cast.match and cast.saving and cast.spell == 133 then
+                m.forced = m.forced + 1
+            end
+            if not match and lowRank and (short or not cast.mana or not cast.cost) then
+                if short and cast.spell == 133 then
+                    m.forced = m.forced + 1
+                end
+            else
+                m.comparable = m.comparable + 1
+                local expected = match and cast.spell or cast.shown
+                local rate = m.bySpell[expected] or { spell = expected, matches = 0, comparable = 0 }
+                m.bySpell[expected] = rate
+                rate.comparable = rate.comparable + 1
+                if match then
+                    m.matches = m.matches + 1
+                    rate.matches = rate.matches + 1
+                else
+                    local key = expected .. "/" .. cast.spell
+                    local miss = m.misses[key] or { shown = expected, spell = cast.spell, count = 0 }
+                    miss.count = miss.count + 1
+                    m.misses[key] = miss
+                end
+            end
+            if cast.match and cast.action == "fire_blast" and cast.delay then
+                m.fireTimed = m.fireTimed + 1
+                if cast.fireLate then
+                    m.fireLate = m.fireLate + 1
+                end
+            end
+            if previous and cast.gapMS and previous.visibility == cast.visibility then
+                m.timed = m.timed + 1
+                m.observedMS = m.observedMS + cast.startMS - previous.startMS
+                m.idleMS = m.idleMS + cast.gapMS
+                if cast.gapMS > fight.mageAllowanceMS then
+                    m.late = m.late + 1
+                    m.lostMS = m.lostMS + cast.gapMS
+                end
+            end
+            previous = cast.busyMS and cast or nil
+        else
+            previous = nil
+        end
+    end
+    activity(fight, m, abilities)
+    return m
+end
+
+-- A recommendation can have been visible for seconds and replaced just
+-- before the pull. Its last visible time is the following SHOW, not its own.
+local function beforePull(get, first, shown, now, recent)
+    if not shown then
+        return
+    end
+    local untilMS = shown.ms
+    local scratch = {}
+    for i = shown.seq - 1, first, -1 do
+        if untilMS < now - 500 then
+            break
+        end
+        local row = get(i, scratch)
+        if not row or row.event == "UNKNOWN" then
+            break
+        end
+        if row.display == "Primary" then
+            if row.event == "HIDE" then
+                break
+            end
+            if row.event == "SHOW" and row.spell then
+                recent[row.spell] = recent[row.spell] or untilMS
+                untilMS = row.ms
+            end
+        end
+    end
+end
+
 local function summarize(fight, get)
     if not fight then
         return
     end
-    local begin, finish = get(fight.first), get(fight.last)
+    local begin = fight.fromMS and { ms = fight.fromMS, action = fight.latency } or get(fight.first)
+    local finish = fight.toMS and { ms = fight.toMS } or get(fight.last)
     if not begin or not finish or finish.ms < begin.ms then
         return
     end
     fight.duration = (finish.ms - begin.ms) / 1000
     local shown = fight.shown and get(fight.shown)
     local casts, pending = {}, {}
+    local mage = Rekili.Engine.Registry.ClassFile() == "MAGE"
+    local recent, visibility = {}, 0
+    if mage then
+        beforePull(get, fight.boundary, shown, begin.ms, recent)
+    end
     local effects, proc, procTime, changed, opener, channel
     local scratch, updated = {}, {}
-    local previousTime = begin.ms
+    local previousTime, segment = begin.ms, 0
+    fight.allowanceMS = 250 + (tonumber(begin.action) or 0)
+    fight.mageAllowanceMS = 250 + math.max(100, math.min(500, 100 + (tonumber(begin.action) or 100)))
+    local windows, alive = fight.windows, true
+    local function mark(now)
+        if windows and (shown ~= nil and alive) ~= (#windows % 2 == 1) then
+            windows[#windows + 1] = now
+        end
+    end
+    mark(begin.ms)
     fight.early, fight.recent, fight.changes = 0, 0, 0
     for i = fight.first, fight.last do
         local row = get(i, scratch)
-        if not row or row.ms < previousTime or row.ms > finish.ms then
+        if not row or row.seq ~= i or row.ms < previousTime or row.ms > finish.ms or row.event == "WORLD" then
             return
         end
         previousTime = row.ms
@@ -159,16 +364,32 @@ local function summarize(fight, get)
             end
             effects = row.effects
         end
-        if row.display == "Primary" and (event == "SHOW" or event == "HIDE") then
+        if event == "DEAD" or event == "ALIVE" then
+            alive = event == "ALIVE"
+            segment = segment + 1
+            visibility = visibility + 1
+            wipe(recent)
+            mark(row.ms)
+        elseif event == "UNKNOWN" then
+            segment = segment + 1
+            wipe(recent)
+        elseif row.display == "Primary" and (event == "SHOW" or event == "HIDE") then
             if event == "SHOW" then
                 if shown and shown.spell ~= row.spell then
+                    if mage and shown.spell then
+                        recent[shown.spell] = row.ms
+                    end
                     changed = true
                 end
                 updated.spell, updated.cost, updated.ms, updated.due = row.spell, row.cost, row.ms, row.due
+                updated.action, updated.cast = row.action, row.cast
                 shown = updated
             else
                 shown, changed = nil, nil
+                visibility = visibility + 1
+                wipe(recent)
             end
+            mark(row.ms)
         elseif event == "CHANNEL_UPDATE" or event == "CHANNEL_STOP" then
             local cast = pending[row.cast]
             if channel and not row.cast then
@@ -182,6 +403,7 @@ local function summarize(fight, get)
                         cast.early = cast.timer - row.ms
                         fight.early = fight.early + 1
                     end
+                    cast.stopMS = row.ms
                     channel = nil
                 end
             end
@@ -201,6 +423,11 @@ local function summarize(fight, get)
                         end
                     end
                     cast = decision(original, before, begin.ms)
+                    if mage and original.event == "SENT" and before and cast.shown ~= cast.requested then
+                        local prior = {}
+                        beforePull(get, fight.boundary, before, original.ms, prior)
+                        cast.recentMatch = prior[cast.requested] ~= nil
+                    end
                     opener = true
                 else
                     cast = decision(row, shown, begin.ms, proc, procTime)
@@ -213,18 +440,36 @@ local function summarize(fight, get)
                         fight.changes = fight.changes + 1
                     end
                 end
+                cast.segment, cast.visibility = segment, visibility
+                if mage and event == "SENT" and recent[row.spell] then
+                    cast.recentMatch = row.ms - recent[row.spell] <= 500
+                end
                 casts[#casts + 1] = cast
                 if row.cast then
                     pending[row.cast] = cast
                 end
             end
-            if event == "CHANNEL_START" and cast.spell == row.spell then
-                channel, cast.timer = cast, row.due
+            if mage and (event == "START" or event == "CHANNEL_START") and shown and cast.visibility == visibility then
+                cast.startMatch = shown.spell == cast.requested
+            end
+            if event == "START" or event == "SUCCESS" then
+                if row.action == "free" and cast.startMS and not cast.channel then
+                    cast.gcdMS = row.ms
+                end
+                cast.startMS = cast.startMS or row.ms
+                cast.gcdMS = cast.gcdMS or row.due
+                cast.offGCD = row.action == "off"
+            elseif event == "CHANNEL_START" and cast.spell == row.spell then
+                channel, cast.timer, cast.channel = cast, row.due, true
+                cast.startMS = row.ms
             end
             if outcomes[event] then
+                if event ~= "SUCCESS" then
+                    cast.interrupted = true
+                end
                 cast.outcome = event
                 if event == "SUCCESS" then
-                    cast.spell = row.spell
+                    cast.spell, cast.endMS = row.spell, row.ms
                 end
             end
         end
@@ -237,8 +482,35 @@ local function summarize(fight, get)
         end)
     end
     fight.casts, fight.matches, fight.comparable, fight.successes = casts, 0, 0, 0
-    local last
+    fight.timed, fight.late, fight.idleMS, fight.observedMS = 0, 0, 0, 0
+    fight.fireTimed, fight.fireLate, fight.bySpell = 0, 0, {}
+    local last, previous, swaps = nil, nil, {}
     for _, cast in ipairs(casts) do
+        -- Only adjacent, paired requests with observed GCDs. A missing
+        -- timer, a failed cast or an unpaired channel breaks the sample.
+        if not cast.offGCD then
+            if
+                cast.event == "SENT"
+                and cast.outcome == "SUCCESS"
+                and cast.gcdMS
+                and (not cast.channel or cast.stopMS)
+            then
+                cast.busyMS = math.max(cast.gcdMS, cast.endMS, cast.stopMS or 0)
+                if previous and previous.segment == cast.segment and cast.startMS > previous.startMS then
+                    cast.gapMS = math.max(0, cast.startMS - previous.busyMS)
+                    fight.observedMS = fight.observedMS + cast.startMS - previous.startMS
+                    fight.idleMS = fight.idleMS + cast.gapMS
+                    fight.timed = fight.timed + 1
+                    if cast.gapMS > fight.allowanceMS then
+                        cast.late = true
+                        fight.late = fight.late + 1
+                    end
+                end
+                previous = cast
+            else
+                previous = nil
+            end
+        end
         if cast.outcome == "SUCCESS" then
             fight.successes = fight.successes + 1
             if cast.event == "SENT" then
@@ -252,13 +524,94 @@ local function summarize(fight, get)
             if cast.event == "SENT" and cast.shown and cast.shown > 0 and cast.spell > 0 then
                 cast.match = cast.shown == cast.spell
                 fight.comparable = fight.comparable + 1
+                local stats = fight.bySpell[cast.shown] or { matches = 0, comparable = 0 }
+                fight.bySpell[cast.shown] = stats
+                stats.comparable = stats.comparable + 1
                 if cast.match then
                     fight.matches = fight.matches + 1
+                    stats.matches = stats.matches + 1
+                    if cast.action == "fire_blast" and cast.delay then
+                        fight.fireTimed = fight.fireTimed + 1
+                        if cast.delay > fight.allowanceMS then
+                            cast.fireLate = true
+                            fight.fireLate = fight.fireLate + 1
+                        end
+                    end
+                else
+                    local key = cast.shown .. "/" .. cast.spell
+                    local pair = swaps[key] or { shown = cast.shown, spell = cast.spell, count = 0 }
+                    swaps[key] = pair
+                    pair.count = pair.count + 1
+                    if not fight.topSwap or pair.count > fight.topSwap.count then
+                        fight.topSwap = pair
+                    end
                 end
             end
         end
     end
+    if windows and #windows % 2 == 1 then
+        windows[#windows + 1] = finish.ms
+    end
+    if mage then
+        fight.mage = mageSummary(fight)
+    end
     return fight
+end
+
+-- Combat can begin before a silent dungeon boss is targeted, or pause
+-- inside an encounter. Use only this encounter's slice of the existing
+-- journal rather than assigning a neighbouring pull of similar duration.
+function Rekili:MageEncounterReview(first, last, started, stopped, latency)
+    local store, capacity, combat = ns.RotationLog.Journal()
+    if
+        not store
+        or combat
+        or ns.Facade.InCombatLockdown()
+        or not first
+        or not last
+        or first > last
+        or last > store.seq
+        or first <= store.seq - capacity
+    then
+        return
+    end
+    local function get(n, reuse)
+        local line = store.rows[(n - 1) % capacity + 1]
+        local row = type(line) == "string" and sample(line, reuse) or nil
+        if row and row.seq == n then
+            return row
+        end
+    end
+    local boundary, shown, seen = math.max(1, store.seq - capacity + 1), nil, false
+    local scratch, ended = {}, false
+    for i = first - 1, boundary, -1 do
+        local row = get(i, scratch)
+        if not row or row.event == "WORLD" then
+            if not ended then
+                boundary = i + 1
+            end
+            break
+        elseif not ended and row.event == "END" then
+            -- A cue can remain unchanged between pulls. Only pending casts expire here.
+            boundary, ended = i + 1, true
+        elseif not seen and row.display == "Primary" and (row.event == "SHOW" or row.event == "HIDE") then
+            shown, seen = row.event == "SHOW" and i or nil, true
+        end
+        if seen and ended then
+            break
+        end
+    end
+    local report = summarize({
+        first = first,
+        last = last,
+        boundary = boundary,
+        shown = shown,
+        fromMS = math.floor(started * 1000 + 0.5),
+        toMS = math.floor(stopped * 1000 + 0.5),
+        latency = latency,
+        windows = {},
+    }, get)
+    return report and report.mage
 end
 
 function History.Latest()
@@ -273,4 +626,8 @@ function History.Latest()
         return type(line) == "string" and sample(line, reuse) or nil
     end
     return summarize(current, get), summarize(previous, get)
+end
+
+function Rekili:LatestFight()
+    return History.Latest()
 end

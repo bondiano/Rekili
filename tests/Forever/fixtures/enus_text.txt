@@ -364,6 +364,171 @@ options.abilities.arcane_explosion.toggle	values.interrupts	Interrupts
 options.abilities.arcane_explosion.toggle	values.minor_cooldowns	Minor CDs
 options.abilities.arcane_explosion.toggle	values.none	None
 options.abilities.arcane_explosion.toggle	values.potions	Potions
+options.abilities.arcane_explosion_rank1	name	Spell 1449 (R1)
+options.abilities.arcane_explosion_rank1.boss	desc	If checked, the addon will not recommend |T136000:0|t Spell 1449 (R1) unless you are in a boss fight (or encounter).  If left unchecked, |T136000:0|t Spell 1449 (R1) can be recommended in any type of fight.
+options.abilities.arcane_explosion_rank1.boss	name	Boss Encounter Only
+options.abilities.arcane_explosion_rank1.clash	desc	If set above zero, the addon will pretend |T136000:0|t Spell 1449 (R1) has come off cooldown this much sooner than it actually has.  This can be helpful when an ability is very high priority and you want the addon to prefer it over abilities that are available sooner.
+options.abilities.arcane_explosion_rank1.clash	name	Clash
+options.abilities.arcane_explosion_rank1.disabled	desc	If checked, this ability will |cffff0000NEVER|r be recommended by the addon.  This can cause issues for some specializations, if other abilities depend on you using |T136000:0|t Spell 1449 (R1).
+options.abilities.arcane_explosion_rank1.disabled	name	Disable |T136000:0|t Spell 1449 (R1)
+options.abilities.arcane_explosion_rank1.dotCap	desc	If set above zero, this ability will not be recommended when it has been applied to this number of targets (or more). If the aura is refreshable on your current target, this limit is ignored.\n\nSet to zero to ignore this limit.
+options.abilities.arcane_explosion_rank1.dotCap	name	Maximum Applications
+options.abilities.arcane_explosion_rank1.hasIcon	desc	If specified, the addon will attempt to load this texture instead of the default icon.  This can be a texture ID or a path to a texture file.\n\nLeave blank and press Enter to reset to the default icon.
+options.abilities.arcane_explosion_rank1.hasIcon	name	Icon Replacement
+options.abilities.arcane_explosion_rank1.keybind	desc	If specified, the addon will show this text in place of the auto-detected keybind text when recommending this ability.  This can be helpful if your keybinds are detected incorrectly or is found on multiple action bars.\n|cFFFFD100No keybind detected for this ability.|r
+options.abilities.arcane_explosion_rank1.keybind	name	Override Keybind Text
+options.abilities.arcane_explosion_rank1.lineBreak1	name	\032
+options.abilities.arcane_explosion_rank1.noFeignedCooldown	desc	If checked |cFFFFD100and|r Cooldowns are Shown Separately |cFFFFD100and|r Cooldowns are enabled, the addon will |cFFFF0000NOT|r pretend your cooldown abilities are fully on cooldown.\n\nThis may help resolve scenarios where abilities become desynchronized due to behavior differences between the Cooldowns display and your other displays.\n\nSee |cFFFFD100Toggles|r > |cFFFFD100Cooldowns|r for the |cFFFFD100Cooldown: Show Separately|r feature.
+options.abilities.arcane_explosion_rank1.noFeignedCooldown	name	|cFFFFD100(GLOBAL)|r When Cooldowns Shown Separately, Use Actual Cooldown
+options.abilities.arcane_explosion_rank1.noIcon	desc	If specified, the addon will attempt to load this texture instead of the default icon.  This can be a texture ID or a path to a texture file.\n\nLeave blank and press Enter to reset to the default icon.
+options.abilities.arcane_explosion_rank1.noIcon	name	Icon Replacement
+options.abilities.arcane_explosion_rank1.targetMax	desc	If set above zero, the addon will only allow |T136000:0|t Spell 1449 (R1) to be recommended if there are this many detected enemies (or fewer).  All other action list conditions must also be met.\nSet to zero to ignore.
+options.abilities.arcane_explosion_rank1.targetMax	name	Maximum Targets
+options.abilities.arcane_explosion_rank1.targetMin	desc	If set above zero, the addon will only allow |T136000:0|t Spell 1449 (R1) to be recommended, if there are at least this many detected enemies.  All other action list conditions must also be met.\nSet to zero to ignore.
+options.abilities.arcane_explosion_rank1.targetMin	name	Minimum Targets
+options.abilities.arcane_explosion_rank1.toggle	desc	Specify a required toggle for this action to be used in the addon action list.  When toggled off, abilities are treated as unusable and the addon will pretend they are on cooldown (unless specified otherwise).
+options.abilities.arcane_explosion_rank1.toggle	name	Require Toggle
+options.abilities.arcane_explosion_rank1.toggle	values.cooldowns	Cooldowns
+options.abilities.arcane_explosion_rank1.toggle	values.custom1	Custom 1
+options.abilities.arcane_explosion_rank1.toggle	values.custom2	Custom 2
+options.abilities.arcane_explosion_rank1.toggle	values.default	Default |cffffd100(none)|r
+options.abilities.arcane_explosion_rank1.toggle	values.defensives	Defensives
+options.abilities.arcane_explosion_rank1.toggle	values.interrupts	Interrupts
+options.abilities.arcane_explosion_rank1.toggle	values.minor_cooldowns	Minor CDs
+options.abilities.arcane_explosion_rank1.toggle	values.none	None
+options.abilities.arcane_explosion_rank1.toggle	values.potions	Potions
+options.abilities.arcane_explosion_rank2	name	Spell 8437 (R2)
+options.abilities.arcane_explosion_rank2.boss	desc	If checked, the addon will not recommend |T136000:0|t Spell 8437 (R2) unless you are in a boss fight (or encounter).  If left unchecked, |T136000:0|t Spell 8437 (R2) can be recommended in any type of fight.
+options.abilities.arcane_explosion_rank2.boss	name	Boss Encounter Only
+options.abilities.arcane_explosion_rank2.clash	desc	If set above zero, the addon will pretend |T136000:0|t Spell 8437 (R2) has come off cooldown this much sooner than it actually has.  This can be helpful when an ability is very high priority and you want the addon to prefer it over abilities that are available sooner.
+options.abilities.arcane_explosion_rank2.clash	name	Clash
+options.abilities.arcane_explosion_rank2.disabled	desc	If checked, this ability will |cffff0000NEVER|r be recommended by the addon.  This can cause issues for some specializations, if other abilities depend on you using |T136000:0|t Spell 8437 (R2).
+options.abilities.arcane_explosion_rank2.disabled	name	Disable |T136000:0|t Spell 8437 (R2)
+options.abilities.arcane_explosion_rank2.dotCap	desc	If set above zero, this ability will not be recommended when it has been applied to this number of targets (or more). If the aura is refreshable on your current target, this limit is ignored.\n\nSet to zero to ignore this limit.
+options.abilities.arcane_explosion_rank2.dotCap	name	Maximum Applications
+options.abilities.arcane_explosion_rank2.hasIcon	desc	If specified, the addon will attempt to load this texture instead of the default icon.  This can be a texture ID or a path to a texture file.\n\nLeave blank and press Enter to reset to the default icon.
+options.abilities.arcane_explosion_rank2.hasIcon	name	Icon Replacement
+options.abilities.arcane_explosion_rank2.keybind	desc	If specified, the addon will show this text in place of the auto-detected keybind text when recommending this ability.  This can be helpful if your keybinds are detected incorrectly or is found on multiple action bars.\n|cFFFFD100No keybind detected for this ability.|r
+options.abilities.arcane_explosion_rank2.keybind	name	Override Keybind Text
+options.abilities.arcane_explosion_rank2.lineBreak1	name	\032
+options.abilities.arcane_explosion_rank2.noFeignedCooldown	desc	If checked |cFFFFD100and|r Cooldowns are Shown Separately |cFFFFD100and|r Cooldowns are enabled, the addon will |cFFFF0000NOT|r pretend your cooldown abilities are fully on cooldown.\n\nThis may help resolve scenarios where abilities become desynchronized due to behavior differences between the Cooldowns display and your other displays.\n\nSee |cFFFFD100Toggles|r > |cFFFFD100Cooldowns|r for the |cFFFFD100Cooldown: Show Separately|r feature.
+options.abilities.arcane_explosion_rank2.noFeignedCooldown	name	|cFFFFD100(GLOBAL)|r When Cooldowns Shown Separately, Use Actual Cooldown
+options.abilities.arcane_explosion_rank2.noIcon	desc	If specified, the addon will attempt to load this texture instead of the default icon.  This can be a texture ID or a path to a texture file.\n\nLeave blank and press Enter to reset to the default icon.
+options.abilities.arcane_explosion_rank2.noIcon	name	Icon Replacement
+options.abilities.arcane_explosion_rank2.targetMax	desc	If set above zero, the addon will only allow |T136000:0|t Spell 8437 (R2) to be recommended if there are this many detected enemies (or fewer).  All other action list conditions must also be met.\nSet to zero to ignore.
+options.abilities.arcane_explosion_rank2.targetMax	name	Maximum Targets
+options.abilities.arcane_explosion_rank2.targetMin	desc	If set above zero, the addon will only allow |T136000:0|t Spell 8437 (R2) to be recommended, if there are at least this many detected enemies.  All other action list conditions must also be met.\nSet to zero to ignore.
+options.abilities.arcane_explosion_rank2.targetMin	name	Minimum Targets
+options.abilities.arcane_explosion_rank2.toggle	desc	Specify a required toggle for this action to be used in the addon action list.  When toggled off, abilities are treated as unusable and the addon will pretend they are on cooldown (unless specified otherwise).
+options.abilities.arcane_explosion_rank2.toggle	name	Require Toggle
+options.abilities.arcane_explosion_rank2.toggle	values.cooldowns	Cooldowns
+options.abilities.arcane_explosion_rank2.toggle	values.custom1	Custom 1
+options.abilities.arcane_explosion_rank2.toggle	values.custom2	Custom 2
+options.abilities.arcane_explosion_rank2.toggle	values.default	Default |cffffd100(none)|r
+options.abilities.arcane_explosion_rank2.toggle	values.defensives	Defensives
+options.abilities.arcane_explosion_rank2.toggle	values.interrupts	Interrupts
+options.abilities.arcane_explosion_rank2.toggle	values.minor_cooldowns	Minor CDs
+options.abilities.arcane_explosion_rank2.toggle	values.none	None
+options.abilities.arcane_explosion_rank2.toggle	values.potions	Potions
+options.abilities.arcane_explosion_rank3	name	Spell 8438 (R3)
+options.abilities.arcane_explosion_rank3.boss	desc	If checked, the addon will not recommend |T136000:0|t Spell 8438 (R3) unless you are in a boss fight (or encounter).  If left unchecked, |T136000:0|t Spell 8438 (R3) can be recommended in any type of fight.
+options.abilities.arcane_explosion_rank3.boss	name	Boss Encounter Only
+options.abilities.arcane_explosion_rank3.clash	desc	If set above zero, the addon will pretend |T136000:0|t Spell 8438 (R3) has come off cooldown this much sooner than it actually has.  This can be helpful when an ability is very high priority and you want the addon to prefer it over abilities that are available sooner.
+options.abilities.arcane_explosion_rank3.clash	name	Clash
+options.abilities.arcane_explosion_rank3.disabled	desc	If checked, this ability will |cffff0000NEVER|r be recommended by the addon.  This can cause issues for some specializations, if other abilities depend on you using |T136000:0|t Spell 8438 (R3).
+options.abilities.arcane_explosion_rank3.disabled	name	Disable |T136000:0|t Spell 8438 (R3)
+options.abilities.arcane_explosion_rank3.dotCap	desc	If set above zero, this ability will not be recommended when it has been applied to this number of targets (or more). If the aura is refreshable on your current target, this limit is ignored.\n\nSet to zero to ignore this limit.
+options.abilities.arcane_explosion_rank3.dotCap	name	Maximum Applications
+options.abilities.arcane_explosion_rank3.hasIcon	desc	If specified, the addon will attempt to load this texture instead of the default icon.  This can be a texture ID or a path to a texture file.\n\nLeave blank and press Enter to reset to the default icon.
+options.abilities.arcane_explosion_rank3.hasIcon	name	Icon Replacement
+options.abilities.arcane_explosion_rank3.keybind	desc	If specified, the addon will show this text in place of the auto-detected keybind text when recommending this ability.  This can be helpful if your keybinds are detected incorrectly or is found on multiple action bars.\n|cFFFFD100No keybind detected for this ability.|r
+options.abilities.arcane_explosion_rank3.keybind	name	Override Keybind Text
+options.abilities.arcane_explosion_rank3.lineBreak1	name	\032
+options.abilities.arcane_explosion_rank3.noFeignedCooldown	desc	If checked |cFFFFD100and|r Cooldowns are Shown Separately |cFFFFD100and|r Cooldowns are enabled, the addon will |cFFFF0000NOT|r pretend your cooldown abilities are fully on cooldown.\n\nThis may help resolve scenarios where abilities become desynchronized due to behavior differences between the Cooldowns display and your other displays.\n\nSee |cFFFFD100Toggles|r > |cFFFFD100Cooldowns|r for the |cFFFFD100Cooldown: Show Separately|r feature.
+options.abilities.arcane_explosion_rank3.noFeignedCooldown	name	|cFFFFD100(GLOBAL)|r When Cooldowns Shown Separately, Use Actual Cooldown
+options.abilities.arcane_explosion_rank3.noIcon	desc	If specified, the addon will attempt to load this texture instead of the default icon.  This can be a texture ID or a path to a texture file.\n\nLeave blank and press Enter to reset to the default icon.
+options.abilities.arcane_explosion_rank3.noIcon	name	Icon Replacement
+options.abilities.arcane_explosion_rank3.targetMax	desc	If set above zero, the addon will only allow |T136000:0|t Spell 8438 (R3) to be recommended if there are this many detected enemies (or fewer).  All other action list conditions must also be met.\nSet to zero to ignore.
+options.abilities.arcane_explosion_rank3.targetMax	name	Maximum Targets
+options.abilities.arcane_explosion_rank3.targetMin	desc	If set above zero, the addon will only allow |T136000:0|t Spell 8438 (R3) to be recommended, if there are at least this many detected enemies.  All other action list conditions must also be met.\nSet to zero to ignore.
+options.abilities.arcane_explosion_rank3.targetMin	name	Minimum Targets
+options.abilities.arcane_explosion_rank3.toggle	desc	Specify a required toggle for this action to be used in the addon action list.  When toggled off, abilities are treated as unusable and the addon will pretend they are on cooldown (unless specified otherwise).
+options.abilities.arcane_explosion_rank3.toggle	name	Require Toggle
+options.abilities.arcane_explosion_rank3.toggle	values.cooldowns	Cooldowns
+options.abilities.arcane_explosion_rank3.toggle	values.custom1	Custom 1
+options.abilities.arcane_explosion_rank3.toggle	values.custom2	Custom 2
+options.abilities.arcane_explosion_rank3.toggle	values.default	Default |cffffd100(none)|r
+options.abilities.arcane_explosion_rank3.toggle	values.defensives	Defensives
+options.abilities.arcane_explosion_rank3.toggle	values.interrupts	Interrupts
+options.abilities.arcane_explosion_rank3.toggle	values.minor_cooldowns	Minor CDs
+options.abilities.arcane_explosion_rank3.toggle	values.none	None
+options.abilities.arcane_explosion_rank3.toggle	values.potions	Potions
+options.abilities.arcane_explosion_rank4	name	Spell 8439 (R4)
+options.abilities.arcane_explosion_rank4.boss	desc	If checked, the addon will not recommend |T136000:0|t Spell 8439 (R4) unless you are in a boss fight (or encounter).  If left unchecked, |T136000:0|t Spell 8439 (R4) can be recommended in any type of fight.
+options.abilities.arcane_explosion_rank4.boss	name	Boss Encounter Only
+options.abilities.arcane_explosion_rank4.clash	desc	If set above zero, the addon will pretend |T136000:0|t Spell 8439 (R4) has come off cooldown this much sooner than it actually has.  This can be helpful when an ability is very high priority and you want the addon to prefer it over abilities that are available sooner.
+options.abilities.arcane_explosion_rank4.clash	name	Clash
+options.abilities.arcane_explosion_rank4.disabled	desc	If checked, this ability will |cffff0000NEVER|r be recommended by the addon.  This can cause issues for some specializations, if other abilities depend on you using |T136000:0|t Spell 8439 (R4).
+options.abilities.arcane_explosion_rank4.disabled	name	Disable |T136000:0|t Spell 8439 (R4)
+options.abilities.arcane_explosion_rank4.dotCap	desc	If set above zero, this ability will not be recommended when it has been applied to this number of targets (or more). If the aura is refreshable on your current target, this limit is ignored.\n\nSet to zero to ignore this limit.
+options.abilities.arcane_explosion_rank4.dotCap	name	Maximum Applications
+options.abilities.arcane_explosion_rank4.hasIcon	desc	If specified, the addon will attempt to load this texture instead of the default icon.  This can be a texture ID or a path to a texture file.\n\nLeave blank and press Enter to reset to the default icon.
+options.abilities.arcane_explosion_rank4.hasIcon	name	Icon Replacement
+options.abilities.arcane_explosion_rank4.keybind	desc	If specified, the addon will show this text in place of the auto-detected keybind text when recommending this ability.  This can be helpful if your keybinds are detected incorrectly or is found on multiple action bars.\n|cFFFFD100No keybind detected for this ability.|r
+options.abilities.arcane_explosion_rank4.keybind	name	Override Keybind Text
+options.abilities.arcane_explosion_rank4.lineBreak1	name	\032
+options.abilities.arcane_explosion_rank4.noFeignedCooldown	desc	If checked |cFFFFD100and|r Cooldowns are Shown Separately |cFFFFD100and|r Cooldowns are enabled, the addon will |cFFFF0000NOT|r pretend your cooldown abilities are fully on cooldown.\n\nThis may help resolve scenarios where abilities become desynchronized due to behavior differences between the Cooldowns display and your other displays.\n\nSee |cFFFFD100Toggles|r > |cFFFFD100Cooldowns|r for the |cFFFFD100Cooldown: Show Separately|r feature.
+options.abilities.arcane_explosion_rank4.noFeignedCooldown	name	|cFFFFD100(GLOBAL)|r When Cooldowns Shown Separately, Use Actual Cooldown
+options.abilities.arcane_explosion_rank4.noIcon	desc	If specified, the addon will attempt to load this texture instead of the default icon.  This can be a texture ID or a path to a texture file.\n\nLeave blank and press Enter to reset to the default icon.
+options.abilities.arcane_explosion_rank4.noIcon	name	Icon Replacement
+options.abilities.arcane_explosion_rank4.targetMax	desc	If set above zero, the addon will only allow |T136000:0|t Spell 8439 (R4) to be recommended if there are this many detected enemies (or fewer).  All other action list conditions must also be met.\nSet to zero to ignore.
+options.abilities.arcane_explosion_rank4.targetMax	name	Maximum Targets
+options.abilities.arcane_explosion_rank4.targetMin	desc	If set above zero, the addon will only allow |T136000:0|t Spell 8439 (R4) to be recommended, if there are at least this many detected enemies.  All other action list conditions must also be met.\nSet to zero to ignore.
+options.abilities.arcane_explosion_rank4.targetMin	name	Minimum Targets
+options.abilities.arcane_explosion_rank4.toggle	desc	Specify a required toggle for this action to be used in the addon action list.  When toggled off, abilities are treated as unusable and the addon will pretend they are on cooldown (unless specified otherwise).
+options.abilities.arcane_explosion_rank4.toggle	name	Require Toggle
+options.abilities.arcane_explosion_rank4.toggle	values.cooldowns	Cooldowns
+options.abilities.arcane_explosion_rank4.toggle	values.custom1	Custom 1
+options.abilities.arcane_explosion_rank4.toggle	values.custom2	Custom 2
+options.abilities.arcane_explosion_rank4.toggle	values.default	Default |cffffd100(none)|r
+options.abilities.arcane_explosion_rank4.toggle	values.defensives	Defensives
+options.abilities.arcane_explosion_rank4.toggle	values.interrupts	Interrupts
+options.abilities.arcane_explosion_rank4.toggle	values.minor_cooldowns	Minor CDs
+options.abilities.arcane_explosion_rank4.toggle	values.none	None
+options.abilities.arcane_explosion_rank4.toggle	values.potions	Potions
+options.abilities.arcane_explosion_rank5	name	Spell 10201 (R5)
+options.abilities.arcane_explosion_rank5.boss	desc	If checked, the addon will not recommend |T136000:0|t Spell 10201 (R5) unless you are in a boss fight (or encounter).  If left unchecked, |T136000:0|t Spell 10201 (R5) can be recommended in any type of fight.
+options.abilities.arcane_explosion_rank5.boss	name	Boss Encounter Only
+options.abilities.arcane_explosion_rank5.clash	desc	If set above zero, the addon will pretend |T136000:0|t Spell 10201 (R5) has come off cooldown this much sooner than it actually has.  This can be helpful when an ability is very high priority and you want the addon to prefer it over abilities that are available sooner.
+options.abilities.arcane_explosion_rank5.clash	name	Clash
+options.abilities.arcane_explosion_rank5.disabled	desc	If checked, this ability will |cffff0000NEVER|r be recommended by the addon.  This can cause issues for some specializations, if other abilities depend on you using |T136000:0|t Spell 10201 (R5).
+options.abilities.arcane_explosion_rank5.disabled	name	Disable |T136000:0|t Spell 10201 (R5)
+options.abilities.arcane_explosion_rank5.dotCap	desc	If set above zero, this ability will not be recommended when it has been applied to this number of targets (or more). If the aura is refreshable on your current target, this limit is ignored.\n\nSet to zero to ignore this limit.
+options.abilities.arcane_explosion_rank5.dotCap	name	Maximum Applications
+options.abilities.arcane_explosion_rank5.hasIcon	desc	If specified, the addon will attempt to load this texture instead of the default icon.  This can be a texture ID or a path to a texture file.\n\nLeave blank and press Enter to reset to the default icon.
+options.abilities.arcane_explosion_rank5.hasIcon	name	Icon Replacement
+options.abilities.arcane_explosion_rank5.keybind	desc	If specified, the addon will show this text in place of the auto-detected keybind text when recommending this ability.  This can be helpful if your keybinds are detected incorrectly or is found on multiple action bars.\n|cFFFFD100No keybind detected for this ability.|r
+options.abilities.arcane_explosion_rank5.keybind	name	Override Keybind Text
+options.abilities.arcane_explosion_rank5.lineBreak1	name	\032
+options.abilities.arcane_explosion_rank5.noFeignedCooldown	desc	If checked |cFFFFD100and|r Cooldowns are Shown Separately |cFFFFD100and|r Cooldowns are enabled, the addon will |cFFFF0000NOT|r pretend your cooldown abilities are fully on cooldown.\n\nThis may help resolve scenarios where abilities become desynchronized due to behavior differences between the Cooldowns display and your other displays.\n\nSee |cFFFFD100Toggles|r > |cFFFFD100Cooldowns|r for the |cFFFFD100Cooldown: Show Separately|r feature.
+options.abilities.arcane_explosion_rank5.noFeignedCooldown	name	|cFFFFD100(GLOBAL)|r When Cooldowns Shown Separately, Use Actual Cooldown
+options.abilities.arcane_explosion_rank5.noIcon	desc	If specified, the addon will attempt to load this texture instead of the default icon.  This can be a texture ID or a path to a texture file.\n\nLeave blank and press Enter to reset to the default icon.
+options.abilities.arcane_explosion_rank5.noIcon	name	Icon Replacement
+options.abilities.arcane_explosion_rank5.targetMax	desc	If set above zero, the addon will only allow |T136000:0|t Spell 10201 (R5) to be recommended if there are this many detected enemies (or fewer).  All other action list conditions must also be met.\nSet to zero to ignore.
+options.abilities.arcane_explosion_rank5.targetMax	name	Maximum Targets
+options.abilities.arcane_explosion_rank5.targetMin	desc	If set above zero, the addon will only allow |T136000:0|t Spell 10201 (R5) to be recommended, if there are at least this many detected enemies.  All other action list conditions must also be met.\nSet to zero to ignore.
+options.abilities.arcane_explosion_rank5.targetMin	name	Minimum Targets
+options.abilities.arcane_explosion_rank5.toggle	desc	Specify a required toggle for this action to be used in the addon action list.  When toggled off, abilities are treated as unusable and the addon will pretend they are on cooldown (unless specified otherwise).
+options.abilities.arcane_explosion_rank5.toggle	name	Require Toggle
+options.abilities.arcane_explosion_rank5.toggle	values.cooldowns	Cooldowns
+options.abilities.arcane_explosion_rank5.toggle	values.custom1	Custom 1
+options.abilities.arcane_explosion_rank5.toggle	values.custom2	Custom 2
+options.abilities.arcane_explosion_rank5.toggle	values.default	Default |cffffd100(none)|r
+options.abilities.arcane_explosion_rank5.toggle	values.defensives	Defensives
+options.abilities.arcane_explosion_rank5.toggle	values.interrupts	Interrupts
+options.abilities.arcane_explosion_rank5.toggle	values.minor_cooldowns	Minor CDs
+options.abilities.arcane_explosion_rank5.toggle	values.none	None
+options.abilities.arcane_explosion_rank5.toggle	values.potions	Potions
 options.abilities.arcane_intellect	name	Spell 1459
 options.abilities.arcane_intellect.boss	desc	If checked, the addon will not recommend |T136000:0|t Spell 1459 unless you are in a boss fight (or encounter).  If left unchecked, |T136000:0|t Spell 1459 can be recommended in any type of fight.
 options.abilities.arcane_intellect.boss	name	Boss Encounter Only
@@ -4800,6 +4965,39 @@ options.abilities.fireball_rank1.toggle	values.interrupts	Interrupts
 options.abilities.fireball_rank1.toggle	values.minor_cooldowns	Minor CDs
 options.abilities.fireball_rank1.toggle	values.none	None
 options.abilities.fireball_rank1.toggle	values.potions	Potions
+options.abilities.fireball_rank2	name	Spell 143 (R2)
+options.abilities.fireball_rank2.boss	desc	If checked, the addon will not recommend |T136000:0|t Spell 143 (R2) unless you are in a boss fight (or encounter).  If left unchecked, |T136000:0|t Spell 143 (R2) can be recommended in any type of fight.
+options.abilities.fireball_rank2.boss	name	Boss Encounter Only
+options.abilities.fireball_rank2.clash	desc	If set above zero, the addon will pretend |T136000:0|t Spell 143 (R2) has come off cooldown this much sooner than it actually has.  This can be helpful when an ability is very high priority and you want the addon to prefer it over abilities that are available sooner.
+options.abilities.fireball_rank2.clash	name	Clash
+options.abilities.fireball_rank2.disabled	desc	If checked, this ability will |cffff0000NEVER|r be recommended by the addon.  This can cause issues for some specializations, if other abilities depend on you using |T136000:0|t Spell 143 (R2).
+options.abilities.fireball_rank2.disabled	name	Disable |T136000:0|t Spell 143 (R2)
+options.abilities.fireball_rank2.dotCap	desc	If set above zero, this ability will not be recommended when it has been applied to this number of targets (or more). If the aura is refreshable on your current target, this limit is ignored.\n\nSet to zero to ignore this limit.
+options.abilities.fireball_rank2.dotCap	name	Maximum Applications
+options.abilities.fireball_rank2.hasIcon	desc	If specified, the addon will attempt to load this texture instead of the default icon.  This can be a texture ID or a path to a texture file.\n\nLeave blank and press Enter to reset to the default icon.
+options.abilities.fireball_rank2.hasIcon	name	Icon Replacement
+options.abilities.fireball_rank2.keybind	desc	If specified, the addon will show this text in place of the auto-detected keybind text when recommending this ability.  This can be helpful if your keybinds are detected incorrectly or is found on multiple action bars.\n|cFFFFD100No keybind detected for this ability.|r
+options.abilities.fireball_rank2.keybind	name	Override Keybind Text
+options.abilities.fireball_rank2.lineBreak1	name	\032
+options.abilities.fireball_rank2.noFeignedCooldown	desc	If checked |cFFFFD100and|r Cooldowns are Shown Separately |cFFFFD100and|r Cooldowns are enabled, the addon will |cFFFF0000NOT|r pretend your cooldown abilities are fully on cooldown.\n\nThis may help resolve scenarios where abilities become desynchronized due to behavior differences between the Cooldowns display and your other displays.\n\nSee |cFFFFD100Toggles|r > |cFFFFD100Cooldowns|r for the |cFFFFD100Cooldown: Show Separately|r feature.
+options.abilities.fireball_rank2.noFeignedCooldown	name	|cFFFFD100(GLOBAL)|r When Cooldowns Shown Separately, Use Actual Cooldown
+options.abilities.fireball_rank2.noIcon	desc	If specified, the addon will attempt to load this texture instead of the default icon.  This can be a texture ID or a path to a texture file.\n\nLeave blank and press Enter to reset to the default icon.
+options.abilities.fireball_rank2.noIcon	name	Icon Replacement
+options.abilities.fireball_rank2.targetMax	desc	If set above zero, the addon will only allow |T136000:0|t Spell 143 (R2) to be recommended if there are this many detected enemies (or fewer).  All other action list conditions must also be met.\nSet to zero to ignore.
+options.abilities.fireball_rank2.targetMax	name	Maximum Targets
+options.abilities.fireball_rank2.targetMin	desc	If set above zero, the addon will only allow |T136000:0|t Spell 143 (R2) to be recommended, if there are at least this many detected enemies.  All other action list conditions must also be met.\nSet to zero to ignore.
+options.abilities.fireball_rank2.targetMin	name	Minimum Targets
+options.abilities.fireball_rank2.toggle	desc	Specify a required toggle for this action to be used in the addon action list.  When toggled off, abilities are treated as unusable and the addon will pretend they are on cooldown (unless specified otherwise).
+options.abilities.fireball_rank2.toggle	name	Require Toggle
+options.abilities.fireball_rank2.toggle	values.cooldowns	Cooldowns
+options.abilities.fireball_rank2.toggle	values.custom1	Custom 1
+options.abilities.fireball_rank2.toggle	values.custom2	Custom 2
+options.abilities.fireball_rank2.toggle	values.default	Default |cffffd100(none)|r
+options.abilities.fireball_rank2.toggle	values.defensives	Defensives
+options.abilities.fireball_rank2.toggle	values.interrupts	Interrupts
+options.abilities.fireball_rank2.toggle	values.minor_cooldowns	Minor CDs
+options.abilities.fireball_rank2.toggle	values.none	None
+options.abilities.fireball_rank2.toggle	values.potions	Potions
 options.abilities.flame_shock	name	Spell 8050
 options.abilities.flame_shock.boss	desc	If checked, the addon will not recommend |T136000:0|t Spell 8050 unless you are in a boss fight (or encounter).  If left unchecked, |T136000:0|t Spell 8050 can be recommended in any type of fight.
 options.abilities.flame_shock.boss	name	Boss Encounter Only
@@ -23214,6 +23412,11 @@ options.packs.arcane.Arcane (wowsims.com).lists.action	values.ancient_cornerston
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.ankh_of_life	|T0:0|t [Item 1713]
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.arcane_blast	|T136000:0|t Spell 400574
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.arcane_explosion	|T136000:0|t Spell 1449
+options.packs.arcane.Arcane (wowsims.com).lists.action	values.arcane_explosion_rank1	|T136000:0|t Spell 1449 (R1)
+options.packs.arcane.Arcane (wowsims.com).lists.action	values.arcane_explosion_rank2	|T136000:0|t Spell 8437 (R2)
+options.packs.arcane.Arcane (wowsims.com).lists.action	values.arcane_explosion_rank3	|T136000:0|t Spell 8438 (R3)
+options.packs.arcane.Arcane (wowsims.com).lists.action	values.arcane_explosion_rank4	|T136000:0|t Spell 8439 (R4)
+options.packs.arcane.Arcane (wowsims.com).lists.action	values.arcane_explosion_rank5	|T136000:0|t Spell 10201 (R5)
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.arcane_infused_gem	|T0:0|t [Item 19336]
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.arcane_intellect	|T136000:0|t Spell 1459
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.arcane_missiles	|T136000:0|t Spell 5143
@@ -23269,6 +23472,7 @@ options.packs.arcane.Arcane (wowsims.com).lists.action	values.fire_blast	|T13600
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.fire_ward	|T136000:0|t Spell 543
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.fireball	|T136000:0|t Spell 133
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
+options.packs.arcane.Arcane (wowsims.com).lists.action	values.fireball_rank2	|T136000:0|t Spell 143 (R2)
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.arcane.Arcane (wowsims.com).lists.action	values.flamestrike	|T136000:0|t Spell 2120
@@ -23421,6 +23625,11 @@ options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.ancient_corne
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.ankh_of_life	|T0:0|t [Item 1713]
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.arcane_blast	|T136000:0|t Spell 400574
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.arcane_explosion	|T136000:0|t Spell 1449
+options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.arcane_explosion_rank1	|T136000:0|t Spell 1449 (R1)
+options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.arcane_explosion_rank2	|T136000:0|t Spell 8437 (R2)
+options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.arcane_explosion_rank3	|T136000:0|t Spell 8438 (R3)
+options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.arcane_explosion_rank4	|T136000:0|t Spell 8439 (R4)
+options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.arcane_explosion_rank5	|T136000:0|t Spell 10201 (R5)
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.arcane_infused_gem	|T0:0|t [Item 19336]
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.arcane_intellect	|T136000:0|t Spell 1459
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.arcane_missiles	|T136000:0|t Spell 5143
@@ -23476,6 +23685,7 @@ options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.fire_blast	|T
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.fire_ward	|T136000:0|t Spell 543
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.fireball	|T136000:0|t Spell 133
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
+options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.fireball_rank2	|T136000:0|t Spell 143 (R2)
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.arcane.Arcane (wowsims.com).lists.action_name	values.flamestrike	|T136000:0|t Spell 2120
@@ -23754,6 +23964,11 @@ options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.ancient_corne
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.ankh_of_life	|T0:0|t [Item 1713]
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.arcane_blast	|T136000:0|t Spell 400574
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.arcane_explosion	|T136000:0|t Spell 1449
+options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.arcane_explosion_rank1	|T136000:0|t Spell 1449 (R1)
+options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.arcane_explosion_rank2	|T136000:0|t Spell 8437 (R2)
+options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.arcane_explosion_rank3	|T136000:0|t Spell 8438 (R3)
+options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.arcane_explosion_rank4	|T136000:0|t Spell 8439 (R4)
+options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.arcane_explosion_rank5	|T136000:0|t Spell 10201 (R5)
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.arcane_infused_gem	|T0:0|t [Item 19336]
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.arcane_intellect	|T136000:0|t Spell 1459
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.arcane_missiles	|T136000:0|t Spell 5143
@@ -23809,6 +24024,7 @@ options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.fire_blast	|T
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.fire_ward	|T136000:0|t Spell 543
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.fireball	|T136000:0|t Spell 133
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
+options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.fireball_rank2	|T136000:0|t Spell 143 (R2)
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action	values.flamestrike	|T136000:0|t Spell 2120
@@ -23964,6 +24180,11 @@ options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.ancient_
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.ankh_of_life	|T0:0|t [Item 1713]
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.arcane_blast	|T136000:0|t Spell 400574
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.arcane_explosion	|T136000:0|t Spell 1449
+options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.arcane_explosion_rank1	|T136000:0|t Spell 1449 (R1)
+options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.arcane_explosion_rank2	|T136000:0|t Spell 8437 (R2)
+options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.arcane_explosion_rank3	|T136000:0|t Spell 8438 (R3)
+options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.arcane_explosion_rank4	|T136000:0|t Spell 8439 (R4)
+options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.arcane_explosion_rank5	|T136000:0|t Spell 10201 (R5)
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.arcane_infused_gem	|T0:0|t [Item 19336]
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.arcane_intellect	|T136000:0|t Spell 1459
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.arcane_missiles	|T136000:0|t Spell 5143
@@ -24019,6 +24240,7 @@ options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.fire_bla
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.fire_ward	|T136000:0|t Spell 543
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.fireball	|T136000:0|t Spell 133
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
+options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.fireball_rank2	|T136000:0|t Spell 143 (R2)
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.arcane.Arcane Fire (wowsims.com).lists.action_name	values.flamestrike	|T136000:0|t Spell 2120
@@ -31638,6 +31860,11 @@ options.packs.fire.Fire (wowsims.com).lists.action	values.ancient_cornerstone_gr
 options.packs.fire.Fire (wowsims.com).lists.action	values.ankh_of_life	|T0:0|t [Item 1713]
 options.packs.fire.Fire (wowsims.com).lists.action	values.arcane_blast	|T136000:0|t Spell 400574
 options.packs.fire.Fire (wowsims.com).lists.action	values.arcane_explosion	|T136000:0|t Spell 1449
+options.packs.fire.Fire (wowsims.com).lists.action	values.arcane_explosion_rank1	|T136000:0|t Spell 1449 (R1)
+options.packs.fire.Fire (wowsims.com).lists.action	values.arcane_explosion_rank2	|T136000:0|t Spell 8437 (R2)
+options.packs.fire.Fire (wowsims.com).lists.action	values.arcane_explosion_rank3	|T136000:0|t Spell 8438 (R3)
+options.packs.fire.Fire (wowsims.com).lists.action	values.arcane_explosion_rank4	|T136000:0|t Spell 8439 (R4)
+options.packs.fire.Fire (wowsims.com).lists.action	values.arcane_explosion_rank5	|T136000:0|t Spell 10201 (R5)
 options.packs.fire.Fire (wowsims.com).lists.action	values.arcane_infused_gem	|T0:0|t [Item 19336]
 options.packs.fire.Fire (wowsims.com).lists.action	values.arcane_intellect	|T136000:0|t Spell 1459
 options.packs.fire.Fire (wowsims.com).lists.action	values.arcane_missiles	|T136000:0|t Spell 5143
@@ -31693,6 +31920,7 @@ options.packs.fire.Fire (wowsims.com).lists.action	values.fire_blast	|T136000:0|
 options.packs.fire.Fire (wowsims.com).lists.action	values.fire_ward	|T136000:0|t Spell 543
 options.packs.fire.Fire (wowsims.com).lists.action	values.fireball	|T136000:0|t Spell 133
 options.packs.fire.Fire (wowsims.com).lists.action	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
+options.packs.fire.Fire (wowsims.com).lists.action	values.fireball_rank2	|T136000:0|t Spell 143 (R2)
 options.packs.fire.Fire (wowsims.com).lists.action	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.fire.Fire (wowsims.com).lists.action	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.fire.Fire (wowsims.com).lists.action	values.flamestrike	|T136000:0|t Spell 2120
@@ -31822,14 +32050,14 @@ options.packs.fire.Fire (wowsims.com).lists.actionID	values.0008	|cFFFFD1008.|r 
 options.packs.fire.Fire (wowsims.com).lists.actionID	values.0009	|cFFFFD1009.|r |cff00ccff[Call Action List]|r - |cFFFFD100|cff00ccffevocation|r, if |cffffd100(!action.pyroblast.known||mana.lo<action.pyroblast.cost)|r|r
 options.packs.fire.Fire (wowsims.com).lists.actionID	values.0010	|cFFFFD10010.|r Spell 11366 - |cFFFFD100|cffffd100(buff.heating_up.stack=3&!action.pyroblast.executing)|r|r
 options.packs.fire.Fire (wowsims.com).lists.actionID	values.0011	|cFFFFD10011.|r Spell 2136
-options.packs.fire.Fire (wowsims.com).lists.actionID	values.0012	|cFFFFD10012.|r Spell 2948 - |cFFFFD100|cffffd100((debuff.fire_vulnerability.stack<5||debuff.fire_vulnerability.remains<5)&(debuff.fire_vulnerability.stack<4||!action.scorch.executing))|r|r
-options.packs.fire.Fire (wowsims.com).lists.actionID	values.0013	|cFFFFD10013.|r Spell 1259813 - |cFFFFD100|cffffd100debuff.fire_vulnerability.stack=5|r|r
-options.packs.fire.Fire (wowsims.com).lists.actionID	values.0014	|cFFFFD10014.|r Spell 20572 - |cFFFFD100|cffffd100debuff.fire_vulnerability.stack=5|r|r
-options.packs.fire.Fire (wowsims.com).lists.actionID	values.0015	|cFFFFD10015.|r Spell 20554 - |cFFFFD100|cffffd100debuff.fire_vulnerability.stack=5|r|r
-options.packs.fire.Fire (wowsims.com).lists.actionID	values.0016	|cFFFFD10016.|r [Item 14152] - |cFFFFD100|cffffd100debuff.fire_vulnerability.stack=5|r|r
-options.packs.fire.Fire (wowsims.com).lists.actionID	values.0017	|cFFFFD10017.|r |cff00ccff[Use Items]|r - |cFFFFD100|cffffd100debuff.fire_vulnerability.stack=5|r|r
-options.packs.fire.Fire (wowsims.com).lists.actionID	values.0018	|cFFFFD10018.|r Spell 11129 - |cFFFFD100|cffffd100debuff.fire_vulnerability.stack=5|r|r
-options.packs.fire.Fire (wowsims.com).lists.actionID	values.0019	|cFFFFD10019.|r [Item 5514] - |cFFFFD100|cffffd100debuff.fire_vulnerability.stack=5|r|r
+options.packs.fire.Fire (wowsims.com).lists.actionID	values.0012	|cFFFFD10012.|r Spell 2948 - |cFFFFD100|cffffd100((debuff.fire_vulnerability.stack<5||debuff.fire_vulnerability.remains<5)&(debuff.fire_vulnerability.stack<4||!action.scorch.executing))&talent.improved_scorch.enabled|r|r
+options.packs.fire.Fire (wowsims.com).lists.actionID	values.0013	|cFFFFD10013.|r Spell 1259813 - |cFFFFD100|cffffd100(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)|r|r
+options.packs.fire.Fire (wowsims.com).lists.actionID	values.0014	|cFFFFD10014.|r Spell 20572 - |cFFFFD100|cffffd100(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)|r|r
+options.packs.fire.Fire (wowsims.com).lists.actionID	values.0015	|cFFFFD10015.|r Spell 20554 - |cFFFFD100|cffffd100(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)|r|r
+options.packs.fire.Fire (wowsims.com).lists.actionID	values.0016	|cFFFFD10016.|r [Item 14152] - |cFFFFD100|cffffd100(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)|r|r
+options.packs.fire.Fire (wowsims.com).lists.actionID	values.0017	|cFFFFD10017.|r |cff00ccff[Use Items]|r - |cFFFFD100|cffffd100(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)|r|r
+options.packs.fire.Fire (wowsims.com).lists.actionID	values.0018	|cFFFFD10018.|r Spell 11129 - |cFFFFD100|cffffd100(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)|r|r
+options.packs.fire.Fire (wowsims.com).lists.actionID	values.0019	|cFFFFD10019.|r [Item 5514] - |cFFFFD100|cffffd100(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)|r|r
 options.packs.fire.Fire (wowsims.com).lists.actionID	values.0020	|cFFFFD10020.|r Spell 400574 - |cFFFFD100|cffffd100((!buff.arcane_blast.up||buff.arcane_blast.remains<action.arcane_blast.cast)&!action.arcane_blast.executing)|r|r
 options.packs.fire.Fire (wowsims.com).lists.actionID	values.0021	|cFFFFD10021.|r Spell 5143 - |cFFFFD100|cffffd100buff.missile_barrage.up|r|r
 options.packs.fire.Fire (wowsims.com).lists.actionID	values.0022	|cFFFFD10022.|r Spell 133 - |cFFFFD100|cffffd100(!action.fire_blast.known||cooldown.fire_blast.remains>=action.fireball.cast)|r|r
@@ -31845,6 +32073,11 @@ options.packs.fire.Fire (wowsims.com).lists.action_name	values.ancient_cornersto
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.ankh_of_life	|T0:0|t [Item 1713]
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.arcane_blast	|T136000:0|t Spell 400574
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.arcane_explosion	|T136000:0|t Spell 1449
+options.packs.fire.Fire (wowsims.com).lists.action_name	values.arcane_explosion_rank1	|T136000:0|t Spell 1449 (R1)
+options.packs.fire.Fire (wowsims.com).lists.action_name	values.arcane_explosion_rank2	|T136000:0|t Spell 8437 (R2)
+options.packs.fire.Fire (wowsims.com).lists.action_name	values.arcane_explosion_rank3	|T136000:0|t Spell 8438 (R3)
+options.packs.fire.Fire (wowsims.com).lists.action_name	values.arcane_explosion_rank4	|T136000:0|t Spell 8439 (R4)
+options.packs.fire.Fire (wowsims.com).lists.action_name	values.arcane_explosion_rank5	|T136000:0|t Spell 10201 (R5)
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.arcane_infused_gem	|T0:0|t [Item 19336]
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.arcane_intellect	|T136000:0|t Spell 1459
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.arcane_missiles	|T136000:0|t Spell 5143
@@ -31900,6 +32133,7 @@ options.packs.fire.Fire (wowsims.com).lists.action_name	values.fire_blast	|T1360
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.fire_ward	|T136000:0|t Spell 543
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.fireball	|T136000:0|t Spell 133
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
+options.packs.fire.Fire (wowsims.com).lists.action_name	values.fireball_rank2	|T136000:0|t Spell 143 (R2)
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.fire.Fire (wowsims.com).lists.action_name	values.flamestrike	|T136000:0|t Spell 2120
@@ -32178,6 +32412,11 @@ options.packs.fire.Frostfire (wowsims.com).lists.action	values.ancient_cornersto
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.ankh_of_life	|T0:0|t [Item 1713]
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.arcane_blast	|T136000:0|t Spell 400574
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.arcane_explosion	|T136000:0|t Spell 1449
+options.packs.fire.Frostfire (wowsims.com).lists.action	values.arcane_explosion_rank1	|T136000:0|t Spell 1449 (R1)
+options.packs.fire.Frostfire (wowsims.com).lists.action	values.arcane_explosion_rank2	|T136000:0|t Spell 8437 (R2)
+options.packs.fire.Frostfire (wowsims.com).lists.action	values.arcane_explosion_rank3	|T136000:0|t Spell 8438 (R3)
+options.packs.fire.Frostfire (wowsims.com).lists.action	values.arcane_explosion_rank4	|T136000:0|t Spell 8439 (R4)
+options.packs.fire.Frostfire (wowsims.com).lists.action	values.arcane_explosion_rank5	|T136000:0|t Spell 10201 (R5)
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.arcane_infused_gem	|T0:0|t [Item 19336]
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.arcane_intellect	|T136000:0|t Spell 1459
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.arcane_missiles	|T136000:0|t Spell 5143
@@ -32233,6 +32472,7 @@ options.packs.fire.Frostfire (wowsims.com).lists.action	values.fire_blast	|T1360
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.fire_ward	|T136000:0|t Spell 543
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.fireball	|T136000:0|t Spell 133
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
+options.packs.fire.Frostfire (wowsims.com).lists.action	values.fireball_rank2	|T136000:0|t Spell 143 (R2)
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.fire.Frostfire (wowsims.com).lists.action	values.flamestrike	|T136000:0|t Spell 2120
@@ -32360,13 +32600,13 @@ options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0006	|cFFFFD100
 options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0007	|cFFFFD1007.|r |cff00ccff[Use Defensive Items]|r - |cFFFFD100|cffffd100health.known&health.pct<=settings.use_defensive_items_health|r|r
 options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0008	|cFFFFD1008.|r Spell 2139 - |cFFFFD100|cffffd100target.casting|r|r
 options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0009	|cFFFFD1009.|r |cff00ccff[Call Action List]|r - |cFFFFD100|cff00ccffevocation|r, if |cffffd100(!action.pyroblast.known||mana.lo<action.pyroblast.cost)|r|r
-options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0010	|cFFFFD10010.|r Spell 2948 - |cFFFFD100|cffffd100((debuff.fire_vulnerability.stack<5||debuff.fire_vulnerability.remains<5)&(debuff.fire_vulnerability.stack<4||!action.scorch.executing))|r|r
-options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0011	|cFFFFD10011.|r Spell 1259813 - |cFFFFD100|cffffd100debuff.fire_vulnerability.stack=5|r|r
-options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0012	|cFFFFD10012.|r Spell 20572 - |cFFFFD100|cffffd100debuff.fire_vulnerability.stack=5|r|r
-options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0013	|cFFFFD10013.|r Spell 20554 - |cFFFFD100|cffffd100debuff.fire_vulnerability.stack=5|r|r
-options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0014	|cFFFFD10014.|r [Item 14152] - |cFFFFD100|cffffd100debuff.fire_vulnerability.stack=5|r|r
-options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0015	|cFFFFD10015.|r |cff00ccff[Use Items]|r - |cFFFFD100|cffffd100debuff.fire_vulnerability.stack=5|r|r
-options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0016	|cFFFFD10016.|r [Item 5514] - |cFFFFD100|cffffd100debuff.fire_vulnerability.stack=5|r|r
+options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0010	|cFFFFD10010.|r Spell 2948 - |cFFFFD100|cffffd100((debuff.fire_vulnerability.stack<5||debuff.fire_vulnerability.remains<5)&(debuff.fire_vulnerability.stack<4||!action.scorch.executing))&talent.improved_scorch.enabled|r|r
+options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0011	|cFFFFD10011.|r Spell 1259813 - |cFFFFD100|cffffd100(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)|r|r
+options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0012	|cFFFFD10012.|r Spell 20572 - |cFFFFD100|cffffd100(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)|r|r
+options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0013	|cFFFFD10013.|r Spell 20554 - |cFFFFD100|cffffd100(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)|r|r
+options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0014	|cFFFFD10014.|r [Item 14152] - |cFFFFD100|cffffd100(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)|r|r
+options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0015	|cFFFFD10015.|r |cff00ccff[Use Items]|r - |cFFFFD100|cffffd100(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)|r|r
+options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0016	|cFFFFD10016.|r [Item 5514] - |cFFFFD100|cffffd100(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)|r|r
 options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0017	|cFFFFD10017.|r Spell 11366 - |cFFFFD100|cffffd100(buff.heating_up.stack=3&!action.pyroblast.executing)|r|r
 options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0018	|cFFFFD10018.|r Spell 2136 - |cFFFFD100|cffffd100buff.fingers_of_frost.stack<2|r|r
 options.packs.fire.Frostfire (wowsims.com).lists.actionID	values.0019	|cFFFFD10019.|r Spell 401502
@@ -32382,6 +32622,11 @@ options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.ancient_corn
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.ankh_of_life	|T0:0|t [Item 1713]
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.arcane_blast	|T136000:0|t Spell 400574
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.arcane_explosion	|T136000:0|t Spell 1449
+options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.arcane_explosion_rank1	|T136000:0|t Spell 1449 (R1)
+options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.arcane_explosion_rank2	|T136000:0|t Spell 8437 (R2)
+options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.arcane_explosion_rank3	|T136000:0|t Spell 8438 (R3)
+options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.arcane_explosion_rank4	|T136000:0|t Spell 8439 (R4)
+options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.arcane_explosion_rank5	|T136000:0|t Spell 10201 (R5)
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.arcane_infused_gem	|T0:0|t [Item 19336]
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.arcane_intellect	|T136000:0|t Spell 1459
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.arcane_missiles	|T136000:0|t Spell 5143
@@ -32437,6 +32682,7 @@ options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.fire_blast	|
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.fire_ward	|T136000:0|t Spell 543
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.fireball	|T136000:0|t Spell 133
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
+options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.fireball_rank2	|T136000:0|t Spell 143 (R2)
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.fire.Frostfire (wowsims.com).lists.action_name	values.flamestrike	|T136000:0|t Spell 2120
@@ -32793,6 +33039,11 @@ options.packs.frost.Frost (wowsims.com).lists.action	values.ancient_cornerstone_
 options.packs.frost.Frost (wowsims.com).lists.action	values.ankh_of_life	|T0:0|t [Item 1713]
 options.packs.frost.Frost (wowsims.com).lists.action	values.arcane_blast	|T136000:0|t Spell 400574
 options.packs.frost.Frost (wowsims.com).lists.action	values.arcane_explosion	|T136000:0|t Spell 1449
+options.packs.frost.Frost (wowsims.com).lists.action	values.arcane_explosion_rank1	|T136000:0|t Spell 1449 (R1)
+options.packs.frost.Frost (wowsims.com).lists.action	values.arcane_explosion_rank2	|T136000:0|t Spell 8437 (R2)
+options.packs.frost.Frost (wowsims.com).lists.action	values.arcane_explosion_rank3	|T136000:0|t Spell 8438 (R3)
+options.packs.frost.Frost (wowsims.com).lists.action	values.arcane_explosion_rank4	|T136000:0|t Spell 8439 (R4)
+options.packs.frost.Frost (wowsims.com).lists.action	values.arcane_explosion_rank5	|T136000:0|t Spell 10201 (R5)
 options.packs.frost.Frost (wowsims.com).lists.action	values.arcane_infused_gem	|T0:0|t [Item 19336]
 options.packs.frost.Frost (wowsims.com).lists.action	values.arcane_intellect	|T136000:0|t Spell 1459
 options.packs.frost.Frost (wowsims.com).lists.action	values.arcane_missiles	|T136000:0|t Spell 5143
@@ -32848,6 +33099,7 @@ options.packs.frost.Frost (wowsims.com).lists.action	values.fire_blast	|T136000:
 options.packs.frost.Frost (wowsims.com).lists.action	values.fire_ward	|T136000:0|t Spell 543
 options.packs.frost.Frost (wowsims.com).lists.action	values.fireball	|T136000:0|t Spell 133
 options.packs.frost.Frost (wowsims.com).lists.action	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
+options.packs.frost.Frost (wowsims.com).lists.action	values.fireball_rank2	|T136000:0|t Spell 143 (R2)
 options.packs.frost.Frost (wowsims.com).lists.action	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.frost.Frost (wowsims.com).lists.action	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.frost.Frost (wowsims.com).lists.action	values.flamestrike	|T136000:0|t Spell 2120
@@ -32998,6 +33250,11 @@ options.packs.frost.Frost (wowsims.com).lists.action_name	values.ancient_corners
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.ankh_of_life	|T0:0|t [Item 1713]
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.arcane_blast	|T136000:0|t Spell 400574
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.arcane_explosion	|T136000:0|t Spell 1449
+options.packs.frost.Frost (wowsims.com).lists.action_name	values.arcane_explosion_rank1	|T136000:0|t Spell 1449 (R1)
+options.packs.frost.Frost (wowsims.com).lists.action_name	values.arcane_explosion_rank2	|T136000:0|t Spell 8437 (R2)
+options.packs.frost.Frost (wowsims.com).lists.action_name	values.arcane_explosion_rank3	|T136000:0|t Spell 8438 (R3)
+options.packs.frost.Frost (wowsims.com).lists.action_name	values.arcane_explosion_rank4	|T136000:0|t Spell 8439 (R4)
+options.packs.frost.Frost (wowsims.com).lists.action_name	values.arcane_explosion_rank5	|T136000:0|t Spell 10201 (R5)
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.arcane_infused_gem	|T0:0|t [Item 19336]
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.arcane_intellect	|T136000:0|t Spell 1459
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.arcane_missiles	|T136000:0|t Spell 5143
@@ -33053,6 +33310,7 @@ options.packs.frost.Frost (wowsims.com).lists.action_name	values.fire_blast	|T13
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.fire_ward	|T136000:0|t Spell 543
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.fireball	|T136000:0|t Spell 133
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.fireball_rank1	|T136000:0|t Spell 133 (R1)
+options.packs.frost.Frost (wowsims.com).lists.action_name	values.fireball_rank2	|T136000:0|t Spell 143 (R2)
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.flame_walkers	|T0:0|t [Item 18047]
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.flamebreak_talisman	|T0:0|t [Item 280071]
 options.packs.frost.Frost (wowsims.com).lists.action_name	values.flamestrike	|T136000:0|t Spell 2120
@@ -42703,6 +42961,7 @@ options.toggles.troubleshooting.snapshot.key	name	Snapshot
 ~message	/rekili fix toggles	Movement: ON
 ~message	/rekili fix toggles	Potions: ON
 ~message	/rekili help	/rek plan for encounter timing, /rek review for the last fight, /rek train for practice.
+~message	/rekili help	/rek queue [on|off|100-400] for the spell queue cue, /rek mage for Mage controls.
 ~message	/rekili help	/rek why explains the current pick. /rek perf [on/off] reports performance.
 ~message	/rekili help	Display Mode Control (currently |cFFFFD100automatic|r):\n - Toggle Mode: |cFFFFD100/rek set mode|r\n - Set specific mode:\n   - |cFFFFD100/rek set mode automatic|r\n   - |cFFFFD100/rek set mode single|r\n   - |cFFFFD100/rek set mode aoe|r\n   - |cFFFFD100/rek set mode dual|r\n   - |cFFFFD100/rek set mode reactive|r\n\n
 ~message	/rekili help	Other available commands:\n - |cFFFFD100/rekili priority|r - View or change priority settings\n - |cFFFFD100/rekili profile|r - View or change profiles\n - |cFFFFD100/rekili move|r - Unlock or lock the UI for positioning\n - |cFFFFD100/rekili enable|r or |cFFFFD100/rekili disable|r - Enable or disable the addon\n
@@ -42738,6 +42997,7 @@ options.toggles.troubleshooting.snapshot.key	name	Snapshot
 ~message	/rekili profile	Use |cFFFFD100/rekili profile name|r to swap profiles. Valid profile names are:\n - |cFFFFD100Default|r |cFF00FF00(current)|r
 ~message	/rekili profile Nope	Invalid profile name. Please choose a valid profile.
 ~message	/rekili set	/rek plan for encounter timing, /rek review for the last fight, /rek train for practice.
+~message	/rekili set	/rek queue [on|off|100-400] for the spell queue cue, /rek mage for Mage controls.
 ~message	/rekili set	/rek why explains the current pick. /rek perf [on/off] reports performance.
 ~message	/rekili set	Display Mode Control (currently |cFFFFD100automatic|r):\n - Toggle Mode: |cFFFFD100/rek set mode|r\n - Set specific mode:\n   - |cFFFFD100/rek set mode automatic|r\n   - |cFFFFD100/rek set mode single|r\n   - |cFFFFD100/rek set mode aoe|r\n   - |cFFFFD100/rek set mode dual|r\n   - |cFFFFD100/rek set mode reactive|r\n\n
 ~message	/rekili set	Other available commands:\n - |cFFFFD100/rekili priority|r - View or change priority settings\n - |cFFFFD100/rekili profile|r - View or change profiles\n - |cFFFFD100/rekili move|r - Unlock or lock the UI for positioning\n - |cFFFFD100/rekili enable|r or |cFFFFD100/rekili disable|r - Enable or disable the addon\n

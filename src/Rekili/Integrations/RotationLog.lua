@@ -10,7 +10,7 @@ ns.RotationLog = Log
 local CAPACITY = 24000
 local SAVED = "RekiliRotationLog"
 local store, combat, mage
-local shown, casts, guids = {}, {}, {}
+local shown, casts, guids, requests = {}, {}, {}, {}
 local nextCast = 1
 local lastMana, lastMax, lastAuras
 local floor, abs = math.floor, math.abs
@@ -29,6 +29,7 @@ local function castKey(guid)
         local old = guids[nextCast]
         if old then
             casts[old] = nil
+            requests[old] = nil
         end
         guids[nextCast] = guid
         nextCast = nextCast % 64 + 1
@@ -70,6 +71,9 @@ end
 
 -- RK1 | sequence | monotonic ms | local time | event | display | cast | spell |
 -- action | predicted cost | expected press ms | observed mana | max | estimate | lower bound | auras
+-- SHOW cast = 1 for an explicitly recommended mana-saving R1, otherwise empty.
+-- BEGIN action = world latency (ms). START/SUCCESS due = observed GCD end (ms),
+-- or empty if the client hid the timer. CHANNEL_* due is still the channel end.
 local fields = { "RK1" }
 local function write(event, now, display, cast, spell, action, cost, due)
     local mana, maximum = F.ObservedMana()
@@ -131,12 +135,12 @@ function Log.Display(d, out, now)
     if not active() then
         return
     end
-    local name = d.id
     local rec = visible(d, out)
     if not rec then
-        Log.Hide(name)
+        Log.Hide(d.id)
         return
     end
+    local name = d.id
     local key, id = rec.actionName, rec.actionID
     local ability = registry.Abilities()[key]
     if id > 0 and not (ability and ability.variantOf) then
@@ -147,13 +151,22 @@ function Log.Display(d, out, now)
     -- Keep the first presentation, changes in price and meaningful retiming.
     local wait = due and due > ms(now) + 50 and due or 0
     local prev = shown[name]
-    if prev and prev.id == id and prev.key == key and prev.cost == rec.cost and abs(prev.wait - wait) < 100 then
+    local saving = mage and key == "fireball_rank1" and rec.label == "R1 · Mana" or false -- l10n: verbatim
+    if
+        prev
+        and prev.id == id
+        and prev.key == key
+        and prev.cost == rec.cost
+        and prev.saving == saving
+        and abs(prev.wait - wait) < 100
+    then
         return
     end
     local entry = prev or {}
     entry.id, entry.key, entry.cost, entry.wait = id, key, rec.cost, wait
+    entry.saving = saving
     shown[name] = entry
-    write("SHOW", now, name, nil, id, key, rec.cost, due)
+    write("SHOW", now, name, saving and 1 or nil, id, key, rec.cost, due)
 end
 
 local function reset()
@@ -161,6 +174,7 @@ local function reset()
     wipe(shown)
     wipe(casts)
     wipe(guids)
+    wipe(requests)
     lastMana, lastMax, lastAuras = nil, nil, nil
     if active() then
         write("WORLD", F.GetTime())
@@ -182,7 +196,8 @@ local function combatEvent(event)
     combat = event == "PLAYER_REGEN_DISABLED"
     if active() then
         if combat then
-            write("BEGIN", F.GetTime(), Log.practice and "practice", nil, Rekili.Engine.Output.status.specID)
+            local _, _, _, latency = F.GetNetStats()
+            write("BEGIN", F.GetTime(), Log.practice and "practice", nil, Rekili.Engine.Output.status.specID, latency)
         else
             write("END", F.GetTime())
         end
@@ -190,6 +205,21 @@ local function combatEvent(event)
 end
 ns.RegisterEvent("PLAYER_REGEN_DISABLED", combatEvent)
 ns.RegisterEvent("PLAYER_REGEN_ENABLED", combatEvent)
+
+local function life(event)
+    if mage and combat and active() then
+        if event == "PLAYER_ALIVE" then
+            local ghost = F.UnitIsDeadOrGhost("player")
+            if F.issecretvalue(ghost) or ghost then
+                return
+            end
+        end
+        write(event == "PLAYER_DEAD" and "DEAD" or "ALIVE", F.GetTime())
+    end
+end
+ns.RegisterEvent("PLAYER_DEAD", life)
+ns.RegisterEvent("PLAYER_ALIVE", life)
+ns.RegisterEvent("PLAYER_UNGHOST", life)
 
 -- Preserve the RK1 field count and omit the boss name. ENCOUNTER_START
 -- can precede BEGIN and the result can follow END.
@@ -240,16 +270,38 @@ local function spellcast(event, unit, a, b, c)
     if not combat and not next(shown) and not casts[guid] then
         return
     end
+    if mage and guid and event ~= "UNIT_SPELLCAST_SENT" and (F.issecretvalue(spell) or spell == nil) then
+        -- Only reuse a spell the player requested under this exact cast GUID.
+        spell = requests[guid]
+    end
     if not F.issecretvalue(spell) and type(spell) == "number" then
-        local due
+        local now, due, kind = F.GetTime()
         if event == "UNIT_SPELLCAST_CHANNEL_START" or event == "UNIT_SPELLCAST_CHANNEL_UPDATE" then
             -- A hidden or unrelated timer must invalidate the previous reading.
             local _, _, _, from, to, _, _, id = F.UnitChannelInfo("player")
             if id == spell and from and to and to > from then
                 due = floor(to + 0.5)
             end
+        elseif event == "UNIT_SPELLCAST_START" or event == "UNIT_SPELLCAST_SUCCEEDED" then
+            local ability = registry.Abilities()[spell]
+            if ability and ability.gcd == "off" then
+                kind = "off"
+            else
+                local start, duration, free = F.ObservedGCD()
+                if start and abs(now - start) <= 0.25 then
+                    due = ms(start + duration)
+                elseif free and event == "UNIT_SPELLCAST_SUCCEEDED" then
+                    kind = "free"
+                end
+            end
         end
-        write(phases[event], F.GetTime(), nil, castKey(guid), spell, nil, nil, due)
+        local key = castKey(guid)
+        if mage and key and event == "UNIT_SPELLCAST_SENT" then
+            requests[guid] = spell
+        end
+        write(phases[event], now, nil, key, spell, kind, nil, due)
+    elseif combat then
+        write("UNKNOWN", F.GetTime())
     end
 end
 for event in pairs(phases) do
@@ -272,6 +324,9 @@ function Log.Command(arg)
         return
     end
     if arg == "clear" then
+        if Rekili.ClearMageHistory then
+            Rekili:ClearMageHistory()
+        end
         ns.Supplies.StopEncounter()
         wipe(store.rows)
         store.seq = 0
@@ -283,6 +338,7 @@ function Log.Command(arg)
         wipe(shown)
         wipe(casts)
         wipe(guids)
+        wipe(requests)
     elseif arg == "on" or arg == "off" then
         if store.enabled ~= (arg == "on") then
             ns.Supplies.StopEncounter()

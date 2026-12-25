@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Open `/rek mage` for ten Jasnah priorities, including Scorch, Scorch AoE, Frostfire and Frost without Winter’s Chill. Choose Arcane stacks and filler, tune mana safeguards, and manage AoE, threat and school immunities.
+- Jasnah uses Frontier priorities and the closest talent build by default. Existing manual choices and explicit opt-outs are preserved. Use `/rek mage frontier off` for standard priorities.
+- Mage alerts now appear on the main Rekili display. The separate Mage display and its controls have been removed. Configure reminders with `/rek mage hints`. Water offers remain opt-in and players confirm their own trades.
+- The next spell keeps its icon, key and tooltip without the “Next” caption in combat and in the workshop.
+- Use `/rek mage boss` to save a boss plan or compare recent attempts. The optional starting plans cover 131 encounters. Personal plans and labels stay with the selected rotation.
+- `/rek queue` adjusts the queue cue without changing the client setting. `/rek review` now shows measured gaps and differences by spell.
+- Fire and Frostfire no longer try to stack Fire Vulnerability without Improved Scorch. Personal Fire Vulnerability and Winter’s Chill exclude another Mage’s applications.
+
 - The compact HUD computes only the two base recommendations it shows when all listeners support the shorter queue. Confirmed proc changes can prompt an earlier update. Use `/rek perf on` to watch update times and `/rek why` to inspect the current rule.
 - Switch between Detailed, Raid and Minimal tracker layouts. Pin effects, preview resource costs, adjust crystal flashes and drag icons in the workshop. Save and share appearances in the HUD library.
 - Use `/rek review` to compare recorded recommendations and casts after a fight, or `/rek train` to open the next practice report automatically.

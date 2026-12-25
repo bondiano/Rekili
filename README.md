@@ -64,13 +64,17 @@ For offline analysis, use `/reload` or log out. The [comparison tool](docs/rotat
 
 ## Mage and Priest rotations
 
-An exact 32/16/3 Mage build defaults to Jasnah Arcane/Pyroblast. A manually selected priority keeps precedence.
+Open `/rek mage` for Jasnah's ten priorities, rotation-specific keys, Arcane stack targets, mana safeguards, AoE and school rules, and boss plans. Frontier priorities and closest-build selection are enabled by default. Use `/rek mage hints` to configure alerts on Rekili's main display, and `/rek trackers` to adjust the layout. Use `/rek mage frontier off` for standard priorities. Water offers in group trades are opt-in and always require you to confirm the trade. [Mage controls and macros (Russian)](docs/jasnah-mage-ru.md)
+
+Use `/rek queue` to inspect the spell queue cue. Set a lead of 100–400 ms or turn it off. The cue respects the client's shorter queue window. Check observed gaps in `/rek review` and the last six attempts per boss and difficulty in `/rek mage grade`.
+
+The default **Closest build** setting compares individual talent ranks against eight builds. Use `/rek mage rotation closest` to re-enable it. Use `/rek mage rotation auto` to restore the usual class selectors. A manually selected priority keeps precedence.
 
 The bundled `Rekili_JasnahMage` module contains our [Frost](https://www.wowhead.com/forever/guide/classes/mage/frost/rotation-cooldowns-pve-dps) and [Arcane Fire](https://www.wowhead.com/forever/guide/classes/mage/arcane/rotation-cooldowns-pve-dps) priorities, plus the Pure Arcane and Fire packs. In `/rekili` → `Priorities`, look for packs named `Jasnah …`.
 
 In `Jasnah Arcane/Pyroblast 32/16/3`, an amber bar beside the first icon stays visible while you channel Arcane Missiles. Its five sections show time remaining. Wait for the bar to disappear before starting the next cast if you can stand still. To see Mana Gem recommendations while Potions is off, set Mana Gem → Require Toggle to Cooldowns in the Arcane item settings.
 
-Enable **Potions** for the Jasnah packs to suggest missing flask and elixir buffs before a boss and usable items during combat. An early Mana Ruby starts the shared cooldown. Dark Rune and Demonic Rune take priority over smaller gems when health is visible and at least 70% and 2,500 HP. Skip the rune if you expect incoming damage. The packs reserve potions for mana on long fights and can suggest spell power during a short burst or against an elemental. [Mage log analysis and simulation results (Russian)](docs/research/2026-12-24-forever-mage.md)
+With standard Jasnah priorities, enable **Potions** to suggest missing flask and elixir buffs before a boss and usable items during combat. An early Mana Ruby starts the shared cooldown. Dark Rune and Demonic Rune take priority over smaller gems when health is visible and at least 70% and 2,500 HP. Skip the rune if you expect incoming damage. The packs reserve potions for mana on long fights and can suggest spell power during a short burst or against an elemental. [Mage log analysis and simulation results (Russian)](docs/research/2026-12-24-forever-mage.md)
 
 After a boss kill or wipe with this pack, a private window opens once you leave combat. It shows your damage across all targets divided by encounter time, a cast timeline and up to two suggestions for the next pull. If the meter cannot be matched to the fight, DPS stays blank. Select **Details** for more timings. Early missile stops are measured against the channel timer and can reflect latency or movement. Check the combat log to confirm hits.
 

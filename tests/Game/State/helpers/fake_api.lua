@@ -192,6 +192,8 @@ function M.new()
         handlers = {},
         unitSpeed = {}, -- [unit] = speed for UnitAttackSpeed of a unit other than the player (default: secret)
         unitIs = {}, -- [unit] = the token UnitIsUnit(unit, x) is true for (SECRET: a secret answer)
+        resistance = {}, -- [school index] = current target's total resistance
+        threatPercent = {}, -- [unit] = scaled threat percentage or SECRET
         names = {}, -- [unit] = UnitName (default "Player" for the player, else "Unit"; SECRET: a secret answer)
         friendly = {}, -- [unit] = true: UnitCanAttack("player", unit) false, UnitIsFriend true (default: hostile)
         -- the plate count's unit reads (T1): [unit] = UnitIsPlayer's, UnitInParty's, UnitInRaid's, IsActionInRange's
@@ -586,6 +588,7 @@ function M.new()
         return id or nil -- false: a path the client lacks
     end
     api.GetMacroSpell, api.GetMacroItem = none, none
+    api.GetActionText, api.GetMacroBody, api.GetMacroIndexByName = none, none, zero
     api.GetSpecializationInfoByID, api.GetStablePetInfo = none, none
     api.GetInboxHeaderInfo, api.GetInboxItem = none, none
     function api.GetInboxNumItems()
@@ -595,6 +598,14 @@ function M.new()
         return ctl.inventory[slot]
     end
     api.UnitPhaseReason, api.UnitThreatSituation, api.UnitTokenFromGUID = none, none, none
+    function api.UnitResistance(unit, school)
+        if unit == "target" then
+            return 0, ctl.resistance[school]
+        end
+    end
+    function api.UnitDetailedThreatSituation(_, unit)
+        return false, 0, ctl.threatPercent[unit]
+    end
     function api.IsActionInRange(_, unit) -- ctl.actionInRange[unit] when set (SECRET: a secret answer); else nothing
         return ctl.actionInRange[unit]
     end

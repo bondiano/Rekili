@@ -11,7 +11,7 @@ if class ~= "MAGE" then
 end
 
 local SHARE_FORMAT = "Rekili:1"
-local DEFAULT_VERSION = 20261224002
+local DEFAULT_VERSION = 20261225002
 local registered = false
 
 local function mutePackBanners()
@@ -39,6 +39,144 @@ local function mutePackBanners()
     end
 end
 
+-- Compare allocated ranks in Forever tree order, independent of client language.
+-- Equal totals make the sum of shared points equivalent to the smallest rank distance.
+local trees = {
+    {
+        "wand_specialization",
+        "improved_channeling",
+        "arcane_resilience",
+        "arcane_subtlety",
+        "magic_absorption",
+        "arcane_concentration",
+        "missile_barrage",
+        "arcane_geometry",
+        "arcane_impact",
+        "arcane_blast",
+        "arcane_shielding",
+        "improved_counterspell",
+        "arcane_meditation",
+        "arcane_wrath",
+        "presence_of_mind",
+        "arcane_mind",
+        "arcane_instability",
+        "arcane_power",
+    },
+    {
+        "incineration",
+        "improved_fireball",
+        "ignite",
+        "flame_throwing",
+        "impact_talent",
+        "burning_soul",
+        "improved_flamestrike",
+        "pyroblast",
+        "wake_of_fire",
+        "improved_scorch",
+        "improved_fire_ward",
+        "heating_up",
+        "master_of_elements",
+        "critical_mass",
+        "blast_wave",
+        "fire_power",
+        "combustion",
+    },
+    {
+        "frost_warding",
+        "improved_frostbolt",
+        "elemental_precision",
+        "ice_shards",
+        "frostbite",
+        "improved_frost_nova",
+        "permafrost",
+        "frost_channeling",
+        "improved_blizzard",
+        "ice_lance",
+        "arctic_reach",
+        "ice_block",
+        "shatter",
+        "improved_cone_of_cold",
+        "cold_snap",
+        "fingers_of_frost",
+        "winters_chill_talent",
+        "ice_barrier",
+    },
+}
+local function registerClosest(kit)
+    local builds, noChill, arcane, arcaneFire = {}, nil
+    local function points(build)
+        local ranks, tree = {}, 0
+        for digits in (build .. "-"):gmatch("(%d*)%-") do
+            tree = tree + 1
+            for pos = 1, #digits do
+                local n = tonumber(digits:sub(pos, pos))
+                if n > 0 then
+                    ranks[trees[tree][pos]] = n
+                end
+            end
+        end
+        return ranks
+    end
+    for _, pack in ipairs(addon.packs) do
+        if pack.build then
+            local row = { pack = pack, points = points(pack.build) }
+            if pack.id == "jasnah-mage-frost-9-5-37" then
+                -- Frontier puts two more points into Frost Channeling.
+                row.alternate = points("203205-3-053500031121331251")
+            elseif pack.name == addon.arcaneFireName then
+                arcaneFire = pack
+            elseif pack.spec == "arcane" then
+                arcane = pack
+            end
+            builds[#builds + 1] = row
+        elseif pack.id == "jasnah-mage-frost-no-wc" then
+            noChill = pack
+        end
+    end
+    function addon.SpellBuild()
+        if client.IsPlayerSpell(client.KnownSpellID(1326079) or 1326079) then
+            return client.IsPlayerSpell(client.KnownSpellID(11366) or 11366) and arcaneFire or arcane
+        end
+    end
+    local function nearest(ranks, a, b, c)
+        local frontier = addon.Character().frontier
+        if frontier and a + b + c == 0 then
+            return addon.SpellBuild()
+        end
+        if c > a and c > b and ranks.ice_barrier.rank > 0 and ranks.winters_chill_talent.rank == 0 then
+            return noChill
+        end
+        local best, score = nil, 0
+        for _, row in ipairs(builds) do
+            local same = 0
+            for k, n in pairs(frontier and row.alternate or row.points) do
+                same = same + math.min(n, ranks[k].rank)
+            end
+            -- In Frontier the two Frost templates come last, in reverse order.
+            if same > score or frontier and same == score and best and best.spec == "frost" then
+                best, score = row.pack, same
+            end
+        end
+        if best and best.spec == "frost" and ranks.winters_chill_talent.rank == 0 then
+            return noChill
+        end
+        return best
+    end
+    -- The core checks manual selections first. These selectors only run at
+    -- specialization changes, never during the recommendation loop.
+    for i, pack in ipairs(addon.packs) do
+        if pack.build or pack == noChill then
+            local target = { spec = pack.spec, pack = pack.name }
+            kit:RegisterSelector("jasnah_closest_" .. i, target, function(a, b, c)
+                -- Selectors.lua supplies the talent cursor.
+                -- luacheck: read globals talent
+                return addon.Character().nearest == true and nearest(talent, a, b, c) == pack
+            end)
+            table.insert(kit.selectors, 1, table.remove(kit.selectors))
+        end
+    end
+end
+
 local function registerPacks()
     if registered then
         return true
@@ -61,8 +199,15 @@ local function registerPacks()
     kit:RegisterAura("power_overwhelming", { id = 1293537, shared = "player", dot = "debuff" })
     kit:RegisterCostMod({ aura = "power_overwhelming", playerDebuff = true, pct = -1 })
     addon.RegisterConsumables(Rekili, kit)
+    if addon.RegisterTargets then
+        addon.RegisterTargets(Rekili, kit)
+    end
+    if addon.RegisterStrategy then
+        addon.RegisterStrategy(Rekili, kit)
+    end
 
     for index, pack in ipairs(addon.packs) do
+        addon.ByName[pack.name] = pack
         local version = pack.version or DEFAULT_VERSION
         local serialized = serializer:Serialize({
             format = SHARE_FORMAT,
@@ -82,12 +227,13 @@ local function registerPacks()
         packIDs[pack.name] = pack.id
         if pack.matches then
             kit:RegisterSelector("jasnah_mage_" .. index, { spec = pack.spec, pack = pack.name }, pack.matches)
-            -- First match wins. Test 32/16/3 before the class selector for any Arcane build with Heating Up.
-            if pack.name == addon.arcaneFireName then
+            -- More specific talent matches precede their broader class selectors.
+            if pack.first or pack.name == addon.arcaneFireName then
                 table.insert(kit.selectors, 1, table.remove(kit.selectors))
             end
         end
     end
+    registerClosest(kit)
     if kit.RegisterPackIDs then
         kit:RegisterPackIDs(packIDs)
     end

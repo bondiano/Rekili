@@ -203,6 +203,7 @@ local function ReadKeybindings()
     if ns.Buttons then ns.Buttons.Rescan() end
 end
 ns.ReadKeybindings = ReadKeybindings
+Rekili.ScanBindings = ReadKeybindings
 
 -- Page 0 is a provider's "on screen now". A class kit can prioritize
 -- different pages as the simulated state changes. Its page lists are reused.
@@ -212,6 +213,10 @@ function Rekili:GetBindingForAction( key, display, i )
     if not key then return "" end
     local ability = class.abilities[ key ]
     key = ability and ability.key or key
+
+    local labels = self.RotationBindings
+    local manual = labels and labels.Override( key )
+    if manual then return manual end
 
     local spec = state.spec.id
     local settings = spec and rawget( Rekili.Engine.settings.specs, spec )

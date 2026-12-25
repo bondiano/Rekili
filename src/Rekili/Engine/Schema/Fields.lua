@@ -572,6 +572,7 @@ row(
     { enum = { "buff", "debuff" } }
 )
 row("aura", "shared", "string", nil, "the unit whose aura of anyone's casting it reads")
+row("aura", "personal", "bool", false, "only count target aura stacks applied by the player")
 row("aura", "generate", "fn", nil, "fills the aura's state itself")
 row("aura", "meta", "table", nil, "named state functions read through the aura")
 row("aura", "alias", "list:aura", nil, "the auras this one stands for")

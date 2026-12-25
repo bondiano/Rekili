@@ -1,6 +1,13 @@
 A_Admin.SetManualClock(GetTime())
 A_Admin.SetPlayerLevel(60)
 
+test("Jasnah defaults to Frontier priorities and the existing display", function()
+    assertTrue(_G.RekiliJasnahDB.frontier)
+    assertTrue(_G.RekiliJasnahDB.nearest)
+    assertEquals(nil, _G.RekiliJasnahDB.display.enabled)
+    assertEquals(nil, _G.RekiliMageHUD)
+end)
+
 test("Jasnah Mage conditions compile and run in the rotation environment", function()
     local checked = 0
     for id, script in pairs(Rekili.Scripts.DB) do
@@ -45,7 +52,12 @@ local function withMage(packName, spells, scenario)
         assertEquals(action, button.lastAction)
     end
 
+    -- These scenarios exercise the explicitly selected standard priorities.
+    local frontier = _G.RekiliJasnahDB.frontier
     local ok, err = pcall(function()
+        if frontier then
+            Rekili:CmdLine("mage frontier off")
+        end
         assertTrue(Rekili:ActivatePack(pack.spec, packName))
         for _, spellID in ipairs(spells) do
             A_Admin.LearnSpell(spellID)
@@ -77,6 +89,9 @@ local function withMage(packName, spells, scenario)
         A_Admin.UnlearnSpell(spellID)
     end
     A_Admin.FireEvent("SPELLS_CHANGED")
+    if frontier then
+        Rekili:CmdLine("mage frontier on")
+    end
     assert(ok, err)
 end
 
@@ -164,6 +179,7 @@ test("The compact HUD shows the actual second spell beside the glowing current p
         assertTrue(out.count >= 2)
         assertTrue(panel.main.light:IsShown())
         assertTrue(panel.next:IsVisible())
+        assertEquals(nil, panel.next.caption)
         assertEquals(out.recs[2].iconOverride or out.recs[2].texture, panel.next.Image)
         assertEquals(false, panel.next.light:IsShown())
         assertTrue(panel.main:GetRight() < panel.next:GetLeft())
@@ -368,14 +384,8 @@ test("Arcane/Pyroblast reviews bosses out of combat, expands and recalls the rea
         _G.SlashCmdList.ACECONSOLE_JASNAH("boss")
         assertTrue(panel:IsVisible())
         local compact = panel:GetHeight()
-        local close, details
-        for _, child in ipairs({ panel:GetChildren() }) do
-            if child:GetWidth() > 80 then
-                details = child
-            else
-                close = child
-            end
-        end
+        local close, details = panel.close, panel.details
+        assertTrue(panel.plan:IsVisible())
         details:Click()
         assertTrue(panel:GetHeight() > compact)
         A_Admin.AdvanceTime(23)
@@ -386,6 +396,7 @@ test("Arcane/Pyroblast reviews bosses out of combat, expands and recalls the rea
         assertEquals(false, panel:IsShown())
         _G.SlashCmdList.ACECONSOLE_JASNAH("demo")
         assertTrue(panel:IsVisible())
+        assertEquals(false, panel.plan:IsShown())
         assertTrue(hasLabel("456 DPS"))
         assertTrue(hasLabel("3:16"))
         _G.SlashCmdList.ACECONSOLE_JASNAH("boss")

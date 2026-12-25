@@ -127,6 +127,17 @@ describe("the pack field registry", function()
         end)
     end
 
+    it("requires a boolean for personal target auras", function()
+        local env, F = druid()
+        local kit = env.class.kit
+        kit:RegisterAura("own_stacks", { id = 990310, personal = true })
+        kit:RegisterAura("all_stacks", { id = 990311, personal = false })
+        assert.are.same({}, F.findings)
+        local ok, err = pcall(kit.RegisterAura, kit, "invalid_stacks", { id = 990312, personal = "player" })
+        assert.is_false(ok)
+        assert.is_truthy(tostring(err):find("V2: DRUID aura invalid_stacks: personal", 1, true), err)
+    end)
+
     it("names the registered field the typo is one edit from", function()
         local env = druid()
         local ok, err = pcall(env.class.kit.RegisterAbility, env.class.kit, "x", { id = 1, refundOnAviod = true })

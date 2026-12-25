@@ -260,7 +260,8 @@ I.OnBuild(function(def)
         for j = 1, U.nAura do
             f[j], s[j], ud[j] = 0, false, 0
             if samples then
-                samples[j] = { serial = -1, harmful = false, instance = 0, expires = 0, count = 0, since = 0 }
+                samples[j] =
+                    { serial = -1, unknown = -1, harmful = false, instance = 0, expires = 0, count = 0, since = 0 }
             end
         end
         found[u], seen[u], upD[u] = f, s, ud
@@ -349,6 +350,21 @@ local function walk(api, u, unit, t)
                 break
             end
             local j = U.bySpell[id]
+            -- Personal target stacks belong to one caster. Another player's row
+            -- is irrelevant. An unidentified row cannot disprove our cast either.
+            if j and u == 2 and U.obj[j].personal then
+                local source = Plain(api, data.sourceUnit)
+                if source and source ~= "player" then
+                    j = nil
+                elseif
+                    not source
+                    or type(Plain(api, data.applications)) ~= "number"
+                    or type(Plain(api, data.expirationTime)) ~= "number"
+                then
+                    samples[j].unknown = serial
+                    j = nil
+                end
+            end
             local watch = not j and u == 1 and filter == "HELPFUL" and displayBuffs[id]
             if watch then
                 watch.serial, watch.expires = serial, Plain(api, data.expirationTime)
@@ -432,6 +448,7 @@ local function walk(api, u, unit, t)
             -- a form or stealth aura is left to its reads (Sources/Forms.lua), a weapon enchant to Sources/Enchants.lua
             if
                 found[u][j] ~= serial
+                and not (u == 2 and samples[j].unknown == serial)
                 and (not I.inCombat or seen[u][j])
                 and not (u == 1 and (I.formAura[j] or I.enchantAura[j]))
             then
@@ -512,6 +529,13 @@ function I.ObservedAura(unit, spellID, harmful, now)
             count = I.ObservedStacks(j)
         end
         return true, count, row.expires, row.instance
+    end
+    if
+        u == 2
+        and U.obj[j].personal
+        and (not targetPlain or row.unknown == samples.serial or (I.inCombat and not seen[u][j]))
+    then
+        return nil
     end
     -- In restricted combat a missing entry may be hidden. A lit Cooldown Manager item can still
     -- confirm presence, but neither a cast nor a sample duration tells us its stacks or time left.
@@ -1092,6 +1116,10 @@ S.On("PLAYER_TARGET_CHANGED", nil, function(_, t)
     end
     for j = 1, I.auras.nAura do
         local k = I.AURA_UNIT + j
+        if I.auras.obj[j].personal then
+            local samples = observed[2]
+            samples[j].serial, samples[j].unknown, seen[2][j] = -1, samples.serial, false
+        end
         if longE[k] > 0 and I.targetSwapN == I.curSwapN then -- a second change in one drain: the first one clamped
             clamp(j, 2, t)
         end

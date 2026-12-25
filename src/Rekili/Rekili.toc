@@ -150,6 +150,7 @@ Engine\Driver.lua
 Engine\Content.lua
 UI\UI.lua
 UI\Resolve.lua
+UI\QueueCue.lua
 UI\Styles.lua
 UI\Tooltips.lua
 Integrations\Buttons.lua

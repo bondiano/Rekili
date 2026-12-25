@@ -15,6 +15,11 @@ local buffs = {
 function addon.RegisterConsumables(core, kit)
     local client, state = core.Client, core.State
     local items = client.C_Item
+    -- Keep the water aura in the same observed set as the rest of the HUD.
+    local _, drink = items.GetItemSpell(8079)
+    if not client.issecretvalue(drink) and type(drink) == "number" and drink > 0 then
+        kit:RegisterAura("jasnah_drinking", { id = drink, duration = 30, shared = "player" })
+    end
     local function available(id)
         if items.GetItemCount(id) == 0 then
             return false

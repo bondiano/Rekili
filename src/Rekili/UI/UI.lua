@@ -958,6 +958,7 @@ do
     -- (stock cleared every queue each cycle) instead of showing the set it last drew.
     local function unsubscribe( d )
         ns.RotationLog.Hide( d.id )
+        if d.id == "Primary" then ns.UI.QueueCue.Clear() end
         local out = Published[ d.id ]
         if out then Rekili.Engine.Unsubscribe( d.id, d.OnPublish ) end
         d.blankVersion = ( out or noOutput ).version
@@ -1094,6 +1095,7 @@ do
     -- No style named (a profile older than styles) draws classic; an unknown name draws classic and says so. A switch
     -- clears the old style first, so nothing it drew stays on screen.
     local function bindStyle( d, conf )
+        if d.id == "Primary" then ns.UI.QueueCue.Clear() end
         -- A per-spec overlay choice. Keep the saved Classic or Timeline setup intact.
         local style = d.id == "Primary" and ns.Trackers.Enabled() and ns.Trackers.Style or ns.UI.Styles[ conf.style ]
         if not style then
@@ -1191,6 +1193,10 @@ do
                 style.Draw( self, conf, out, Status )
                 if self.truthOn then ns.UI.Truth.Draw( self, conf, out ) end
                 ns.RotationLog.Display( self, out, now )
+            end
+            if self.id == "Primary" then
+                ns.UI.QueueCue.Tick( self, out, now )
+                if Rekili.PaintMageCue then Rekili:PaintMageCue( self, out, now ) end
             end
         end
 
@@ -1303,6 +1309,7 @@ do
 
         function d:Deactivate()
             self.Active = false
+            if self.id == "Primary" and Rekili.PaintMageCue then Rekili:PaintMageCue( nil ) end
             if self.supplyHint then self.supplyHint:Hide() end
             ns.RotationLog.Hide( self.id )
 

@@ -2592,7 +2592,8 @@ function Rekili.Update()
                     local cost = state.SpendOf( ability ) or 0
                     if slot.resource_type then cost = ns.SpendPoints( cost, state[ slot.resource_type ], ability ) end
                     slot.cost = cost
-                    slot.busy = max( ability.gcd ~= "off" and gcdLength( action ) or 0, ability.cast or 0 )
+                    slot.castTime = ability.cast or 0
+                    slot.busy = max( ability.gcd ~= "off" and gcdLength( action ) or 0, slot.castTime )
 
                     for k,v in pairs( class.resources ) do
                         slot.resources[ k ] = state[ k ].current -- the estimate: the tooltip's number

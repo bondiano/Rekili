@@ -367,3 +367,6 @@ T.controls = {
     tip = tip,
     dropdown = dropdown,
 }
+
+-- Share the planner controls with the optional class companion.
+Rekili.PlannerTheme = T

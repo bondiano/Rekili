@@ -45,6 +45,17 @@ describe("the loops' Cooldown Manager layouts", function()
         assert.are.same({ 0, false }, { children(ctl), ctl.viewer.lag })
     end)
 
+    it("buffs: excludes effects with Cooldown Manager tracking disabled", function()
+        local d = def()
+        d.auras[2].cdm = false
+        scenarios.viewerLayout(ctl, d, "buffs", 1, O)
+        assert.are.equal(2, items(ctl, ICON))
+        ctl.ViewerAuraBySpell("player", 1102, true, "player")
+        for _, item in ipairs(ctl.viewer.items[ICON]) do
+            assert.is_nil(item.auraInstanceID)
+        end
+    end)
+
     it("buffs: one Buff icon item per pack aura naming every ID of it; any rank lights it, our auras only", function()
         scenarios.viewerLayout(ctl, def(), "buffs", 1, O)
         assert.are.same({ 0, 0, 3, 0 }, { items(ctl, ESS), items(ctl, UTIL), items(ctl, ICON), items(ctl, BAR) })

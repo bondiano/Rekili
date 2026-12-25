@@ -11,12 +11,18 @@ en.busy = "Open /jasnah boss after combat."
 en.boss, en.win, en.wipe, en.done, en.demo = "Boss", "Victory", "Attempt", "Encounter", "Example"
 en.damage, en.noMeter = "%s · all targets", "No matching meter data"
 en.gem, en.rockets, en.early = "Mana gems", "Missiles", "%d/%d early"
+en.gemsRunes, en.dark, en.demonic = "Gems / runes", "Dark Rune", "Demonic Rune"
+en.robe, en.smallManaPot = "Robe of the Archmage", "Other mana potions"
+en.manaPot, en.spellPot, en.purging = "Major Mana Potion", "Major Spellblasting Potion", "Potion of Elemental Purging"
 en.next, en.details, en.less = "Next pull", "Details", "Collapse"
 en.death = "Dead for %d s. If a mechanic targets you, move even during a channel."
 en.repeatAP = "Another Arcane Power would fit in the last %d s. Use it if you can keep casting."
 en.gemAP = "Another Arcane Power would fit in the last %d s. To have a gem ready then, use the first by %s."
+en.sharedAP =
+    "Another Arcane Power would fit in the last %d s. The shared gem and rune cooldown would need to start by %s."
 en.noAP = "No Arcane Power recorded. If ready, use it at four Arcane Blast stacks."
 en.lateGem = "Mana Gem with %d s left. Try the first gem as soon as you are 1,200 mana short."
+en.lateShared = "Only %d s remained after the last gem or rune. Check whether you needed that mana earlier."
 en.ley = "Read Ley Line came after Evocation. If available, use it just before the channel."
 en.cut = "Missiles stopped %d ms early. If safe, wait until the amber bar disappears."
 en.clean = "No clear issues in the recorded casts. Check the log for actual missile hits."
@@ -40,6 +46,13 @@ if ru then
         "Босс", "Победа", "Попытка", "Бой завершён", "Пример"
     ru.damage, ru.noMeter = "%s · все цели", "Нет данных счётчика"
     ru.gem, ru.rockets, ru.early = "Камни маны", "Ракеты", "досрочно %d/%d"
+    ru.gemsRunes, ru.dark, ru.demonic =
+        "Камни и руны", "Тёмная руна", "Демоническая руна"
+    ru.robe, ru.smallManaPot = "Одеяние верховного мага", "Другие зелья маны"
+    ru.manaPot, ru.spellPot, ru.purging =
+        "Сильнейшее зелье маны",
+        "Зелье силы заклинаний",
+        "Зелье против элементалей"
     ru.next, ru.details, ru.less = "На следующем пуле", "Подробнее", "Свернуть"
     ru.death =
         "Из-за смерти ты пропустил %d с боя. Если нужно выйти из опасной зоны, прерывай ракеты."
@@ -47,10 +60,14 @@ if ru then
         "До конца боя ещё %d с. Если цель доступна, успеешь снова использовать Arcane Power."
     ru.gemAP =
         "На второй Arcane Power оставалось %d с. Чтобы к нему откатился камень, первый нужен до %s."
+    ru.sharedAP =
+        "На второй Arcane Power оставалось %d с. Чтобы к нему закончился общий откат камней и рун, он должен начаться до %s."
     ru.noAP =
         "За бой не было Arcane Power. Если он готов, жми на четырёх стаках Arcane Blast."
     ru.lateGem =
         "Камень за %d с до конца. Используй первый, как только потратишь 1200 маны."
+    ru.lateShared =
+        "После последнего камня или руны оставалось %d с. Проверь, нужна ли была эта мана раньше."
     ru.ley =
         "Read Ley Line был после Evocation. Если расовая способность готова, жми её перед каналом."
     ru.cut =
@@ -91,31 +108,73 @@ local attacks = {
     flamestrike = true,
 }
 
+addon.reviewKeys = {
+    "arcane_power",
+    "mana_gem",
+    "dark_rune",
+    "demonic_rune",
+    "robe_of_the_archmage",
+    "major_mana_potion",
+    "mana_potion",
+    "major_spellblasting_potion",
+    "potion_of_elemental_purging",
+    "read_ley_line",
+    "evocation",
+}
+addon.reviewNames = {
+    arcane_power = "Arcane Power",
+    mana_gem = L.gem,
+    dark_rune = L.dark,
+    demonic_rune = L.demonic,
+    robe_of_the_archmage = L.robe,
+    major_mana_potion = L.manaPot,
+    mana_potion = L.smallManaPot,
+    major_spellblasting_potion = L.spellPot,
+    potion_of_elemental_purging = L.purging,
+    read_ley_line = "Read Ley Line",
+    evocation = "Evocation",
+}
+
 function addon.NewPull(start, id, boss)
-    return {
+    local pull = {
         start = start,
         id = id,
         boss = boss,
-        arcane_power = {},
-        mana_gem = {},
-        read_ley_line = {},
-        evocation = {},
         attacks = {},
         missiles = {},
         close = 0,
         early = 0,
         dead = 0,
     }
+    for _, key in ipairs(addon.reviewKeys) do
+        pull[key] = {}
+    end
+    return pull
 end
 
 function addon.Cast(pull, key, t)
     if attacks[key] then
         local list = pull.attacks
         list[#list + 1] = t
-    elseif key == "arcane_power" or key == "mana_gem" or key == "read_ley_line" or key == "evocation" then
+    elseif addon.reviewNames[key] then
         local list = pull[key]
         list[#list + 1] = t
     end
+end
+
+-- Category 1153 shares a 120 s cooldown. Keep the individual sources in Details.
+function addon.ManaTimes(pull)
+    if #pull.dark_rune == 0 and #pull.demonic_rune == 0 then
+        return pull.mana_gem
+    end
+    local times = {}
+    for _, list in ipairs({ pull.mana_gem, pull.dark_rune, pull.demonic_rune }) do
+        for _, t in ipairs(list) do
+            times[#times + 1] = t
+        end
+    end
+    table.sort(times)
+    return times
 end
 
 function addon.ChannelStopped(pull, t, left)
@@ -142,27 +201,28 @@ function addon.Analyze(pull)
     local function add(at, text, ...)
         tips[#tips + 1] = { at = at, text = string.format(text, ...) }
     end
-    local duration, casts, gems = pull.duration, pull.attacks, pull.mana_gem
+    local duration, casts, refills = pull.duration, pull.attacks, addon.ManaTimes(pull)
+    local hasRunes = #refills > #pull.mana_gem
     if pull.dead >= 5 then
         add(pull.firstDeath, L.death, math.floor(pull.dead))
     end
-    -- A full 15 s window after the 180 s cooldown, with recorded damage casts
+    -- A full 15 s window after the cooldown, with recorded damage casts
     -- during that time. A death, a phase change or an early wipe can remove it.
     local ap = pull.arcane_power[#pull.arcane_power]
-    local ready = ap and math.max(ap + 180, pull.aliveFrom or 0)
+    local ready = ap and math.max(ap + (pull.powerCooldown or 180), pull.aliveFrom or 0)
     if ready and duration - ready >= 15 and #casts >= 2 and casts[#casts - 1] >= ready then
         local left = math.floor(duration - ready)
-        -- Only infer a chance to move the first gem when the player actually
+        -- Only infer a chance to move the first refill when the player actually
         -- used two and their shared cooldown was running at the second burn.
         local deadline = ready - 120
         if
             #pull.arcane_power == 1
-            and #gems == 2
-            and gems[1] > deadline
-            and gems[1] < ready
-            and duration - gems[2] < 5
+            and #refills == 2
+            and refills[1] > deadline
+            and refills[1] < ready
+            and duration - refills[2] < 5
         then
-            add(ready, L.gemAP, left, addon.Clock(deadline))
+            add(ready, hasRunes and L.sharedAP or L.gemAP, left, addon.Clock(deadline))
         else
             add(ready, L.repeatAP, left)
         end
@@ -190,9 +250,9 @@ function addon.Analyze(pull)
     if worst and (pull.early > 0 or pull.close >= 2) then
         add(worst.at, L.cut, worst.left)
     end
-    local gem = gems[#gems]
-    if gem and duration - gem < 5 and duration >= 40 then
-        add(gem, L.lateGem, math.max(1, math.floor(duration - gem + 0.5)))
+    local last = refills[#refills]
+    if last and duration - last < 5 and duration >= 40 then
+        add(last, hasRunes and L.lateShared or L.lateGem, math.max(1, math.floor(duration - last + 0.5)))
     end
     return tips
 end

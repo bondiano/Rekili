@@ -78,6 +78,9 @@ return {
     -- the preraid gear's on-use trinket: Eye of the Beast 13968 since ab0f00e4fc (wowsims #1085/#1090), the Weakness
     -- Analyzer 272438 before (still mapped: wowsims_trinket_spec)
     map = { ["item:272438"] = "use_items", ["item:13968"] = "use_items" },
+    -- Only the upkeep cast requires Improved Scorch. Do not wait for stacks the build cannot apply.
+    guard = { ["default #4"] = { expect = "scorch", cond = "talent.improved_scorch.enabled" } },
+    condition = { autocastOtherCooldowns = "(!talent.improved_scorch.enabled|debuff.fire_vulnerability.stack=5)" },
     focus = { pyroblast = 1, scorch = { 2, false }, arcane_missiles = 1 }, -- by role (docs/dev/wowsims-packs.md)
     leveling = {},
     -- extra (L1808, owner "Setting per line"; content outside wowsims's model, which never casts it): Ice Block (a talent:

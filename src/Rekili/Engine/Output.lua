@@ -101,6 +101,24 @@ Engine.Output = Displays
 local Output = setmetatable({}, { __index = Displays })
 ns.Output = Output
 
+-- Only Rekili's own Primary consumers can opt into a shorter queue. A passive listener
+-- still receives every record. Keep the port's live needs so a listener change takes
+-- effect on the next calculation, even when its subscription remains passive.
+local primaryNeeds = slots()
+function Output.PrimaryDepth(configured)
+    local o = Displays.Primary
+    if configured <= 2 or o.wanted == 0 then
+        return configured
+    end
+    for i = 1, o.subs.n do
+        local needs = primaryNeeds[i]
+        if not needs or not needs.pair then
+            return configured
+        end
+    end
+    return 2
+end
+
 local annotators = slots()
 
 -- Steady icons: always on for players (owner 2026-11-07, no setting); `Output.hold` the updates to hold (1). Only the
@@ -116,9 +134,45 @@ local acts = 0
 local Facade = ns.Facade
 
 --- Our own cast started or succeeded, our channel ended or a swing queue changed: the next publish of every display
---- shows its new icons at once (Engine/Sim/Events.lua's cast and CURRENT_SPELL_CAST_CHANGED handlers).
+--- shows its new icons at once (Engine/Sim/CastEvents.lua's cast and CURRENT_SPELL_CAST_CHANGED handlers).
 function Output.Acted()
     acts = acts + 1
+end
+
+-- Only a visible, queueable Primary countdown may ask for the next
+-- publish to keep it. The cue renews this while the same cast/GCD runs.
+local queueSlot, queueEnd
+function Engine.QueueCountdown(slot, deadline)
+    queueSlot, queueEnd = slot, deadline
+end
+
+local function sameQueue(o, built, count, i)
+    local old, new = o.recs[i], built[i]
+    if
+        new.offGCD
+        or new.item
+        or not new.actionID
+        or new.actionID <= 0
+        or new.indicator == "cycle"
+        or not new.exact_time
+        or math.abs(new.exact_time - queueEnd) > READY
+        or not old.exact_time
+        or math.abs(old.exact_time - queueEnd) > READY
+    then
+        return false
+    end
+    local left = queueEnd - Facade.GetTime()
+    if left <= READY then
+        return false
+    end
+    -- A changed lead-in or a duplicate in the new plan invalidates the hold.
+    for j = 1, count do
+        if j < i and built[j].actionName ~= o.recs[j].actionName or j > i and built[j].actionName == old.actionName then
+            return false
+        end
+    end
+    old.time = left
+    return true
 end
 
 -- Holds, per slot, a shown countdown icon that the new set would replace with another countdown icon: the shown
@@ -156,6 +210,18 @@ local function steady(o, built, count)
                 and (old.time or 0) > READY
                 and old.actionName ~= name
                 and run <= hold
+            -- No hold across a fact (including a confirmed proc), an
+            -- action, an immediate recommendation or a changed deadline.
+            if
+                i == queueSlot
+                and o == Displays.Primary
+                and not acted
+                and i <= last
+                and name ~= old.actionName
+                and t > READY
+            then
+                keep = sameQueue(o, built, count, i)
+            end
             if keep then
                 built[i], recs[i] = old, new
             elseif i <= last and old.actionName ~= name and not cast then
@@ -195,6 +261,9 @@ local function compact(o)
         if subs[i] then
             j = j + 1
             subs[j], passive[j], own[j] = subs[i], passive[i], own[i]
+            if o == Displays.Primary then
+                primaryNeeds[j] = primaryNeeds[i]
+            end
             if alts then
                 alts[j] = alts[i]
             end
@@ -202,6 +271,9 @@ local function compact(o)
     end
     for i = j + 1, n do
         subs[i], passive[i], own[i] = false, false, false
+        if o == Displays.Primary then
+            primaryNeeds[i] = false
+        end
         if alts then
             alts[i] = false
         end
@@ -223,6 +295,9 @@ function Output.Publish(name, count)
         end
         if Output.steady then
             steady(o, built, count)
+        end
+        if o == Displays.Primary then
+            queueSlot = nil
         end
         o.acts, o.facts = acts, Facade.FactCount()
         o.scratch, o.recs, o.count = o.recs, built, count
@@ -263,6 +338,9 @@ local function subscribe(name, fn, passive, needs, own)
     local alts = needs and needs.alts and true or false
     for i = 1, subs.n do
         if subs[i] == fn then
+            if o == Displays.Primary then
+                primaryNeeds[i] = own and o.own[i] and needs or false
+            end
             if o.passive[i] ~= passive then
                 o.passive[i] = passive
                 o.wanted = o.wanted + (passive and -1 or 1)
@@ -283,6 +361,9 @@ local function subscribe(name, fn, passive, needs, own)
     end
     local n = subs.n + 1
     subs[n], o.passive[n], o.own[n], subs.n = fn, passive, own, n
+    if o == Displays.Primary then
+        primaryNeeds[n] = own and needs or false
+    end
     if not own then
         o.outside = o.outside + 1
     end

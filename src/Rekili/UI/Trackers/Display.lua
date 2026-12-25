@@ -3,7 +3,7 @@
 local _, ns = ...
 local T, F = ns.Trackers, ns.Facade
 local L = ns.L
-local Style = {}
+local Style = { needs = { pair = true } }
 T.Style = Style
 local demo
 local function noOp() end
@@ -43,18 +43,55 @@ local function positionEffects(f, host, p)
     end
 end
 
+-- Only observed, spendable player procs can accelerate the recommendation
+-- clock. Ignore aura refreshes, speculative gains and hidden stack counts.
+local function observeProcs(watched, seed)
+    if #watched == 0 then return end
+    local changed, now = false, F.GetTime()
+    for i = 1, #watched do
+        local r = watched[i]
+        local up, count = F.ObservedAura("player", r.e.id, false, now)
+        if up ~= nil then
+            count = up and count and math.max(1, count) or nil
+            if r.procUp ~= up or (count and r.procCount and r.procCount ~= count) then
+                changed = true
+            end
+            r.procUp, r.procCount = up, count
+        end
+    end
+    if changed and not seed then
+        Rekili.Engine.ProcChanged()
+    end
+end
+
 function Style.Build(d)
     local f = d.styleFrames.trackers
     if not f then
         f = T.NewPanel(d)
+        f.watchedProcs = {}
         d.styleFrames.trackers = f
         -- Repaint on the next frame after the client's aura walk, even between recommendations.
         f:RegisterUnitEvent("UNIT_AURA", "player", "target")
-        f:SetScript("OnEvent", function()
+        f:SetScript("OnEvent", function(_, _, unit, info)
             d.trackerNext = 0
+            if unit == "player" and info and info.isFullUpdate and d.style == Style
+                and d.Active and (d.alpha or 0) > 0 and f.spec and not f.spec.trackerOnly then
+                observeProcs(f.watchedProcs, false)
+            end
         end)
     end
     local p = setup(f, T.Current(), "world")
+    local watched = f.watchedProcs
+    wipe(watched)
+    for i = 1, f.n do
+        local r = f.cells[i]
+        local e = r.e
+        if e.kind == "proc" and e.observed and e.action and not r.c.hidden and (not e.unit or e.unit == "player") then
+            r.procUp, r.procCount = false, nil
+            watched[#watched + 1] = r
+        end
+    end
+    observeProcs(watched, true)
     positionEffects(f, d, p)
     d:SetSize(f.width * (p.scale or 1), f.height * (p.scale or 1))
     d.NewRecommendations = true

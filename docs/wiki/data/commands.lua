@@ -2,13 +2,23 @@
 -- in Options/ChatCommands.lua must be listed here as public (published on Slash-Commands) or internal (not
 -- published); `make wiki-check` fails on a command in neither list, and on a listed command that no longer exists.
 return {
-    -- the public commands, in the order the table lists them: what /rekili help lists, plus spec, snapshot, lock and
-    -- unlock
+    -- Public commands in display order.
     order = {
         "help",
         "set",
         "trackers",
+        "shop",
+        "shopping",
+        "raid",
+        "supplies",
         "log",
+        "plan",
+        "review",
+        "train",
+        "queue",
+        "mage",
+        "why",
+        "perf",
         "priority",
         "spec",
         "profile",
@@ -20,6 +30,21 @@ return {
         "snapshot",
     },
     public = {
+        plan = {
+            does = "Previews the active specialization’s item timing using a chosen duration or recent boss kills.",
+        },
+        review = { does = "Opens the last completed fight and its recorded casts and recommendations out of combat." },
+        train = { does = "Arms or cancels an automatic report for the next practice fight." },
+        queue = {
+            usage = "queue [on | off | 100-400]",
+            does = "Shows or changes the queue cue. Its lead in milliseconds cannot exceed the client window.",
+        },
+        mage = { does = "Opens the Mage controls on a Mage character." },
+        why = { does = "Prints the first Primary recommendation’s rule and estimated cost." },
+        perf = {
+            usage = "perf [on | off]",
+            does = "Reports combat update times and proc latency. Turn the live readout on or off.",
+        },
         log = {
             usage = "log [status | on | off | clear]",
             does = "Checks, enables, pauses or clears this character's local recommendation and cast history.",
@@ -27,6 +52,17 @@ return {
         trackers = {
             usage = "trackers [on / off / demo]",
             does = "Opens class trackers. Turn the current spec's panel on or off, or preview it out of combat.",
+        },
+        shop = {
+            does = "Opens Shopping out of combat. Pick a specialization and session length, set quantities and copy missing items.",
+        },
+        shopping = { does = "The same as `/rekili shop`." },
+        raid = {
+            does = "Shows the current specialization's consumables, active effects, timers and bag counts out of combat.",
+        },
+        supplies = {
+            usage = "supplies [shop | raid]",
+            does = "Opens the consumables planner. Defaults to Shopping.",
         },
         help = { does = "Lists the chat commands, with your specialization's settings and their current values." },
         set = {

@@ -17,7 +17,7 @@ local function find(key, effect)
 end
 
 describe("Class tracker catalog", function()
-    it("covers every tree and alternative pack of the five kits, including unsupported healer trees", function()
+    it("covers every tree and alternative pack of all nine classes, including unsupported healer trees", function()
         local profiles = {}
         for _, p in ipairs(catalog) do
             assert.are.equal(p.class .. ":" .. p.spec, p.key)
@@ -26,7 +26,17 @@ describe("Class tracker catalog", function()
         end
 
         local count = 0
-        for _, name in ipairs({ "Mage", "Priest", "Druid", "Rogue", "Warlock" }) do
+        for _, name in ipairs({
+            "Mage",
+            "Priest",
+            "Druid",
+            "Rogue",
+            "Warlock",
+            "Hunter",
+            "Paladin",
+            "Shaman",
+            "Warrior",
+        }) do
             local root = "src/Rekili_" .. name .. "/"
             local kit = loader.load(nil, root .. name .. ".lua", name:upper())
             for _, tree in ipairs(kit.def.specs) do
@@ -80,6 +90,10 @@ describe("Class tracker catalog", function()
                         assert.are.equal(registered.max_stack or 1, e.max or 1, context)
                         assert.is_true(e.duration > 0, context)
                     end
+                    if e.kind ~= "cooldown" then
+                        assert.is_string(ns.Trackers.EffectDescription(e, true), context)
+                        assert.is_string(ns.Trackers.EffectDescription(e, false), context)
+                    end
                     if e.action then
                         assert.is_false(p.trackerOnly == true, context)
                         assert.are.equal("proc", e.kind, context)
@@ -113,5 +127,9 @@ describe("Class tracker catalog", function()
         assert.is_true(find("ROGUE:subtlety", "ghostly_strike_next").also.ambush)
         assert.are.equal("shadow_bolt", find("WARLOCK:affliction", "shadow_trance").action)
         assert.are.equal("soul_fire", find("WARLOCK:demonology", "decimation").action)
+        assert.are.equal("mongoose_bite", find("HUNTER:survival", "expose_prey").action)
+        assert.are.equal("holy_shock", find("PALADIN:retribution", "divine_favor").action)
+        assert.are.equal("lightning_bolt", find("SHAMAN:enhancement", "maelstrom_weapon").action)
+        assert.are.equal("revenge", find("WARRIOR:protection", "revenge_usable").action)
     end)
 end)

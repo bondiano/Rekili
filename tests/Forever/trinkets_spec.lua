@@ -66,6 +66,46 @@ local function cooldowns(H)
 end
 
 describe("an on-use trinket", function()
+    it("reports an invalid item mapping after releasing the pending hand-size check #pin", function()
+        local H = boot(ANALYZER, EYE)
+        local reads = 0
+        -- The slot scan must reject the mapping before the later item-list sort can fail on it.
+        H.Rekili.UpdateUseItems = function() end
+        H.ns.HandSizeRead = function()
+            reads = reads + 1
+        end
+        for i, id in ipairs({ ANALYZER, EYE }) do
+            local map = H.Rekili.Class.itemMap
+            local previous = map[id]
+            map[id] = "unknown_trinket"
+            assert.has_error(H.ns.updateGear)
+            assert.equals(i, reads)
+            map[id] = previous
+        end
+    end)
+
+    it("rebinds both slots and their cooldowns when the trinkets trade places #pin", function()
+        local H, t = boot(ANALYZER, EYE)
+        local state, class = H.Rekili.State, H.Rekili.Class
+        local function check(index, key)
+            local slot = "trinket" .. index
+            local item = state.trinket[index]
+            assert.are.equal(key, item.__ability)
+            assert.is_true(item.__usable)
+            assert.are.equal(class.abilities[key], class.abilities[slot])
+            assert.are.equal(class.abilities[key], class.specs[0].abilities[slot])
+            assert.are.equal(state.cooldown[key], item.cooldown)
+        end
+        check(1, "weakness_analyzer")
+        check(2, "eye_of_the_beast")
+        H.ctl.inventory[13], H.ctl.inventory[14] = EYE, ANALYZER
+        H.Fire("PLAYER_EQUIPMENT_CHANGED")
+        assert(headless.cycle(H, t + 1.5))
+        check(1, "eye_of_the_beast")
+        check(2, "weakness_analyzer")
+        assert.are.same({}, H.errors)
+    end)
+
     it("is one ability, its use spell's cast row resolving to it", function()
         local H = boot(ANALYZER)
         local class = H.Rekili.Class

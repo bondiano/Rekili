@@ -479,6 +479,10 @@ local function buildDef()
         end
     end
     addCustomAuras()
+    -- Supply timers are observations only. Keep them out of the spell
+    -- registry, combat simulation and Cooldown Manager layout.
+    local current = class.specs and state and state.spec and class.specs[state.spec.id]
+    def.displayBuffs = ns.Supplies and ns.Supplies.buffIDs[ns.SpecShareKey(current)] or nil
     local seen = {}
     for _, k in ipairs(sortedKeys(class.talents)) do
         local v = class.talents[k]

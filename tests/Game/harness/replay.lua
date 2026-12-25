@@ -375,6 +375,38 @@ function M.pools(ev)
     return start0, maxOf
 end
 
+-- A side hint alone does not make an item a decision in the priority
+-- being scored. Opt it in with a real bag count or a line in the selected
+-- pack. The replay is built before its world starts, so callers may pass
+-- the initial bag counts here as well as on the oracle's controller.
+local function playsHint(H, bags, key, item)
+    local counts = H.ctl and H.ctl.itemCount
+    local n = bags and bags[item] or counts and counts[item]
+    if type(n) == "number" and n > 0 then
+        return true
+    end
+    local hk = H.Rekili
+    local profile = hk.DB and hk.DB.profile
+    local active = hk.State and hk.State.spec
+    local spec = active and profile and profile.specs and profile.specs[active.id]
+    local pack = spec and spec.package and profile.packs and rawget(profile.packs, spec.package)
+    for _, list in pairs(pack and pack.lists or {}) do
+        for _, line in ipairs(list) do
+            if line.enabled ~= false then
+                if line.action == key or (line.action == "potion" and line.potion == key) then
+                    return true
+                end
+                for _, step in ipairs(line.steps or {}) do
+                    if step.enabled ~= false and step.action == key then
+                        return true
+                    end
+                end
+            end
+        end
+    end
+    return false
+end
+
 --- A replay of log `text` bound to booted instance `H`'s class data (abilities by `key`, `id`, `copy`, `cooldown`: a
 --- number, else the engine's answer `H.Rekili.State.action[key].cooldown` (talent-modified), else the log's least
 --- spacing between two of the key's casts; auras by `id`, `copy`, `duration`). `o.shared` ({ [key] = partner key or
@@ -487,7 +519,7 @@ function M.new(text, H, o)
             end
         end
         for i, id in ipairs(type(a.items) == "table" and a.items or { rawget(a, "item") }) do
-            if type(id) == "number" and not itemOf[id] then
+            if type(id) == "number" and not itemOf[id] and (not a.supplyHint or playsHint(H, o.bags, key, id)) then
                 itemOf[id], useOf[id] = key, uses[i] or uses[1]
             end
         end

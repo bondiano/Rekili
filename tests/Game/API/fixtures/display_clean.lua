@@ -1,2 +1,3 @@
 local _, ns = ...
-return ns.Facade.C_Spell.GetSpellCooldown(1)
+-- Addon globals are allowed. An empty API name pattern would match this too.
+return _G.Rekili, ns.Facade.C_Spell.GetSpellCooldown(1)

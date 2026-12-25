@@ -98,6 +98,10 @@ describe("class tracker profiles", function()
         assert.are.equal(321123, custom.id)
         assert.are.equal("MAGE:fire", fire.key)
         assert.are.equal(pack, H.Rekili.Engine.Output.status.packName)
-        assert.is_nil(T.byKey["WARRIOR:arms"])
+        local arms, prot = T.byKey["WARRIOR:arms"], T.byKey["WARRIOR:protection"]
+        T.Settings(db, arms).effects.sunder_armor = { size = 41 }
+        T.Copy(db, arms, prot)
+        assert.equals(41, T.Settings(db, prot).effects.sunder_armor.size)
+        assert.is_nil(T.Settings(db, T.byKey["PALADIN:protection"]).effects.sunder_armor)
     end)
 end)

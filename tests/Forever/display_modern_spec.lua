@@ -91,6 +91,7 @@ local function boot(style, truth)
     H.ctl.inRange.target, H.ctl.level.target = true, 60
     H.Fire("PLAYER_TARGET_CHANGED")
     assert(headless.cycle(H, H.ctl.now + 0.2))
+    H.Rekili:CmdLine("trackers off") -- the modern overlays belong to Classic and Timeline
     -- the styles' contract is the published set as it is: the steady hold (always on for players) off on this instance
     H.ns.Output.steady = false
     local conf = H.Rekili.DB.profile.displays.Primary

@@ -856,7 +856,7 @@ describe("the Fury 2H pick from the main hand (headless)", function()
         return H
     end
 
-    -- The hands become `items`; the gear scan runs 1 s after the event (Engine/Sim/Events.lua QueueUpdate), a pick's
+    -- The hands become `items`; the gear scan runs 1 s after the event (Engine/Sim/GearEvents.lua QueueUpdate), a pick's
     -- notice 5 s after the scan.
     local function equip(H, items)
         for slot = 16, 17 do

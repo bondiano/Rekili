@@ -474,7 +474,9 @@ function M.viewerLayout(ctl, def, preset, seed, o)
         end
         local auras = {} -- the pack's auras with a spell ID (an id-less enchant's pseudo-ID is negative)
         for j = 1, #def.auraIds do
-            if def.auraIds[j][1] > 0 then
+            -- Do not synthesize viewer entries for effects excluded from the Cooldown Manager.
+            local aura = def.auras and def.auras[j]
+            if def.auraIds[j][1] > 0 and not (aura and aura.cdm == false) then
                 auras[#auras + 1] = j
             end
         end

@@ -500,8 +500,8 @@ describe("the writer's source check (refactor lane 11)", function()
     end)
 
     -- (L2001, stage-3 review M3) apply() raises on a kind that is not an OP key: every call names one, as a literal
-    it("every apply() call in Families/Resources.lua names an OP kind, as a literal #pin", function()
-        local code = table.concat(lines(load.ROOT .. "Game/State/Families/Resources.lua"), "\n"):gsub("%-%-[^\n]*", "")
+    it("every apply() call in the resource family names an OP kind, as a literal #pin", function()
+        local code = load.resourceSource():gsub("%-%-[^\n]*", "")
         local op = assert(code:match("\nlocal OP = (%b{})"), "the OP table")
         local kinds = {}
         for k in op:gmatch("\n%s*([%a_][%w_]*)%s*=") do
@@ -525,7 +525,7 @@ describe("the writer's source check (refactor lane 11)", function()
     end)
 
     it("the refund's nine clamps are nine named steps, in order, each its own kind", function()
-        local src = table.concat(lines(load.ROOT .. "Game/State/Families/Resources.lua"), "\n")
+        local src = load.resourceSource()
         local body = assert(src:match("\nfunction I%.Refund%(.-\nend\n"), "I.Refund")
         local names, kinds = {}, {}
         for k, name, kind in body:gmatch('%-%- step (%d) (%u[%u ]*%u):.-apply%(r, "([^"]+)"') do

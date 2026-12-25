@@ -1,6 +1,29 @@
 A_Admin.SetManualClock(GetTime())
 A_Admin.SetPlayerLevel(60)
 
+test("Jasnah defaults to Frontier priorities and the existing display", function()
+    assertTrue(_G.RekiliJasnahDB.frontier)
+    assertTrue(_G.RekiliJasnahDB.nearest)
+    assertEquals(nil, _G.RekiliJasnahDB.display.enabled)
+    assertEquals(nil, _G.RekiliMageHUD)
+end)
+
+test("Jasnah Mage conditions compile and run in the rotation environment", function()
+    local checked = 0
+    for id, script in pairs(Rekili.Scripts.DB) do
+        if id:match("^Jasnah ") then
+            local problem = script.Error or script.RecheckError
+            if problem then
+                error(id .. " failed to load: " .. problem)
+            end
+            if script.Conditions then
+                checked = checked + 1
+            end
+        end
+    end
+    assertTrue(checked > 0)
+end)
+
 local function advanceFrames(count)
     for _ = 1, count do
         A_Admin.AdvanceTime(0.05)
@@ -29,7 +52,12 @@ local function withMage(packName, spells, scenario)
         assertEquals(action, button.lastAction)
     end
 
+    -- These scenarios exercise the explicitly selected standard priorities.
+    local frontier = _G.RekiliJasnahDB.frontier
     local ok, err = pcall(function()
+        if frontier then
+            Rekili:CmdLine("mage frontier off")
+        end
         assertTrue(Rekili:ActivatePack(pack.spec, packName))
         for _, spellID in ipairs(spells) do
             A_Admin.LearnSpell(spellID)
@@ -61,6 +89,9 @@ local function withMage(packName, spells, scenario)
         A_Admin.UnlearnSpell(spellID)
     end
     A_Admin.FireEvent("SPELLS_CHANGED")
+    if frontier then
+        Rekili:CmdLine("mage frontier on")
+    end
     assert(ok, err)
 end
 
@@ -148,17 +179,18 @@ test("The compact HUD shows the actual second spell beside the glowing current p
         assertTrue(out.count >= 2)
         assertTrue(panel.main.light:IsShown())
         assertTrue(panel.next:IsVisible())
+        assertEquals(nil, panel.next.caption)
         assertEquals(out.recs[2].iconOverride or out.recs[2].texture, panel.next.Image)
         assertEquals(false, panel.next.light:IsShown())
         assertTrue(panel.main:GetRight() < panel.next:GetLeft())
         assertTrue(panel.next:GetRight() < panel.rail:GetLeft())
         assertTrue(panel:GetWidth() < 400 and panel:GetHeight() < 154)
-        assertEquals(3, panel.mage.count)
-        assertTrue(panel.mage.gems[3].tint:IsVisible())
-        assertEquals(false, panel.mage.gems[4].tint:IsShown())
+        assertEquals(3, panel.crystals.count)
+        assertTrue(panel.crystals.gems[3].tint:IsVisible())
+        assertEquals(false, panel.crystals.gems[4].tint:IsShown())
         A_Admin.RemoveBuff(400573)
         advanceFrames(6)
-        assertEquals(0, panel.mage.count)
+        assertEquals(0, panel.crystals.count)
     end)
 end)
 
@@ -252,22 +284,22 @@ test("Arcane/Pyroblast follows the live Arcane Blast buff and its debuff mirror 
         A_Admin.AddBuff(1337226, "Arcane Blast", 135735, 18, 3)
         A_Admin.AddDebuff(400573, "Arcane Blast", 135735, 18, 3)
         expect(400574, "arcane_blast")
-        assertEquals(3, panel.mage.count)
+        assertEquals(3, panel.crystals.count)
         A_Admin.RemoveBuff(1337226)
         A_Admin.AddBuff(1337226, "Arcane Blast", 135735, 16, 4)
         expect(12043, "presence_of_mind")
-        assertEquals(4, panel.mage.count)
+        assertEquals(4, panel.crystals.count)
         A_Admin.RemoveBuff(1337226)
         expect(400574, "arcane_blast")
-        assertEquals(3, panel.mage.count)
+        assertEquals(3, panel.crystals.count)
         A_Admin.RemoveBuff(400573)
         A_Admin.AddBuff(1337226, "Arcane Blast", 135735, 14, 4)
         A_Admin.SetSpellCooldown(12043, 180)
         expect(1326079, "arcane_wrath")
-        assertEquals(4, panel.mage.count)
+        assertEquals(4, panel.crystals.count)
         A_Admin.RemoveBuff(1337226)
         expect(400574, "arcane_blast")
-        assertEquals(0, panel.mage.count)
+        assertEquals(0, panel.crystals.count)
     end)
 end)
 
@@ -352,14 +384,8 @@ test("Arcane/Pyroblast reviews bosses out of combat, expands and recalls the rea
         _G.SlashCmdList.ACECONSOLE_JASNAH("boss")
         assertTrue(panel:IsVisible())
         local compact = panel:GetHeight()
-        local close, details
-        for _, child in ipairs({ panel:GetChildren() }) do
-            if child:GetWidth() > 80 then
-                details = child
-            else
-                close = child
-            end
-        end
+        local close, details = panel.close, panel.details
+        assertTrue(panel.plan:IsVisible())
         details:Click()
         assertTrue(panel:GetHeight() > compact)
         A_Admin.AdvanceTime(23)
@@ -370,6 +396,7 @@ test("Arcane/Pyroblast reviews bosses out of combat, expands and recalls the rea
         assertEquals(false, panel:IsShown())
         _G.SlashCmdList.ACECONSOLE_JASNAH("demo")
         assertTrue(panel:IsVisible())
+        assertEquals(false, panel.plan:IsShown())
         assertTrue(hasLabel("456 DPS"))
         assertTrue(hasLabel("3:16"))
         _G.SlashCmdList.ACECONSOLE_JASNAH("boss")
@@ -398,16 +425,16 @@ test("Fire recommends Pyroblast at three Heating Up stacks", function()
         local panel = RekiliDisplayPrimary.styleFrames.trackers
         A_Admin.AddBuff(400625, "Heating Up", 135824, 20, 2)
         advanceFrames(1)
-        assertEquals(2, panel.mage.count)
+        assertEquals(2, panel.crystals.count)
         expect(133, "fireball")
         A_Admin.RemoveBuff(400625)
         A_Admin.AddBuff(400625, "Heating Up", 135824, 20, 3)
         expect(11366, "pyroblast")
-        assertEquals(3, panel.mage.count)
+        assertEquals(3, panel.crystals.count)
         assertTrue(panel.main.light:IsShown())
         A_Admin.RemoveBuff(400625)
         advanceFrames(1)
-        assertEquals(0, panel.mage.count)
+        assertEquals(0, panel.crystals.count)
         assertEquals(false, panel.main.light:IsShown())
         expect(133, "fireball")
     end)
@@ -466,7 +493,7 @@ test("Frost switches from Frostbolt to Ice Lance while moving with Fingers of Fr
         A_Admin.AddBuff(400669, "Fingers of Frost", 236227, 15, 1)
         expect(116, "frostbolt")
         local panel = RekiliDisplayPrimary.styleFrames.trackers
-        assertEquals(1, panel.mage.count)
+        assertEquals(1, panel.crystals.count)
         A_Admin.SetMoving(true)
         A_Admin.FireEvent("PLAYER_STARTED_MOVING")
         expect(1312002, "ice_lance")
@@ -476,9 +503,9 @@ test("Frost switches from Frostbolt to Ice Lance while moving with Fingers of Fr
         A_Admin.RemoveBuff(400669)
         A_Admin.AddBuff(400670, "Fingers of Frost", 236227, 15, 2)
         advanceFrames(1)
-        assertEquals(2, panel.mage.count)
+        assertEquals(2, panel.crystals.count)
         A_Admin.RemoveBuff(400670)
         advanceFrames(1)
-        assertEquals(0, panel.mage.count)
+        assertEquals(0, panel.crystals.count)
     end)
 end)

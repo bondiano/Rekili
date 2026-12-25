@@ -1,5 +1,5 @@
 -- tests/Forever/aura_delta_spec.lua (border batch 1, item 2; audit E2): an own-cast aura reaches Rekili's aura scrape
--- in the same Update, through Rekili's own UNIT_AURA handler (Engine/Sim/Events.lua) fed the believed delta by the
+-- in the same Update, through Rekili's own UNIT_AURA handler (Engine/Sim/UnitEvents.lua) fed the believed delta by the
 -- event facade inside Drain, not by Adapter.lua writing `state.player.updated`. Arms casts Battle Shout with no client
 -- UNIT_AURA following (the belief moved alone); the next cycle's reset must already see the buff up.
 local headless = require("Game.harness.headless")

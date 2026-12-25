@@ -71,6 +71,11 @@ function M.load(vs, file, class)
         UnitClassBase = function()
             return class or "DRUID"
         end,
+        C_SpellBook = {
+            IsSpellKnown = function(id)
+                return game.known[id] == true
+            end,
+        },
         C_Spell = {
             IsCurrentSpell = function(id)
                 return game.current[id] == true

@@ -154,6 +154,7 @@ Rekili.Scripts = {
 }
 
 Rekili.State = {}
+ns.metatables = {}
 
 -- The game client as an addon may read it: ns.Facade (Game/API/Facade.lua) under its public name, the one engine
 -- name the content addons use besides the registration API, State and Class (restructure plan, Task 8).

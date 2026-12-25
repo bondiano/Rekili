@@ -19,6 +19,7 @@ local KIT = {
     frostbolt = { { 116, 205, 837, 7322, 8406, 8407, 8408, 10179, 10180, 10181, 25304 }, 290, 0, "spell" },
     fireball = { { 133, 143, 145, 3140, 8400, 8401, 8402, 10148, 10149, 10150, 10151, 25306 }, 410, 0, "spell" },
     fireball_rank1 = { { 133 }, 30, 0, "spell" },
+    fireball_rank2 = { { 143 }, 45, 0, "spell" },
     scorch = { { 2948, 8444, 8445, 8446, 10205, 10206, 10207 }, 150, 0, "spell" },
     pyroblast = { { 11366, 12505, 12522, 12523, 12524, 12525, 12526, 18809 }, 440, 0, "spell" },
     fire_blast = { { 2136, 2137, 2138, 8412, 8413, 10197, 10199 }, 340, 8, "spell" },
@@ -39,6 +40,11 @@ local KIT = {
     ice_block = { { 11958 }, 15, 300, "spell" },
     -- the rest of the kit (coverage lane; the pin's spell rows): AoE, Blink, wards, Mana Shield, Frost Blast, buffs
     arcane_explosion = { { 1449, 8437, 8438, 8439, 10201, 10202 }, 390, 0, "spell" },
+    arcane_explosion_rank1 = { { 1449 }, 75, 0, "spell" },
+    arcane_explosion_rank2 = { { 8437 }, 120, 0, "spell" },
+    arcane_explosion_rank3 = { { 8438 }, 185, 0, "spell" },
+    arcane_explosion_rank4 = { { 8439 }, 250, 0, "spell" },
+    arcane_explosion_rank5 = { { 10201 }, 315, 0, "spell" },
     flamestrike = { { 2120, 2121, 8422, 8423, 10215, 10216 }, 990, 0, "spell" },
     blast_wave = { { 11113, 13018, 13019, 13020, 13021 }, 545, 45, "spell" },
     blink = { { 1953 }, 0.35, 15, "spell" },
@@ -221,7 +227,7 @@ describe("Forever Mage", function()
             )
             assert.are.equal("function", type(a.known), key)
         end
-        assert.are.equal(38, n)
+        assert.are.equal(44, n)
         for _, key in ipairs({ "arcane_power", "presence_of_mind", "combustion", "cold_snap" }) do
             assert.are.equal("cooldowns", w.abilities[key].toggle, key)
         end
@@ -424,6 +430,7 @@ describe("Forever Mage", function()
         local top = {
             fireball = 410,
             fireball_rank1 = 30,
+            fireball_rank2 = 45,
             scorch = 150,
             pyroblast = 440,
             fire_blast = 340,
@@ -572,10 +579,15 @@ describe("Forever Mage", function()
                     120,
                     122,
                     133,
+                    143,
                     1449,
                     2120,
                     2136,
                     2948,
+                    8437,
+                    8438,
+                    8439,
+                    10201,
                     11113,
                     11366,
                     400574,
@@ -592,7 +604,26 @@ describe("Forever Mage", function()
             arcane_power = {
                 0.3,
                 false,
-                { 116, 133, 1449, 2120, 2136, 2948, 5143, 11113, 11366, 400574, 401502, 1326053, 1326079 },
+                {
+                    116,
+                    133,
+                    143,
+                    1449,
+                    2120,
+                    2136,
+                    2948,
+                    5143,
+                    8437,
+                    8438,
+                    8439,
+                    10201,
+                    11113,
+                    11366,
+                    400574,
+                    401502,
+                    1326053,
+                    1326079,
+                },
             },
         }, by)
     end)
@@ -607,6 +638,7 @@ describe("Forever Mage", function()
             frostbolt = "frost",
             fireball = "fire",
             fireball_rank1 = "fire",
+            fireball_rank2 = "fire",
             scorch = "fire",
             pyroblast = "fire",
             fire_blast = "fire",
@@ -675,6 +707,69 @@ describe("Forever Mage through the engine", function()
         assert.is_true((S:IsKnown("fireball")))
         assert.are.same({ 30, 1.5 }, { S.action.fireball.cost, S.action.fireball.cast })
         assert.are.same({}, H.errors)
+    end)
+
+    it("prices the Fireball and Explosion downranks in forecasts and observed casts", function()
+        local C = require("Forever.helpers.mage_world").ArcaneFire
+        local char = C.character()
+        char.known = { 133, 143, 10151, 1449, 8437, 8438, 8439, 10201, 10202 }
+        local H = headless.new({ character = char })
+        local I, S = H.ns.VirtualStateInternal, H.Rekili.State
+        assert(headless.cycle(H, H.ctl.now + 0.1))
+        S.reset("Primary", true)
+        assert.are.same({ 45, 1.8 }, { S.action.fireball_rank2.cost, S.action.fireball_rank2.cast })
+        assert.are.equal(45, I.CostAtCast(I.ab.bySpell[133], 143))
+        local rank2 = C.resolve("fireball_rank2", H)
+        local world = require("Game.harness.scenarios").world(C.WORLD, 1)
+        assert.are.same(
+            { 143, 1.8, 45, 45 },
+            { rank2.spell, rank2.cast, rank2.cost, rank2.price(world, world.ents[1]) }
+        )
+        for rank, id in ipairs(KIT.arcane_explosion[1]) do
+            local key = rank == 6 and "arcane_explosion" or "arcane_explosion_rank" .. rank
+            assert.is_true((S:IsKnown(key)))
+            assert.are.equal(KIT[key][2], S.action[key].cost, key)
+            assert.are.equal(KIT[key][2], I.CostAtCast(I.ab.bySpell[1449], id), key)
+        end
+        S.applyBuff("arcane_power")
+        assert.are.equal(45 * 1.3, S.action.fireball_rank2.cost)
+        assert.are.equal(185 * 1.3, S.action.arcane_explosion_rank3.cost)
+        S.applyBuff("clearcasting")
+        assert.are.equal(0, S.action.fireball_rank2.cost)
+        assert.are.equal(0, S.action.arcane_explosion_rank3.cost)
+        assert.are.same({}, H.errors)
+    end)
+
+    it("skips Scorch upkeep and releases cooldowns without Improved Scorch in both WoWSims fire packs", function()
+        local mage = require("Forever.helpers.mage_world")
+        for _, spec in ipairs({ mage.Fire, mage.Frostfire }) do
+            for _, rank in ipairs({ 0, 3 }) do
+                local char, ranks = spec.character(), {}
+                for id, value in pairs(char.talents) do
+                    ranks[id] = value
+                end
+                ranks[11095] = rank
+                char.talents = ranks
+                local H = headless.new({ character = char, pack = spec.PACK })
+                assert(headless.cycle(H, H.ctl.now + 0.1))
+                H.Rekili.State.reset("Primary", true)
+                local tested = 0
+                for index, entry in ipairs(H.Rekili.Engine.settings.packs[spec.PACK].lists.default) do
+                    local upkeep = entry.action == "scorch" and entry.criteria and entry.criteria ~= ""
+                    if upkeep or entry.action == "use_items" then
+                        local id = spec.PACK .. ":default:" .. index
+                        assert.are.equal(
+                            upkeep and rank > 0 or not upkeep and rank == 0,
+                            H.Rekili.Scripts:CheckScript(id),
+                            id
+                        )
+                        tested = tested + 1
+                    end
+                end
+                assert.are.equal(2, tested)
+                assert.are.same({}, H.errors)
+            end
+        end
     end)
 
     it("prices rank 1 Fireball separately from the trained rank in both the forecast and cast successes", function()

@@ -105,10 +105,7 @@ describe("NearStamp (refactor lane 5)", function()
     end)
 
     it("is what the five sites call, each with its side and slack", function()
-        local f = assert(io.open(load.ROOT .. "Game/State/Families/Resources.lua"))
-        local src = f:read("*a")
-        f:close()
-        local code = src:gsub("%-%-[^\n]*", "")
+        local code = load.resourceSource():gsub("%-%-[^\n]*", "")
         for _, call in ipairs({
             'local near = nearStamp(t, R.bandAt[r], "until", false, r)', -- seen
             'not nearStamp(t, R.roseT[r], "after", false, r)', -- shownGain

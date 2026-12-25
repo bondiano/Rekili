@@ -101,6 +101,19 @@ describe("custom tracker observations", function()
         now = observe(H, "player", "HELPFUL", CUSTOM)
         assert.is_true(H.ns.Trackers.Read(boon, now))
         assert.is_nil(H.ns.Trackers.Recommended(now))
+        -- The supply advisor and combat-only visibility read the same published clock as a DPS pack.
+        H.ctl.combat, H.ctl.now = true, now + 10
+        H.Fire("PLAYER_REGEN_DISABLED")
+        assert(headless.cycle(H, H.ctl.now + 0.1))
+        assert.is_true(engine.Output.status.combat)
+        assert.is_true(engine.Output.status.combatStart > 0)
+        assert.is_nil(engine.Output.status.packName)
+        assert.is_nil(H.ns.Trackers.Recommended(H.ctl.now))
+        H.ctl.combat = false
+        H.Fire("PLAYER_REGEN_ENABLED")
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        assert.is_false(engine.Output.status.combat)
+        assert.equals(0, engine.Output.status.combatStart)
         assert.same({}, H.errors)
     end)
 

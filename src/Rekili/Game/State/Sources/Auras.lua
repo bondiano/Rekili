@@ -34,6 +34,9 @@ local serial = 0
 -- The HUD needs the client's last sample, independent of writes from cast models. Only the player and
 -- target have trackers. A new walk invalidates every old sample on that unit, even if it stops early.
 local observed = { {}, {} }
+-- Lightweight HUD-only effects. Reuse the normal player walk, without
+-- allocating a simulated aura for every food, flask or alternate elixir.
+local displayBuffs = {}
 -- Set when combat ends: the belief's in-combat down-states stand until a plain walk, and no UNIT_AURA comes while the
 -- buffs stay unchanged.
 local pending = false
@@ -224,6 +227,14 @@ local TALENT_COPY = {}
 
 I.OnBuild(function(def)
     local U = I.auras
+    displayBuffs = {}
+    if def.displayBuffs then
+        for id in pairs(def.displayBuffs) do
+            if not U.bySpell[id] then
+                displayBuffs[id] = { serial = -1 }
+            end
+        end
+    end
     for id in pairs(TALENT_COPY) do
         TALENT_COPY[id] = nil
     end
@@ -249,7 +260,8 @@ I.OnBuild(function(def)
         for j = 1, U.nAura do
             f[j], s[j], ud[j] = 0, false, 0
             if samples then
-                samples[j] = { serial = -1, harmful = false, instance = 0, expires = 0, count = 0, since = 0 }
+                samples[j] =
+                    { serial = -1, unknown = -1, harmful = false, instance = 0, expires = 0, count = 0, since = 0 }
             end
         end
         found[u], seen[u], upD[u] = f, s, ud
@@ -338,6 +350,25 @@ local function walk(api, u, unit, t)
                 break
             end
             local j = U.bySpell[id]
+            -- Personal target stacks belong to one caster. Another player's row
+            -- is irrelevant. An unidentified row cannot disprove our cast either.
+            if j and u == 2 and U.obj[j].personal then
+                local source = Plain(api, data.sourceUnit)
+                if source and source ~= "player" then
+                    j = nil
+                elseif
+                    not source
+                    or type(Plain(api, data.applications)) ~= "number"
+                    or type(Plain(api, data.expirationTime)) ~= "number"
+                then
+                    samples[j].unknown = serial
+                    j = nil
+                end
+            end
+            local watch = not j and u == 1 and filter == "HELPFUL" and displayBuffs[id]
+            if watch then
+                watch.serial, watch.expires = serial, Plain(api, data.expirationTime)
+            end
             if j and u == 1 and TALENT_COPY[id] and Plain(api, data.expirationTime) == 0 then
                 j = nil -- the talent's passive aura (no expiry), not the buff that copies its ID
             end
@@ -417,6 +448,7 @@ local function walk(api, u, unit, t)
             -- a form or stealth aura is left to its reads (Sources/Forms.lua), a weapon enchant to Sources/Enchants.lua
             if
                 found[u][j] ~= serial
+                and not (u == 2 and samples[j].unknown == serial)
                 and (not I.inCombat or seen[u][j])
                 and not (u == 1 and (I.formAura[j] or I.enchantAura[j]))
             then
@@ -471,6 +503,19 @@ function I.ObservedAura(unit, spellID, harmful, now)
     local U = I.auras
     local u, j = U.index[unit], U.bySpell[spellID]
     local samples = observed[u]
+    if I.built and u == 1 and not harmful and not j and displayBuffs[spellID] then
+        local watch = displayBuffs[spellID]
+        if watch.serial == samples.serial then
+            local expires = watch.expires
+            if expires and expires > 0 and expires <= now then
+                return false
+            end
+            return true, nil, expires
+        elseif playerPlain and samples.serial > 0 and not I.inCombat then
+            return false
+        end
+        return nil
+    end
     if not I.built or not samples or not j then
         return nil
     end
@@ -484,6 +529,13 @@ function I.ObservedAura(unit, spellID, harmful, now)
             count = I.ObservedStacks(j)
         end
         return true, count, row.expires, row.instance
+    end
+    if
+        u == 2
+        and U.obj[j].personal
+        and (not targetPlain or row.unknown == samples.serial or (I.inCombat and not seen[u][j]))
+    then
+        return nil
     end
     -- In restricted combat a missing entry may be hidden. A lit Cooldown Manager item can still
     -- confirm presence, but neither a cast nor a sample duration tells us its stacks or time left.
@@ -1064,6 +1116,10 @@ S.On("PLAYER_TARGET_CHANGED", nil, function(_, t)
     end
     for j = 1, I.auras.nAura do
         local k = I.AURA_UNIT + j
+        if I.auras.obj[j].personal then
+            local samples = observed[2]
+            samples[j].serial, samples[j].unknown, seen[2][j] = -1, samples.serial, false
+        end
         if longE[k] > 0 and I.targetSwapN == I.curSwapN then -- a second change in one drain: the first one clamped
             clamp(j, 2, t)
         end

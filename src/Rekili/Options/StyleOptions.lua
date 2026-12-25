@@ -158,7 +158,7 @@ local function base()
             desaturate = false,
         },
 
-        -- The gamepad pictures (Engine/Sim/Events.lua ns.Gamepad): on the icon at their own anchor, as keybinding text
+        -- The gamepad pictures (Engine/Sim/Bindings.lua ns.Gamepad): on the icon at their own anchor, as keybinding text
         -- (the same defaults), `size` px. The controller texture options of this tab stay stored in `keybindings`.
         gamepad = {
             anchor = "TOPRIGHT",

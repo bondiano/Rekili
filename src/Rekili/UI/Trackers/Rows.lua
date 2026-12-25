@@ -12,6 +12,34 @@ function T.RowScale(settings)
     return max(T.rowScale.min / 100, min(T.rowScale.max / 100, scale))
 end
 
+-- Both editors move the visible center in UIParent units. The saved anchor
+-- excludes the workshop offsets so changing an effect can still move it.
+function T.RowMoverBounds(row, hudScale)
+    local scale = row.factor * hudScale
+    return row.width * scale, row.height * scale, row.dx * scale, row.dy * scale
+end
+
+-- Freeze the extra space between the other rows at the first drag, before
+-- a floating timeline can be resized. Only an enlarged timeline adds space.
+function T.RowDockScale(key, scale)
+    if key == "cooldowns" and scale > 1 then return scale end
+end
+
+-- Reattaching clears only the anchor and reserved space. Keep an existing
+-- scale unless the editor actually changed it, including on older profiles.
+function T.SaveRow(p, key, x, y, dockScale, scale)
+    p.rows = p.rows or {}
+    local saved = p.rows[key] or {}
+    saved.x, saved.y, saved.dockScale = x, y, dockScale
+    if scale then saved.scale = scale end
+    p.rows[key] = next(saved) and saved or nil
+end
+
+function T.SaveEffects(p, x, y, dockWidth)
+    p.effectsX, p.effectsY = dockWidth and x or nil, dockWidth and y or nil
+    p.dockWidth = dockWidth
+end
+
 function T.NewRows(parent)
     local rows = {}
     for _, key in ipairs(T.rowKeys) do
@@ -42,7 +70,7 @@ function T.LayoutRows(f, orbHeight, timerHeight, mode)
     end
     for i = 1, f.n do
         local r = f.cells[i]
-        if not r.c.hidden and (not r.lane or p.timeline ~= false) then
+        if not r.c.hidden and (not r.lane or f.timeline) then
             local row = r.meter and rows.resource or r.lane and rows.cooldowns or rows.buffs
             include(row, r.c.x or 0, r.c.y or 0)
         end
@@ -61,14 +89,14 @@ function T.LayoutRows(f, orbHeight, timerHeight, mode)
     rows.buffs.height, rows.buffs.y = orbHeight + 14, half - (orbHeight + 14) / 2 + extra
     rows.cooldowns.height, rows.cooldowns.y = lane, 22 + lane / 2 - half
     rows.resource.height, rows.resource.y = 22, 11 - half - extra
-    f.attached = false
+    local dockTop, dockBottom = -math.huge, math.huge
     f.padLeft, f.padRight, f.padTop, f.padBottom = 0, 0, 0, 0
     for _, key in ipairs(T.rowKeys) do
         local row = rows[key]
         local scale = row.factor
         local settings = p.rows and p.rows[key]
+        local pinned = settings and settings.x and settings.y
         row.active = row.left ~= nil
-        if row.active and not (settings and settings.x and settings.y) then f.attached = true end
         if not row.active then include(row, 0, 0) end
         row.dx, row.dy = (row.left + row.right) / 2, (row.bottom + row.top) / 2
         row.width = f.effectsWidth + row.right - row.left
@@ -80,7 +108,7 @@ function T.LayoutRows(f, orbHeight, timerHeight, mode)
         row:SetSize(row.width, row.height)
         row:ClearAllPoints()
         row:SetClampedToScreen(mode == "world")
-        if mode == "world" and settings and settings.x and settings.y then
+        if mode == "world" and pinned then
             -- Stored anchors exclude the per-effect offsets. Editing an aura
             -- in the workshop must still move it after its row is detached.
             local effective = (p.scale or 1) * scale
@@ -88,11 +116,19 @@ function T.LayoutRows(f, orbHeight, timerHeight, mode)
         else
             row:SetPoint("CENTER", f.effects, "CENTER", row.x / scale, row.y / scale)
         end
-        -- The workshop always fits all three rows together inside its preview.
         if row.active then
-            local w, h = (row.width * scale - f.effectsWidth) / 2, row.height * scale / 2 - half
+            -- Only attached rows constrain the group grip. The workshop
+            -- fits all rows in its preview, including those moved away.
+            local halfHeight = row.height * scale / 2
+            if not pinned then
+                dockTop = max(dockTop, row.y + halfHeight)
+                dockBottom = min(dockBottom, row.y - halfHeight)
+            end
+            local w, h = (row.width * scale - f.effectsWidth) / 2, halfHeight - half
             f.padLeft, f.padRight = max(f.padLeft, w - row.x), max(f.padRight, w + row.x)
             f.padTop, f.padBottom = max(f.padTop, h + row.y), max(f.padBottom, h - row.y)
         end
     end
+    f.attached = dockTop >= dockBottom
+    f.dockTop, f.dockBottom = f.attached and dockTop or 0, f.attached and dockBottom or 0
 end

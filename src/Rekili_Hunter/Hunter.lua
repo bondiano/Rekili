@@ -581,7 +581,7 @@ spec:RegisterAuras({
     -- registered as the pin states them (wowsims sim/hunter). The kick's speed (Survival Melee's run out for the Sting
     -- reads it), the bleed and the burn have handlers; the rest no list reads.
     rapid_killing = { id = 415407, duration = 20, max_stack = 1, reapplies = true },
-    sniper_shot = { id = 1310786, copy = { 1310687, 1310785 }, duration = 10, max_stack = 3 }, -- the Cooldown Manager links all three
+    sniper_shot = { id = 1310786, copy = { 1310687, 1310785 }, duration = 10, max_stack = 3, track_stacks = true }, -- the Cooldown Manager links all three
     -- L451: wowsims ab0f00e4fc mongoose_bite.go registerExposePrey: an attack on a Hunter's-Marked target
     expose_prey = { id = 1310726, duration = 10, max_stack = 1, reapplies = true },
     strider_kick = { id = 1317257, duration = 3, max_stack = 1 },

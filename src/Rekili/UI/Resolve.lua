@@ -78,7 +78,16 @@ function ns.UI.Resolve( d, conf, out, now )
 
     local gStart, gDuration = GetSpellCooldown( Registry.GCD_SPELL )
     res.gcdStart = gStart
-    local cStart, cEnd = select( 4, UnitCastingInfo( "player" ) )
+    local cName, _, _, cStart, cEnd = UnitCastingInfo( "player" )
+    if d.id == "Primary" then
+        local channel, _, _, _, stop = Facade.UnitChannelInfo( "player" )
+        res.gcdEnd = gStart + gDuration
+        res.castEnd = cEnd and cEnd / 1000 or 0
+        res.untimed = cName ~= nil and not cEnd
+        res.channel = channel ~= nil
+        res.channelEnd = channel and stop and stop / 1000 or 0
+        res.moving = Facade.GetUnitSpeed( "player" ) > 0
+    end
 
     for i = 1, out.count do
         local rec, r = out.recs[ i ], res[ i ]
@@ -106,7 +115,7 @@ function ns.UI.Resolve( d, conf, out, now )
             if delay > 0 then
                 if not rec.offGCD and gStart > 0 then earliest_time = gStart + gDuration - now end
 
-                if cStart and cStart > 0 then earliest_time = max( ( cStart / 1000 ) + ( cEnd / 1000 ) - now, earliest_time ) end
+                if cStart and cStart > 0 and cEnd then earliest_time = max( cEnd / 1000 - now, earliest_time ) end
 
                 local rStart, rDuration, rEnabled, rModRate = 0, 0, nil, nil
                 if rec.item then

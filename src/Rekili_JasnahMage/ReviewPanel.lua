@@ -45,7 +45,8 @@ end
 local function timeline(panel, y, title, texture, color)
     local row = { marks = {} }
     icon(panel, 17, y, 20, texture)
-    label(panel, 46, y + 3, 106, 13, white):SetText(title)
+    row.title = label(panel, 46, y + 3, 106, 13, white)
+    row.title:SetText(title)
     box(panel, 154, y + 8, TRACK, 4, line, "BORDER")
     row.value = label(panel, 312, y + 3, WIDTH - 329, 13, white, true)
     function row:Draw(entries, duration, value, early)
@@ -90,11 +91,9 @@ local function details(pull, tips)
     end
     lines[#lines + 1] =
         string.format("%s   %d     ·     %s   %s", L.spells, #pull.attacks, L.dead, addon.Clock(pull.dead))
-    local names =
-        { arcane_power = "Arcane Power", mana_gem = L.gem, read_ley_line = "Read Ley Line", evocation = "Evocation" }
-    for _, key in ipairs({ "arcane_power", "mana_gem", "read_ley_line", "evocation" }) do
+    for _, key in ipairs(addon.reviewKeys) do
         if #pull[key] > 0 then
-            lines[#lines + 1] = names[key] .. "   " .. addon.Times(pull[key])
+            lines[#lines + 1] = addon.reviewNames[key] .. "   " .. addon.Times(pull[key])
         end
     end
     local stops = {}
@@ -171,6 +170,15 @@ function addon.CreateReviewPanel(client)
     footer:SetSize(122, 28)
     footer:SetPoint("BOTTOMLEFT", 11, 5)
     local more = label(footer, 6, 7, 114, 13, blue)
+    local plan = client.CreateFrame("Button", nil, panel)
+    panel.close, panel.details, panel.plan = close, footer, plan
+    plan:SetSize(120, 28)
+    plan:SetPoint("BOTTOM", 0, 5)
+    label(plan, 4, 7, 112, 13, blue):SetText(addon.Text("Boss strategy", "План на босса"))
+    plan:SetScript("OnClick", function()
+        panel:Hide()
+        addon.core:OpenMageBoss()
+    end)
     local recall = label(panel, 0, 0, 148, 12, dim, true)
     recall:ClearAllPoints()
     recall:SetPoint("BOTTOMRIGHT", -17, 12)
@@ -210,6 +218,7 @@ function addon.CreateReviewPanel(client)
     end)
 
     function panel:Present(pull, auto)
+        plan:SetShown(not pull.demo and addon.core.OpenMageBoss ~= nil)
         local tips = addon.Analyze(pull)
         local result = pull.success == 1 and L.win or pull.success == 0 and L.wipe or L.done
         boss:SetText(pull.boss)
@@ -221,7 +230,9 @@ function addon.CreateReviewPanel(client)
         dps:SetText(pull.damage and number(pull.damage / pull.duration) .. " DPS" or "— DPS")
         damage:SetText(pull.damage and string.format(L.damage, number(pull.damage)) or L.noMeter)
         power:Draw(pull.arcane_power, pull.duration, times(pull.arcane_power))
-        gems:Draw(pull.mana_gem, pull.duration, times(pull.mana_gem))
+        local refills = addon.ManaTimes(pull)
+        gems.title:SetText(#refills > #pull.mana_gem and L.gemsRunes or L.gem)
+        gems:Draw(refills, pull.duration, times(refills))
         local count = pull.close + pull.early
         local value = count > 0 and string.format(L.early, count, #pull.missiles) or tostring(#pull.missiles)
         missiles:Draw(pull.missiles, pull.duration, value, count > 0)

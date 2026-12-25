@@ -82,22 +82,13 @@ local function commit(d)
     local dirty, conf = d.dirty, d.conf
     if d.row then
         if not (dirty.x or dirty.y or dirty.scale or d.pinned and d.owner.dirty.scale) then return end
-        local p = d.owner.tracker
-        p.rows = p.rows or {}
-        local settings = p.rows[d.row] or {}
-        local row = d.owner.preview.sample.rows[d.row]
-        local effective = d.owner.scale * d.scale / 10000
-        settings.x = d.pinned and d.x - row.dx * effective or nil
-        settings.y = d.pinned and d.y - row.dy * effective or nil
-        settings.dockScale = d.dockScale
-        if dirty.scale then settings.scale = d.scale / 100 end
-        p.rows[d.row] = next(settings) and settings or nil
+        local x, y
+        if d.pinned then x, y = d.x - d.dx, d.y - d.dy end
+        T.SaveRow(d.owner.tracker, d.row, x, y, d.dockScale, dirty.scale and d.scale / 100)
         return
     elseif d.owner then
         if dirty.x or dirty.y then
-            local p = d.owner.tracker
-            p.effectsX, p.effectsY = d.dockWidth and d.x or nil, d.dockWidth and d.y or nil
-            p.dockWidth = d.dockWidth
+            T.SaveEffects(d.owner.tracker, d.x, d.y, d.dockWidth)
         end
         return
     end
@@ -239,22 +230,15 @@ end
 -- an individual row, even when the group is selected from the dropdown.
 local function placeRows(d, sample, scale)
     local group = d.companion or d
-    local top, bottom = -math.huge, math.huge
     for _, child in ipairs(d.rows) do
         local row, mover = sample.rows[child.row], child.preview
-        local width, height = row.width * row.factor * scale, row.height * row.factor * scale
+        local width, height, dx, dy = T.RowMoverBounds(row, scale)
+        child.dx, child.dy = dx, dy
         if child.restore then
-            -- The drag target is centered over the visible content, which can
-            -- be offset from the saved anchor by individual effect settings.
-            child.x = child.x + row.dx * row.factor * scale
-            child.y = child.y + row.dy * row.factor * scale
+            child.x, child.y = child.x + dx, child.y + dy
             child.restore = nil
         elseif not child.pinned then
             child.x, child.y = group.x + row.x * scale, group.y + row.y * scale
-            if row.active then
-                top = math.max(top, row.y * scale + height / 2)
-                bottom = math.min(bottom, row.y * scale - height / 2)
-            end
         end
         mover.outline:SetSize(math.max(16, width - 4), math.max(16, height - 2))
         mover.outline:SetPoint("CENTER")
@@ -266,10 +250,10 @@ local function placeRows(d, sample, scale)
     local outline = group.preview.outline
     outline:ClearAllPoints()
     outline:SetSize(112, 22)
-    if sample.attached and group.y + top + 28 > UIParent:GetHeight() / 2 then
-        outline:SetPoint("TOP", group.preview, "CENTER", 0, bottom - 4)
+    if sample.attached and group.y + sample.dockTop * scale + 28 > UIParent:GetHeight() / 2 then
+        outline:SetPoint("TOP", group.preview, "CENTER", 0, sample.dockBottom * scale - 4)
     else
-        outline:SetPoint("BOTTOM", group.preview, "CENTER", 0, sample.attached and top + 4 or 0)
+        outline:SetPoint("BOTTOM", group.preview, "CENTER", 0, sample.attached and sample.dockTop * scale + 4 or 0)
     end
     outline:SetShown(sample.attached or not d.companion or session.selected == group)
 end
@@ -319,8 +303,8 @@ end
 
 local function detach(d)
     if d.row then
-        if d.row == "cooldowns" and not d.pinned and d.scale > 100 then
-            d.dockScale = d.scale / 100
+        if not d.pinned then
+            d.dockScale = T.RowDockScale(d.row, d.scale / 100) or d.dockScale
         end
         d.pinned = true
     elseif d.owner then

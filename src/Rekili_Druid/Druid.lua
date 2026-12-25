@@ -28,10 +28,36 @@ local state = Rekili.State
 local IsCurrentSpell = C_Spell.IsCurrentSpell
 local floor, max, min = math.floor, math.max, math.min
 
+-- A provider's visible binding (page 0) always wins. The remaining pages
+-- depend on the simulated form, including opposite-form fallback bindings.
+local formPages = {
+    prowl = { 0, 8, 7, 1, 2, 3, 4, 5, 6, 10, 9, 13, 14, 15 },
+    cat = { 0, 7, 8, 1, 2, 3, 4, 5, 6, 10, 9, 13, 14, 15 },
+    bear = { 0, 9, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 14, 15 },
+    moonkin = { 0, 10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14, 15 },
+    caster = { 0, 1, 2, 3, 4, 5, 6, 10, 7, 8, 9, 13, 14, 15 },
+}
+
 -- The class kit and its specs (ids the core's: Balance 100111, Feral 100112, Guardian 100113, Restoration 100114).
 -- Feral and Guardian ride the Feral Combat tree: its points pick Feral, with Thick Hide 3/3 Guardian (the selector below
 -- RegisterTalents); /rekili spec guardian or feral keeps one for the tree.
 local spec = Rekili:NewClass("DRUID", {
+    bindings = {
+        omitPage = true,
+        shortConsole = true,
+        pages = function(sim)
+            if sim.prowling then
+                return formPages.prowl
+            elseif sim.buff.cat_form.up then
+                return formPages.cat
+            elseif sim.buff.bear_form.up then
+                return formPages.bear
+            elseif sim.buff.moonkin_form.up then
+                return formPages.moonkin
+            end
+            return formPages.caster
+        end,
+    },
     specs = {
         {
             key = "balance",
@@ -619,6 +645,7 @@ spec:RegisterAuras({
         copy = { 441260, 408248 }, -- 408248: the talent's CDM item (cooldownID 199506)
         duration = 15,
         max_stack = 4,
+        track_stacks = true,
     },
     entangling_roots = {
         id = 339,

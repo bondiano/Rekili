@@ -59,10 +59,10 @@ local function printPull(core, pull)
     end
     core:Print(string.format(L.summary, #pull.missiles, pull.close, pull.early))
     local spells = {}
-    for _, key in ipairs({ "arcane_power", "mana_gem", "read_ley_line", "evocation" }) do
+    for _, key in ipairs(addon.reviewKeys) do
         if #pull[key] > 0 then
             local ability = core.Class.abilities[key]
-            spells[#spells + 1] = (ability and ability.name or key) .. " " .. addon.Times(pull[key])
+            spells[#spells + 1] = (ability and ability.name or addon.reviewNames[key]) .. " " .. addon.Times(pull[key])
         end
     end
     if #spells > 0 then
@@ -160,6 +160,9 @@ function addon.EnableFightReview(core, packName)
             clearPending()
             if type(a) == "number" and core:GetActivePack() == packName then
                 pull = addon.NewPull(now, a, type(b) == "string" and b or L.boss)
+                -- Snapshot the Manaflare set bonus before gear can change after the encounter.
+                local power = core.Class.abilities.arcane_power
+                pull.powerCooldown = power and power.cooldown
                 frame:RegisterEvent(METER_EVENT)
                 frame:RegisterEvent(METER_CHANGED)
             else

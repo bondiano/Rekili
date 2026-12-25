@@ -35,7 +35,7 @@ local function aura(effect, now)
             return nil
         end
     end
-    -- Keep native instance IDs for tooltips. Mage procs must never fall through to a cast-modelled
+    -- Keep native instance IDs for tooltips. Crystal counts must never fall through to a cast-modelled
     -- aura, even when the game cannot report whether the effect is active.
     if effect.observed then
         local up, count, expires, instance = F.ObservedAura(unit, effect.id, harmful, now)
@@ -114,17 +114,30 @@ local function cooldown(id, now)
 end
 
 --- Active (nil when unknown), amount, seconds left, native aura instance if readable.
-function T.Read(effect, now)
+function T.Read(effect, now, meter)
     if effect.kind == "resource" then
+        if effect.power == 4 then
+            local points = F.ObservedComboPoints()
+            if points ~= nil then
+                return true, points
+            end
+            return nil
+        end
         if effect.power == nil or not F.Known(F.KNOWN_POWER, effect.power) then
             return nil
         end
-        local value = number(F.UnitPower("player", effect.power))
+        local raw, lower = F.UnitPower("player", effect.power)
+        local value = number(raw)
         if not value then
             return nil
         end
+        -- Keep the original units alongside the percentage. The cost comes
+        -- from the published action and must be compared before rounding.
+        local capacity = (meter or effect.power == 0) and number(F.UnitPowerMax("player", effect.power))
+        if meter then
+            meter.lower, meter.capacity = number(lower), capacity and capacity > 0 and capacity or nil
+        end
         if effect.power == 0 then
-            local capacity = number(F.UnitPowerMax("player", effect.power))
             if not capacity or capacity <= 0 then
                 return nil
             end
@@ -133,6 +146,13 @@ function T.Read(effect, now)
         return true, value
     elseif effect.kind == "cooldown" then
         return cooldown(effect.id, now)
+    elseif effect.window then
+        -- A dodge, block or parry can enable a strike without creating a visible aura.
+        local up, _, expires = F.Window(effect.window)
+        if up and expires > now then
+            return true, 1, expires - now
+        end
+        return false
     end
     return aura(effect, now)
 end

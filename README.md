@@ -8,13 +8,25 @@ Rekili recommends abilities in WoW Forever and lets you edit rotations in game. 
 
 ## Class trackers
 
-Mage, Priest, Druid, Rogue and Warlock start with a compact Primary display. The left icon is the current action. The silver **Next** icon shows the second recommendation and its key binding, even when the same spell comes up twice. It disappears when the rotation has no second action. Discipline, Holy Priest and Restoration Druid show trackers only.
+All nine classes start with a compact Primary display. The left icon is the current action. The silver **Next** icon shows the second recommendation and its key binding, even when the same spell comes up twice. It disappears when the rotation has no second action. Discipline and Holy Priests, Holy Paladins, Restoration Druids and Restoration Shamans show effects, resources and cooldowns only.
 
 The effects strip shows active effects and stacks. Cooldowns move toward the left end of a 30-second scale. A gold ring and the matching action bar button light up together when the current recommendation can spend an observed proc. The countdown turns red at the warning threshold. A proc can stay visible while the rotation calls for a different spell.
 
 Hover over a recommendation, effect, resource or cooldown to see the standard Blizzard tooltip. Active effects use the player or target aura description. If the icon changes under the pointer, the tooltip updates with it. Clicks pass through the icons. Classic and Timeline also use Blizzard tooltips during play and keep their recommendation diagnostics while paused.
 
-On a Mage, the crystals around the current spell show Arcane Blast stacks for Arcane, Heating Up for Fire and Fingers of Frost for Frost. Hiding that effect also hides its crystals. Mage proc icons follow the game's aura updates. If combat restrictions hide a value, a confirmed effect can appear without a stack count or timer.
+Crystals around the current action show one effect for your specialization. A single crystal lights up for an active proc. Multiple crystals count observed charges, stacks or combo points on the current target. Hiding the effect also hides its crystals. If combat restrictions hide a value, a confirmed effect can appear without a stack count or timer.
+
+| Class | What the crystals show |
+| --- | --- |
+| Mage | Arcane Blast (Arcane), Heating Up (Fire), Fingers of Frost (Frost) |
+| Priest | Shadow Weaving (Shadow) |
+| Druid | Eclipse (Balance), combo points (Feral), Lacerate (Guardian) |
+| Rogue | Combo points in all three specializations |
+| Warlock | Shadow Trance (Affliction), Demonic Brand (Demonology), Decimation (Destruction) |
+| Hunter | Quick Shots (Beast Mastery), Sniper Shot (Marksmanship), Expose Prey (Survival) |
+| Paladin | Holy Shield (Protection), Vengeance (Retribution) |
+| Shaman | Clearcasting (Elemental), Maelstrom Weapon (Enhancement) |
+| Warrior | Sweeping Strikes (Arms), Flurry (Fury), Shield Block (Protection) |
 
 Open `/rek trackers` out of combat. If EllesmereUI opens, select **Tracker workshop** for the full editor. Choose a class, specialization and effect. The preview updates as you edit. Click the eye to hide an effect. Adjust its size, offsets, color, minimum stacks or resource, remaining time and target filter. All enabled filters must match. A zero threshold disables that filter. Add up to eight custom player buffs, target debuffs or cooldowns per specialization by spell ID. Custom effects only display observed data. Copying a layout replaces custom entries and transfers settings for shared effects without changing the rotation or the destination HUD switch.
 
@@ -22,23 +34,51 @@ Choose a **HUD theme** for each specialization. **Automatic** follows EllesmereU
 
 Use `/rek trackers demo` to see a ten-second example, or specify another specialization, e.g. `/rek trackers demo warlock affliction`. Combat ends the demo. Use `/rek trackers off` to restore the previous Classic or Timeline layout for this specialization and `/rek trackers on` to return.
 
+Choose **Detailed** for the full strip, **Raid** to keep key effects in fixed slots, or **Minimal** for urgent effects and procs you can spend. In Raid, pin an effect in the workshop to reserve its place. Only the next two cooldowns within 30 seconds appear. Minimal hides the timeline. On the resource bar, the light segment shows the current recommendation's cost. **Free** marks a known zero cost. Turn off the cost preview or crystal flashes separately.
+
+Drag an effect in the workshop preview to adjust its offset. **HUD library** saves named looks and lets you paste a code from another player. A look transfers sizes, colors, offsets, pins, row scales, theme, density, motion and cost visibility. Your tracked spell IDs, filters, hidden effects, detached row positions and rotation stay in place.
+
+Use `/rek why` to see the rule and cost of the current Primary recommendation. `/rek perf` prints a snapshot. `/rek perf on` shows a small live monitor and `/rek perf off` closes it. CPU times cover engine updates. Memory covers all Lua code in the client. Proc latency measures the time from an observed change to a fresh calculation.
+
+## Consumables and shopping
+
+Open **Consumables** in the tracker workshop or use `/rek shop` out of combat. Choose a class, specialization and a one-, two- or three-hour session. Browsing leaves your active rotation alone. The quantities are editable starting points. Use **+**, **−** or type a quantity and press Enter. Zero skips the item in that preset. **Reset** restores the selected specialization and duration.
+
+**Missing only** shows shortages. **Copy list** selects the missing names and quantities for Ctrl+C or Cmd+C. Click an item to select just its name for auction search. Automatic opening at the auction house is optional. Rekili never bids or buys.
+
+Bag counts update when your inventory changes. Bank and mail use the last readings taken while each was open. A question mark means no complete reading is available. A plus after a count means the mailbox was only partly loaded. Unpaid cash-on-delivery mail is excluded. **Include alts** uses saved counts for other characters of the same faction and realm. Revisit their bank and mailbox after moving stock.
+
+Use `/rek raid` for the current character's effects, timers, bag counts and item timing. The planner closes in combat. **Potions** starts off by default. Turn it on in the planner or run `/rek set potions on` to see an extra item beside the primary action. Pre-pull reminders require a group, a dungeon, a raid or a boss target. Combat hints check the items actually in your bags and their current usability. **Defensives** controls healing. The main rotation keeps priority, including Jasnah's existing mana budget. Skipping a planner entry leaves explicit actions in your own rotation intact.
+
+Open `/rek plan` to compare fight lengths in 15-second steps and see the earliest shared potion timings. Mages who know Arcane Power can see how many full uses fit alongside those potions with and without the five-piece Manaflare bonus. This preview leaves equipment and priorities alone.
+
+With recording on, the planner keeps up to 64 boss kills per character. It uses the median of the last five comparable kills. **Use history** starts off. Enabling it lets item hints use that estimate after two matching kills when live time-to-die is unavailable. The match checks encounter, difficulty, specialization, supported priority and Arcane Power cooldown. Healers use their specialization’s item policy.
+
 ## Compare recommendations with casts
 
 Rekili keeps the latest 24,000 events for each character locally. Recording is on by default. Use `/rek log` to see the status, `/rek log off` to pause recording, `/rek log on` to resume and `/rek log clear` to erase the history.
 
-After a fight, use `/reload` or log out. The [comparison tool](docs/rotation-log.md) reads the character's SavedVariables and can attach matching mana samples from an advanced WoW combat log. It compares the first visible recommendation on a display when you sent a spell, even if the icon changed during the cast. Restricted readings stay separate from Rekili's estimates. The journal stores no character names, targets or game GUIDs.
+Open `/rek review` after combat. Click the timeline to inspect the Primary icon at the time you sent a spell, its cost and your mana. Jump between changed recommendations, recently observed Mage procs and early channel stops. When available, **Previous fight** shows the last comparable attempt. Use `/rek train` before a practice pull to open its report automatically. Repeat the command to cancel.
+
+For offline analysis, use `/reload` or log out. The [comparison tool](docs/rotation-log.md) reads the character's SavedVariables and can attach matching mana samples from an advanced WoW combat log. It compares the first visible recommendation on a display when you sent a spell, even if the icon changed during the cast. Restricted readings stay separate from Rekili's estimates. The journal stores no character names, targets or game GUIDs.
 
 ## Mage and Priest rotations
 
-An exact 32/16/3 Mage build defaults to Jasnah Arcane/Pyroblast. A manually selected priority keeps precedence.
+Open `/rek mage` for Jasnah's ten priorities, rotation-specific keys, Arcane stack targets, mana safeguards, AoE and school rules, and boss plans. Frontier priorities and closest-build selection are enabled by default. Use `/rek mage hints` to configure alerts on Rekili's main display, and `/rek trackers` to adjust the layout. Use `/rek mage frontier off` for standard priorities. Water offers in group trades are opt-in and always require you to confirm the trade. [Mage controls and macros (Russian)](docs/jasnah-mage-ru.md)
+
+Use `/rek queue` to inspect the spell queue cue. Set a lead of 100–400 ms or turn it off. The cue respects the client's shorter queue window. Check observed gaps in `/rek review` and the last six attempts per boss and difficulty in `/rek mage grade`.
+
+The default **Closest build** setting compares individual talent ranks against eight builds. Use `/rek mage rotation closest` to re-enable it. Use `/rek mage rotation auto` to restore the usual class selectors. A manually selected priority keeps precedence.
 
 The bundled `Rekili_JasnahMage` module contains our [Frost](https://www.wowhead.com/forever/guide/classes/mage/frost/rotation-cooldowns-pve-dps) and [Arcane Fire](https://www.wowhead.com/forever/guide/classes/mage/arcane/rotation-cooldowns-pve-dps) priorities, plus the Pure Arcane and Fire packs. In `/rekili` → `Priorities`, look for packs named `Jasnah …`.
 
 In `Jasnah Arcane/Pyroblast 32/16/3`, an amber bar beside the first icon stays visible while you channel Arcane Missiles. Its five sections show time remaining. Wait for the bar to disappear before starting the next cast if you can stand still. To see Mana Gem recommendations while Potions is off, set Mana Gem → Require Toggle to Cooldowns in the Arcane item settings.
 
+With standard Jasnah priorities, enable **Potions** to suggest missing flask and elixir buffs before a boss and usable items during combat. An early Mana Ruby starts the shared cooldown. Dark Rune and Demonic Rune take priority over smaller gems when health is visible and at least 70% and 2,500 HP. Skip the rune if you expect incoming damage. The packs reserve potions for mana on long fights and can suggest spell power during a short burst or against an elemental. [Mage log analysis and simulation results (Russian)](docs/research/2026-12-24-forever-mage.md)
+
 After a boss kill or wipe with this pack, a private window opens once you leave combat. It shows your damage across all targets divided by encounter time, a cast timeline and up to two suggestions for the next pull. If the meter cannot be matched to the fight, DPS stays blank. Select **Details** for more timings. Early missile stops are measured against the channel timer and can reflect latency or movement. Check the combat log to confirm hits.
 
-The review looks for another Arcane Power window after its 180-second cooldown, with at least 15 seconds left and evidence that you kept attacking. If you used two Mana Gems and the second came just before the fight ended, the review can show when to use the first one so its 120-second cooldown ends in time for that window.
+The review looks for another Arcane Power window after 180 seconds, or 120 with five pieces of Manaflare Regalia. It requires at least 15 seconds left and evidence that you kept attacking. Mana gems and runes share a 120-second cooldown. The review checks their combined timing and lists each item, potion and Robe of the Archmage use under **Details**.
 
 The window closes after 22 seconds or when combat starts. Hover to pause the timer or select **Details** to keep it open. `/jasnah boss` recalls the most recent boss even after trash, until the next boss result or UI reload. `/jasnah demo` previews an example without replacing that result. `/jasnah off` and `/jasnah on` control automatic opening for this character. `/jasnah` still prints a brief local summary of the current or last pull.
 

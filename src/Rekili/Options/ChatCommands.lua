@@ -72,7 +72,21 @@ local commandHandlers = {
     snapshot = function ( self ) self:MakeSnapshot() end,
     skeleton = function ( self, args, input ) self:HandleSkeletonCommand( input ) end,
     trackers = function ( _, args ) ns.Trackers.Command( args ) end,
+    shop     = function () ns.Supplies.Open( "shop" ) end,
+    shopping = function () ns.Supplies.Open( "shop" ) end,
+    raid     = function () ns.Supplies.Open( "raid" ) end,
+    supplies = function ( _, args ) ns.Supplies.Open( args[2] == "raid" and "raid" or "shop" ) end,
     log      = function ( _, args ) ns.RotationLog.Command( args[2] ) end,
+    plan     = function () ns.Supplies.OpenStrategy() end,
+    review   = function () ns.FightReview.Open() end,
+    queue    = function ( _, args ) ns.UI.QueueCue.Command( args[2] ) end,
+    mage     = function ( self, args )
+        if self.MageCommand then self:MageCommand( args )
+        else self:Print( L["Mage controls are unavailable for this character."] ) end
+    end,
+    train    = function () ns.FightReview.Train() end,
+    perf     = function ( _, args ) ns.PerformanceCommand( args[2] ) end,
+    why      = function () ns.ExplainPress() end,
     uikit    = function () ns.UIKit.OpenGallery() end -- the UI kit's developer gallery (unlisted)
 }
 
@@ -576,6 +590,10 @@ function Rekili:DisplayChatCommandList( list )
         self:Print( L["Presets: |cFFFFD100/rek set preset name|r applies one of your specialization's presets (unsaved changes are discarded)."] )
         self:Print( getOtherCommandsChunk() )
         self:Print( L["Use /rek log, /rek log on, /rek log off or /rek log clear."] )
+        self:Print( L["Use /rek shop to plan purchases and /rek raid to check your consumables."] )
+        self:Print( L["/rek queue [on|off|100-400] for the spell queue cue, /rek mage for Mage controls."] )
+        self:Print( L["/rek plan for encounter timing, /rek review for the last fight, /rek train for practice."] )
+        self:Print( L["/rek why explains the current pick. /rek perf [on/off] reports performance."] )
     elseif list == "toggles" then
         self:Print( getTogglesChunk() )
     elseif list == "modes" then

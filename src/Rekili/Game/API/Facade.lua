@@ -169,6 +169,35 @@ local realUnitCastingInfo = resolve("UnitCastingInfo")
 local realUnitChannelInfo = resolve("UnitChannelInfo")
 local realGetSpellCharges = resolve("C_Spell.GetSpellCharges")
 
+-- Do not put macro bodies in the API trace. Forever action slots can return
+-- the spell ID instead of the macro index, so resolve a slot by its title.
+local getMacroBody, getActionText = resolve("GetMacroBody"), resolve("GetActionText")
+local macroIndex = resolve("GetMacroIndexByName")
+function Facade.MacroBody(slot, macro)
+    if not getMacroBody or Facade.InCombatLockdown() then
+        return
+    end
+    if slot then
+        if not getActionText then
+            return
+        end
+        macro = getActionText(slot)
+    end
+    if issecretvalue(macro) or not macro then
+        return
+    end
+    if type(macro) == "string" and macroIndex then
+        macro = macroIndex(macro)
+        if issecretvalue(macro) or not macro or macro == 0 then
+            return
+        end
+    end
+    local body = getMacroBody(macro)
+    if not issecretvalue(body) and type(body) == "string" then
+        return body
+    end
+end
+
 --- A passthrough: the raw function behind the row's wrapper, so a later finding changes one row, not Rekili. A name the
 --- client lacks (the deprecation shims while `loadDeprecationFallbacks` is off) answers nothing and is virtual.
 local function passthrough(name, reason)
@@ -461,6 +490,53 @@ kept("UnitHealthMax", realUnitHealthMax and "hybrid" or "virtual", function(unit
 end, "player plain in combat [probe 2026-10-16], HealthMax() when secret; target secret always [W PR14]; HealthMax()")
 
 kept("UnitGetTotalAbsorbs", "virtual", zero, "target secret always [W PR14]")
+
+-- Scaled threat on a specific mob. The modelled "loose" count cannot supply a percentage.
+local detailedThreat = rawget(_G, "UnitDetailedThreatSituation")
+local resistance = rawget(_G, "UnitResistance")
+function Facade.ObservedResistance(unit, school)
+    if resistance then
+        local ok, _, total = pcall(resistance, unit, school)
+        if ok and not issecretvalue(total) and type(total) == "number" then
+            return total
+        end
+    end
+    return nil
+end
+
+function Facade.ObservedThreat(unit)
+    if not detailedThreat then
+        return nil
+    end
+    local ok, _, _, percent = pcall(detailedThreat, "player", unit)
+    if ok then
+        if issecretvalue(percent) then
+            return nil, true
+        elseif type(percent) == "number" then
+            return percent
+        end
+    end
+    return nil
+end
+
+-- This is a one-way display sink. Only Blizzard's status bars see a protected
+-- percentage. The model never reads the fill, the value or the threshold result.
+function Facade.DrawThreat(unit, bars, limit)
+    local value = 0
+    if unit and detailedThreat then
+        local ok, _, _, percent = pcall(detailedThreat, "player", unit)
+        if ok and issecretvalue(percent) then
+            value = percent
+        end
+    end
+    for i = 1, #bars do
+        local bar = bars[i]
+        bar:SetMinMaxValues(limit - 0.01, limit)
+        if not pcall(bar.SetValue, bar, value) then
+            bar:SetValue(0)
+        end
+    end
+end
 
 -- Threat: the client's status while plain, nothing when secret; then the hostiles attacking someone else (border
 -- batch 2; Engine/Schema/Threat.lua's `loose`), whatever the units asked.
@@ -1003,6 +1079,18 @@ end, "plain in combat [W PR14; gate spike]; for the pet, Pet() while our summon 
 ----------------------------------------------------------------------------------------------------------------------
 -- Cooldowns [W PR4, PR11]: times secret in combat, flags plain
 
+-- The journal needs an observed GCD, never a simulation fallback.
+function Facade.ObservedGCD()
+    local info = realGetSpellCooldown and realGetSpellCooldown(I.GCD_SPELL)
+    if plainTimes(info, "startTime", "duration") and info.duration > 0 then
+        return info.startTime, info.duration
+    end
+    if not issecretvalue(info) and info and not issecretvalue(info.isActive) and info.isActive == false then
+        -- A completed hard cast may be the later boundary even with hidden times.
+        return nil, nil, true
+    end
+end
+
 local CD = { startTime = 0, duration = 0, isEnabled = true, modRate = 1, isActive = false, isOnGCD = false }
 local CHARGES = { currentCharges = 1, maxCharges = 1, cooldownStartTime = 0, cooldownDuration = 0, chargeModRate = 1 }
 
@@ -1415,6 +1503,9 @@ local PASSTHROUGH = {
     { "GetFileIDFromPath", "plain [owner probe 2026-11-12: nil for a missing path]; read at script load (APL icon=)" },
     { "GetFrameCPUUsage", "plain [W sweep 2026-10-16]" },
     { "GetFramerate", "plain [W sweep 2026-10-16]" },
+    { "GetInboxHeaderInfo", "open mailbox out of combat, secret-gated (SupplyStock.lua)" },
+    { "GetInboxItem", "open mailbox out of combat, secret-gated (SupplyStock.lua)" },
+    { "GetInboxNumItems", "open mailbox out of combat, secret-gated (SupplyStock.lua)" },
     { "GetInstanceInfo", "plain [W sweep 2026-10-16]" },
     { "GetInventoryItemID", "plain [W PR13]" },
     { "GetMacroItem", "unprobed; plain by the secrecy rule [W action bar glow]" },
@@ -1551,6 +1642,11 @@ end
 --- releases its hold). Allocates nothing.
 function Facade.FactCount()
     return I.facts
+end
+
+--- The last readable count for this target. Never show points from a different target's pool.
+function Facade.ObservedComboPoints()
+    return I.observedComboPoints
 end
 
 --- HUD only. Presence, applications, expiry and native instance ID from the client, without cast predictions.

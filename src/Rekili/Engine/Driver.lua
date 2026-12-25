@@ -88,6 +88,45 @@ ns.EngineFrame = CreateFrame("Frame", "RekiliEngine")
 
 ns.EngineFrame.refreshTimer = 1
 
+-- A genuine change to a tracked proc can wake the next free frame. Coalesce
+-- bursts and allow at most one such wake in half a normal combat interval.
+-- Never resume or discard the current thread: its inputs predate this change.
+local pendingProc, nextProc
+local procSamples, meanProcMS, peakProcMS = 0, 0, 0
+
+function Rekili.Engine.ProcChanged()
+    if
+        not pendingProc
+        and Rekili.Engine.settings.enabled
+        and not Rekili.Pause
+        and InCombatLockdown()
+        and ns.Output.Wanted("Primary")
+    then
+        pendingProc = GetTime()
+    end
+end
+
+function ns.EngineFrame:MeasureProc()
+    local latency = (GetTime() - self.procStarted) * 1000
+    self.procStarted = nil
+    procSamples = procSamples + 1
+    meanProcMS = meanProcMS + (latency - meanProcMS) / procSamples
+    peakProcMS = math.max(peakProcMS, latency)
+end
+
+-- Current or most recently completed pull. The stats table belongs to the driver.
+function Rekili.Engine.Performance()
+    return ns.EngineFrame.threadUpdates, procSamples, meanProcMS, peakProcMS
+end
+
+ns.RegisterEvent("PLAYER_REGEN_DISABLED", function()
+    ns.EngineFrame.threadUpdates = nil
+    procSamples, meanProcMS, peakProcMS = 0, 0, 0
+end)
+ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+    pendingProc, nextProc, ns.EngineFrame.procStarted = nil, nil, nil
+end)
+
 -- One engine coroutine, reused: it yields DONE after each Update (a new coroutine per Update cost ~9 KB). `parked`:
 -- it waits at DONE; an error kills it and a drop mid-Update (Snapshot.lua, Spec/Activation.lua) abandons it, so either recreates.
 local DONE = {}
@@ -131,7 +170,8 @@ function ns.EngineFrame:UpdatePerformance()
             end
 
             self.threadUpdates.updates = total
-            self.threadUpdates.updatesPerSec = 1000 * total / (now - self.threadUpdates.firstUpdate)
+            local elapsed = now - self.threadUpdates.firstUpdate
+            self.threadUpdates.updatesPerSec = elapsed > 0 and 1000 * updates / elapsed or 0
         else
             self.threadUpdates = {
                 meanClockTime = timeSince,
@@ -140,7 +180,7 @@ function ns.EngineFrame:UpdatePerformance()
 
                 firstUpdate = now,
                 updates = 1,
-                updatesPerSec = 1000 / (self.activeThreadTime > 0 and self.activeThreadTime or 1),
+                updatesPerSec = 0, -- the first interval needs two completed updates
 
                 peakClockTime = timeSince,
                 peakWorkTime = self.activeThreadTime,
@@ -163,12 +203,24 @@ ns.EngineFrame:SetScript("OnUpdate", function(self, elapsed)
         self.combatRate = self.combatRate or ns.UPDATE_INTERVAL
 
         local thread = self.activeThread
+        local urgent
+        if pendingProc then
+            if ns.Output.Wanted("Primary") and InCombatLockdown() then
+                urgent = not nextProc or GetTime() >= nextProc
+            else
+                pendingProc = nil
+            end
+        end
 
         -- If there's no thread, then see if we have a reason to update.
         if
             (not thread or coroutine.status(thread) == "dead")
-            and self.refreshTimer > (self.criticalUpdate and self.combatRate or self.refreshRate)
+            and (urgent or self.refreshTimer > (self.criticalUpdate and self.combatRate or self.refreshRate))
         then
+            self.procStarted, pendingProc = pendingProc, nil
+            if self.procStarted then
+                nextProc = GetTime() + self.combatRate / 2
+            end
             self.criticalUpdate = false
             self.refreshTimer = 0
 
@@ -214,6 +266,7 @@ ns.EngineFrame:SetScript("OnUpdate", function(self, elapsed)
             self.activeThreadTime = self.activeThreadTime + debugprofilestop() - Rekili.activeFrameStart
 
             if not ok or err == DONE or coroutine.status(thread) == "dead" then
+                self.procStarted = nil
                 self.activeThread = nil
                 parked = err == DONE
 
@@ -228,6 +281,8 @@ ns.EngineFrame:SetScript("OnUpdate", function(self, elapsed)
                 end
             end
         end
+    else
+        pendingProc, self.procStarted = nil, nil
     end
 end)
 Rekili:ProfileFrame("RekiliEngine", ns.EngineFrame)

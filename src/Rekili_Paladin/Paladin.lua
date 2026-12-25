@@ -417,6 +417,7 @@ spec:RegisterAuras({
         copy = rest(HOLY_SHIELD),
         duration = 10,
         max_stack = 4,
+        track_stacks = true,
         consumedBy = { BLOCK = true, BLOCKED = true },
     },
     righteous_fury = { id = 25780, copy = { 407627 }, duration = 1800, max_stack = 1 },
@@ -449,7 +450,7 @@ spec:RegisterAuras({
 
     -- Own procs (B3; no priority reads them, the Cooldown Manager follows their presence): Vengeance 5 stacks 30 s, a
     -- landed crit; Redoubt 5 charges 10 s, one a block; Reckoning's stored extra attacks (4, until the next swing).
-    vengeance = { id = 20050, duration = 30, max_stack = 5, reapplies = true },
+    vengeance = { id = 20050, duration = 30, max_stack = 5, track_stacks = true, reapplies = true },
     -- (the Cooldown Manager's items link the talents' own IDs too: 20127, 20177)
     redoubt = {
         reapplies = true, -- L451: it comes back on its own
@@ -457,6 +458,7 @@ spec:RegisterAuras({
         copy = { 20127 },
         duration = 10,
         max_stack = 5,
+        track_stacks = true,
         consumedBy = { BLOCK = true, BLOCKED = true },
     },
     reckoning = { id = 1326084, copy = { 20177 }, duration = 3600, max_stack = 4, reapplies = true },

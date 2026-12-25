@@ -49,7 +49,13 @@ local npUnits = {}
 local npTokens = {}
 
 local immuneNPCs
+-- A companion can refine school counts on the same unique units used by the engine.
 local observedImmunity = {}
+local observer
+function Rekili:RegisterTargetObserver( callbacks )
+    observer = callbacks
+    return observedImmunity
+end
 local schoolExclusions = {}
 -- UNIT_COMBAT can also report temporary immunities. Keep evidence only while it is recent.
 local IMMUNITY_WINDOW = 10
@@ -273,23 +279,31 @@ function ns.RegisterTargetImmunities( npcs, impactWindows )
     RegisterEvent( "UNIT_SPELLCAST_SUCCEEDED", function( _, unit, _, spellID )
         if plain( unit ) ~= "player" then return end
         local ability = class.abilities[ plain( spellID ) ]
-        local window = ability and impactWindows[ ability.key ]
+        local key = ability and ( ability.variantOf or ability.key )
+        local window = impactWindows[ key ]
+        if observer then observer.Cast( key ) end
         local school = window and ns.SCHOOL[ ability.school ]
         if school then recentAoE[ school ] = GetTime() + window end
     end )
 
-    RegisterEvent( "UNIT_COMBAT", function( _, unit, action, _, amount, school )
+    RegisterEvent( "UNIT_COMBAT", function( _, unit, action, flag, amount, school )
         action = plain( action )
-        if action ~= "IMMUNE" and ( action ~= "WOUND" or not next( observedImmunity ) ) then return end
+        if action ~= "IMMUNE" and ( action ~= "WOUND" or not observer and not next( observedImmunity ) ) then return end
 
         unit, school = plain( unit ), plain( school )
-        if not recentAoE[ school ] or ( unit ~= "target" and not npGUIDs[ unit ] and not npTokens[ unit ] ) then return end
+        if not school or ( unit ~= "target" and not npGUIDs[ unit ] and not npTokens[ unit ] ) then return end
 
         if action == "IMMUNE" then
             -- The event has no caster or spell ID. Require a recent damage cast of the same school.
             local now = GetTime()
-            if recentAoE[ school ] <= now or not plain( UnitCanAttack( "player", unit ) )
-                or plain( UnitIsPlayer( unit ) ) then return end
+            local splash = ( recentAoE[ school ] or 0 ) > now
+            if not splash and not observer then return end
+            if not plain( UnitCanAttack( "player", unit ) ) or plain( UnitIsPlayer( unit ) ) ~= false then return end
+            local expires = now + IMMUNITY_WINDOW
+            if observer then
+                expires = observer.Immune( unit, school, splash )
+                if not expires then return end
+            end
 
             local schools = observedImmunity[ unit ]
             if not schools then
@@ -297,11 +311,14 @@ function ns.RegisterTargetImmunities( npcs, impactWindows )
                 observedImmunity[ unit ] = schools
             end
             if ( schools[ school ] or 0 ) <= now then ns.Output.Acted() end
-            schools[ school ] = now + IMMUNITY_WINDOW
+            schools[ school ] = expires
         elseif action == "WOUND" then
+            -- An absorbed or resisted contact cannot disprove a school immunity.
+            if observer and ( issecretvalue( flag ) or ( flag ~= "" and flag ~= "CRITICAL" ) ) then return end
             amount = plain( amount )
             if type( amount ) ~= "number" or amount <= 0 then return end
 
+            if observer then observer.Hit( unit, school ) end
             for token, schools in pairs( observedImmunity ) do
                 if token == unit or ( unit == "target" and UnitIsUnit( "target", token ) )
                     or ( token == "target" and UnitIsUnit( "target", unit ) ) then
@@ -315,11 +332,15 @@ function ns.RegisterTargetImmunities( npcs, impactWindows )
 
     RegisterEvent( "PLAYER_TARGET_CHANGED", function()
         observedImmunity.target = nil
+        if observer then observer.Drop( "target" ) end
     end )
 
-    local function clearImmunity()
-        wipe( observedImmunity )
+    local function clearImmunity( event )
+        -- A Mage's individual plate observations stay valid until that token
+        -- is removed or reused, even when the tank is between pulls.
+        if not observer or event == "PLAYER_ENTERING_WORLD" then wipe( observedImmunity ) end
         wipe( recentAoE )
+        if observer then observer.Reset( event == "PLAYER_ENTERING_WORLD" ) end
     end
     RegisterEvent( "PLAYER_REGEN_ENABLED", clearImmunity )
     RegisterEvent( "PLAYER_ENTERING_WORLD", clearImmunity )
@@ -329,11 +350,13 @@ end
 local function countSchoolImmunities( unit, isTarget )
     local schools = observedImmunity[ unit ]
     local targetSchools = isTarget and observedImmunity.target
-    if not schools and not targetSchools then return end
+    local extra = observer and observer.Unit( unit, isTarget, schools, targetSchools )
+    if not schools and not targetSchools and not extra then return end
 
     local now = GetTime()
     for _, school in pairs( ns.SCHOOL ) do
-        if ( schools and ( schools[ school ] or 0 ) > now ) or ( targetSchools and ( targetSchools[ school ] or 0 ) > now ) then
+        if ( extra and extra[ school ] ) or ( schools and ( schools[ school ] or 0 ) > now )
+            or ( targetSchools and ( targetSchools[ school ] or 0 ) > now ) then
             schoolExclusions[ school ] = ( schoolExclusions[ school ] or 0 ) + 1
         end
     end
@@ -345,6 +368,7 @@ end
 local function plateAdded( unit )
     local old = npGUIDs[ unit ]
     observedImmunity[ unit ] = nil
+    if observer then observer.Drop( unit ) end
     npGUIDs[ unit ], npTokens[ unit ] = nil, nil
     if old ~= nil and npUnits[ old ] == unit then npUnits[ old ] = nil end
 
@@ -384,6 +408,7 @@ RegisterEvent( "NAME_PLATE_UNIT_REMOVED", function( event, unit )
     local id = UnitGUID( unit )
 
     observedImmunity[ unit ] = nil
+    if observer then observer.Drop( unit ) end
     npGUIDs[ unit ], npTokens[ unit ] = nil, nil -- never UnitExists here: it still answers true during the event
 
     if npUnits[ id ] and npUnits[ id ] == unit then npUnits[ id ] = nil end
@@ -395,6 +420,7 @@ RegisterEvent( "UNIT_FLAGS", function( event, unit )
 
     if plain( UnitIsFriend( "player", unit ) ) then
         observedImmunity[ unit ] = nil
+        if observer then observer.Drop( unit ) end
         local id = UnitGUID( unit ) or npGUIDs[ unit ] -- secret: the GUID stored while it was plain
         if id ~= nil then
             ns.eliminateUnit( id )
@@ -530,6 +556,7 @@ do
 
         wipe( counted )
         if immuneNPCs then wipe( schoolExclusions ) end
+        if observer then observer.Begin() end
         join.n, join.target, join.other = 0, false, 0
 
         local count, stationary = 0, 0
@@ -867,6 +894,7 @@ do
         -- T1, the owner's no-jitter rule: with token plates, a fall publishes on the next forced update if it holds
         -- (0.1-0.5 s later); a rise at once. The GUID and damage paths are untouched.
         unheldCount = count
+        if observer and observer.Finish( count ) then ns.Output.Acted() end
         -- B8 I2: one or several follows a change that held one update; unheld, so a fall held below waits no second one
         if ( count > 1 ) == sawSeveral then several = sawSeveral end
         sawSeveral = count > 1

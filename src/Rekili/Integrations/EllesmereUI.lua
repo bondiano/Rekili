@@ -153,21 +153,11 @@ local function layout(d)
     local cx = detached and p.effectsX or x + panel.stripX * scale
     local cy = detached and p.effectsY or y
     local grip = only and primary or group
-    -- Keep the group grip clear of the individual rows, including enlarged rows.
-    local top, bottom = -math.huge, math.huge
-    for key, row in pairs(panel.rows) do
-        local saved = p.rows and p.rows[key]
-        if row.active and not (saved and saved.x and saved.y) then
-            local half = row.height * row.factor / 2
-            top = math.max(top, row.y + half)
-            bottom = math.min(bottom, row.y - half)
-        end
-    end
     local offset = 0
     if panel.attached then
-        offset = top * scale + 16
+        offset = panel.dockTop * scale + 16
         if cy + offset + 11 > UIParent:GetHeight() / 2 then
-            offset = bottom * scale - 16
+            offset = panel.dockBottom * scale - 16
         end
     end
     group.visible = not only and panel.attached
@@ -191,22 +181,12 @@ local function layout(d)
     place(grip, 112, 22, cx, cy, parent, 0, offset)
     for key, e in pairs(rows) do
         local row, saved = panel.rows[key], p.rows and p.rows[key]
-        local factor = row.factor * scale
-        local dx, dy = row.dx * factor, row.dy * factor
+        local width, height, dx, dy = T.RowMoverBounds(row, scale)
         e.visible = row.active
         if saved and saved.x and saved.y then
-            place(e, row.width * factor, row.height * factor, saved.x, saved.y, nil, dx, dy)
+            place(e, width, height, saved.x, saved.y, nil, dx, dy)
         else
-            place(
-                e,
-                row.width * factor,
-                row.height * factor,
-                cx + row.x * scale - dx,
-                cy + row.y * scale - dy,
-                grip,
-                dx,
-                dy
-            )
+            place(e, width, height, cx + row.x * scale - dx, cy + row.y * scale - dy, grip, dx, dy)
         end
     end
     attach(panel, d)
@@ -243,19 +223,15 @@ local function commit(e, pos)
     end
     if e == group then
         local p = panel.settings
-        p.effectsX, p.effectsY = x, y
-        p.dockWidth = pos and (p.dockWidth or panel.effectsWidth) or nil
+        T.SaveEffects(p, x, y, pos and (p.dockWidth or panel.effectsWidth) or nil)
     elseif e.part then
         local p = panel.settings
-        p.rows = p.rows or {}
-        local r = p.rows[e.part] or {}
-        if pos and not r.x and e.part == "cooldowns" and T.RowScale(r) > 1 then
-            r.dockScale = T.RowScale(r)
-        elseif not pos then
-            r.dockScale = nil
+        local saved = p.rows and p.rows[e.part]
+        local dockScale = saved and saved.dockScale
+        if pos and not (saved and saved.x) then
+            dockScale = T.RowDockScale(e.part, T.RowScale(saved)) or dockScale
         end
-        r.x, r.y = x, y
-        p.rows[e.part] = next(r) and r or nil
+        T.SaveRow(p, e.part, x, y, pos and dockScale or nil)
     else
         if not pos then
             local default = config(e, Rekili:GetDefaults().profile)

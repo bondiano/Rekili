@@ -36,6 +36,7 @@ local function boot()
     fake.new = fakeNew
     assert.are.same({}, H.loadErrors)
     assert(headless.cycle(H, H.ctl.now + 0.2))
+    H.Rekili:CmdLine("trackers off") -- test the full queue subscriber, including the next action
     return H
 end
 
@@ -443,6 +444,7 @@ describe("action bar glow", function()
             fake.new = fakeNew
             assert.are.same({}, H2.loadErrors)
             assert(headless.cycle(H2, H2.ctl.now + 0.2))
+            H2.Rekili:CmdLine("trackers off")
             local conf = H2.Rekili.DB.profile.displays.Primary
             local dsp = rawget(H2.env, "RekiliDisplayPrimary")
             for _, style in ipairs({ "classic", "timeline", "classic" }) do

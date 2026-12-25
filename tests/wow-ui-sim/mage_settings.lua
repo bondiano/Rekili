@@ -33,6 +33,39 @@ test("WoW AddOns settings opens Rekili's rotation editor and configuration", fun
     end
 end)
 
+test("The workshop fits nine class buttons and reuses the preview across specializations", function()
+    Rekili:CmdLine("trackers")
+    local editor = assert(_G.RekiliTrackerEditor)
+    for _, token in ipairs({ "MAGE", "PRIEST", "DRUID", "ROGUE", "WARLOCK", "HUNTER", "PALADIN", "SHAMAN", "WARRIOR" }) do
+        local button = assert(editor.classes[token])
+        assertTrue(button:IsVisible())
+        assertTrue(button:GetRight() < editor.preview:GetLeft())
+        assertTrue(button:GetBottom() > editor.tree.frame:GetTop())
+        button:Click()
+        assertEquals(token, editor.preview.trackerPreview.spec.class)
+    end
+    local preview = editor.preview.trackerPreview
+    local function selectSpec(key, count)
+        editor.classes[key:match("^(%u+):")]:Click()
+        editor.tree:SetValue(key)
+        editor.tree:Fire("OnValueChanged", key)
+        A_Admin.AdvanceTime(0.1)
+        assertEquals(key, preview.spec.key)
+        assertEquals(count, preview.crystals.capacity)
+        for i, gem in ipairs(preview.crystals.gems) do
+            assertEquals(i <= count, gem:IsVisible())
+        end
+        assertEquals(count > 0, preview.main:IsVisible())
+        assertEquals(count > 0, preview.next:IsVisible())
+    end
+    selectSpec("WARLOCK:demonology", 6)
+    selectSpec("SHAMAN:enhancement", 5)
+    selectSpec("WARRIOR:protection", 2)
+    selectSpec("HUNTER:survival", 1)
+    selectSpec("PALADIN:holy", 0)
+    editor:Hide()
+end)
+
 test("Edit Mode previews and saves several Rekili displays independently of the Blizzard layout", function()
     local name = "Jasnah Arcane/Pyroblast 32/16/3"
     local profile = Rekili.DB.profile
@@ -240,4 +273,38 @@ test("Edit Mode saves three independently scaled tracker rows at their preview p
     p.rows, p.scale, p.timeline = rows, scale, timeline
     Rekili:BuildUI()
     Rekili:UpdateDisplayVisibility()
+end)
+
+test("Shopping switches presets and exports deficits without changing the active rotation", function()
+    local name = Rekili:GetActivePack()
+    Rekili:CmdLine("shop")
+    local f = assert(_G.RekiliSupplyPlanner)
+    assertTrue(f:IsVisible())
+    f.class:Fire("OnValueChanged", "DRUID")
+    f.tree:Fire("OnValueChanged", "DRUID:feral")
+    f.hours[2]:Click()
+    assertEquals("DRUID:feral", f.spec.key)
+    assertEquals(10, f.rows[1].data.goal)
+    f.rows[1].plus:Click()
+    assertEquals(11, f.rows[1].data.goal)
+    f.hours[1]:Click()
+    assertEquals(5, f.rows[1].data.goal)
+    f.hours[2]:Click()
+    assertEquals(11, f.rows[1].data.goal)
+    f.reset:Click()
+    assertTrue(f.copy:IsVisible())
+    f.copy:Click()
+    assertTrue(f.copyPanel:IsVisible())
+    assertEquals(f.export, f.copyPanel.box:GetText())
+    f.copyPanel.close:Click()
+    assertTrue(not f.copyPanel:IsVisible())
+    f.raid:Click()
+    assertEquals("MAGE", f.spec.class)
+    assertTrue(f.rows[1].skip:IsVisible())
+    f.minimize:Click()
+    assertTrue(f.badge:IsVisible())
+    f.badge:Click()
+    assertTrue(f.content:IsVisible())
+    assertEquals(name, Rekili:GetActivePack())
+    f:Hide()
 end)

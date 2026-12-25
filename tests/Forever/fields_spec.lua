@@ -127,6 +127,17 @@ describe("the pack field registry", function()
         end)
     end
 
+    it("requires a boolean for personal target auras", function()
+        local env, F = druid()
+        local kit = env.class.kit
+        kit:RegisterAura("own_stacks", { id = 990310, personal = true })
+        kit:RegisterAura("all_stacks", { id = 990311, personal = false })
+        assert.are.same({}, F.findings)
+        local ok, err = pcall(kit.RegisterAura, kit, "invalid_stacks", { id = 990312, personal = "player" })
+        assert.is_false(ok)
+        assert.is_truthy(tostring(err):find("V2: DRUID aura invalid_stacks: personal", 1, true), err)
+    end)
+
     it("names the registered field the typo is one edit from", function()
         local env = druid()
         local ok, err = pcall(env.class.kit.RegisterAbility, env.class.kit, "x", { id = 1, refundOnAviod = true })
@@ -296,6 +307,19 @@ describe("the pack field registry", function()
         end
         passes("RegisterResource", { 1, { iv_fn = { value = 1, interval = two } }, nil, nil })
         passes("RegisterResource", { 3, nil, nil, { decayInterval = 0 } })
+    end)
+
+    it("validates the stack tracking flag and the mirrored debuff spell ID at registration", function()
+        local kit = druid().class.kit
+        local function reject(field, value)
+            local ok, err = pcall(kit.RegisterAura, kit, "bad_tracker", { id = 990710, [field] = value })
+            assert.is_false(ok, field)
+            assert.is_truthy(tostring(err):find("V2: DRUID aura bad_tracker: " .. field, 1, true), err)
+        end
+        reject("track_stacks", 1)
+        reject("debuffMirror", "990710")
+        reject("debuffMirror", 0)
+        reject("debuffMirror", 1.5)
     end)
 
     -- lane 6 (L1827 rows 1-3, 5): the facts the core guessed from key names are meta fields and a totem slot

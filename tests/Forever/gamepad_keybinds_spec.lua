@@ -1,5 +1,5 @@
 -- tests/Forever/gamepad_keybinds_spec.lua: Forever's native gamepad action bars on Rekili's icons. The reader
--- (Engine/Sim/Events.lua, ns.Gamepad) turns storage slots 181+ into (page, bar, position), reads the buttons and
+-- (Engine/Sim/Bindings.lua, ns.Gamepad) turns storage slots 181+ into (page, bar, position), reads the buttons and
 -- modifier keys at runtime and stores the controller pictures per ability; a pad key on a normal bar becomes a picture
 -- too; the classic and timeline styles put a gamepad binding outside the icon (UI.SetKeybindingText).
 local headless = require("Game.harness.headless")
@@ -298,6 +298,7 @@ describe("gamepad keybinds on the icons", function()
 
     local function setup(style)
         local H = boot()
+        H.Rekili:CmdLine("trackers off")
         world.actions[186] = id(H, "mortal_strike")
         world.keys.ACTIONBUTTON1 = "5"
         world.actions[1] = id(H, "overpower")

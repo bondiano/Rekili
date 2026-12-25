@@ -12,9 +12,14 @@
 local _, ns = ...
 local VS, I = ns.VirtualState, ns.VirtualStateInternal
 local Obs, ReadOf = VS.Obs, I.ReadOf
-local abs, floor, ceil = math.abs, math.floor, math.ceil
-local MANA = 0 -- Enum.PowerType.Mana: its band margin is its own row (L1967, as Sources/Bands.lua's)
+
+-- Slots.lua defines the shared arrays. Regen.lua, Periodic.lua and Swing.lua
+-- compute the changes. This file owns the observation order and bounded writer.
+-- Projection.lua reads the same models without advancing the clock.
+local R = I.res
+local G, M, MANA = R.auraRegen, R.regenMult, R.MANA
 local Stats = I.Stats
+local abs, floor, clamp = math.abs, math.floor, Stats.Clamp
 
 --- A flip pin measures regen only when the last short report was at most this long before it (TDF Belief.PIN_EXACT).
 I.PIN_EXACT = I.Lat.lag("usable.flip")
@@ -22,7 +27,7 @@ I.PIN_EXACT = I.Lat.lag("usable.flip")
 I.BAND_STAMP = I.Lat.lag("band.stamp")
 --- The longest server sync interval of a regen: a jump at a window's end lands at most this long after it.
 I.REGEN_SYNC = I.Lat.lag("regen.sync")
---- The client's mana step (L1800 p111): a mana floor counts only whole steps since its last fact (L2349, gridCut).
+--- The client's mana step (L1800 p111): a mana floor counts only whole steps since its last fact (L2349, R.GridCut).
 I.REGEN_STEP = I.Lat.lag("regen.step")
 --- Seconds a cast's declared gain (its `now`'s `gain`) takes to reach the client's usability answers (the harness's
 --- usableDelay, UNMEASURED until G7): a short answer read sooner that the gain lifts past the cost predates it (a
@@ -38,308 +43,13 @@ I.SWING_STEPS = 5
 -- Usability as observed: unknown, not usable, usable, not usable for lack of its resource.
 local UNKNOWN, NOT, YES, SHORT = -1, 0, 1, 2
 
--- By resource slot r. `swing[r]` is the hand that pays it (1 main, 2 off; 0: continuous regen) and `swingOff[r]` the
--- off hand's own value when both hands pay it (0: none); `swingAura[r]` the player aura index its swings need (0: none;
--- -1: named but not tracked, so no swing pays); `swingCrit[r]` / `swingOffCrit[r]` the extra a critical white hit of
--- that hand adds (0: none); `swingWidth[r]` / `swingOffWidth[r]` the half-width of that hand's value, a random part the
--- belief cannot see (a proc's expected gain; 0: none); `swingCritMay[r]` / `swingOffCritMay[r]` what a crit of that hand
--- may add besides (a proc at a chance under 1: 0 none), in the top only (L1969). Continuous regen is per second (regE/regL/regH); a swing-paid
--- resource's step is the spec's model value of that hand x scale (spread around it), its floor step (value - width) x
--- (scale - spread) and its top step (value + width) x (scale + spread). `restMax[r]`: a regenerating
--- resource rests at its maximum (its pack's meta `rest = "max"`: energy, mana), the others at 0 (rage).
--- The five-second rule (C3): a slot with an `fsr` meta splits its continuous regen in two parts, each with its own
--- calibrated state: the `mp5` part (regE/regL/regH, decl, dev) always, the `spirit` part (spE/spL/spH, spDecl, spDev;
--- 0 for every other slot) only outside the window our own spend opens (`fsrUntil[r]`: its end, I.FSR after the
--- spend at `fsrFrom[r]`, or a paid channel's end when later, however it ends: `fsrHeld[r]`, wowsims mana.go:236-241);
--- `share[r]` (c, 0-1): the static casting share the learned split already holds (the `fsr` meta's `share`), so
--- the mp5 part is wowsims's casting rate M + cS and the spirit part (1 - c)S. `shaped[r]`: the slot has an `fsr` or a
--- regen entry (else its regen is the plain rate x dt). `pinA[r]` / `pinB[r]`: the integrals of each part's weight
--- (coefAt's fa and fb) since the last pin (the calibration's weights).
--- `liftE/L/H[r]` and `liftT[r]`: how far a rung lifted a swing-paid slot's est, lo and hi (our cast's success, a usable
--- answer, a flip's pin: the game held more than we believed) and the latest lifting rung's time; a landed swing at or
--- before it pays that much less (owe, I.On(Obs.Swing)). `liftRec[r]`: the credit record that paid from it (its crit
--- may pay the rest). `emptyT[r]`: when our cast's `now` last took the slot's top to 0 (it spent the whole pool: a
--- spend-all, I.Emptied); a swing at or before it was in that pool, so its credit pays nothing (L1793).
--- `capT[r]`: when a short answer last reached the floor since our last spend; until the next fold moves the clock a read
--- stands on a ceiling, not a measurement (VS.Power's `capped`), and a poll still short marks it again; a usable answer
--- above the top (the same poll's, a dearer ability) contradicts the short one and ends it. `capB[r]`: false
--- when it cut the floor; a floor just under the top, inside the ready wait, reads no higher than this instead.
--- `sinceShort[r]`: the lowest top a short answer set since our last spend from slot r (math.huge: none), and the
--- estimate just after it (`sinceShortEst[r]`: what the slot gained since moves that top with it); `sinceYes[r]` /
--- `sinceSnap[r]`: whether a usable answer raised its floor / its estimate since then. An avoided cast's refund
--- (I.Refund) is dated at that cast: the answers heard since already saw it. `raised[r]`: how many usable answers raised
--- the floor or the estimate (never reset but at a build; a late refund compares it with its cast's, past a spend).
--- `over[r]`: how far the modelled floor sits above the measured one (lo0): a regenerating slot that rests at its
--- maximum is built at rest (est, and this floor: lo0 + over), and the floor then moves with everything that moves lo0;
--- a measurement the floor contradicts (a short answer below it, a pin's top under it, an exact read) drops it to lo0
--- for good (`assume[r]` false: the rest assumption is over; a usable answer above it only raises lo0).
--- Without it a slot never read plainly (mana, secret even out of combat) holds the dearest usable cost as its floor.
--- A live band (Obs.Band, lane B4; applyBand): `bandOn[r]` one is live, so a usable answer is a bound and never a flip
--- pin (L1675), `banded[r]` it is at most a point wide, an exact read: it counts as readable only where the forecast
--- must not count twice (predict, VS.SwingPending), never at the rungs. `bandAt/Lo/Hi[r]`: the latest band heard (its
--- stamp, its ends); `bandDone[r]`: the stamp of the latest one applied (its rise is a lift once); `plainT[r]`: the
--- latest plain read's time, which wins its drain. `markT/V[r]`: the crossing the next one measures regen from (a time
--- below 0: none); `movedT[r]`: the latest change we know of, which voids it. The hold (owner L1673): `shiftT[r]` our
--- own latest change (a spend or gain, I.ResourceShift; a refund is paid at its cast, so it is none), `stepT[r]` the
--- latest other event we modelled (a swing's step, a periodic tick; never a hit on us: the row trails its rage, L1723),
--- each at its own time. A band stamped
--- before one (our own change's frame included) describes an earlier moment: skipped until it moves or until
--- I.bandShows[r] has passed, so what stepped forward from it stands. A spend holds a newer one too while that cannot
--- show it (`paidT/Lo[r]`: its time, the band's low end then; a band below that ends it: the display may trail the
--- cast), and a gain holds none where the band already rose by it (`roseT/By[r]`: the largest rise within
--- I.BAND_MARGIN, the display may lead the cast). Calibration from band pins (owner L1673, clean
--- windows only): a band change covers (the last stamp, this stamp]; `winN[r]` counts the events we know of since the
--- last stamp, `winT/K[r]` are the latest's time and the only one's source (seen). One swing of a hand and nothing
--- else: that hand's sample, taught to the scale once it settled landed (its crit's extra out) and I.TAKEN_ROW_LAG
--- passed with no row on us that is a wound or pays by its `taken`. Rage per hit on us is not learned (L1723: until a
--- capture shows a band change against the hit row).
-local R = {
-    n = 0,
-    type = {},
-    token = {},
-    onTarget = {}, -- true: read on the current target (Sources/Power.lua, def `onTarget`)
-    max = {},
-    rest = {},
-    restMax = {},
-    swing = {},
-    swingAura = {},
-    swingValue = {},
-    swingOff = {},
-    swingCrit = {},
-    swingOffCrit = {},
-    swingWidth = {},
-    swingOffWidth = {},
-    swingCritMay = {},
-    swingOffCritMay = {},
-    est0 = {},
-    lo0 = {},
-    hi0 = {},
-    regE = {},
-    regL = {},
-    regH = {},
-    regQ = {}, -- a part's read-high: the EMA of how far its samples may read over the truth (ema); spQ the spirit part's
-    decl = {},
-    dev = {},
-    fsr = {},
-    fsrUntil = {},
-    fsrFrom = {}, -- our last spend's time, and whether the channel in progress paid it (its end holds the window)
-    fsrHeld = {},
-    share = {},
-    shareDef = {}, -- the fsr share as declared (a number or a function)
-    spReg = {}, -- (L2382) the pack's whole spirit regen S a second (the fsr `spiritRegen`; 0: none), read as `share` is
-    spRegDef = {},
-    spE = {},
-    spL = {},
-    spH = {},
-    spQ = {},
-    spDecl = {},
-    spDev = {},
-    shaped = {},
-    pinA = {},
-    pinB = {},
-    scale = {},
-    spread = {},
-    pinT = {},
-    pinV = {},
-    pinDelta = {},
-    pinValid = {},
-    pinOwn = {},
-    pinOver = {}, -- how far the truth may sit over the last pin's value (an exact flip's late yes; else 0)
-    -- (L2243) how far the truth may sit over the top a short answer (or an exact flip after one) set: the regen that answer
-    -- may lag (usable.shows + band.stamp); only VS.Power's published top (`hi`) adds it (the records' readers and its `top`,
-    -- the facade's slot 3, keep the answer's top); a later read, band or set of the top ends it
-    topLag = {},
-    mayT = {}, -- the latest cast's time whose `now` declared a gain that may not come (mayGain, I.ResourceMayGain)
-    mayD = {}, -- (L2349) the least such gain declared since the latest pin's window began (0: none)
-    rollT = {}, -- the latest ranged gain's time booked at its mean (I.ResourceGainSpread): its roll is unseen
-    ownT = {}, -- our latest cast gain's time (ownGain), and what we gained within I.GAIN_SHOWS of it
-    ownV = {},
-    swFrom = {},
-    skipFrom = {},
-    skipTo = {},
-    pinSkip = {},
-    swAccG = {},
-    swAccT = {},
-    swAccV = {}, -- the window's booked landed steps (model value, unscaled; L1992), and the open interval's (since the pin)
-    swOpenV = {},
-    snapT = {},
-    readT = {},
-    readable = {},
-    power = {},
-    regen = {},
-    decayDef = {},
-    decay = {},
-    decayIv = {},
-    decayNext = {},
-    topNext = {},
-    maxDef = {},
-    maxMods = {},
-    maxRead = {},
-    gain = {},
-    castGain = {}, -- the part of `gain` that is our casts' declared gains (trusted, unlike a refund or a hit's estimate)
-    crossT = {}, -- the instant of the latest crossed() and lo before its first flip there (estimated gain given up once)
-    crossLo = {},
-    -- (L1828) when a short answer or a pin last set the top (a fact under it), the instant a usable answer last
-    -- jumped it (a gain the belief has not booked: no short answer before it bounds the slot), and the instant of the
-    -- latest yes with the dearest cost it proved there (yesS: our spend since it, which only the floor reads, L2021)
-    topT = {},
-    jumpT = {},
-    yesT = {},
-    yesC = {},
-    yesS = {},
-    taken = {},
-    takenBin = {},
-    takenSec = {},
-    spends = {},
-    liftE = {},
-    liftL = {},
-    liftH = {},
-    liftT = {},
-    liftRec = {},
-    emptyT = {},
-    liftCE = {},
-    liftCL = {},
-    liftCH = {},
-    sinceShort = {},
-    capT = {},
-    capB = {},
-    sinceShortEst = {},
-    sinceYes = {},
-    sinceSnap = {},
-    raised = {},
-    -- (L2188) what usable answers, bands and set slots took off est, lo and hi so far (cut(), never reset but at a
-    -- build): a refund taken back later gives back no more than each side still holds (Families/Now.lua)
-    cutE = {},
-    cutL = {},
-    cutH = {},
-    over = {},
-    assume = {},
-    bandOn = {},
-    banded = {},
-    bandAt = {},
-    bandDone = {},
-    exactT = {}, -- the stamp of the latest exact band applied: a swing at or before it shows there (VS.SwingPending)
-    bandLo = {},
-    bandHi = {},
-    plainT = {},
-    markT = {},
-    markV = {},
-    movedT = {},
-    shiftT = {},
-    stepT = {},
-    -- (L2349) a mana floor's step grid: the latest time its floor was set from a fact (or rested at the maximum); it
-    -- counts whole client steps (I.REGEN_STEP) from here, through rate changes (gridCut)
-    gridT = {},
-    paidT = {},
-    paidLo = {},
-    roseT = {},
-    roseBy = {},
-    winN = {},
-    winT = {},
-    winK = {},
-    pinN = {}, -- the fight's flips at an unchanged cost (the providers audit, I.PinError)
-    pinErr = {}, -- and the sum of |estimate before the flip - cost| over them
-}
-I.res = R
-R.slotOf, R.slotOfToken = {}, {}
-
--- Periodic regen entries g of every slot (built from each resource's `auraRegen`): `value` every `interval` seconds
--- from the aura's application while the player's aura j is believed up, or (no aura: j = 0) from the combat start
--- while in combat; an entry with a `talent` only while that talent has a rank. Credited only as
--- the clock moves on: an aura first seen after its application loses the ticks before that, and a removal seen late
--- keeps the ticks already credited; both are bounded by the aura's duration and the next pin or rung corrects them.
--- Whether each hand's last landed swing paid (no on-next-swing strike took it): its crit pays only then.
 -- The share of each hand's swings that land: an EMA over swings (a swing, c = 4, decays it; a landed one, c = 1, adds
 -- HIT_ALPHA). It scales the model's swing rate, so the step scale calibrates the value of a landed swing.
 local hitRate, HIT_ALPHA = { 1, 1 }, 0.1
-local G = { n = 0, slot = {}, aura = {}, value = {}, interval = {}, talent = {}, pause = {}, def = {} }
+
 -- `taken[r]`: the paying entry's `taken(kind, amount, level)` bound to the `now` context (Families/Now.lua), or false.
 -- Its gains in one-second bins: `takenBin[r][i]` the gain of the second `takenSec[r][i]` (-1: empty), i = sec % 10 + 1.
 I.TAKEN_WINDOW = 10
--- In combat (fold order, for the entries without an aura: aura index 0) and since when.
-local fighting, fightT = false, 0
-R.auraRegen = G
--- Regen entries (C3b, built from each resource's `mult` list), wowsims's mana PseudoStats while the player's aura j is
--- believed up: `mult` the whole rate x n (default 1), `spirit` the spirit regen x m (default 1), `share` + s of the
--- spirit regen while casting (default 0; capped with the slot's static share at all of it), `mp5` + x a second in and
--- out of the window (default 0); `spirit`, `share` and `mp5` may be functions (refresh). `mp5Mult` (a number, default 1)
--- the gear and buff MP5 x p: the learned mp5 part and every other entry's `mp5` but an `energize` one's (`energize`:
--- a periodic energize ticks its own amount; wowsims mana.go:176-183 multipliedManaRegen). `spirit`, `share`,
--- `mp5Mult` and `energize` act on an `fsr` slot only: a slot without the rule has no learned parts to split, its rate is
--- f x (the learned rate + every entry's mp5). See coefAt.
--- (L2350) An `energize` entry's `mp5` may be by rank ({ [spell ID] = amount }: the aura's rank as the last player walk
--- found it, U.sid; unknown: est the largest, the low end the smallest) and its amount up to x `mp5Top` (a number >= 1:
--- the caster's hidden talent; a ranged entry). mp5Lo/mp5Hi: the amount's ends; `held`: up at the slot's last stored
--- read, which then holds it (a ranged entry is not netted off the read: readAt). Each bound then takes the end that
--- keeps it on its side (coefAt).
-local M = {
-    n = 0,
-    slot = {},
-    aura = {},
-    mult = {},
-    spirit = {},
-    share = {},
-    mp5 = {},
-    mp5Mult = {},
-    energize = {},
-    mp5Top = {},
-    mp5Lo = {},
-    mp5Hi = {},
-    held = {},
-    spiritDef = {},
-    mp5Def = {},
-    shareDef = {},
-}
-R.regenMult = M
--- I.FSR: the five-second rule's window after our own spend of an `fsr` slot, in seconds: the core's constant
--- (def.fsr), set at the build below; read only by the fold.
-
--- Slot r's out-of-combat loss per second from its `decay` (a number, or a pack function run in the belief's context;
--- absent: none),
--- evaluated at the build and at each combat end (talent ranks change out of combat only). With a `decayInterval`
--- (seconds, `decayIv[r]`; 0: continuous) it is lost in quanta of decay x interval, the first at once when the decay
--- starts and one at the start of each interval after it (`decayNext[r]`: the next one's time, 0 while inactive;
--- stepped-decay design §3.2; `topNext[r]`: the top's next one on the same grid while the estimate rests below it, 0
--- otherwise). Allocates nothing.
--- `v`, or a function's return, when it is a finite number; else nil (a NaN, infinity, nil or thrown value is inert).
--- Only at the build and the combat edges, so a function that raised is run again (I.Eval's `retry`).
-local function finite(v)
-    if type(v) == "function" then
-        v = I.Eval(v, I.clock, true) -- in the belief's context (Families/Casts.lua); a raise answers nil, counted
-    end
-    return type(v) == "number" and v == v and v > -math.huge and v < math.huge and v or nil
-end
-
--- Whether `v`, or a function's return, is true; a thrown value counts as false (inert).
-local function holds(v)
-    if type(v) == "function" then
-        v = I.Eval(v, I.clock, true)
-    end
-    return v == true
-end
-
-local function decayOf(r)
-    local d = finite(R.decayDef[r])
-    return d and d > 0 and d or 0
-end
-
--- Slot r's declared maximum from its `max` (a number, or a pack function run in the belief's context; default 100) x the product of
--- (1 + pct) over its `maxMods` whose `when` holds (Families/Modifiers.lua), used until a plain read arrives.
--- Allocates nothing.
-local function maxOf(r)
-    local m = finite(R.maxDef[r]) -- a throwing or non-finite `max` keeps the default
-    m = m and m > 0 and m or 100
-    local mods = R.maxMods[r]
-    if mods then
-        for k = 1, #mods do
-            local mod = mods[k]
-            if mod.when == nil or holds(mod.when) then
-                m = m * (1 + (type(mod.pct) == "number" and mod.pct or 0))
-            end
-        end
-    end
-    return m
-end
 
 -- By ability index a: the last usability answer and its time (`ansT`), and the last short report (cost, time, the slot's
 -- own gains so far, the cast-declared part of them, and its estimate then).
@@ -449,15 +159,6 @@ function I.CreditFixed(k)
     return recGone[k] or (s ~= nil and s > 0 and R.spends[s] ~= recSpends[k])
 end
 
-local function clamp(v, max)
-    if v < 0 then
-        return 0
-    elseif v > max then
-        return max
-    end
-    return v
-end
-
 -- The bounded writer (refactor plan Pr-8, lane 11, L1827): every write of slot r's est0, lo0 and hi0 is apply's, named
 -- by its kind. The kind's op says what its three numbers are (nil: that side stays):
 --   add   a change: each side x + d, clamped to [0, max] (D-R2's add-and-clamp writers)
@@ -533,23 +234,23 @@ local function apply(r, kind, e, l, h)
     end
     if op == "add" then
         if e then
-            R.est0[r] = clamp(R.est0[r] + e, max)
+            R.est0[r] = clamp(R.est0[r] + e, 0, max)
         end
         if l then
-            R.lo0[r] = clamp(R.lo0[r] + l, max)
+            R.lo0[r] = clamp(R.lo0[r] + l, 0, max)
         end
         if h then
-            R.hi0[r] = clamp(R.hi0[r] + h, max)
+            R.hi0[r] = clamp(R.hi0[r] + h, 0, max)
         end
     elseif op == "put" then
         if e then
-            R.est0[r] = clamp(e, max)
+            R.est0[r] = clamp(e, 0, max)
         end
         if l then
-            R.lo0[r] = clamp(l, max)
+            R.lo0[r] = clamp(l, 0, max)
         end
         if h then
-            R.hi0[r] = clamp(h, max)
+            R.hi0[r] = clamp(h, 0, max)
         end
     elseif op == "set" then
         if e then
@@ -798,51 +499,6 @@ local function setMax(r, m)
     end
 end
 
--- (L2350) By-rank entry i's amounts at the aura's walked rank (see M). Allocates nothing.
-local function ranked(i)
-    local d = M.mp5Def[i]
-    local v = d[I.auras.sid[M.aura[i]]]
-    local lo, hi = v, v
-    if type(v) ~= "number" or v <= 0 then
-        lo, hi = math.huge, 0
-        for _, x in pairs(d) do
-            if type(x) == "number" and x > 0 then
-                lo, hi = x < lo and x or lo, x > hi and x or hi
-            end
-        end
-        lo = hi > 0 and lo or 0
-    end
-    M.mp5[i], M.mp5Lo[i], M.mp5Hi[i] = hi, lo, hi * M.mp5Top[i]
-end
-
--- Re-reads every function-valued regen field (a number is read as it stands) into the number arrays; a result that is
--- not a valid number makes the field inert. Called at the build and at each combat start only: the functions read
--- what does not move mid-fight (a pack's Spirit, max mana).
-local function refresh()
-    for r = 1, R.n do
-        local c = finite(R.shareDef[r]) or 0
-        R.share[r] = c < 0 and 0 or c > 1 and 1 or c
-        local S = finite(R.spRegDef[r])
-        R.spReg[r] = S and S > 0 and S or 0
-    end
-    for i = 1, M.n do
-        local m, sh = finite(M.spiritDef[i]), finite(M.shareDef[i])
-        M.spirit[i] = m and m > 0 and m or 1
-        M.share[i] = sh and sh > 0 and sh <= 1 and sh or 0
-        if type(M.mp5Def[i]) ~= "table" then
-            local x = finite(M.mp5Def[i])
-            M.mp5[i] = x and x > 0 and x or 0
-            M.mp5Lo[i], M.mp5Hi[i] = M.mp5[i], M.mp5[i] * M.mp5Top[i]
-        elseif not M.held[i] then -- a held one keeps the amount its read netted
-            ranked(i)
-        end
-    end
-    for g = 1, G.n do
-        local v = finite(G.def[g])
-        G.value[g] = v and v >= 0 and v or 0
-    end
-end
-
 -- Scoped state (refactor Pr-10, VirtualState.lua's I.Scope): every per-slot array with a constant "none" value, by
 -- the scopes that reset it. build: a build's slot loop; pull: Obs.CombatStart; combat: Obs.CombatEnd (the slot loop).
 -- Def-derived fields (type, max, rest, the swing values, decl, the regen and spirit estimates, dev, spread, over,
@@ -959,6 +615,8 @@ for _, a in ipairs({ recUE, recUL, recUH, recUS }) do
 end
 I.Scope(recUT, -1, "resource.build.record")
 
+-- I.FSR: the five-second rule's window after our own spend of an `fsr` slot, in seconds: the core's constant
+-- (def.fsr), set at the build; read only by the fold.
 I.OnBuild(function(def, now)
     I.FSR = def.fsr
     I.GAIN_SHOWS = I.Lat.lag("usable.shows") -- the core's def.oracleMin (Latency.lua)
@@ -978,7 +636,7 @@ I.OnBuild(function(def, now)
         R.type[r], R.token[r], R.onTarget[r] = d.type, d.token, d.onTarget == true
         R.slotOf[d.type], R.slotOfToken[d.token] = r, r
         R.maxDef[r], R.maxMods[r] = d.max, d.maxMods
-        R.max[r] = maxOf(r)
+        R.max[r] = R.Maximum(r)
         R.restMax[r] = d.rest == true
         R.rest[r] = R.restMax[r] and R.max[r] or 0
         R.swing[r] = d.swing or 0
@@ -988,14 +646,14 @@ I.OnBuild(function(def, now)
         R.swingWidth[r], R.swingOffWidth[r] = d.swingWidth or 0, d.swingOffWidth or 0
         R.swingCritMay[r], R.swingOffCritMay[r] = d.swingCritMay or 0, d.swingOffCritMay or 0
         apply(r, "build", R.rest[r], 0, R.max[r])
-        I.Reset("resource.build", r) -- nothing in this loop reads a scoped field (maxOf reads maxDef, maxMods)
+        I.Reset("resource.build", r) -- nothing in this loop reads a scoped field (R.Maximum reads maxDef, maxMods)
         R.assume[r] = R.restMax[r] and R.swing[r] == 0
         R.over[r] = R.assume[r] and R.rest[r] or 0 -- the floor at rest too (over)
         R.gridT[r] = now -- (L2349) the built floor is a fact: whole steps count from here
         local fsr = type(d.fsr) == "table" and d.fsr or false
         local rate, spirit = d.regen or 0, 0
         if fsr then
-            rate, spirit = finite(fsr.mp5) or 0, finite(fsr.spirit) or 0 -- numbers: the core's (Tracked.lua)
+            rate, spirit = R.Finite(fsr.mp5) or 0, R.Finite(fsr.spirit) or 0 -- numbers: the core's (Tracked.lua)
         end
         R.fsr[r], R.shaped[r] = fsr ~= false, fsr ~= false
         R.shareDef[r], R.spRegDef[r] = fsr and fsr.share, fsr and fsr.spiritRegen
@@ -1062,7 +720,7 @@ I.OnBuild(function(def, now)
     end
     -- shortcut: a build in combat (a /reload, a spec change) times the combat entries from the build, not the pull;
     -- the next pull's CombatStart sets the real start.
-    fighting, fightT = I.inCombat == true, now
+    R.fighting, R.fightT = I.inCombat == true, now
     for r = 1, R.n do
         local entries = list[r].auraRegen
         for k = 1, entries and #entries or 0 do
@@ -1104,322 +762,14 @@ end)
 I.OnBuilt(function(def)
     for r = 1, R.n do
         if not R.maxRead[r] then
-            setMax(r, maxOf(r))
+            setMax(r, R.Maximum(r))
         end
-        R.decay[r] = decayOf(r)
-        local iv = finite(def.resources[r].decayInterval) or 0
+        R.decay[r] = R.DecayRate(r)
+        local iv = R.Finite(def.resources[r].decayInterval) or 0
         R.decayIv[r] = iv > 0 and iv or 0
     end
-    refresh()
+    R.RefreshRegen()
 end)
-
--- Slot r's `main` or (the off hand of a main-hand slot) `off` field for `hand`: a number, or the model's function run
--- in the belief's context (I.Eval); 0 while the slot's swing aura is not believed up at `at` (default the clock; a swing's own time: rage is
--- gained at the swing) (its application after it, or its expiry at or before it). Allocates nothing.
-local function perSwing(r, hand, main, off, at)
-    local j, t = R.swingAura[r], at or I.clock
-    if j < 0 or j > 0 and not I.AuraUpAt(1, j, t) then
-        return 0 -- unit 1 is always "player" (Tracked.lua's def.units)
-    end
-    local v = main[r]
-    if hand == 2 and R.swing[r] == 1 then
-        v = off[r]
-    end
-    if type(v) == "function" then
-        v = I.Eval(v, t) -- in the belief's context (Families/Casts.lua): a raise answers nil, counted once
-    end
-    return type(v) == "number" and v or 0
-end
-
---- The spec's per-swing value of a swing-paid slot for `hand` (2: the off hand's `swingOff`; else the paying hand's),
---- 0 while its swing aura is down. Allocates nothing.
-function I.SwingValue(r, hand, at)
-    return perSwing(r, hand, R.swingValue, R.swingOff, at)
-end
-
---- The spec's white-crit extra of a swing-paid slot for `hand` (its swing entry's `crit`), as I.SwingValue.
-function I.SwingCrit(r, hand, at)
-    return perSwing(r, hand, R.swingCrit, R.swingOffCrit, at)
-end
-
---- The half-width of the per-swing value of a swing-paid slot for `hand` (its swing entry's `width`: a proc the belief
---- cannot see), as I.SwingValue.
-function I.SwingWidth(r, hand, at)
-    return perSwing(r, hand, R.swingWidth, R.swingOffWidth, at)
-end
-
---- What a white crit of a swing-paid slot's `hand` may add besides its `crit` (its swing entry's `critMay`: a proc at a
---- chance under 1; L1969: the top allows it, the floor and the estimate never count it), as I.SwingValue.
-function I.SwingCritMay(r, hand, at)
-    return perSwing(r, hand, R.swingCritMay, R.swingOffCritMay, at)
-end
-
--- The most one landed swing of `hand` (at `at`, default the clock) may pay slot r, for the top: (value + width) x the
--- top factor, its crit and the crit's possible proc (L1969). Allocates nothing.
-local function topSwing(r, hand, fh, at)
-    return (I.SwingValue(r, hand, at) + I.SwingWidth(r, hand, at)) * fh
-        + I.SwingCrit(r, hand, at)
-        + I.SwingCritMay(r, hand, at)
-end
-
--- Swing-paid slot r's step factors, floor and top: scale -/+ spread around the declared step (1), the floor's never
--- above it and the top's never under it (L1992 hull: the range holds the declared step while the learned scale wanders;
--- a usable pin's bracket error, source C, stays inside the range). Allocates nothing.
-local function stepFactors(r)
-    local s, sp = R.scale[r], R.spread[r]
-    local l, h = s - sp, s + sp
-    return l < 1 and l or 1, h > 1 and h or 1
-end
-
--- The floor step of a landed swing of `hand` at `at` for slot r: its value without the width (never below 0) x the
--- floor factor (stepFactors). Allocates nothing.
-local function lowStep(r, hand, at)
-    local v = I.SwingValue(r, hand, at) - I.SwingWidth(r, hand, at)
-    return (v > 0 and v or 0) * stepFactors(r)
-end
-
--- What entry g brings in (from, to]: `value` at each `interval` after the player's aura was applied, up to its
--- believed expiry; and, when it brings some, its last tick's time. Allocates nothing.
-local function auraGain(g, from, to)
-    local j, tid = G.aura[g], G.talent[g]
-    if tid > 0 and VS.Talent(tid) == 0 then
-        return 0
-    end
-    local e, ap
-    if j == 0 then
-        if not fighting then
-            return 0
-        end
-        e, ap = to, fightT
-    else
-        e, ap = I.auras.exp0[1][j], I.auras.applied[1][j] -- unit 1 is always "player" (Tracked.lua's def.units)
-        if e <= from then -- swept since: its last fall (never after the clock, so only tickTop's past `from` meets it)
-            e, ap = I.auras.fellAt[1][j], I.auras.fellFrom[1][j]
-        end
-    end
-    if e <= from then
-        return 0
-    end
-    local iv = G.interval[g]
-    if to > e then
-        to = e
-    end
-    if from < ap then
-        from = ap
-    end
-    if to <= from then
-        return 0
-    end
-    local n = floor((to - ap) / iv) -- nonzero: interval > 0 (checked at build)
-    return (n - floor((from - ap) / iv)) * G.value[g], ap + n * iv -- nonzero: the same
-end
-
--- (L2319) What of entry g's gain in (from, to] (auraGain's v) est and lo take: none of a tick at or before (1e-6, a
--- rounded instant) the cast whose `now` last emptied its slot (R.emptyT): the game paid it into the pool that cast
--- spent; hi keeps it (the order at one instant is the game's). Allocates nothing.
-local function tickKept(g, from, to, v)
-    local e = R.emptyT[G.slot[g]] + 1e-6
-    if v == 0 or e <= from then
-        return v
-    end
-    return v - auraGain(g, from, e < to and e or to)
-end
-
--- Player aura j up at t by its current record or by its last fall (one fall deep, as edged() and Player.lua's asOfRead
--- read it): a regen entry that fell inside an interval the fold reaches after the fall still paid up to it (L2349, SHA
--- r4). Allocates nothing.
-local function upAt(j, t)
-    local U = I.auras
-    return I.AuraUpAt(1, j, t) or U.fellFrom[1][j] <= t and U.fellAt[1][j] > t -- unit 1 is always "player"
-end
-
--- Slot r's rate at t as multiples of its two learned parts plus a known rate (fa x regE + fb x spE + k): wowsims's
--- (MP5 x p + S x m x min(c + s, 1) + E) x f inside the window and (MP5 x p + S x m + E) x f outside
--- (sim/core/mana.go:176-206: its all-regen multiplier p scales the spirit regen too, which `spirit` entries carry), from
--- the entries up at t: f, m and p multiply, s and mp5 add; MP5 is the learned mp5 part M plus the entries' mp5 but an
--- `energize` one's, E those. regE holds M + cS and spE (1 - c)S, so M x p + S x m' is p x regE + (m' - p c) / (1 - c) x
--- spE. The spirit regen S is spE / (1 - c); when the static share c is all of it both reads hold M + S, so S is the
--- pack's `spiritRegen` (L2382: never above the learned rate; the floor's S less I.REGEN_SPREAD until a probe measures
--- the formula), and without one the mp5 part (exact while the slot has no mp5). fa stays p + e there; k, and lo's and
--- hi's offsets, take the difference, so the top keeps all of the learned rate as S (the true ceiling). Sixth: whether
--- that declared S acts (calibrate then measures nothing: a sample would carry its error into M + S, review I1). A plain
--- slot's fb is 0. Allocates nothing.
--- shortcut: an entry whose p exceeds its spirit multiple (an `mp5Mult` with no `spirit`) makes fb negative, so the
--- spirit term of the band's lo and hi swap sides; the estimate is exact. Upgrade by taking the band's ends apart when a
--- pack declares one (the shared all-regen entry has m = p).
--- (L2350) Fourth and fifth: lo's and hi's known rate less the estimate's (0 without a ranged `energize` entry). A held
--- ranged entry stays in the learned part (readAt nets none of it: outside an `mp5Mult` entry nothing moves), so the
--- estimate takes its amount E back out x p and adds E while up (an `mp5Mult` aura up: (p - 1) E less); the floor the top H the
--- same way; the top nothing, until a probe shows the client's read holds a periodic energize (l2350-ruling.md). An
--- unheld one up adds its low end to the floor, E to the estimate and H to the top.
-local function coefAt(r, t, inside)
-    local f, m, s, p, k, kE, nE, nL, nH, dL, dH = 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0
-    for i = 1, M.n do
-        if M.slot[i] == r then
-            local j = M.aura[i]
-            local held, ranged = M.held[i], M.energize[i] and M.mp5Top[i] > 1
-            if upAt(j, t) then
-                f, m, s, p = f * M.mult[i], m * M.spirit[i], s + M.share[i], p * M.mp5Mult[i]
-                if M.energize[i] then
-                    kE = kE + M.mp5[i]
-                    if ranged then
-                        dL = dL + (held and M.mp5Hi[i] or M.mp5Lo[i]) - M.mp5[i]
-                        dH = dH + (held and 0 or M.mp5Hi[i]) - M.mp5[i]
-                    end
-                else
-                    k = k + M.mp5[i]
-                end
-            end
-            if held and ranged then
-                nE, nL, nH = nE - M.mp5[i], nL + M.mp5[i] - M.mp5Hi[i], nH + M.mp5[i]
-            end
-        end
-    end
-    if not R.fsr[r] then
-        return f, 0, f * (k + kE + nE), f * (nL + dL), f * (nH + dH)
-    end
-    k = k * p + kE + nE * p
-    local c = R.share[r]
-    -- outside 1 + e / (1 - c) = (m - p c) / (1 - c), written so p = 1 computes what it did before p existed
-    local fa, fb, e = p, 1, m - 1 - (p - 1) * c
-    if inside then
-        fb, e = 0, m * (c + s < 1 and c + s or 1) - p * c
-    end
-    local acts = false
-    if c < 1 then
-        fb = fb + e / (1 - c) -- nonzero: c < 1
-    else
-        fa = fa + e
-        local S = R.spReg[r]
-        acts = S > 0 and e > 0
-        if acts then -- (L2382) e < 0 (an mp5Mult over its spirit multiple): all of it as S keeps lo low
-            local sE, sL, rE, rL = S, S * (1 - I.REGEN_SPREAD), R.regE[r], R.regL[r]
-            sE, sL = sE < rE and sE or rE, sL < rL and sL or rL
-            local d = e * (rE - sE) -- est: p x regE + e x S, not (p + e) x regE
-            k, dL, dH = k - d, dL + d - e * (rL - sL), dH + d
-        end
-    end
-    return f * fa, f * fb, f * k, f * (nL * p + dL), f * (nH * p + dH), acts
-end
-
--- The entries of slot r up at t as the out-of-combat read sees them: their whole-rate multiple f, their summed mp5,
--- whether a `spirit` or an `mp5Mult` one is up (the game's pair then mixes the parts: no news), and the summed share s
--- of the share-only ones (a regen-while-casting aura: the pair mixes them by a known share, which the read unmixes; aura
--- audit C9). Allocates nothing.
-local function readAt(r, t)
-    local f, k, mixed, s = 1, 0, false, 0
-    for i = 1, M.n do
-        if M.slot[i] == r then
-            local j = M.aura[i]
-            if I.AuraUpAt(1, j, t) then
-                -- (L2350) a ranged energize stays in the stored rate (coefAt takes it out per bound)
-                f, k = f * M.mult[i], k + (M.energize[i] and M.mp5Top[i] > 1 and 0 or M.mp5[i])
-                mixed = mixed or M.spirit[i] ~= 1 or M.mp5Mult[i] ~= 1
-                s = s + (M.spirit[i] == 1 and M.share[i] or 0)
-            end
-        end
-    end
-    return f, k, mixed, s
-end
-local pendAct = {} -- by slot: an `fsr` slot's casting read under a share-only entry, unmixed at its spirit read (-1 none)
-
--- (L2350) Slot r's stored read at t netted its entries up at t: they are held (coefAt). Allocates nothing.
-local function hold(r, t)
-    for i = 1, M.n do
-        if M.slot[i] == r then
-            M.held[i] = I.AuraUpAt(1, M.aura[i], t)
-        end
-    end
-end
-
--- Slot r's regen weights over (from, from + dt]: the integrals of coefAt's fa, fb and k, split at the window's end and
--- at every entry's aura edge inside it (each piece read at its start: no edge lies inside it, and a midpoint of a
--- sub-ulp piece rounds onto its end); dt, 0 and 0 for a plain slot. The window is the latest one: a bound over a past
--- interval that held an earlier window is approximate. Fourth and fifth: lo's and hi's known gain less the estimate's
--- (coefAt's). Allocates nothing.
-local function spans(r, from, dt)
-    if not R.shaped[r] then
-        return dt, 0, 0, 0, 0
-    end
-    local to, a, b, k, t, dl, dh = from + dt, 0, 0, 0, from, 0, 0
-    local u = R.fsr[r] and R.fsrUntil[r] or -1
-    while t < to do
-        local nxt = u > t and u < to and u or to
-        for i = 1, M.n do
-            if M.slot[i] == r then
-                local j = M.aura[i]
-                local U = I.auras
-                local ap, e, fa, ff = U.applied[1][j], U.exp0[1][j], U.fellAt[1][j], U.fellFrom[1][j]
-                nxt = ap > t and ap < nxt and ap or nxt
-                nxt = e > t and e < nxt and e or nxt
-                nxt = fa > t and fa < nxt and fa or nxt -- the last fall's edges (coefAt's upAt)
-                nxt = ff > t and ff < nxt and ff or nxt
-            end
-        end
-        local fa, fb, kk, ql, qh = coefAt(r, t, t < u)
-        local w = nxt - t
-        a, b, k, t, dl, dh = a + fa * w, b + fb * w, k + kk * w, nxt, dl + ql * w, dh + qh * w
-    end
-    return a, b, k, dl, dh
-end
-
--- (L2349, L1800 p111) The client shows mana in I.REGEN_STEP steps at a phase the belief does not see: from a grid
--- anchor g to `now` only ceil((now - g) / step) - 1 steps surely showed (strictly: a step stamped at `now` may not show
--- yet). The floor's regen over the rest, (0, step], is what it has not surely paid. Allocates nothing.
-local function cutFrom(r, g, now)
-    if now <= g then
-        return 0
-    end
-    local step = I.REGEN_STEP
-    local k = ceil((now - g) / step - 1e-6) - 1 -- nonzero: the row's step > 0; 1e-6: a whole step's float noise
-    local from = g + (k > 0 and k or 0) * step
-    local a, b, kk, dl = spans(r, from, now - from)
-    return R.regL[r] * a + R.spL[r] * b + kk + dl
-end
-
--- (L2349) What of mana slot r's floor regen to `now` no whole client step has surely paid, counted from the grid's
--- anchor (R.gridT: the floor's last fact, or where it left the maximum). The client's steps keep their phase through
--- a rate change (the pool keeps what it paid: CORE-REGEN r2 trace), so only the trailing part step is cut, at
--- the rates spanning it. The estimate and the top stay continuous. 0 for a slot off mana or paid by swings.
--- Allocates nothing.
-local function gridCut(r, now)
-    if R.type[r] ~= MANA or R.swing[r] ~= 0 then
-        return 0
-    end
-    -- (CORE-REGEN-LOOPS) less 1e-9: a fact's floor carries the regen since its anchor (a late yes's c + the lag's
-    -- regen) and the cut takes it back off in a second sum, which rounds an ulp under the fact; a press gate's
-    -- `lo >= cost` then waited a whole step (traced: fight 19, at 102.5 - 1.4e-14)
-    local c = cutFrom(r, R.gridT[r], now)
-    return c > 1e-9 and c - 1e-9 or 0
-end
-
--- (L2349) After a fact set slot r's floor at t (`was`: the floor, lo0 + over, before it), the grid counts from t when
--- the floor moved (a fact that left it, a modelled floor kept, keeps its grid); t is when the client read the pool, so
--- a late fact's anchor may sit before the grid a newer one started (the floor is the late fact's now). Allocates nothing.
-local function regrid(r, was, t)
-    if R.type[r] == MANA and abs(R.lo0[r] + R.over[r] - was) > 1e-9 then
-        R.gridT[r] = t
-    end
-end
-
--- No decay while a `pausesDecay` entry's player aura of slot r is up (a gain-over-time aura that stops decay, in game):
--- false while one is up through `to`, else when in (from, to] the decay runs from (the latest expiry in it, or `from`).
-local function decayFrom(r, from, to)
-    local start = from
-    for g = 1, G.n do
-        local j, tid = G.aura[g], G.talent[g]
-        local learned = tid == 0 or VS.Talent(tid) ~= 0 -- auraGain's talent gate
-        if learned and G.pause[g] and G.slot[g] == r and j > 0 and I.auras.applied[1][j] <= to then
-            local e = I.auras.exp0[1][j]
-            if e > to then
-                return false
-            elseif e > start then
-                start = e
-            end
-        end
-    end
-    return start
-end
 
 -- One stepped decay quantum of slot r at t: the interval down by decay x interval, never below rest, as a `modelled`
 -- sample at t, kept out of the regen measurement; the next one an interval later, none once the estimate rests (a top
@@ -1457,7 +807,7 @@ I.OnAdvance(function(from, to)
     for r = 1, R.n do
         local learned = R.regH[r] ~= 0 or R.spH[r] ~= 0
         if R.swing[r] == 0 and (learned or R.shaped[r]) then
-            local a, b, k, dl, dh = spans(r, from, dt)
+            local a, b, k, dl, dh = R.Spans(r, from, dt)
             if learned or k ~= 0 or dl ~= 0 or dh ~= 0 then -- no learned regen still gains an `mp5` entry's k (VS.Power)
                 apply(
                     r,
@@ -1478,10 +828,10 @@ I.OnAdvance(function(from, to)
         end
     end
     for g = 1, G.n do
-        local v, tick = auraGain(g, from, to)
+        local v, tick = R.AuraGain(g, from, to)
         if v ~= 0 then
             local r = G.slot[g]
-            local k = tickKept(g, from, to, v)
+            local k = R.TickKept(g, from, to, v)
             stepped(r, tick)
             seen(r, tick, OTHER)
             apply(r, "tick", k, k, v)
@@ -1490,17 +840,17 @@ I.OnAdvance(function(from, to)
             norm(r)
         end
     end
-    if fighting then
+    if R.fighting then
         return
     end
     -- Out of combat a decaying slot falls toward rest at its decay rate (never below it), kept out of the regen
     -- measurement like the aura-gated ticks; it resumes from a tick aura's expiry.
     for r = 1, R.n do
         local d = R.decay[r]
-        local start = d > 0 and decayFrom(r, from, to)
+        local start = d > 0 and R.DecayFrom(r, from, to)
         if R.decayIv[r] > 0 then
             -- quanta while the estimate is above rest; with it resting, a top above it keeps the grid in the same fold,
-            -- so lo and hi reach rest too (decayAhead counts the same quanta)
+            -- so lo and hi reach rest too (R.DecayAhead counts the same quanta)
             if not start then
                 R.decayNext[r], R.topNext[r] = 0, 0
             elseif start > from or R.decayNext[r] == 0 and R.est0[r] > R.rest[r] then
@@ -1540,142 +890,11 @@ function I.SwingPerSecond(r)
     return per
 end
 
--- One measurement m of a continuous part of slot r (its declared rate ref, its EMA E/L/H and deviation D) into that
--- part's EMA (TDF calibrate). False when m is noise (a missed spend, a cap) or the part has no declared rate. A part
--- declared 0 with a `bound` (an `fsr` slot's mp5 part: the slot's declared total) learns any m in [0, bound x
--- REGEN_RATIO] instead of the ratio test. `high`: how far m may read over the truth (a band pair's stamps, crossing;
--- a flip pair's late first yes, pin; 0: none); Q, its EMA beside E's, makes E - Q the EMA of the samples' lower ends,
--- and L = E - max(spread, Q) is at most that. `capped` (a flip pair's): the sample's lower end is m - high only where
--- that is over E - Q; a sample under it is its own (L2234: most flips come on time, so the worst-case high on every
--- pair took up to 17% off the floor rate and the icon waited at costs), so E - Q still averages ends at or under the
--- truth. On a plain slot and an `fsr` mp5 part that is at or under the true rate (owner: the floor's rate never
--- above the true regen) while each stamp is at most band.stamp late and never early, the seed is at or under the truth
--- and the true rate holds over the EMA's memory; an `fsr` spirit part's sample prices the mp5 part at regE, so its low
--- also needs regE at or over the mp5 truth (L1975).
-local function ema(r, m, ref, E, L, H, D, bound, Q, high, capped)
-    local scale = ref
-    if ref == 0 then
-        scale = bound or 0
-        if scale <= 0 or m < 0 or m > scale * I.REGEN_RATIO then
-            return false
-        end
-    else
-        local ratio = m / ref -- nonzero: ref ~= 0 checked
-        if ratio < 1 / I.REGEN_RATIO or ratio > I.REGEN_RATIO then
-            return false
-        end
-    end
-    -- the spread floor is REGEN_SPREAD_MIN times the reference m is measured against (calibrate's ratio: x 1)
-    if capped then
-        local over = m - (E[r] - Q[r])
-        high = over < 0 and 0 or (over < high and over or high)
-    end
-    local est, dev, spread = Stats.Ema(E[r], D[r], m, I.ALPHA, abs(scale) * I.REGEN_SPREAD_MIN)
-    local q = Q[r] + I.ALPHA * (high - Q[r])
-    D[r], Q[r] = dev, q
-    E[r], L[r], H[r] = est, est - (spread > q and spread or q), est + spread
-    return true
-end
-
--- Whether x (a time, 0: none) lies in [from, to]: an edge at the interval's first instant still moves the game's
--- first tick after it.
-local function within(x, from, to)
-    return x > 0 and x >= from and x <= to
-end
-
--- Whether a regen entry of slot r was applied or ended in [from, to]: the rate changed inside the interval. A record
--- already swept keeps its latest fall (fellAt, fellFrom). Allocates nothing.
-local function edged(r, from, to)
-    local U = I.auras
-    for i = 1, M.n do
-        if M.slot[i] == r then
-            local j = M.aura[i]
-            if
-                within(U.applied[1][j], from, to)
-                or within(U.exp0[1][j], from, to)
-                or within(U.fellAt[1][j], from, to)
-                or within(U.fellFrom[1][j], from, to)
-            then
-                return true
-            end
-        end
-    end
-    return false
-end
-
--- One measured ratio of swing-paid slot r's landed step to its model's into the step scale. Allocates nothing.
-local function rescale(r, ratio, t, event)
-    if ratio < 1 / I.REGEN_RATIO or ratio > I.REGEN_RATIO then
-        return -- noise: a missed spend, a cap
-    end
-    local scale, dev, spread = Stats.Ema(R.scale[r], R.dev[r], ratio, I.ALPHA, I.REGEN_SPREAD_MIN) -- floor x 1: a ratio
-    R.scale[r], R.dev[r], R.spread[r] = scale, dev, spread
-    I.Sample(R.regen[r], "modelled", scale * I.SwingPerSecond(r), t, event)
-end
-
--- One regen measurement m (per second, between two pins ending at t) into the slot's regen (the EMA, TDF
--- calibrate); a swing-paid slot's step scale is measured per booked step instead (pin's window, rescale). A shaped
--- slot's m is the gain over the pins' interval, split by its weights (pinA, pinB; spans): with no time outside the
--- window it measures the mp5 part (or the whole unscaled rate) as gain / pinA; with at least I.PIN_GAP outside, the
--- spirit part as (gain - mp5 x pinA) / pinB; a shorter time outside is no measurement. On an `fsr` slot an interval
--- holding a regen entry's edge is none either: the game lands the new rate on its tick grid, so the gain is off by up
--- to one tick of it, and a multiplied spirit rate's first tick dwarfs the parts it would measure (a plain slot's
--- whole-rate `mult` keeps its tick error small next to the interval's gain, and still measures). `a`, `b`: the
--- interval's weights (pinA, pinB between two pins; spans between two band crossings), `from`: its start, `event`: what
--- measured it (Obs.Usable: a flip pair, its high capped in ema), `low`: the lowest m the interval allows (a band
--- pair's, crossing; a flip pair's, pin; nil: m).
-local function calibrate(r, m, t, a, b, from, event, low)
-    local high, flip = low and m - low or 0, event == Obs.Usable
-    if R.shaped[r] then
-        local ok
-        local u = R.fsr[r] and R.fsrUntil[r] or 0
-        -- (L1967, L1800 p111) the first server sync after the window's end pays the interval since the sync before at
-        -- the new rate: the value jumps up by up to that interval x the rate change, up to I.REGEN_SYNC after the end.
-        -- A pair that may hold it keeps the spirit part's estimate and at the call may only lower the floor or raise the
-        -- top (skipped whole, a steady caster learned nothing: MM Turret). It still teaches the deviation and read-high
-        -- (spDev, spQ), so a later clean pair may narrow the range: keeping them as they were hid nothing and left the
-        -- rule-end regen step on an unlearned floor (Survival Turret shipped loOver 4 -> 16; keeping the larger, default
-        -- 181 over its floor 168). The step is L2124's (REGEN), which revisits these spreads once it models the step.
-        -- shortcut: only the latest window's end; a pin pair across a spend whose earlier window ended inside it may
-        -- still hold that sync (no trace shows one: re-read if REGEN's synced world moves an `fsr` floor over truth)
-        local sync = u > 0 and t > u and from < u + I.REGEN_SYNC
-        if sync and b < I.PIN_GAP then
-            return
-        end
-        -- spans reads the latest window: an entry edge after the interval (a band pair folded after its stamp) hides
-        -- the window the interval held, and its share would land on the wrong part (band-edge round 1: 25 for 15.4)
-        local to = I.clock > t and I.clock or t
-        if R.fsr[r] and edged(r, from, to) or to > t and edged(r, t, to) then
-            return -- the game's ticks put the new rate on a grid the belief does not see: off by up to a tick of it
-        end
-        local _, _, _, _, _, acts = coefAt(r, t, false) -- no edge in the interval: its entries as at t
-        if acts then
-            return -- (L2382 review I1) priced on the declared S: a sample would carry its error into M + S
-        elseif b <= 0 and a > 0 then
-            local bound = R.fsr[r] and R.decl[r] + R.spDecl[r] or nil
-            ok = ema(r, m / a, R.decl[r], R.regE, R.regL, R.regH, R.dev, bound, R.regQ, high / a, flip) -- a > 0 checked
-        elseif b >= I.PIN_GAP then
-            local e, l, h = R.spE[r], R.spL[r], R.spH[r]
-            ok = ema(r, (m - R.regE[r] * a) / b, R.spDecl[r], R.spE, R.spL, R.spH, R.spDev, nil, R.spQ, high / b, flip) -- b >= 1
-            if ok and sync then
-                R.spE[r], R.spH[r], R.spL[r] = e, R.spH[r] > h and R.spH[r] or h, R.spL[r] < l and R.spL[r] or l
-            end
-        end
-        if ok then
-            I.Sample(R.regen[r], "modelled", R.regE[r] + R.spE[r], t, event)
-        end
-        return
-    end
-    if ema(r, m, R.decl[r], R.regE, R.regL, R.regH, R.dev, nil, R.regQ, high, flip) then
-        I.Sample(R.regen[r], "modelled", R.regE[r], t, event)
-    end
-end
-
 -- (L2234) The most regen over an exact flip's lag (usable.shows + band.stamp) before t: how far the truth may sit over
 -- a yes's value. Allocates nothing.
 local function lateOver(r, t)
     local late = I.GAIN_SHOWS + I.BAND_STAMP
-    local a, b, k, _, dh = spans(r, t - late, late)
+    local a, b, k, _, dh = R.Spans(r, t - late, late)
     return R.regH[r] * a + R.spH[r] * b + k + dh
 end
 
@@ -1700,7 +919,7 @@ local function pin(r, v, width, t, origin, event, mid, top, at)
             -- are each instant's latest (it closes at the next instant's first pin, before that pin adds its interval)
             if dt > 1e-6 then
                 if R.swAccV[r] >= I.SWING_STEPS * step and settled(R.pinT[r]) then
-                    rescale(r, R.swAccG[r] / R.swAccV[r], t, Obs.Usable) -- nonzero: SWING_STEPS x step > 0
+                    R.RescaleSwing(r, R.swAccG[r] / R.swAccV[r], t, Obs.Usable) -- nonzero: SWING_STEPS x step > 0
                     R.swAccG[r], R.swAccT[r], R.swAccV[r] = 0, 0, 0
                 end
                 -- an interval holding a gain the belief knows besides the swings (our cast's, a refund, a periodic or
@@ -1756,7 +975,7 @@ local function pin(r, v, width, t, origin, event, mid, top, at)
             -- later samples too, and the floor's rate never rises on it (belief-range-is-a-range); est learns both ways
             local low = may and 0 or gain - R.pinOver[r]
             local l, sl = R.regL[r], R.spL[r]
-            calibrate(r, m, t, R.pinA[r], R.pinB[r], R.pinT[r], Obs.Usable, R.shaped[r] and low or low / dt)
+            R.Calibrate(r, m, t, R.pinA[r], R.pinB[r], R.pinT[r], Obs.Usable, R.shaped[r] and low or low / dt)
             if may then
                 R.regL[r], R.spL[r] = R.regL[r] < l and R.regL[r] or l, R.spL[r] < sl and R.spL[r] or sl
             end
@@ -1787,7 +1006,7 @@ local function pin(r, v, width, t, origin, event, mid, top, at)
     R.swOpenV[r] = 0
     R.pinA[r], R.pinB[r] = 0, 0
     remeasure(r, was, origin == "pinned" and v + width or -1) -- an exact read leaves no model above it
-    regrid(r, was, at or t)
+    R.Regrid(r, was, at or t)
     I.Sample(R.power[r], origin, R.est0[r], t, event)
 end
 
@@ -1816,7 +1035,7 @@ local function jump(r, c, t)
     if from <= NEG or R.swing[r] > 0 then
         return false
     end
-    local a, b, k, _, dh = spans(r, from, t > from and t - from or 0)
+    local a, b, k, _, dh = R.Spans(r, from, t > from and t - from or 0)
     return R.hi0[r] + R.regH[r] * a + R.spH[r] * b + k + dh < c - I.EPS - 1e-9
 end
 
@@ -1829,7 +1048,7 @@ end
 -- the estimate (a snap: the estimate now stands on this rung, so the caller writes a `pinned` sample).
 local function ladder(r, c, affordable, t, lag)
     if lag > 0 and R.swing[r] == 0 then
-        local a, b, k, dl, dh = spans(r, t - lag, lag)
+        local a, b, k, dl, dh = R.Spans(r, t - lag, lag)
         if affordable then
             c = c + R.regL[r] * a + R.spL[r] * b + k + dl
             c = c < R.max[r] and c or R.max[r] -- the pool caps the regen since the answer
@@ -1869,7 +1088,7 @@ local function ladder(r, c, affordable, t, lag)
         -- (band.stamp): the truth may sit the most regen over that above the cost; the published top keeps it, the
         -- record's top stays the answer's (a rage slot's swing steps are out of this)
         local late = I.GAIN_SHOWS + I.BAND_STAMP
-        local a, b, k, _, dh = spans(r, t - lag - late, late)
+        local a, b, k, _, dh = R.Spans(r, t - lag - late, late)
         top = c - I.EPS + R.regH[r] * a + R.spH[r] * b + k + dh
     end
     top = top < pubTop and top or pubTop
@@ -1909,7 +1128,7 @@ local function ladder(r, c, affordable, t, lag)
     end
     remeasure(r, was, affordable and R.max[r] or c - I.EPS)
     if affordable then
-        regrid(r, was, t - lag) -- the answer's floor is the pool's when the client read it, plus the floor's regen since
+        R.Regrid(r, was, t - lag) -- the answer's floor is the pool's when the client read it, plus the floor's regen since
     end
     -- (L2349, CORE-REGEN-LOOPS) a short answer is a ceiling, no read: the floor it lowers keeps its grid (a new one
     -- there published its top, c - EPS, over a truth up to a step under the continuous floor)
@@ -1959,7 +1178,7 @@ function I.Missed(hand, at)
             (R.swing[r] == hand or (hand == 2 and R.swing[r] == 1 and R.swingOff[r] ~= 0))
             and R.spends[r] == swSp[hand]
         then
-            return swTop[hand] < swL[hand] + lowStep(r, hand, at) -- its form or aura at the swing
+            return swTop[hand] < swL[hand] + R.LowStep(r, hand, at) -- its form or aura at the swing
         end
     end
     return false
@@ -2083,8 +1302,8 @@ local function mayPut(r, hand, j, t)
         strikeT = -1
         return
     end
-    local _, fh = stepFactors(r)
-    local h0, d = R.hi0[r], topSwing(r, hand, fh, t)
+    local _, fh = R.StepFactors(r)
+    local h0, d = R.hi0[r], R.TopSwing(r, hand, fh, t)
     if d > 0 then -- (a swing that takes rage away lifts nothing)
         I.ResourceMayGain(r, d, t)
         snMay[j] = R.hi0[r] - h0
@@ -2103,14 +1322,14 @@ local function booked(r, v, at)
 end
 
 -- One swing step of slot r for `hand` at t: c = 1 a landed swing (the hand's value x scale, its floor and top by
--- stepFactors), c = 3 its crit (the hand's `crit`, unscaled); none for a crit of a slot without one. `owed`: the step
+-- R.StepFactors), c = 3 its crit (the hand's `crit`, unscaled); none for a crit of a slot without one. `owed`: the step
 -- first covers the slot's rung lift (R.liftE/L/H); `owedL` (not `owed`): its estimate and floor steps do, its top keeps its
 -- whole step (the row may be an earlier swing's, Obs.Swing; L2166). Allocates nothing.
 local function swingStep(r, hand, c, t, owed, at, owedL)
     local v, s, fl, fh, w = 0, 1, 1, 1, 0
     if c == 1 then
         v, s, w = I.SwingValue(r, hand, at), R.scale[r], I.SwingWidth(r, hand, at)
-        fl, fh = stepFactors(r)
+        fl, fh = R.StepFactors(r)
     else
         v = I.SwingCrit(r, hand, at)
     end
@@ -2317,10 +1536,10 @@ local function pendingStep(r, hand, t, proc)
         return 0
     end
     if proc then
-        local _, fh = stepFactors(r)
-        return topSwing(r, hand, fh, p)
+        local _, fh = R.StepFactors(r)
+        return R.TopSwing(r, hand, fh, p)
     end
-    return lowStep(r, hand, p)
+    return R.LowStep(r, hand, p)
 end
 
 -- Slot r's floor raised to v (a yes that showed a pending swing landed: its low step), within the believed top, the
@@ -2464,7 +1683,7 @@ I.On(Obs.Usable, function(o, t, lag)
     keepFloor, edgeFloor = false, false
     if now == SHORT and r ~= 0 and R.swing[r] == 0 and lag <= 0 then
         local c = I.CostOf(a)
-        local ga, gb, gk, gl = spans(r, o.t - I.GAIN_SHOWS, I.GAIN_SHOWS)
+        local ga, gb, gk, gl = R.Spans(r, o.t - I.GAIN_SHOWS, I.GAIN_SHOWS)
         keepFloor = c - I.EPS >= R.est0[r] - R.regE[r] * ga - R.spE[r] * gb - gk and R.lo0[r] + R.over[r] >= c - I.EPS
         edgeFloor = c - I.EPS >= R.lo0[r] - R.regL[r] * ga - R.spL[r] * gb - gk - gl
     end
@@ -2551,9 +1770,9 @@ I.On(Obs.Usable, function(o, t, lag)
                 -- The top holds the most either hand's swing may have paid, unheard: its width, a crit and the crit's
                 -- possible proc (L1969, L1992 round 4).
                 local v, off = I.SwingValue(r), R.swingOff[r] ~= 0 and I.SwingValue(r, 2) or 0
-                local _, fh = stepFactors(r)
+                local _, fh = R.StepFactors(r)
                 local step = (v > off and v or off) * fh
-                local top, topOff = topSwing(r, 1, fh), R.swingOff[r] ~= 0 and topSwing(r, 2, fh) or 0
+                local top, topOff = R.TopSwing(r, 1, fh), R.swingOff[r] ~= 0 and R.TopSwing(r, 2, fh) or 0
                 -- (L2379 round 3) both hands swung where the short answer could not show them: both steps may be in
                 -- shortcut: a hand's earlier swing in a longer interval is not counted; count swPrev if a trace shows one
                 local since = shortT[a] - I.GAIN_SHOWS
@@ -2566,7 +1785,7 @@ I.On(Obs.Usable, function(o, t, lag)
                 owe(r, e, lo, hi, o.t) -- that swing's wound, if still in flight, must not pay it again
             end
         else
-            local wa, wb, wk, _, wh = spans(r, shortT[a], t - shortT[a])
+            local wa, wb, wk, _, wh = R.Spans(r, shortT[a], t - shortT[a])
             local width = R.regH[r] * wa + R.spH[r] * wb + wk + wh
             -- (L1828) no regen crossing, a rung (at least c: it never lowers a floor, and a jump opens the top): a yes
             -- opened the top since the short answer (a gain the belief has not booked came between them), the top plus
@@ -2590,7 +1809,7 @@ I.On(Obs.Usable, function(o, t, lag)
                 -- polls), and a cap would carry that miss past the flip. Over a live band's ceiling it lasts until the
                 -- band's next applied re-assert (a top fact, apply()).
                 local late = I.GAIN_SHOWS + I.BAND_STAMP
-                local ta, tb, tk, _, th = spans(r, shortT[a] - late, late)
+                local ta, tb, tk, _, th = R.Spans(r, shortT[a] - late, late)
                 R.topLag[r] = R.regH[r] * ta + R.spH[r] * tb + tk + th
             end
         end
@@ -2637,7 +1856,7 @@ I.On(Obs.Read, function(o, t, lag)
             R.readable[r] = true -- plain in combat: its exact reads keep it, its spenders' answers are no rungs
         end
         if lag > 0 and R.swing[r] == 0 then
-            local a, b, k, dl, dh = spans(r, t - lag, lag)
+            local a, b, k, dl, dh = R.Spans(r, t - lag, lag)
             local width = (R.regH[r] - R.regL[r]) * a + (R.spH[r] - R.spL[r]) * b + dh - dl
             pin(r, o.b + R.regL[r] * a + R.spL[r] * b + k + dl, width, t, "observed", Obs.Read, nil, nil, t - lag)
         else
@@ -2649,60 +1868,7 @@ I.On(Obs.Read, function(o, t, lag)
             R.maxRead[r] = true -- a plain read wins over the declared maximum from now on
         end
     elseif c == ReadOf.Regen or c == ReadOf.RegenSpirit then
-        -- the game's rate includes the entries up now: store it unscaled and net of their mp5 (none of a mixed pair; a
-        -- ranged entry stays in it), a by-rank entry's ranked at the rank walked now (L2350)
-        local f, _, mixed = readAt(r, t) -- f, mixed and s read no rank
-        local stores = f > 0 and not (R.fsr[r] and mixed)
-        for i = 1, M.n do -- a read that stores nothing leaves a held entry the rank it netted (as refresh())
-            if M.slot[i] == r and type(M.mp5Def[i]) == "table" and (stores or not M.held[i]) then
-                ranked(i)
-            end
-        end
-        local k, s
-        f, k, mixed, s = readAt(r, t)
-        if f <= 0 then
-            return -- a pausing entry (mult 0) is up: the read says nothing of the stored rate
-        end
-        if c == ReadOf.Regen and R.fsr[r] and not mixed and s > 0 then
-            pendAct[r] = o.b / f - k -- M + (c + s)S: unmixed with the spirit read that follows (Power.lua)
-        elseif c == ReadOf.RegenSpirit and R.fsr[r] and not mixed and s > 0 then
-            -- aura audit C9: casting M + (c + s)S and the rest (1 - c - s)S, so S = rest / (1 - c - s) and the stored
-            -- parts are M + cS (casting less sS) and (1 - c)S; at c + s >= 1 the pair holds only the total M + S, which
-            -- rescales the stored split
-            local act, v, cs = pendAct[r] or -1, o.b / f, R.share[r] -- nonzero: f > 0 checked above
-            pendAct[r] = -1
-            if act >= 0 then
-                local e, sp
-                if cs + s < 1 then
-                    local spirit = v / (1 - cs - s) -- nonzero: cs + s < 1
-                    e, sp = act - s * spirit, (1 - cs) * spirit
-                else
-                    local old = R.regE[r] + R.spE[r]
-                    e, sp = act + v, 0
-                    if old > 0 then
-                        e, sp = R.regE[r] * (act + v) / old, R.spE[r] * (act + v) / old -- nonzero: old > 0
-                    end
-                end
-                e = e > 0 and e or 0
-                R.decl[r], R.spDecl[r], R.readT[r] = e, sp, t
-                R.regE[r], R.regL[r], R.regH[r], R.regQ[r] = e, e, e, 0
-                hold(r, t)
-                R.spE[r], R.spL[r], R.spH[r], R.spQ[r] = sp, sp, sp, 0
-                I.Sample(R.regen[r], "observed", e + sp, t, Obs.Read)
-            end
-        elseif c == ReadOf.Regen and R.swing[r] == 0 and not (R.fsr[r] and mixed) then
-            local v = o.b / f - k -- nonzero: f > 0 checked above
-            v = v > 0 and v or 0 -- an `mp5` aura believed up that the game dropped: never a draining rate
-            R.decl[r], R.readT[r] = v, t
-            R.regE[r], R.regL[r], R.regH[r], R.regQ[r] = v, v, v, 0
-            hold(r, t)
-            I.Sample(R.regen[r], "observed", v + R.spE[r], t, Obs.Read)
-        elseif c == ReadOf.RegenSpirit and R.fsr[r] and not mixed then -- after its slot's Regen read (Power.lua)
-            local v = o.b / f -- nonzero: f > 0 checked above
-            R.spDecl[r], R.readT[r] = v, t
-            R.spE[r], R.spL[r], R.spH[r], R.spQ[r] = v, v, v, 0
-            I.Sample(R.regen[r], "observed", R.regE[r] + v, t, Obs.Read)
-        end
+        R.ReadRegen(o, t)
     end
 end)
 
@@ -2737,7 +1903,7 @@ local function crossing(r, lo, hi, bt)
         if dt < I.PIN_GAP then
             return -- they add up until the gap
         end
-        local a, b, k, dl = spans(r, from, dt)
+        local a, b, k, dl = R.Spans(r, from, dt)
         local gain = lo - R.markV[r] - k
         -- each end stamped up to a step late (L1794): the cell took up to dt + I.BAND_STAMP, its entries' k with it;
         -- the bar shows whole points (L1800 p111): a fractional start edge was crossed at its whole point, up to a
@@ -2746,7 +1912,7 @@ local function crossing(r, lo, hi, bt)
         local low = (lo - floor(R.markV[r] + 1 - I.EPS)) * dt / (dt + I.BAND_STAMP) - k - dl -- nonzero: dt >= PIN_GAP
         low = low < gain and low or gain -- lo's known gain may sit under the estimate's (dl < 0): never a read-high under 0
         local m = R.shaped[r] and gain or gain / dt -- nonzero: dt >= PIN_GAP (1 s)
-        calibrate(r, m, bt, a, b, from, Obs.Band, R.shaped[r] and low or low / dt)
+        R.Calibrate(r, m, bt, a, b, from, Obs.Band, R.shaped[r] and low or low / dt)
     end
     R.markT[r], R.markV[r] = bt, lo
 end
@@ -2775,7 +1941,7 @@ local function applyBand(r, lo, hi, bt, t)
         apply(r, "band", est, floor0, ceil0)
         cut(r, e, l, h)
         R.assume[r], R.over[r] = false, 0
-        regrid(r, was, t)
+        R.Regrid(r, was, t)
         I.Sample(R.power[r], "observed", est, t, Obs.Band)
     end
     if R.swing[r] > 0 and R.hi0[r] ~= h then -- (L2379 r4) its top predates the swings after bt: mayKeep
@@ -2812,7 +1978,7 @@ local function closeWindow(r, lo, bt)
     end
     R.winN[r] = 0
     local rise = lo - R.bandLo[r]
-    if n ~= 1 or what == OTHER or rise <= 0 or not fighting or lo >= R.max[r] - I.EPS then
+    if n ~= 1 or what == OTHER or rise <= 0 or not R.fighting or lo >= R.max[r] - I.EPS then
         return -- none, mixed, a fall, or capped
     end
     local h = what
@@ -2867,7 +2033,7 @@ I.OnSettle(function(now)
                 local at = smpAt[h]
                 local v, crit = I.SwingValue(r, h, at), smpCrit[h] and I.SwingCrit(r, h, at) or 0
                 if v > 0 then
-                    rescale(r, (smpV[h] - crit) / v, now, Obs.Band) -- nonzero: v > 0 checked
+                    R.RescaleSwing(r, (smpV[h] - crit) / v, now, Obs.Band) -- nonzero: v > 0 checked
                 end
             end
         end
@@ -2889,7 +2055,7 @@ end
 local function tickTop(r, lo, hi, bt, t)
     local from, v = t - I.bandShows[r], 0
     for g = 1, G.n do
-        v = v + (G.slot[g] == r and auraGain(g, from > bt and from or bt, t) or 0)
+        v = v + (G.slot[g] == r and R.AuraGain(g, from > bt and from or bt, t) or 0)
     end
     local k = v > 0 and not factAfter(r, R.stepT[r]) and mayKeep(r, bandTop(lo, hi) + v, bt) or 0
     if k > R.hi0[r] then
@@ -3022,14 +2188,14 @@ I.On(Obs.Swing, function(o, t)
                 elseif k > 0 and recR[k] == r then -- confirmed: the rest of a landed step, and its floor
                     R.liftRec[r] = owes and o.b or 0 -- as a landed swing's (c = 1): its crit pays the rest it owed
                     local w = I.SwingWidth(r, hand, o.t)
-                    local _, fh = stepFactors(r)
+                    local _, fh = R.StepFactors(r)
                     local de, dh = v * sc * (1 - recAsm[k]) * keep, ((v + w) * fh - v * sc * recAsm[k]) * keep
                     if mayLift(r, hand, o.t) > 0 then -- (L2379) its assumption left the top to the lift: the whole step
                         local held = mayLift(r, hand, o.t, true)
                         dh = (v + w) * fh * keep
                         dh = dh > held and dh - held or 0
                     end
-                    local dl = lowStep(r, hand, o.t) * keep
+                    local dl = R.LowStep(r, hand, o.t) * keep
                     if owes then
                         de, R.liftE[r] = net(de, R.liftE[r])
                         dh, R.liftH[r] = net(dh > 0 and dh or 0, R.liftH[r])
@@ -3253,7 +2419,7 @@ end
 --- Allocates nothing.
 function VS.TakenRate(powerType, now)
     local r = R.slotOf[powerType]
-    if not r or not R.taken[r] or not fighting then
+    if not r or not R.taken[r] or not R.fighting then
         return 0
     end
     local sec, sum, bin, stamp = floor(now), 0, R.takenBin[r], R.takenSec[r]
@@ -3265,7 +2431,7 @@ function VS.TakenRate(powerType, now)
     return sum / I.TAKEN_WINDOW -- nonzero: a constant
 end
 
--- One band's parts (casting reg = M + cS, spirit sp = (1 - c)S) at static share n instead of c: S as coefAt takes it.
+-- One band's parts (casting reg = M + cS, spirit sp = (1 - c)S) at static share n instead of c: S as R.CoefAt takes it.
 -- At c = 1 the casting part moves by sa and the spirit part takes sb (each nil: all of reg, exact without mp5): a
 -- band's two parts may take two ends of S (L2382), so its total may move.
 local function reshare(reg, sp, c, n, sa, sb)
@@ -3280,20 +2446,20 @@ end
 --- have changed what it reads (an armor's casting share). In combat a change from c to n moves (n - c) x S between the
 --- parts, every band and the declared rates alike, and the interval across it measures nothing; out of combat only the
 --- share moves (the poll's out-of-combat regen read keeps the parts the game's). A raise keeps c. The stored parts are
---- the game's pair as read, so the combat start's re-read (refresh) moves none. Allocates nothing.
+--- the game's pair as read, so the combat start's re-read (R.RefreshRegen) moves none. Allocates nothing.
 function I.ShareRead()
     for r = 1, R.n do
         local f = R.shareDef[r]
-        -- no retry (finite's): a share that raised waits for the next build or combat start, not every cast
-        local n = type(f) == "function" and finite((I.Eval(f, I.clock)))
+        -- no retry (R.Finite's): a share that raised waits for the next build or combat start, not every cast
+        local n = type(f) == "function" and R.Finite((I.Eval(f, I.clock)))
         if n then
             n = n < 0 and 0 or n > 1 and 1 or n
             local c = R.share[r]
             -- shortcut: out of combat only c moves, so a swap then a pull before the next out-of-combat regen poll
             -- fights with the old pair under the new c (casting part off by (n - c) x S until the EMA moves it); move
             -- the parts out of combat too (when the stored pair predates the swap) once a trace or report shows it.
-            if n ~= c and fighting then
-                -- (L2382) off a full share with a declared S (as coefAt: never above the learned rate): the estimate
+            if n ~= c and R.fighting then
+                -- (L2382) off a full share with a declared S (as R.CoefAt: never above the learned rate): the estimate
                 -- takes it, the floor's casting part all of it and its spirit part S less the spread, the top the
                 -- reverse; without one all of each band (nil). Q, a read-high offset, splits as before (by its own size)
                 local S, sE, sL, sH, sD = c >= 1 and R.spReg[r] or 0, nil, nil, nil, nil
@@ -3316,8 +2482,8 @@ function I.ShareRead()
 end
 
 I.On(Obs.CombatStart, function(o, t)
-    fighting, fightT = true, t
-    refresh()
+    R.fighting, R.fightT = true, t
+    R.RefreshRegen()
     for r = 1, R.n do
         seen(r, t, OTHER)
         I.Reset("resource.pull", r)
@@ -3338,14 +2504,14 @@ end
 -- Out of combat a resource falls toward its rest value: the interval opens down to it (lo never over-promises), and
 -- a decaying slot's rate is re-read; a stepped one loses its first quantum at once (front-loaded).
 I.On(Obs.CombatEnd, function(o, t)
-    fighting = false
+    R.fighting = false
     for r = 1, R.n do
         for i = 1, I.TAKEN_WINDOW do
             R.takenSec[r][i] = -1
         end
-        R.decay[r] = decayOf(r)
+        R.decay[r] = R.DecayRate(r)
         if not R.maxRead[r] then
-            setMax(r, maxOf(r))
+            setMax(r, R.Maximum(r))
         end
         if R.rest[r] < R.lo0[r] then
             apply(r, "rest", nil, R.rest[r])
@@ -3353,7 +2519,7 @@ I.On(Obs.CombatEnd, function(o, t)
         I.Reset("resource.combat", r) -- estDebt, pinValid: nothing above reads them
         moved(r, t)
         local stepped = R.decayIv[r] > 0 and R.decayNext[r] == 0 and R.decay[r] > 0
-        if stepped and R.est0[r] > R.rest[r] and decayFrom(r, t, t) then
+        if stepped and R.est0[r] > R.rest[r] and R.DecayFrom(r, t, t) then
             beat(r, t)
         end
     end
@@ -3364,9 +2530,9 @@ end)
 local function window(r, t, u)
     local late = I.clock - t
     late = late > 0 and late or 0
-    local _, b0 = spans(r, t, late)
+    local _, b0 = R.Spans(r, t, late)
     R.fsrUntil[r] = u
-    local _, b1 = spans(r, t, late)
+    local _, b1 = R.Spans(r, t, late)
     local d = b0 - b1
     if d ~= 0 then
         apply(r, "window", -(R.spE[r] * d), -(R.spL[r] * d), -(R.spH[r] * d)) -- x + -(p) is x - p in doubles
@@ -3509,19 +2675,6 @@ function I.ResourceShift(r, delta, t, event, late, at)
     return shown
 end
 
---- The least slot r regenerates over (from, from + dt]: the floor's rates over the spans (spans, above); 0 for a slot
---- its swings pay; on mana whole client steps only (L2349). A late refund's floor (Families/Now.lua, L1832). Allocates
---- nothing.
-function I.RegenLo(r, from, dt)
-    if R.swing[r] ~= 0 or dt <= 0 then
-        return 0
-    end
-    local a, b, k, dl = spans(r, from, dt)
-    -- (L2349) a mana slot counts the whole client steps from `from` only
-    local cut = R.type[r] == MANA and cutFrom(r, from, from + dt) or 0
-    return R.regL[r] * a + R.spL[r] * b + k + dl - cut
-end
-
 --- An avoided cast's refund `d` (> 0) to slot r, dated at that cast's success (the server refunds there, the user
 --- 2026-10-20; the target's avoid only reports it later): est and hi take it, clamped by the lowest top a short answer
 --- set since the cast plus what the slot gained since that answer (the answer already saw the refunded pool; regen or
@@ -3657,7 +2810,7 @@ function I.ResourceSet(r, v, width, t, event)
     cut(r, 0, 0, 0, true)
     R.topT[r] = t -- (L2379) a fact under the top, as a pin's: a swing before it is in it (factAfter)
     R.over[r], R.topNext[r] = 0, 0
-    regrid(r, was, t)
+    R.Regrid(r, was, t)
 end
 
 --- (L1832, cp-fact-4) Our own cast at t may have gained slot r `d` (> 0) the belief does not book (a proc chance
@@ -3692,156 +2845,3 @@ function I.ResourceGainSpread(r, d, spread, t, event)
     end
     norm(r)
 end
-
--- What slot r's out-of-combat decay takes from the clock to `now`, as a fold from the clock to `now` (I.OnAdvance)
--- takes it from each of the estimate, lo and the top above rest: the continuous fall, or the grid's quanta at or before
--- `now` (`up`: the projected estimate is above rest, as a gain before the decay starts it; with the estimate resting,
--- the top's grid). 0 in combat. Allocates nothing.
-local function decayAhead(r, now, up)
-    local d = R.decay[r]
-    if fighting or d <= 0 or now <= I.clock then
-        return 0
-    end
-    local start = decayFrom(r, I.clock, now)
-    if not start then
-        return 0
-    end
-    local iv = R.decayIv[r]
-    if iv <= 0 then
-        return d * (now - start)
-    end
-    local n = R.decayNext[r]
-    if start > I.clock or n == 0 and up then
-        n = start
-    elseif n == 0 then
-        n = R.topNext[r] > 0 and R.topNext[r] or start + iv -- the estimate rests: the top's grid (I.OnAdvance)
-    end
-    if n > now then
-        return 0
-    end
-    return (floor((now - n) / iv) + 1) * d * iv -- nonzero: iv > 0 checked
-end
-
---- (spec §3.2) The believed amount of a power type at `now`: the clock values plus continuous regen x dt and the
---- aura-gated ticks to `now`, each clamped to [0, max], less the out-of-combat decay to `now` (never below rest);
---- conf 1 - (hi - lo) / max, halved within SNAP_HOLD of a snap. Allocates nothing.
-function VS.Power(powerType, now)
-    local r = R.slotOf[powerType]
-    if not r then
-        return I.UNKNOWN
-    end
-    local rec, max, dt = R.power[r], R.max[r], I.Dt(now)
-    if R.swing[r] > 0 then
-        dt = 0 -- a swing-paid resource moves only at swings
-    end
-    local gain, kept = 0, 0 -- kept: est's and lo's (tickKept)
-    if now > I.clock then
-        for g = 1, G.n do
-            if G.slot[g] == r then
-                local v = auraGain(g, I.clock, now)
-                gain, kept = gain + v, kept + tickKept(g, I.clock, now, v)
-            end
-        end
-    end
-    local a, b, k, dl, dh = spans(r, I.clock, dt)
-    gain, kept = gain + k, kept + k
-    local est = clamp(R.est0[r] + R.regE[r] * a + R.spE[r] * b + kept, max)
-    local lo = clamp(
-        R.lo0[r] + R.over[r] + R.regL[r] * a + R.spL[r] * b + kept + dl - gridCut(r, now > I.clock and now or I.clock),
-        max
-    )
-    -- (L2243) `top` without the short answer's lag: what "can it be paid" reads (the facade's slot 3)
-    local top = clamp(R.hi0[r] + R.regH[r] * a + R.spH[r] * b + gain + dh, max)
-    local hi = clamp(R.hi0[r] + R.topLag[r] + R.regH[r] * a + R.spH[r] * b + gain + dh, max) -- (L2243) the answer's lag
-    local rest = R.rest[r]
-    local drop = decayAhead(r, now, est > rest)
-    if drop > 0 then -- a swing-paid slot too: its decay runs by time (I.OnAdvance)
-        est = est > rest and (est - drop > rest and est - drop or rest) or est
-        lo = lo > rest and (lo - drop > rest and lo - drop or rest) or lo
-        hi = hi > rest and (hi - drop > rest and hi - drop or rest) or hi
-        top = top > rest and (top - drop > rest and top - drop or rest) or top
-    end
-    if lo > est then
-        lo = est
-    end
-    if hi < est then
-        hi = est
-    end
-    if top < est then
-        top = est
-    end
-    rec.est, rec.lo, rec.hi, rec.top = est, lo, hi, top
-    rec.capped, rec.capB = R.capT[r] == I.clock, R.capB[r]
-    local conf = 1 - (hi - lo) / max -- nonzero: max > 0 (the default 100, or a plain read above 0)
-    if now - R.snapT[r] < I.SNAP_HOLD then
-        conf = conf * 0.5
-    end
-    rec.conf = conf
-    return rec
-end
-
---- (stepped-decay design §3.3) The time of a power type's last stepped decay quantum, the anchor of the sim's
---- `__decay` entry (Engine/Schema/Spec/Regen.lua): 0 while its decay is inactive or continuous, or the type untracked. Allocates nothing.
-function VS.DecayAnchor(powerType)
-    local r = R.slotOf[powerType]
-    local n = r and R.decayNext[r] or 0
-    return n > 0 and n - R.decayIv[r] or 0
-end
-
--- VS.Regen's modes: the client's pair, GetPowerRegenForPowerType's (not casting, casting), each without the window.
-VS.CASTING, VS.NOT_CASTING = true, "not casting"
-
---- (spec §3.2) The believed regen per second of a power type. A swing-paid resource's is its calibrated step per
---- second of swinging. A continuous one's is the rate its regen entries up at `now` give (coefAt); with an `fsr`, the
---- casting rate while `mode` is VS.CASTING (the in-cast rate), the not-casting rate while it is VS.NOT_CASTING (the
---- client's first return), and with it nil the rate at `now`: the casting rate inside the five-second window.
---- Allocates nothing.
-function VS.Regen(powerType, now, mode)
-    local r = R.slotOf[powerType]
-    if not r then
-        return I.UNKNOWN
-    end
-    local rec = R.regen[r]
-    if R.swing[r] > 0 then
-        local per = I.SwingPerSecond(r)
-        local s, sp = R.scale[r], R.spread[r]
-        local fl, fh = stepFactors(r)
-        rec.est, rec.lo, rec.hi = per * s, per * fl, per * fh
-        rec.conf = s > 0 and 1 - sp / s or 0 -- nonzero: s > 0 checked
-    else
-        local fa, fb, k, dl, dh =
-            coefAt(r, now, R.fsr[r] and (mode == VS.CASTING or mode == nil and now < R.fsrUntil[r]))
-        local est = R.regE[r] * fa + R.spE[r] * fb + k
-        rec.est, rec.lo, rec.hi = est, R.regL[r] * fa + R.spL[r] * fb + k + dl, R.regH[r] * fa + R.spH[r] * fb + k + dh
-        local conf = est ~= 0 and 1 - (rec.hi - est) / abs(est) or 0 -- nonzero: est ~= 0 checked
-        rec.conf = conf < 0 and 0 or conf
-    end
-    return rec
-end
-
---- The end of the five-second window our own last spend of a power type opened (its spirit part pauses until then;
---- 0 before any spend), or nil for a type without an `fsr`. The sim's forecast applies the window itself (Engine/Sim
---- State.lua): the casting rate before this, the not-casting rate after. Allocates nothing.
-function VS.FsrUntil(powerType)
-    local r = R.slotOf[powerType]
-    if r and R.fsr[r] then
-        return R.fsrUntil[r]
-    end
-end
-
-I.OnSnapshot(function(out, now)
-    for r = 1, R.n do
-        VS.Power(R.type[r], now)
-        VS.Regen(R.type[r], now)
-        out[#out + 1] = string.format(
-            "resource %s type=%d max=%d swing=%d scale=%.2f auraRegen=%d decay=%g",
-            tostring(R.token[r]),
-            R.type[r],
-            R.max[r],
-            R.swing[r],
-            R.scale[r],
-            G.n,
-            R.decay[r]
-        )
-    end
-end)

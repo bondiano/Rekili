@@ -62,6 +62,7 @@ local function usability(api, t, onlyChanged, direct)
 end
 
 I.OnBuild(function(def)
+    I.observedComboPoints = nil
     for a = 1, #def.abilities do
         I.Reset("power.build.ability", a)
     end
@@ -125,7 +126,8 @@ local function readOnTarget(api, t, r)
     Note("GetComboPoints", S.StatusOf(api, raw))
     local v = Plain(api, raw)
     I.readPlain[r] = type(v) == "number"
-    Direct(Obs.Read, t, r, type(v) == "number" and v or 0, ReadOf.Resource)
+    I.observedComboPoints = I.readPlain[r] and v or nil
+    Direct(Obs.Read, t, r, I.observedComboPoints or 0, ReadOf.Resource)
 end
 
 local function onTargetChanged(api, t)

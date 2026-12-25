@@ -102,15 +102,9 @@ end
 -- A macro slot on Forever answers its spell's id ("macro 778", in game 2026-11-11), so a slot's macro is looked up as
 -- an ability first, then as a macro index; a provider's macro (an index or a name) is asked for its own spell, else
 -- its item, never looked up as an ability that only shares the number or the name.
-local function resolve(kind, id)
+local function resolve(kind, id, slot)
     local key, ability
-    if kind == "action" then
-        kind, id = GetActionInfo(id)
-        if not kind or not id then
-            return
-        end
-        key, ability = ns.ResolveAction(kind, id)
-    elseif kind == "spell" or kind == "item" then
+    if slot or kind == "spell" or kind == "item" then
         key, ability = ns.ResolveAction(kind, id)
     elseif kind ~= "macro" then
         return
@@ -228,7 +222,31 @@ local function add(button, kind, id, binding, page, class)
         return
     end
 
-    local key, ability = resolve(kind, id)
+    local slot
+    if kind == "action" then
+        slot = id
+        kind, id = GetActionInfo(slot)
+        if not kind or not id then
+            return
+        end
+    end
+    -- A rotation can distinguish conditional macro branches that the
+    -- client's current spell alone cannot describe. Preserve the glow map.
+    local labels = Rekili.RotationBindings
+    if
+        labels
+        and kind == "macro"
+        and binding
+        and keybinds
+        and class == nil
+        and labels.Macro(slot, id, binding, type(page) == "number" and page or 0, store)
+    then
+        binding = nil
+        if not button then
+            return
+        end
+    end
+    local key, ability = resolve(kind, id, slot)
     if not key then
         return
     end
@@ -304,6 +322,9 @@ function Buttons.Rescan()
         return
     end
     copyAliases()
+    if Rekili.RotationBindings then
+        Rekili.RotationBindings.Updated()
+    end
     Rekili:SetupPetBasedTargetDetection() -- also the right time for pet-based target detection, as ever
 end
 

@@ -4,7 +4,12 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 fail=0
-engine=(src/Rekili/Engine/Sim/{Core,State,Targets,Scripts}.lua src/Rekili/Engine/{Output,Registry,Snapshot,Driver}.lua)
+engine=(
+    src/Rekili/Engine/Sim/{Core,State,Targets,Scripts}.lua
+    src/Rekili/Engine/Sim/{AuraEffects,AuraSnapshot,AuraState,ActionAvailability,ActionReadiness}.lua
+    src/Rekili/Engine/Sim/{Bindings,Events,GearEvents,CastEvents,UnitEvents,CombatLogEvents}.lua
+    src/Rekili/Engine/{Output,Registry,Snapshot,Driver}.lua
+)
 for f in "${engine[@]}"; do
     [ -f "$f" ] || { echo "missing engine file: $f (renamed? update this list)"; fail=1; }
 done

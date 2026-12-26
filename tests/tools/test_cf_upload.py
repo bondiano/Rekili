@@ -94,7 +94,7 @@ class Upload(unittest.TestCase):
             meta, result = cf.upload(release(), z.name, "tok", opener)
         self.assertEqual(result, {"id": 99})
         self.assertEqual(calls[0].full_url, "https://wow.curseforge.com/api/game/versions")
-        self.assertEqual(calls[1].full_url, "https://wow.curseforge.com/api/projects/1753387/upload-file")
+        self.assertEqual(calls[1].full_url, "https://wow.curseforge.com/api/projects/1899591/upload-file")
         self.assertEqual(calls[1].get_header("X-api-token"), "tok")
         self.assertTrue(calls[1].get_header("Content-type").startswith("multipart/form-data; boundary="))
         self.assertIn(b"zipbytes", calls[1].data)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Uploads a published GitHub release's zip to CurseForge (docs/publishing/README.md, "Cutting a release").
+"""Uploads a published GitHub release's ZIP to Rekili on CurseForge (see docs/publishing/README.md).
 
 usage: cf_upload.py <release-event.json> <zip>      (CF_API_KEY in the environment)
 
@@ -16,7 +16,7 @@ import urllib.request
 import uuid
 
 API = "https://wow.curseforge.com/api"
-PROJECT = 1753387
+PROJECT = 1899591
 GAME_VERSION = "1.60.1"
 FOREVER_TYPE = 88568  # CurseForge's game version type for WoW Forever (BigWigs packager release.sh, upload_curseforge)
 

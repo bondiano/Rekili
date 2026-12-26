@@ -6,4 +6,6 @@ Pushes to `forever` on [bondiano/Rekili](https://github.com/bondiano/Rekili) run
 
 The installable archive must contain the core, Shared, all nine classes and Jasnah Mage as sibling directories. Keep the saved-variable name `RekiliDB`, the class dependency names and the format version in sync with the shipped code.
 
+For CurseForge, upload the same tested ZIP on the [Files tab for project 1899591](https://authors.curseforge.com/#/projects/1899591/files). Select **WoW Forever** and **1.60.1** and include the release notes. The GitHub package workflow only builds the archive. The separate [upload script](../../tools/cf_upload.py) targets this project and reads `CF_API_KEY` from the environment.
+
 The project icon is [icon-512.png](icon-512.png). The game textures are in [src/Rekili/Textures](../../src/Rekili/Textures).

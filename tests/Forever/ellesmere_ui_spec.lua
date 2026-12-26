@@ -438,3 +438,151 @@ describe("EllesmereUI settings and unlock mode", function()
         assert.is_nil(d.editModePreview)
     end)
 end)
+
+describe("shared window appearance", function()
+    it("keeps Rekili windows when the HUD plugin is active but third-party skins are off", function()
+        local api, registered = host()
+        function api.RegisterSkin(name)
+            registered = name
+        end
+        local H = boot(api)
+        local theme = H.Rekili.PlannerTheme
+        assert.equals("Rekili", registered)
+        assert.is_true(H.ns.EllesmereUI.active)
+        assert.is_nil(theme.skin)
+        local f = H.CreateFrame("Frame", nil, H.env.UIParent)
+        theme.Window(f)
+        assert.is_truthy(f.RekiliShell.RekiliEditorSurface)
+        assert.same({ 237 / 255, 199 / 255, 130 / 255 }, theme.colors.bronze)
+        assert.same({}, H.errors)
+    end)
+
+    it("waits for skin permission independently of the tracker plugin and updates existing windows", function()
+        local api, apply, changed, count = host(), nil, nil, 0
+        api.PLUGIN_API_VERSION = 8 -- the skin API is independent of the settings and unlock APIs
+        function api.RegisterSkin(name, callback)
+            assert.equals("Rekili", name)
+            count, apply = count + 1, callback
+        end
+        local H = boot(api)
+        local theme = H.Rekili.PlannerTheme
+        local accent = theme.colors.teal
+        local frame = H.CreateFrame("Frame", nil, H.env.UIParent)
+        theme.Window(frame)
+        local title = theme.controls.text(frame, "hero", "Rekili", 0, 0, 80, 20)
+        local tint, font
+        function title:SetTextColor(r, g, b)
+            tint = { r, g, b }
+        end
+        function title:SetFont(path, size)
+            font = { path, size }
+            return true
+        end
+
+        H.Fire("ADDON_LOADED", "EllesmereUIOptions")
+        assert.equals(1, count)
+        assert.is_falsy(H.ns.EllesmereUI.active)
+        assert.is_nil(theme.skin)
+        assert.same({ 143 / 255, 204 / 255, 189 / 255 }, accent)
+        local shells, red = {}, 0.25
+        apply({
+            Shell = function(layer, opts)
+                assert.is_true(opts.noTopBar)
+                shells[layer] = true
+            end,
+            GetAccentColor = function()
+                return red, 0.8, 0.6
+            end,
+            GetPanelColor = function()
+                return 0.08, 0.08, 0.08, 0.92
+            end,
+            GetFont = function()
+                return "Host.ttf", ""
+            end,
+            OnLooksChanged = function(fn)
+                changed = fn
+            end,
+        })
+        assert.is_true(shells[frame.RekiliShell])
+        assert.is_nil(shells[frame]) -- the host strips all textures off the frame it is given
+        assert.same({ 0.25, 0.8, 0.6 }, accent)
+        assert.same(accent, tint)
+        assert.same({ "Host.ttf", 20 }, font)
+        red = 0.75
+        changed()
+        assert.same({ 0.75, 0.8, 0.6 }, tint)
+        assert.same(tint, H.ns.UIKit.Color("gold"))
+        local later = H.CreateFrame("Frame", nil, H.env.UIParent)
+        theme.Window(later)
+        assert.is_true(shells[later.RekiliShell])
+        assert.same({}, H.errors)
+    end)
+
+    it("does not recolor a released AceGUI widget on late activation", function()
+        local H = boot()
+        local gui, T = H.env.LibStub("AceGUI-3.0"), H.Rekili.PlannerTheme
+        local w = T.Field(gui:Create("Button"))
+        gui:Release(w)
+        local writes = 0
+        function w.text:SetTextColor()
+            writes = writes + 1
+        end
+        H.env.EllesmereUI = {
+            RegisterSkin = function(_, apply)
+                apply({
+                    GetAccentColor = function()
+                        return 0.2, 0.7, 0.9
+                    end,
+                })
+            end,
+        }
+        H.Fire("ADDON_LOADED", "EllesmereUI")
+        assert.equals(0, writes)
+        assert.is_nil(w.RekiliFieldUndo)
+        assert.same({ 0.2, 0.7, 0.9 }, T.colors.teal)
+        assert.same({}, H.errors)
+    end)
+
+    it("restores AceGUI window, navigation and label methods after repeated option updates", function()
+        local H = boot()
+        local gui, theme = H.env.LibStub("AceGUI-3.0"), H.Rekili.PlannerTheme
+        local window, tree, label = gui:Create("Frame"), gui:Create("TreeGroup"), gui:Create("Label")
+        local release, refresh, reset = window.OnRelease, tree.RefreshTree, label.OnRelease
+        window:AddChild(tree)
+        tree:AddChild(label)
+        theme.Ace(window)
+        theme.Ace(window)
+        assert.is_truthy(window.frame.RekiliShell)
+        assert.are_not.equal(refresh, tree.RefreshTree)
+        assert.are_not.equal(reset, label.OnRelease)
+        gui:Release(window)
+        assert.is_nil(window.RekiliWindowUndo)
+        assert.is_nil(tree.RekiliWindowUndo)
+        assert.is_nil(label.RekiliWindowUndo)
+        assert.are.equal(release, window.OnRelease)
+        assert.are.equal(refresh, tree.RefreshTree)
+        assert.are.equal(reset, label.OnRelease)
+        assert.same({}, H.errors)
+    end)
+
+    it("releases the menu item skin when a drop-down replaces its choices", function()
+        local H = boot()
+        local gui, theme = H.env.LibStub("AceGUI-3.0"), H.Rekili.PlannerTheme
+        local choice = gui:Create("Dropdown")
+        local menu, open = choice.pullout, choice.pullout.Open
+        theme.Field(choice)
+        choice:SetList({ a = "One" })
+        local item = menu.items[1]
+        local release = item.OnRelease
+        menu:Open("TOPLEFT", choice.frame, "BOTTOMLEFT", 0, 0)
+        assert.is_truthy(item.RekiliFieldUndo)
+        menu:Close()
+        choice:SetList({ b = "Two" })
+        assert.is_nil(item.RekiliFieldUndo)
+        assert.are.equal(release, item.OnRelease)
+        gui:Release(choice)
+        assert.is_nil(menu.RekiliFieldUndo)
+        assert.are.equal(open, menu.Open)
+        assert.same({}, H.errors)
+    end)
+end)

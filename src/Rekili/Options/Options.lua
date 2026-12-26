@@ -2816,43 +2816,13 @@ local specNodeMeta = {
 local function SpecTabHidden() return feedDepth == 0 end
 local function SpecPackHidden() return feedDepth == 2 end
 
--- The active spec's row in the options tree: a gold rounded rectangle behind it (Textures/ActiveSpec.tga, made by
--- tools/make_active_spec_texture.py), one texture per tree button made on first use, re-placed after every refresh.
-local function MarkActiveSpec( tree )
-    local ours = tree:GetUserData( "appName" ) == "Rekili"
-    local key = ours and Status.specKey and ( "packs\001" .. Status.specKey ) -- the spec's row under Priorities
-    for _, button in ipairs( tree.buttons ) do
-        -- AceGUI anchors every row's label 2 px above centre; keep ours level with the icon (re-set each refresh)
-        local text = ours and button:IsShown() and button.text
-        if text and text.GetPoint then
-            local point, rel, relPoint, x = text:GetPoint( 1 )
-            if point then text:SetPoint( point, rel, relPoint, x, 0 ) end
-        end
-        local mark = button.rekiliActive
-        if key and button:IsShown() and button.uniquevalue == key then
-            if not mark then
-                mark = button:CreateTexture( nil, "BACKGROUND" )
-                mark:SetTexture( "Interface\\AddOns\\Rekili\\Textures\\ActiveSpec" )
-                -- the row's height, but the tree panel's full width (the row itself stops short of the expand toggle)
-                mark:SetPoint( "TOP", button, "TOP", 0, 0 )
-                mark:SetPoint( "BOTTOM", button, "BOTTOM", 0, 0 )
-                mark:SetPoint( "LEFT", tree.treeframe, "LEFT", 1, 0 )
-                mark:SetPoint( "RIGHT", tree.treeframe, "RIGHT", -1, 0 )
-                button.rekiliActive = mark
-            end
-            mark:Show()
-        elseif mark then
-            mark:Hide()
-        end
-    end
-end
-
 local feed -- AceConfigDialog's own FeedGroup, under the wrapper
 local function FeedGroup( dialog, appName, options, container, rootframe, path, isRoot )
     if appName ~= "Rekili" then return feed( dialog, appName, options, container, rootframe, path, isRoot ) end
     if #path == 0 then -- Priorities starts expanded: the specs show under it (the dialog keeps the state per session)
         local status = dialog:GetStatusTable( appName )
         status.groups = status.groups or {}
+        status.groups.treewidth = status.groups.treewidth or 244
         status.groups.groups = status.groups.groups or {}
         if status.groups.groups.packs == nil then status.groups.groups.packs = true end
         -- the current spec's row opens too (set once: a later manual collapse stays)
@@ -2864,16 +2834,7 @@ local function FeedGroup( dialog, appName, options, container, rootframe, path, 
     local ok, err = pcall( feed, dialog, appName, options, container, rootframe, path, isRoot )
     feedDepth = outer -- also after an error (a priority's option function can throw)
     if not ok then error( err, 0 ) end
-    if #path > 0 then return end
-    for _, child in ipairs( container.children ) do -- the root's tree, hooked once
-        -- AceGUI pools widgets: another addon may get this tree back, hook included; MarkActiveSpec then only hides
-        -- our marks (its appName is not Rekili)
-        if child.type == "TreeGroup" and not child.rekiliMarks then
-            child.rekiliMarks = true
-            hooksecurefunc( child, "RefreshTree", MarkActiveSpec )
-            MarkActiveSpec( child )
-        end
-    end
+    if not outer or isRoot then ns.RotationEditorTheme.Ace( container ) end
 end
 
 --- Wraps AceConfigDialog's FeedGroup (above); again on every open of the options, as an addon loaded later may bring

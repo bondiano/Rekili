@@ -67,7 +67,7 @@ function ns.PerformanceCommand(option)
             panel:SetSize(356, 76)
             panel:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -150)
             panel:EnableMouse(false)
-            ns.RotationEditorTheme.Panel(panel, "base")
+            ns.RotationEditorTheme.Window(panel)
             panel.label = ns.RotationEditorTheme.controls.text(panel, "label", "", 12, 4, 332, 68)
             panel.label:SetSpacing(5)
         end

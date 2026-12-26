@@ -495,7 +495,11 @@ end
 
 local function connect()
     local api = rawget(_G, "EllesmereUI")
-    if E.active or type(api) ~= "table" or rawget(_G, "EUI_CLIENT_BLOCKED") then
+    if type(api) ~= "table" or rawget(_G, "EUI_CLIENT_BLOCKED") then
+        return
+    end
+    ns.RotationEditorTheme.RegisterSkin(api)
+    if E.active then
         return
     end
     -- Version 9 documents the row widgets and font helpers we use. Do not
@@ -546,7 +550,7 @@ end
 
 hooksecurefunc(Rekili, "InitializeProfile", connect)
 ns.RegisterEvent("ADDON_LOADED", function(_, name)
-    if name == "EllesmereUI" or name == "EllesmereUIOptions" then
+    if name == "EllesmereUI" or name == "EllesmereUIOptions" or name == "EllesmereUIBlizzardSkin" then
         connect()
     end
 end)

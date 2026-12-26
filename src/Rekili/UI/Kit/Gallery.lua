@@ -579,6 +579,7 @@ function K.OpenGallery()
 
     page:SetWidth(state.width)
     build()
+    ns.RotationEditorTheme.Ace(f)
 end
 
 -- tests and the soak spec

@@ -6,7 +6,7 @@ local _, ns = ...
 -- kit owns no player strings: every label, tooltip, title and blurb comes in translated; `{spell:id}` / `{item:id}`
 -- tokens are resolved here (Tokens.lua). Value changes fire AceGUI callbacks only, never NotifyChange (review L8).
 
-local K = ns.UIKit
+local K, theme = ns.UIKit, ns.RotationEditorTheme
 local AceGUI = LibStub("AceGUI-3.0")
 local CreateFrame = ns.Facade.CreateFrame
 local GameTooltip = GameTooltip
@@ -19,7 +19,7 @@ local VERSION = 1
 local GAP = 8 -- between a field's label and its control
 local LABEL_SHARE = 0.45 -- a label beside its control takes this share of the row (controls line up), or what it needs
 local SLIDER_MIN, VALUE_W, CHOICE_MIN = 60, 56, 120
-local ITEM_FONT, DD_CHROME = "GameFontHighlightSmall", 44 -- the stock drop-down's entry font; its text area is 36 narrower
+local DD_CHROME = 44 -- includes the drop-down arrow and the selected item's padding
 local SLIDER_CTRL = SLIDER_MIN + GAP + VALUE_W -- the slider and its value box at their minimum
 local BUTTON_INSET, BUTTON_MIN = 30, 80 -- AceGUI's Button insets its text 15 each side; the narrowest button
 local ROW_H = 26 -- the stock EditBox and Dropdown without a label
@@ -34,12 +34,13 @@ local function at(region, parent, x, y)
 end
 
 local function tint(region, token)
-    local c = K.Color(token)
-    region:SetTextColor(c[1], c[2], c[3])
+    theme.TextColor(region, K.Color(token))
 end
 
+local roles = { GameFontHighlightSmall = "small", GameFontNormalLarge = "title" }
 local function fontString(frame, font)
     local fs = frame:CreateFontString(nil, "OVERLAY", font)
+    theme.Type(fs, roles[font] or "label")
     fs:SetJustifyH("LEFT")
     fs:SetJustifyV("TOP")
     fs:SetWordWrap(true)
@@ -209,7 +210,7 @@ register("RekiliKitText", function()
         OnAcquire = function(self)
             self:KitAcquire()
             self.raw, self.color = nil, "text"
-            self.fs:SetFontObject("GameFontHighlight")
+            theme.Type(self.fs, "label")
             self.fs:SetText("")
             tint(self.fs, "text")
         end,
@@ -229,7 +230,8 @@ register("RekiliKitText", function()
             tint(self.fs, self.color)
         end,
         SetFontObject = function(self, font)
-            self.fs:SetFontObject(font or "GameFontHighlight")
+            theme.Type(self.fs, roles[font] or "label")
+            tint(self.fs, self.color)
             K.RequestLayout(self)
         end,
         OnTokenData = function(self)
@@ -267,7 +269,7 @@ register("RekiliKitDivider", function()
     local t = w.frame:CreateTexture(nil, "ARTWORK")
     t:SetAllPoints(w.frame)
     local c = K.Color("line")
-    t:SetColorTexture(c[1], c[2], c[3], 1)
+    theme.Texture(t, c)
     w.line = t
     return w
 end)
@@ -280,7 +282,7 @@ register("RekiliKitButton", function()
             self:KitAcquire()
             self.raw, self.tw = nil, nil
             self:PauseLayout()
-            local b = AceGUI:Create("Button")
+            local b = theme.Field(AceGUI:Create("Button"))
             b:SetCallback("OnClick", function()
                 self:Fire("OnClick")
             end)
@@ -306,8 +308,6 @@ register("RekiliKitButton", function()
             self.raw = text
             local shown = Resolve(text, self)
             self.button:SetText(shown)
-            -- its own font string's width (the template's font), measured once, not on every pass
-            self.tw = max(BUTTON_MIN, self.button.text:GetUnboundedStringWidth() + BUTTON_INSET + 2)
             K.RequestLayout(self)
         end,
         SetDisabled = function(self, disabled)
@@ -318,18 +318,19 @@ register("RekiliKitButton", function()
             self:SetText(self.raw)
         end,
         Measure = function(self, width)
-            if not self.tw or width >= self.tw then
+            if width >= self:MinWidth() then
                 return 24
             end
             -- on the kit's measurer: the stock text's two anchors override SetWidth (review m1)
             local t = self.button.text
-            return max(24, K.TextHeight(t:GetText(), t:GetFontObject(), width - BUTTON_INSET) + 10)
+            return max(24, K.TextHeight(t:GetText(), t, width - BUTTON_INSET) + 10)
         end,
         MinWidth = function(self)
-            return self.tw or BUTTON_MIN
+            self.tw = max(BUTTON_MIN, self.button.text:GetUnboundedStringWidth() + BUTTON_INSET + 2)
+            return self.tw
         end,
         FitWidth = function(self)
-            return self.tw or BUTTON_MIN
+            return self:MinWidth()
         end,
         Arrange = function(self, width, height)
             local f = self.button.frame
@@ -544,7 +545,7 @@ function Field:DrawEdge(height)
     if self.advanced then
         local px = K.px or 1
         local c = K.Color("advanced")
-        self.edge:SetColorTexture(c[1], c[2], c[3], 1)
+        theme.Texture(self.edge, c)
         self.edge:ClearAllPoints()
         self.edge:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 0, 0)
         self.edge:SetSize(2 * px, height)
@@ -563,7 +564,7 @@ function Field:LabelMin()
         return self.lm
     end
     local nat = fs:GetUnboundedStringWidth()
-    local widest = K.WidestUnit(text, fs:GetFontObject())
+    local widest = K.WidestUnit(text, fs)
     local lo, hi = max(widest, nat / 2), max(widest, nat / 2 + widest) -- greedy wrap fits two lines at hi
     local one = textHeight(fs, nat + 1)
     if one > 0 and textHeight(fs, lo) > 2 * one + 0.5 then
@@ -633,7 +634,7 @@ register("RekiliKitToggle", function()
             self.descFs:SetText("")
             self.imageTex:Hide()
             self:PauseLayout()
-            local cb = AceGUI:Create("CheckBox")
+            local cb = theme.Field(AceGUI:Create("CheckBox"))
             cb:SetLabel("")
             cb:SetCallback("OnValueChanged", function(_, _, v)
                 self.value = self:Coerce(v)
@@ -742,15 +743,6 @@ end)
 
 -- Slider: the compact one-line row (label, slider, value box); the label goes above when the row is too narrow -------
 
-local SliderBackdrop = { -- AceGUI's own slider art (AceGUIWidget-Slider.lua)
-    bgFile = "Interface\\Buttons\\UI-SliderBar-Background",
-    edgeFile = "Interface\\Buttons\\UI-SliderBar-Border",
-    tile = true,
-    tileSize = 8,
-    edgeSize = 8,
-    insets = { left = 3, right = 3, top = 6, bottom = 6 },
-}
-
 -- The value box: leaving it commits what was typed, as Enter does (L2457). The stock EditBox has no focus-lost callback
 -- and its frame is pooled, shared with other addons: the one hook acts only while a kit slider holds the frame.
 local function boxLeft(editbox)
@@ -785,7 +777,7 @@ register("RekiliKitSlider", function()
             s:EnableMouse(true)
             s:SetAlpha(1)
             self:PauseLayout()
-            local box = AceGUI:Create("EditBox")
+            local box = theme.Field(AceGUI:Create("EditBox"))
             box:SetLabel("")
             box:DisableButton(true)
             box:SetCallback("OnEnterPressed", function(_, _, text)
@@ -906,12 +898,11 @@ register("RekiliKitSlider", function()
             self:DrawEdge(height)
         end,
     })
-    local s = CreateFrame("Slider", nil, w.frame, "BackdropTemplate")
+    local s = CreateFrame("Slider", nil, w.frame)
     s:SetOrientation("HORIZONTAL")
     s:SetHeight(15)
     s:SetHitRectInsets(0, 0, -10, 0)
-    s:SetBackdrop(SliderBackdrop)
-    s:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+    theme.Slider(s)
     s:SetScript("OnValueChanged", function(_, v) -- a drag: the box follows, nothing is committed yet
         if not w.setting and w.box then
             w:ShowNumber(K.SnapValue(v, w.lo, w.hi, w.step))
@@ -943,7 +934,7 @@ register("RekiliKitChoice", function()
             self.shownList, self.itemW = nil, nil -- a pooled widget's last list sizes nothing (review M1)
             self.items = {}
             self:PauseLayout()
-            local dd = AceGUI:Create("Dropdown")
+            local dd = theme.Field(AceGUI:Create("Dropdown"))
             dd:SetLabel()
             dd:SetCallback("OnValueChanged", function(_, _, v, ...)
                 if self.multi then
@@ -1044,7 +1035,7 @@ register("RekiliKitChoice", function()
             if not self.itemW then
                 local widest = 0
                 for _, text in pairs(self.shownList or {}) do
-                    widest = max(widest, K.TextWidth(text, ITEM_FONT))
+                    widest = max(widest, K.TextWidth(text, self.dd.text))
                 end
                 self.itemW = widest + DD_CHROME
             end
@@ -1112,7 +1103,7 @@ register("RekiliStatus", function()
     local w = K.NewWidget("RekiliStatus", {}, {
         OnAcquire = function(self)
             self:KitAcquire()
-            self.text, self.tw, self.color = "", 0, "dim"
+            self.text, self.color = "", "dim"
             self.fs:SetText("")
             tint(self.fs, "dim")
         end,
@@ -1122,7 +1113,6 @@ register("RekiliStatus", function()
         SetText = function(self, text)
             self.text = text or ""
             self.fs:SetText(self.text)
-            self.tw = K.TextWidth(self.text, PILL_FONT)
             K.RequestLayout(self)
         end,
         --- A colour token (unknown: dim): the outline and the text.
@@ -1135,7 +1125,7 @@ register("RekiliStatus", function()
             return PILL_H
         end,
         MinWidth = function(self)
-            return self.tw + 2 * PILL_PAD
+            return self.fs:GetUnboundedStringWidth() + 2 * PILL_PAD
         end,
         Arrange = function(self, width, height)
             K.DrawEdges(self.frame, self.edges, width, height, K.px or 1, self.color, 1)
@@ -1144,6 +1134,7 @@ register("RekiliStatus", function()
     })
     w.edges = {}
     w.fs = w.frame:CreateFontString(nil, "OVERLAY", PILL_FONT)
+    theme.Type(w.fs, "small")
     w.fs:SetPoint("CENTER", w.frame, "CENTER", 0, 0)
     w.fs:SetJustifyH("CENTER")
     w.frame:EnableMouse(true) -- the owner's tooltip: OnEnter / OnLeave
@@ -1165,7 +1156,7 @@ local function paintSegments(self)
         local b = self.buttons[i]
         local on = b.key == self.value
         local c = K.Color(on and "line" or "box")
-        b.bg:SetColorTexture(c[1], c[2], c[3], 1)
+        theme.Texture(b.bg, c)
         tint(b.text, self.disabled and "dim" or on and "gold" or "text")
     end
 end
@@ -1175,6 +1166,7 @@ local function newSegment(self, i)
     b.bg = b:CreateTexture(nil, "BACKGROUND")
     b.bg:SetAllPoints(b)
     b.text = b:CreateFontString(nil, "OVERLAY", SEG_FONT)
+    theme.Type(b.text, "small")
     b.text:SetPoint("CENTER", b, "CENTER", 0, 0)
     b:SetScript("OnClick", function(btn)
         if self.disabled or btn.key == self.value then
@@ -1207,7 +1199,6 @@ register("RekiliSegmented", function()
                 local b = self.buttons[i] or newSegment(self, i)
                 b.key = list[i].key
                 b.text:SetText(list[i].text)
-                b.tw = K.TextWidth(list[i].text, SEG_FONT) + 2 * SEG_PAD
                 b:Show()
             end
             for i = self.count + 1, #self.buttons do
@@ -1233,7 +1224,9 @@ register("RekiliSegmented", function()
         MinWidth = function(self)
             local n = 0
             for i = 1, self.count do
-                n = n + self.buttons[i].tw
+                local b = self.buttons[i]
+                b.tw = b.text:GetUnboundedStringWidth() + 2 * SEG_PAD
+                n = n + b.tw
             end
             return n
         end,
@@ -1376,7 +1369,7 @@ register("RekiliCheckGrid", function()
             --- The search box, `placeholder` shown in it while it is empty.
             SetSearch = function(self, placeholder)
                 if not self.search then
-                    local box = AceGUI:Create("EditBox")
+                    local box = theme.Field(AceGUI:Create("EditBox"))
                     box:SetLabel("")
                     box:DisableButton(true)
                     box:SetCallback("OnTextChanged", function(_, _, text)
@@ -1557,6 +1550,7 @@ register("RekiliCheckGrid", function()
     w.phFrame = CreateFrame("Frame", nil, w.frame) -- over the search box; takes no mouse, so the box gets the click
     w.phFrame:EnableMouse(false)
     w.placeholder = w.phFrame:CreateFontString(nil, "OVERLAY", GRID_FONT)
+    theme.Type(w.placeholder, "small")
     w.placeholder:SetPoint("LEFT", w.phFrame, "LEFT", 0, 0)
     tint(w.placeholder, "dim")
     return w
@@ -1593,7 +1587,7 @@ local function openMenu(self)
     if self.pullout then
         return closeMenu(self)
     end
-    local p = AceGUI:Create("Dropdown-Pullout")
+    local p = theme.Field(AceGUI:Create("Dropdown-Pullout"))
     local widest = 0
     for _, it in ipairs(self.menuItems or {}) do
         widest = max(widest, it.text and K.TextWidth(it.text, MENU_FONT) or 0)
@@ -1802,7 +1796,8 @@ end
 
 -- The left column's width: HEAD_LEFT, or what the icon and the title's widest word need.
 local function leftNeed(self)
-    return max(HEAD_LEFT, HEAD_ICON + GAP + (self.titleUnit or 0) + 1)
+    local title = K.WidestUnit(self.titleFs:GetText(), self.titleFs)
+    return max(HEAD_LEFT, HEAD_ICON + GAP + title + 1)
 end
 
 -- The widest right-column need: the widest label, one gap, the widest row at its fit widths.
@@ -1818,7 +1813,7 @@ end
 -- A line `w` by `h` at (x, y) of `frame`, in `token`'s colour; its numbers kept on `rec`.
 local function line(t, frame, rec, x, y, w, h, token)
     local c = K.Color(token)
-    t:SetColorTexture(c[1], c[2], c[3], 1)
+    theme.Texture(t, c)
     t:ClearAllPoints()
     t:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -y)
     t:SetSize(max(0, w), h)
@@ -1882,7 +1877,7 @@ register("RekiliSpecHeader", function()
     }, {
         OnAcquire = function(self)
             self:KitAcquire()
-            self.geometry, self.titleUnit, self.leftEntries = nil, nil, {}
+            self.geometry, self.leftEntries = nil, {}
             self.titleFs:SetText("")
             self.icon:Hide()
             self.bottom:Hide()
@@ -1907,7 +1902,6 @@ register("RekiliSpecHeader", function()
         SetContent = function(self, content)
             self:ReleaseChildren()
             self.titleFs:SetText(content.title or "")
-            self.titleUnit = K.WidestUnit(content.title or "", HEAD_FONT)
             if content.icon then
                 self.icon:SetTexture(content.icon)
                 self.icon:Show()
@@ -2023,12 +2017,12 @@ register("RekiliKitTab", function()
         end,
         SetTab = function(self, t)
             self.selected, self.tip = t.selected and true or false, t.tooltip
-            self.label:SetFontObject(self.selected and "GameFontNormal" or "GameFontHighlight")
+            theme.Type(self.label, "label")
             self.label:SetText((t.marked and MARK or "") .. (t.label or ""))
             tint(self.label, self.selected and "gold" or "dim")
             self.fill = self.selected and "box" or "band"
             local c = K.Color(self.fill)
-            self.bg:SetColorTexture(c[1], c[2], c[3], 1)
+            theme.Texture(self.bg, c)
             K.RequestLayout(self)
         end,
         Measure = function(self, width)

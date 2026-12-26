@@ -55,6 +55,12 @@ The HUD uses the client’s `STANDARD_TEXT_FONT` with an outline and dark shadow
 
 Dimensions are WoW UI units before scaling. The default action panel measures 328 × 120 with cooldowns and 328 × 96 without them. The right column stacks effects, a 30-second timeline and the resource bar. Extra configured effects can widen the column. Tracker-only presets omit the action pair.
 
+## Addon windows
+
+Settings, editors, planners, reviews and the Jasnah Mage companion share one window theme. The standalone palette uses warm charcoal (`#1A1714`), bronze headings and values (`#EDC782`), teal selections (`#8FCCBD`) and warm white text (`#F5EDDE`). Use one-unit borders, 15-unit titles, 12–13-unit labels and 11-unit secondary text. Keep a visible fill or marker on selected controls.
+
+When EllesmereUI enables the Rekili skin, use its window background, button and tab styles, font and live accent. Keep charts, icons, spell warnings and player-selected HUD themes independent. Restore shared AceGUI controls when the window closes so other addons keep their own styling.
+
 ## Components
 
 **Density.** Detailed shows the configured effects. Raid reserves positions for pinned effects, rounds ordinary countdowns and shows the two nearest cooldowns within 30 seconds. Minimal hides the timeline and keeps urgent effects and spendable procs. The current action stays at the same size in all three modes.

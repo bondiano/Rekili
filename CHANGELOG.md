@@ -42,6 +42,8 @@
 
 ### Changed
 
+- Settings, editors, planners and reports now share one window style. With Rekili enabled in EllesmereUI’s third-party skins, they follow your background, accent and font. Otherwise they use the bronze and teal Rekili theme. Your HUD theme stays independent.
+- The settings tree and consumables list give longer class and rotation names more room.
 - The automatic selection for Mage 32/16/3 now picks Jasnah Arcane/Pyroblast. Explicit pack choices are preserved.
 
 ### Fixed

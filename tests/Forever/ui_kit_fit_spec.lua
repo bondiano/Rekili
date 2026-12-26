@@ -140,6 +140,33 @@ describe("the UI kit at narrow, medium and wide widths", function()
         assert.is_true(short.frame.width >= #"Undo" * CW + 30)
     end)
 
+    it("resizes labels, buttons and choices when an open page switches fonts", function()
+        local b, status, segments, choice
+        local p = page(WIDE, function(p)
+            b = AceGUI:Create("RekiliKitButton")
+            b:SetText("Apply appearance")
+            status = AceGUI:Create("RekiliStatus")
+            status:SetText("Active")
+            segments = AceGUI:Create("RekiliSegmented")
+            segments:SetList({ { key = 1, text = "Actions" }, { key = 2, text = "Effects" } })
+            choice = AceGUI:Create("RekiliKitChoice")
+            choice:SetBare(true)
+            choice:SetList({ "A long specialization name" })
+            for _, control in ipairs({ b, status, segments, choice }) do
+                p:AddChild(control)
+            end
+        end)
+        local widths = { b:FitWidth(), status:MinWidth(), segments:MinWidth(), choice:MinWidth() }
+        H.FontMetrics(CW * 2, LH)
+        K.RelayoutAll()
+        assert.is_true(b:FitWidth() > widths[1])
+        assert.is_true(status:MinWidth() > widths[2])
+        assert.is_true(segments:MinWidth() > widths[3])
+        assert.is_true(choice:MinWidth() > widths[4])
+        AceGUI:Release(p)
+        assert.are.same({}, H.errors)
+    end)
+
     it("measures a button's text on the kit's own measurer: shrunk below its text, it takes two lines", function()
         local b
         local p = page(WIDE, function(p)
@@ -233,16 +260,17 @@ describe("the UI kit at narrow, medium and wide widths", function()
         assert.are.same({}, H.errors)
     end)
 
-    it("draws a card's edge with the options panes' own backdrop, its content inside the bevel", function()
+    it("draws a card with the shared window panel and keeps its contents inside the border", function()
         local c
         page(MEDIUM, function(p)
             c = card(p)
         end)
         local bd = K.Theme.backdrop[c.style.backdrop]
-        assert.are.equal("Interface\\Tooltips\\UI-Tooltip-Border", bd.backdrop.edgeFile) -- AceGUI InlineGroup's
+        assert.are.equal("card", bd.role)
         local f = c.backdropFrame
         assert.is_truthy(f)
         assert.are.equal(bd, f.kitBackdrop)
+        assert.is_truthy(f.RekiliEditorSurface.fill)
         local pad = K.Edges(c.style.padding)
         for i = 1, 4 do
             assert.is_true(pad[i] >= bd.inset)

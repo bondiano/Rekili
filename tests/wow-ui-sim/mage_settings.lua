@@ -23,12 +23,18 @@ test("WoW AddOns settings opens Rekili's rotation editor and configuration", fun
             A_Admin.AdvanceTime(0.05)
             local window = assert(_G.RekiliRotationEditor)
             assertTrue(window:IsShown())
+            assertTrue(window.RekiliShell:IsVisible())
             assertEquals(Rekili:GetActivePack(), window.editor.name)
             window:Hide()
         else
             assertTrue(Rekili.Config)
-            assertTrue(dialog.OpenFrames.Rekili ~= nil)
+            local window = assert(dialog.OpenFrames.Rekili)
+            local shell = assert(window.frame.RekiliShell)
+            assertTrue(shell:IsVisible())
             dialog:Close("Rekili")
+            A_Admin.AdvanceTime(0.05)
+            assertEquals(false, shell:IsShown())
+            assertEquals(nil, window.RekiliWindowUndo)
         end
     end
 end)

@@ -48,8 +48,7 @@ local function group(parent, style, role)
 end
 
 local function tint(fs, color)
-    local c = T.colors[color]
-    fs:SetTextColor(c[1], c[2], c[3])
+    T.TextColor(fs, T.colors[color])
 end
 
 local function text(parent, label, color, role)
@@ -94,8 +93,7 @@ end
 
 local function fill(frame, layer, token)
     local t = frame:CreateTexture(nil, layer)
-    local c = T.colors[token]
-    t:SetColorTexture(c[1], c[2], c[3], 1)
+    T.Texture(t, T.colors[token])
     return t
 end
 

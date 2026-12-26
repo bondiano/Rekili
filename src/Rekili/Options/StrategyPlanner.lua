@@ -29,7 +29,7 @@ end
 
 local function rail(parent, y)
     local track = ui.place(F.CreateFrame("Frame", nil, parent), 22, y, 484, 10)
-    ui.place(track:CreateTexture(nil, "BACKGROUND"), 0, 3, 484, 4):SetColorTexture(unpack(ink.edge))
+    theme.Texture(ui.place(track:CreateTexture(nil, "BACKGROUND"), 0, 3, 484, 4), ink.edge)
     return track
 end
 
@@ -39,7 +39,7 @@ local function plot(track, bars, seconds, count, start, cd, span, color)
         local b = bars[i]
         if not b then
             b = track:CreateTexture(nil, "ARTWORK")
-            b:SetColorTexture(unpack(color))
+            theme.Texture(b, color)
             bars[i] = b
         end
         b:SetShown(i <= count)
@@ -71,7 +71,7 @@ local function update(f)
     -- origin on both tracks so a change of gear only moves the power bars.
     f.potions = 1 + math.floor((s - 2) / 120)
     f.potionTitle:SetText(fmt(L["Shared potion cooldown  ·  %d possible uses"], f.potions))
-    plot(f.potionRail, f.potionBars, s, f.potions, 1, 120, 0, ink.bronze)
+    plot(f.potionRail, f.potionBars, s, f.potions, 1, 120, 0, ink.seriesB)
     f.title:SetShown(f.power ~= nil)
     f.rail:SetShown(f.power ~= nil)
     if f.power then
@@ -80,7 +80,7 @@ local function update(f)
         f.gear.label:SetText(f.five and L["Preview · 5 pieces"] or L["Preview · 0–4 pieces"])
         ui.mark(f.gear, f.five)
         f.title:SetText(fmt(L["Arcane Power  ·  %d s  ·  %d full windows"], cd, f.windows))
-        plot(f.rail, f.bars, s, f.windows, 0, cd, 15, ink.teal)
+        plot(f.rail, f.bars, s, f.windows, 0, cd, 15, ink.seriesA)
         f.caption:SetText(fmt(L["Manaflare Regalia. Equipped cooldown %d s. Assumes an immediate first cast."], f.power))
     else
         f.windows = f.potions
@@ -106,16 +106,16 @@ local function build()
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
     table.insert(_G.UISpecialFrames, f:GetName())
-    theme.Panel(f, "base")
+    theme.Window(f)
     ui.text(f, "hero", L["Encounter plan"], 20, 12, 340, 32)
     if Rekili.OpenMageBoss then
-        ui.button(f, "Jasnah", 305, 14, 96, 27, function()
+        ui.button(f, "Jasnah", 377, 14, 96, 27, function()
             local row = f.history
             f:Hide()
             Rekili:OpenMageBoss(row and row.id, row and row.difficulty)
         end)
     end
-    ui.button(f, L["Close"], 412, 14, 96, 27, function() f:Hide() end)
+    theme.Close(f, function() f:Hide() end):SetPoint("TOPRIGHT", -12, -14)
     f.specLabel = ui.text(f, "small", "", 21, 43, 485, 20)
     f.boss = ui.dropdown(f, 20, 74, 241, function(i) selectFight(f, i) end)
     f.sample = ui.text(f, "label", "", 270, 73, 236, 28, "RIGHT")
@@ -146,7 +146,7 @@ local function build()
     f.caption = ui.text(footer, "small", "", 21, 52, 486, 34)
     f.caption:SetWordWrap(true)
     f.hint = ui.text(footer, "body", "", 21, 87, 486, 42)
-    f.hint:SetTextColor(unpack(ink.bronze))
+    theme.TextColor(f.hint, ink.bronze)
     f.hint:SetWordWrap(true)
     ui.line(footer, 20, 140, 488)
     f.learn = ui.button(footer, "", 20, 169, 168, 29, function()

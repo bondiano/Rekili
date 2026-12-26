@@ -359,7 +359,7 @@ function ns.StartConfiguration( external )
 
         local ACD = LibStub( "AceConfigDialog-3.0" )
         Rekili:WrapOptionsDialog() -- the spec tree's view (Options.lua), on a newer AceConfigDialog too
-        ACD:SetDefaultSize( "Rekili", 800, 608 )
+        ACD:SetDefaultSize( "Rekili", max( 800, min( 880, UIParent:GetWidth() - 32 ) ), 608 )
         ACD:Open( "Rekili" )
 
         local oFrame = ACD.OpenFrames["Rekili"].frame

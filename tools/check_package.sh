@@ -13,7 +13,8 @@ need Rekili/Media/Orbs.tga
 for f in Catalog Model Readings Crystals Rows Panel Display; do need "Rekili/UI/Trackers/$f.lua"; done
 for f in Catalog Timings Model Advisor Strategy Display; do need "Rekili/UI/Supplies/$f.lua"; done
 for f in SupplyStock RotationLog FightHistory; do need "Rekili/Integrations/$f.lua"; done
-for f in TrackerEditor TrackerLooks SupplyPlanner StrategyPlanner CombatTools; do need "Rekili/Options/$f.lua"; done
+for f in TrackerEditor TrackerLooks SupplyPlanner StrategyPlanner CombatTools WindowAce; do need "Rekili/Options/$f.lua"; done
+need Rekili/UI/Kit/Window.lua
 need Rekili/UI/FightReview.lua
 need Rekili/UI/QueueCue.lua
 need Rekili/Options/BlizzardEditMode.lua

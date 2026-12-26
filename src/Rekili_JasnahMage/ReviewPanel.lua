@@ -1,38 +1,23 @@
 local _, addon = ...
+if not addon.core then
+    return
+end
 local L = addon.L
+local theme = addon.core.PlannerTheme
+local ink, ui = theme.colors, theme.controls
 
 local WIDTH, TRACK, LIFETIME = 442, 152, 22
-local white, dim = { 0.95, 0.94, 0.9 }, { 0.71, 0.73, 0.79 }
-local gold, blue, green = { 1, 0.77, 0.33 }, { 0.44, 0.84, 1 }, { 0.48, 0.89, 0.65 }
-local violet, line = { 0.74, 0.58, 1 }, { 0.24, 0.26, 0.33 }
-local function box(parent, x, y, w, h, color, layer)
-    local texture = parent:CreateTexture(nil, layer or "ARTWORK")
-    texture:SetPoint("TOPLEFT", x, -y)
-    texture:SetSize(w, h)
-    texture:SetColorTexture(unpack(color))
-    return texture
-end
+local violet = { 0.74, 0.58, 1 }
 
 local function label(parent, x, y, width, size, color, right)
     local text = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    local font = text:GetFont()
-    if font then
-        text:SetFont(font, size)
-    end
+    theme.Type(text, size >= 15 and "title" or "body", size)
     text:SetJustifyH(right and "RIGHT" or "LEFT")
     text:SetJustifyV("TOP")
     text:SetWidth(width)
     text:SetPoint("TOPLEFT", x, -y)
-    text:SetTextColor(unpack(color))
+    theme.TextColor(text, color)
     return text
-end
-
-local function icon(parent, x, y, size, texture)
-    local image = parent:CreateTexture(nil, "ARTWORK")
-    image:SetPoint("TOPLEFT", x, -y)
-    image:SetSize(size, size)
-    image:SetTexture(texture)
-    image:SetTexCoord(0.06, 0.94, 0.06, 0.94)
 end
 
 local function number(n)
@@ -44,18 +29,18 @@ end
 -- encounters. The totals remain readable when multiple marks overlap.
 local function timeline(panel, y, title, texture, color)
     local row = { marks = {} }
-    icon(panel, 17, y, 20, texture)
-    row.title = label(panel, 46, y + 3, 106, 13, white)
+    ui.image(panel, texture, 17, y, 20)
+    row.title = label(panel, 46, y + 3, 106, 13, ink.text)
     row.title:SetText(title)
-    box(panel, 154, y + 8, TRACK, 4, line, "BORDER")
-    row.value = label(panel, 312, y + 3, WIDTH - 329, 13, white, true)
+    theme.Texture(ui.place(panel:CreateTexture(nil, "BORDER"), 154, y + 8, TRACK, 4), ink.edge)
+    row.value = label(panel, 312, y + 3, WIDTH - 329, 13, ink.text, true)
     function row:Draw(entries, duration, value, early)
         self.value:SetText(value)
-        self.value:SetTextColor(unpack(early and gold or white))
+        theme.TextColor(self.value, early and ink.alert or ink.text)
         for i, entry in ipairs(entries) do
             local missile = type(entry) == "table"
             local at = missile and entry.at or entry
-            local tint = missile and entry.left > 0 and gold or color
+            local tint = missile and entry.left > 0 and ink.alert or color
             local mark = self.marks[i] or panel:CreateTexture(nil, "ARTWORK")
             self.marks[i] = mark
             mark:ClearAllPoints()
@@ -67,7 +52,7 @@ local function timeline(panel, y, title, texture, color)
                 -y - 4
             )
             mark:SetSize(4, 12)
-            mark:SetColorTexture(unpack(tint))
+            theme.Texture(mark, tint)
             mark:Show()
         end
         for i = #entries + 1, #self.marks do
@@ -126,86 +111,62 @@ function addon.CreateReviewPanel(client)
         self:StopMovingOrSizing()
     end)
 
-    local border = panel:CreateTexture(nil, "BACKGROUND")
-    border:SetAllPoints()
-    border:SetColorTexture(0.29, 0.33, 0.41, 1)
-    local fill = panel:CreateTexture(nil, "BORDER")
-    fill:SetPoint("TOPLEFT", 1, -1)
-    fill:SetPoint("BOTTOMRIGHT", -1, 1)
-    fill:SetColorTexture(0.065, 0.073, 0.1, 1)
-    box(panel, 1, 1, WIDTH - 2, 65, { 0.1, 0.12, 0.17 }, "BORDER")
-    box(panel, 1, 1, WIDTH - 2, 2, blue)
-    icon(panel, 15, 14, 40, "Interface\\AddOns\\Rekili\\Textures\\JasnahMage")
-    local boss = label(panel, 64, 13, 196, 16, gold)
-    local outcome = label(panel, 64, 38, 196, 12, dim)
-    local dps = label(panel, 262, 10, 141, 21, blue, true)
-    local damage = label(panel, 249, 38, 154, 12, dim, true)
-    local close = client.CreateFrame("Button", nil, panel)
-    close:SetSize(32, 32)
-    close:SetPoint("TOPRIGHT", -3, -4)
-    local cross = label(close, 6, 4, 22, 21, dim)
-    cross:SetText("×")
-    close:SetScript("OnClick", function()
+    theme.Window(panel)
+    ui.image(panel, "Interface\\AddOns\\Rekili\\Textures\\JasnahMage", 15, 14, 40)
+    local boss = label(panel, 64, 13, 196, 16, ink.bronze)
+    local outcome = label(panel, 64, 38, 196, 12, ink.muted)
+    local dps = label(panel, 262, 10, 141, 21, ink.teal, true)
+    local damage = label(panel, 249, 38, 154, 12, ink.muted, true)
+    panel.close = theme.Close(panel, function()
         panel:Hide()
     end)
-    close:SetScript("OnEnter", function()
-        cross:SetTextColor(unpack(gold))
-    end)
-    close:SetScript("OnLeave", function()
-        cross:SetTextColor(unpack(dim))
-    end)
+    panel.close:SetPoint("TOPRIGHT", -4, -4)
 
+    ui.line(panel, 16, 66, WIDTH - 32)
     local power = timeline(panel, 79, "Arcane Power", "Interface\\Icons\\Spell_Nature_Lightning", violet)
-    local gems = timeline(panel, 107, L.gem, "Interface\\Icons\\INV_Misc_Gem_Ruby_01", blue)
-    local missiles = timeline(panel, 135, L.rockets, "Interface\\Icons\\Spell_Nature_StarFall", green)
-    box(panel, 16, 167, WIDTH - 32, 1, line)
-    label(panel, 17, 179, WIDTH - 34, 14, gold):SetText(L.next)
+    local gems = timeline(panel, 107, L.gem, "Interface\\Icons\\INV_Misc_Gem_Ruby_01", ink.teal)
+    local missiles = timeline(panel, 135, L.rockets, "Interface\\Icons\\Spell_Nature_StarFall", ink.success)
+    ui.line(panel, 16, 167, WIDTH - 32)
+    label(panel, 17, 179, WIDTH - 34, 14, ink.bronze):SetText(L.next)
     local messages = {}
     for i = 1, 2 do
-        messages[i] = { stamp = label(panel, 17, 0, 40, 13, gold), text = label(panel, 66, 0, WIDTH - 83, 13, white) }
+        messages[i] = {
+            stamp = label(panel, 17, 0, 40, 13, ink.bronze),
+            text = label(panel, 66, 0, WIDTH - 83, 13, ink.text),
+        }
     end
-    local extra = label(panel, 17, 0, WIDTH - 34, 12, dim)
+    local extra = label(panel, 17, 0, WIDTH - 34, 12, ink.muted)
     extra:SetSpacing(3)
-    local footer = client.CreateFrame("Button", nil, panel)
-    footer:SetSize(122, 28)
-    footer:SetPoint("BOTTOMLEFT", 11, 5)
-    local more = label(footer, 6, 7, 114, 13, blue)
-    local plan = client.CreateFrame("Button", nil, panel)
-    panel.close, panel.details, panel.plan = close, footer, plan
-    plan:SetSize(120, 28)
-    plan:SetPoint("BOTTOM", 0, 5)
-    label(plan, 4, 7, 112, 13, blue):SetText(addon.Text("Boss strategy", "План на босса"))
-    plan:SetScript("OnClick", function()
+    local plan = ui.button(panel, addon.Text("Boss strategy", "План на босса"), 0, 0, 120, 26, function()
         panel:Hide()
         addon.core:OpenMageBoss()
     end)
-    local recall = label(panel, 0, 0, 148, 12, dim, true)
+    plan:ClearAllPoints()
+    plan:SetPoint("BOTTOM", 0, 7)
+    panel.plan = plan
+    local recall = label(panel, 0, 0, 148, 12, ink.muted, true)
     recall:ClearAllPoints()
     recall:SetPoint("BOTTOMRIGHT", -17, 12)
     recall:SetText("/jasnah boss") -- l10n: verbatim
     local remaining = panel:CreateTexture(nil, "ARTWORK")
     remaining:SetPoint("BOTTOMLEFT", 1, 1)
     remaining:SetHeight(2)
-    remaining:SetColorTexture(unpack(blue))
+    theme.Texture(remaining, ink.teal)
 
     local collapsed, expanded, seconds
     local function layout()
-        more:SetText(expanded and ("−  " .. L.less) or ("+  " .. L.details))
+        panel.details.label:SetText(expanded and ("−  " .. L.less) or ("+  " .. L.details))
         extra:SetShown(expanded)
         local height = collapsed + (expanded and (extra:GetStringHeight() + 10) or 0)
         panel:SetSize(WIDTH, height)
     end
-    footer:SetScript("OnClick", function()
+    panel.details = ui.button(panel, "", 0, 0, 122, 26, function()
         expanded, seconds = not expanded, nil
         remaining:Hide()
         layout()
     end)
-    footer:SetScript("OnEnter", function()
-        more:SetTextColor(unpack(white))
-    end)
-    footer:SetScript("OnLeave", function()
-        more:SetTextColor(unpack(blue))
-    end)
+    panel.details:ClearAllPoints()
+    panel.details:SetPoint("BOTTOMLEFT", 16, 7)
     panel:SetScript("OnUpdate", function(self, elapsed)
         if seconds and not self:IsMouseOver() then
             seconds = seconds - elapsed
@@ -226,7 +187,7 @@ function addon.CreateReviewPanel(client)
         outcome:SetText(
             (pull.demo and L.demo .. "   ·   " or "") .. result .. "   ·   " .. addon.Clock(pull.duration)
         )
-        outcome:SetTextColor(unpack(pull.success == 1 and green or dim))
+        theme.TextColor(outcome, pull.success == 1 and ink.success or ink.muted)
         dps:SetText(pull.damage and number(pull.damage / pull.duration) .. " DPS" or "— DPS")
         damage:SetText(pull.damage and string.format(L.damage, number(pull.damage)) or L.noMeter)
         power:Draw(pull.arcane_power, pull.duration, times(pull.arcane_power))

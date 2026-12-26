@@ -56,8 +56,8 @@ local function note(f, title, x, y, w, h)
     fs:SetWordWrap(true)
     return fs
 end
-local function button(f, title, x, y, w, fn, on)
-    local b = ui.button(f, title, x, y, w, 28, fn)
+local function button(f, title, x, y, w, fn, on, kind)
+    local b = ui.button(f, title, x, y, w, 28, fn, kind)
     if on then
         f:Watch(function()
             ui.mark(b, on())
@@ -72,17 +72,9 @@ local function toggle(f, title, x, y, w, k, display)
         end
         return addon.Options()[k]
     end
-    local b = button(f, title, x, y, w, function()
+    return button(f, title, x, y, w, function()
         addon.SetOption(k, not on())
-    end, on)
-    -- This indicator also works with client fonts that lack check marks.
-    local marker = b:CreateTexture(nil, "ARTWORK")
-    ui.place(marker, 5, 7, 3, 14)
-    marker:SetColorTexture(unpack(ink.teal))
-    f:Watch(function()
-        marker:SetShown(on())
-    end)
-    return b
+    end, on, "toggle")
 end
 local function step(f, title, x, y, w, get, set, low, high, by, format)
     local width = 68
@@ -337,7 +329,7 @@ local function area(f)
             local why = addon.SchoolReason(key) or addon.ResistanceReason(key)
             full.tip = schoolNames[key] .. (why and " · " .. why or "")
             reason:SetText(full.tip)
-            reason:SetTextColor(unpack(why and ink.alert or ink.text))
+            theme.TextColor(reason, why and ink.alert or ink.text)
         end)
     end
     button(f, T("Inspect target", "Проверить цель"), 0, 348, 170, function()
@@ -549,7 +541,7 @@ local function bossPage(f)
                         or ""
                     )
             )
-            row:SetTextColor(unpack(i == 1 and v and ink.teal or ink.muted))
+            theme.TextColor(row, i == 1 and v and ink.teal or ink.muted)
             local tip = tips[i]
             tip:SetShown(v ~= nil)
             tip.tip = v and addon.FightDetails(v) or ""
@@ -638,10 +630,11 @@ local function keys(f)
         row.field = ui.place(F.CreateFrame("EditBox", nil, row), 496, 0, 110, 26)
         local input = row.field
         input:SetAutoFocus(false)
-        input:SetFontObject(_G.GameFontHighlight)
+        theme.Type(input, "body")
         input:SetJustifyH("CENTER")
         input:SetMaxLetters(6)
         theme.Panel(input, "control")
+        theme.Widget(input, "EditBox")
         input:SetScript("OnEnterPressed", function(self)
             self:ClearFocus()
             addon.SetKey(row.key, self:GetText())
@@ -674,7 +667,7 @@ local function keys(f)
     f:Watch(function()
         local list, count = addon.AuditKeys()
         missing:SetText(T("Missing keys · ", "Нет клавиш · ") .. count)
-        missing:SetTextColor(unpack(count > 0 and ink.alert or ink.teal))
+        theme.TextColor(missing, count > 0 and ink.alert or ink.teal)
         if f.offset >= #list then
             f.offset = 0
         end
@@ -690,7 +683,7 @@ local function keys(f)
                         or data.binding ~= "" and T("Detected", "Найдено")
                         or T("Missing", "Не назначено")
                 )
-                row.auto:SetTextColor(unpack(data.known and data.binding == "" and ink.alert or ink.teal))
+                theme.TextColor(row.auto, data.known and data.binding == "" and ink.alert or ink.teal)
                 if not row.field:HasFocus() then
                     row.field:SetText(data.manual or data.binding or "")
                 end
@@ -794,17 +787,18 @@ local function build()
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
     table.insert(_G.UISpecialFrames, f:GetName())
-    theme.Panel(f, "base")
+    theme.Window(f)
     ui.image(f, "Interface\\AddOns\\Rekili\\Textures\\JasnahMage", 17, 13, 40)
     ui.text(f, "hero", "Jasnah Mage", 68, 9, 410, 27)
     f.caption = ui.text(f, "small", "", 68, 36, 480, 19)
-    ui.button(f, T("Close", "Закрыть"), 532, 17, 94, 28, function()
+    local close = theme.Close(f, function()
         f:Hide()
     end)
+    close:SetPoint("TOPRIGHT", -12, -14)
     f.tabs, f.pages = {}, {}
     for i, tab in ipairs(tabs) do
         local k = tab[1]
-        f.tabs[k] = ui.button(f, tab[2], 18 + (i - 1) * 102, 62, 98, 29, function()
+        f.tabs[k] = ui.tab(f, tab[2], 18 + (i - 1) * 102, 62, 98, 29, function()
             selectTab(k)
         end)
         local page = controls(f, 608)

@@ -174,12 +174,14 @@ UI\Kit\Style.lua
 UI\Kit\Solver.lua
 UI\Kit\Tokens.lua
 UI\Kit\Kit.lua
+UI\Kit\Window.lua
 UI\Kit\Controls.lua
 UI\Kit\Gallery.lua
 Options\SettingsPage.lua
 Options\SettingsPageView.lua
 Options\CdmPanelView.lua
 Options\RotationEditorTheme.lua
+Options\WindowAce.lua
 Options\RotationEditorView.lua
 Options\RotationEditorWindow.lua
 Options\TrackerLooks.lua

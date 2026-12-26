@@ -9,39 +9,38 @@ ns.UIKit = K
 
 local type, pairs, floor, format = type, pairs, math.floor, string.format
 
--- Colours from the approved settings mock (settings-designs.html, the game's dark look).
+-- Settings, editors and the optional class companion share the same color
+-- references. The skin callback updates these in place, including the kit aliases.
+local function rgb(hex)
+    return { math.floor(hex / 65536) / 255, math.floor(hex / 256) % 256 / 255, hex % 256 / 255 }
+end
+local c = {
+    bronze = rgb(0xEDC782),
+    teal = rgb(0x8FCCBD),
+    -- Preserve the distinction between two series even with one UI accent.
+    seriesA = rgb(0x8FCCBD),
+    seriesB = rgb(0xEDC782),
+    selected = rgb(0x263B38),
+    focus = rgb(0x5EE8D6),
+    success = rgb(0x99D17A),
+    alert = rgb(0xFF8F6B),
+    base = rgb(0x1A1714),
+    work = rgb(0x141310),
+    card = rgb(0x1D1A17),
+    control = rgb(0x25221D),
+    hover = rgb(0x2E2B26),
+    edge = rgb(0x4F473B),
+    soft = rgb(0x332E26),
+    divider = rgb(0x3B352E),
+    text = rgb(0xF5EDDE),
+    muted = rgb(0xBAB0A1),
+}
+c.gold, c.dim, c.line, c.box, c.bg, c.band = c.bronze, c.muted, c.divider, c.card, c.base, c.work
+c.advanced, c.link, c.good = rgb(0xFF9F40), c.teal, c.success
 K.Theme = {
-    space = { xs = 2, s = 4, m = 8, l = 12, xl = 16, column = 32 }, -- column: between a grid's columns (owner 11-30)
-    color = {
-        gold = { 1, 0.82, 0 }, -- #ffd100
-        text = { 0.902, 0.886, 0.839 }, -- #e6e2d6
-        dim = { 0.631, 0.616, 0.573 }, -- #a19d92
-        line = { 0.227, 0.231, 0.267 }, -- #3a3b44
-        box = { 0.114, 0.118, 0.141 }, -- #1d1e24
-        bg = { 0.082, 0.086, 0.102 }, -- #15161a
-        band = { 0.043, 0.047, 0.059 }, -- #0b0c0f (the spec header's fill: darker than the cards under it)
-        advanced = { 1, 0.624, 0.251 }, -- #ff9f40
-        link = { 0.443, 0.835, 1 }, -- #71d5ff
-        good = { 0.435, 0.863, 0.435 }, -- #6fdc6f (a status pill: all is well)
-    },
-    -- A box's edge as the options window's own panes draw it (owner 11-30: the bevelled inner shadow): AceGUI's
-    -- InlineGroup / TreeGroup backdrop, its colours, and `inset`, the widest of its insets (a box's padding is never
-    -- less, so content never sits on the bevel).
-    backdrop = {
-        panel = {
-            backdrop = {
-                bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
-                edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-                tile = true,
-                tileSize = 16,
-                edgeSize = 16,
-                insets = { left = 3, right = 3, top = 5, bottom = 3 },
-            },
-            color = { 0.1, 0.1, 0.1, 0.5 },
-            border = { 0.4, 0.4, 0.4, 1 },
-            inset = 5,
-        },
-    },
+    space = { xs = 2, s = 4, m = 8, l = 12, xl = 16, column = 32 },
+    color = c,
+    backdrop = { panel = { role = "card", inset = 1 } },
 }
 
 --- A spacing value in UI units: a token name or a number (nil: 0).

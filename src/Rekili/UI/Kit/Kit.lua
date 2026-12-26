@@ -58,6 +58,8 @@ end
 --- Marks every kit control under `w` stale (an outlines switch, a UI scale change, the long-text switch).
 function K.MarkAll(w)
     w.dirty = true
+    -- Fields cache their wrap point and widest choice until text or fonts change.
+    w.lmText, w.itemW = nil, nil
     for _, c in ipairs(w.children or {}) do
         if c.kit then
             K.MarkAll(c)
@@ -93,7 +95,7 @@ end
 
 local function setColor(t, token, alpha)
     local c = K.Color(token) or K.Color("text")
-    t:SetColorTexture(c[1], c[2], c[3], alpha or 1)
+    ns.RotationEditorTheme.Texture(t, c, alpha)
 end
 
 -- Four edge textures `size` units thick around (0, 0, w, h) of the frame (review L6: exact pixels, no backdrop).
@@ -442,17 +444,15 @@ function Container:DrawBox(w, h)
         self.bg:Hide()
     end
     local bd = s.backdrop and K.Theme.backdrop[s.backdrop]
-    if bd then -- the client draws it: a child frame under the content, the panes' own backdrop
+    if bd then -- a child frame under the content
         local f = self.backdropFrame
         if not f then
-            f = CreateFrame("Frame", nil, self.frame, "BackdropTemplate")
+            f = CreateFrame("Frame", nil, self.frame)
             self.backdropFrame = f
         end
         f:SetFrameLevel(max(0, (self.frame:GetFrameLevel() or 1) - 1)) -- every pass: a pooled card is reparented
         if f.kitBackdrop ~= bd then
-            f:SetBackdrop(bd.backdrop)
-            f:SetBackdropColor(bd.color[1], bd.color[2], bd.color[3], bd.color[4])
-            f:SetBackdropBorderColor(bd.border[1], bd.border[2], bd.border[3], bd.border[4])
+            ns.RotationEditorTheme.Panel(f, bd.role)
             f.kitBackdrop = bd
         end
         f:ClearAllPoints()
@@ -542,7 +542,18 @@ local function measure(text, font)
         measurer:SetWordWrap(true)
         measurer:SetPoint("TOPLEFT") -- one anchor: its SetWidth holds (an unanchored string may not measure)
     end
-    measurer:SetFontObject(font or "GameFontNormal")
+    -- SetFont overrides a themed label's inherited font object. Measure the
+    -- actual face and size, keeping the stock font path for named fonts.
+    if type(font) == "table" and font.GetFont then
+        local face, size, flags = font:GetFont()
+        if face and size then
+            measurer:SetFont(face, size, flags or "")
+        else
+            measurer:SetFontObject(font:GetFontObject() or "GameFontNormal")
+        end
+    else
+        measurer:SetFontObject(font or "GameFontNormal")
+    end
     measurer:SetText(text or "")
     return measurer
 end

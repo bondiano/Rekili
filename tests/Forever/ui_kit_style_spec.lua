@@ -87,7 +87,7 @@ describe("the UI kit style validator", function()
             local c = K.Color(name)
             assert.are.equal(3, #c, name)
         end
-        assert.are.same({ 1, 0.82, 0 }, K.Color("gold"))
+        assert.are.equal(K.Color("bronze"), K.Color("gold"))
     end)
 end)
 

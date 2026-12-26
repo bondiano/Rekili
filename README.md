@@ -107,6 +107,8 @@ Action Packs are shareable instructions that direct the addon how to make recomm
 
 Open `/rek trackers` or select **Rekili** in EllesmereUI. **Class trackers** shows a live example of your specialization. Change the theme, spell sizes and row scales there. **Effects** controls individual icons. **Displays** controls the queues and notification area. The full addon settings remain available through `/rek`.
 
+Under **Blizzard Skins+ → Window Skins → Third-Party Addons → Rekili**, you can let Rekili windows use your EllesmereUI background, accent and font. If you turn this off, use `/reload` to restore Rekili’s bronze and teal windows. Rekili uses the same bronze and teal style when the skin module is unavailable. The HUD theme for each specialization stays independent.
+
 Use **Move trackers** or `/rek move` to open Unlock Mode. Drag the spell pair, the **Effects** group or a single row. Choose **Save & Exit** to keep the new positions, or exit without saving to restore them. Use **Reattach row** or **Reattach effects** on the Class trackers tab to reconnect them. **Move displays** opens the other set of handles. Type `Rekili` in the element filter to find them.
 
 The integration uses the [EllesmereUI plugin API](https://github.com/EllesmereGaming/EllesmereUI/blob/main/PLUGINS_API.md). Rekili keeps the positions in its own profile. When the plugin is active, only EllesmereUI shows Rekili's editing controls. With EllesmereUI Action Bars, Rekili also reads bindings and highlights the current action on visible buttons.

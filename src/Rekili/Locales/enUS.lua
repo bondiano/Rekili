@@ -1288,7 +1288,6 @@ L["Open Addon Settings"] = true
 
 -- Rekili/Options/TrackerLooks.lua
 L["HUD library"] = true
-L["Close"] = true
 L["Save this look"] = true
 L["Choose a new name."] = true
 L["Saved looks"] = true
@@ -1365,6 +1364,7 @@ L["Level %d"] = true
 L["Unavailable"] = true
 L["Skipped"] = true
 L["Copy with Ctrl+C or Cmd+C"] = true
+L["Close"] = true
 L["Bags %d   Bank %s   Mail %s"] = true
 L["Alts %d"] = true
 L["Click to copy the name for the auction house."] = true

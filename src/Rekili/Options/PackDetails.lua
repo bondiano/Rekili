@@ -302,9 +302,13 @@ function Packs.Source( pack, data )
                 width = 0.7,
                 func = function ()
                     local p = rawget( Rekili.DB.profile.packs, pack )
-                    local profile = p.profile:gsub( '"', '' )
+                    local profile = ( p.profile or "" ):gsub( '"', '' )
 
-                    local result, warnings = Rekili:ImportSimcAPL( nil, nil, profile )
+                    local result, warnings, hasAction = Rekili:ImportSimcAPL( nil, nil, profile )
+                    if not hasAction then
+                        p.warnings = L["No action lists were imported from this profile."]
+                        return
+                    end
 
                     wipe( p.lists )
                     p.rotationChanges, p.rotationEmpty = nil, nil

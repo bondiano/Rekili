@@ -53,9 +53,70 @@ describe("priority option callbacks #pin", function()
         assert.is_true(fields.moveUpBtn.disabled())
         hk:EmbedPackOptions()
         assert.equals("rend", hk:GetPackOption(action))
-        bySpec["My Priority"].args.lists.args.delListBtn.func()
+        local delete, info = bySpec["My Priority"].args.lists.args.delListBtn, {}
+        delete.confirm(info)
+        delete.func(info)
         assert.is_nil(rawget(hk.DB.profile.packs["My Priority"].lists, "extra"))
         assert.equals("default", hk:GetPackOption({ "packs", "arms", "My Priority", "lists", "listName" }))
+    end)
+
+    it("leaves a rotation and its edit history intact when Source has no action", function()
+        local p = hk.DB.profile.packs[warrior.PACK]
+        local import = bySpec[warrior.PACK].args.profile.args.reimport.func
+        local first, date = p.lists.default[1], p.date
+        local changes, empty = { default = {} }, { extra = true }
+        p.rotationChanges, p.rotationEmpty = changes, empty
+        for _, text in ipairs({ "", " \t\r\n", "# actions=slam", "level=60", "actions+=/\n", "actions.extra=  " }) do
+            p.profile = text
+            import()
+            assert.equals(first, p.lists.default[1])
+            assert.equals(date, p.date)
+            assert.equals(changes, p.rotationChanges)
+            assert.equals(empty, p.rotationEmpty)
+            assert.matches("No action lists", p.warnings)
+        end
+        p.profile = nil
+        import()
+        assert.equals(first, p.lists.default[1])
+        p.profile = "actions+=/slam\nactions.extra=wait,enabled=0"
+        import()
+        assert.equals("slam", p.lists.default[1].action)
+        assert.equals("wait", p.lists.extra[1].action)
+        assert.is_nil(p.rotationChanges)
+        assert.is_nil(p.rotationEmpty)
+    end)
+
+    it("ignores an entry confirmation after a different row is picked or the row is replaced", function()
+        local list = hk.DB.profile.packs[warrior.PACK].lists.default
+        local delete = bySpec[warrior.PACK].args.lists.args.delActionBtn
+        local info, first, second = {}, list[1], list[2]
+        delete.confirm(info)
+        hk:SetPackOption({ "packs", "arms", warrior.PACK, "lists", "actionID" }, "0002")
+        delete.func(info)
+        assert.equals(first, list[1])
+        assert.equals(second, list[2])
+        delete.confirm(info)
+        list[2] = { action = "rend" }
+        delete.func(info)
+        assert.equals("rend", list[2].action)
+        local n = #list
+        delete.confirm(info)
+        delete.func(info)
+        assert.equals(n - 1, #list)
+    end)
+
+    it("does not delete another list when the selection changes during confirmation", function()
+        local lists = hk.DB.profile.packs[warrior.PACK].lists
+        local delete = bySpec[warrior.PACK].args.lists.args.delListBtn
+        local info, default = {}, lists.default
+        lists.extra = { { action = "slam" } }
+        local field = { "packs", "arms", warrior.PACK, "lists", "listName" }
+        hk:SetPackOption(field, "extra")
+        delete.confirm(info)
+        hk:SetPackOption(field, "default")
+        delete.func(info)
+        assert.equals(default, lists.default)
+        assert.equals("slam", lists.extra[1].action)
     end)
 
     it("moves built-in entries and their compiled scripts together in either direction", function()

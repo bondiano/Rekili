@@ -2622,7 +2622,8 @@ do
             default = "",
         }
 
-        local count = 0
+        -- Generated wait rows are not evidence that the player supplied an action.
+        local hasAction = false
 
         -- Rename the default action list to 'default'
         apl = "\n" .. apl
@@ -2643,6 +2644,7 @@ do
             local list, action = line:match( "^[ +]?actions%.(%S-)%+?=/?([^\n]*)" )
 
             if list and action then
+                if action:find( "^%s*[%w_]" ) then hasAction = true end
                 lists[ list ] = lists[ list ] or ""
 
                 if action:sub( 1, 16 ) == "call_action_list" or action:sub( 1, 15 ) == "run_action_list" then
@@ -2751,7 +2753,7 @@ do
             AddWarning( format( L["Imported %s action lists."], count ) )
         end
 
-        return output, impControl.warnings
+        return output, impControl.warnings, hasAction
     end
 end
 

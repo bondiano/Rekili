@@ -71,10 +71,15 @@ local function addListSelector( args, pack )
         image = RedX,
         imageHeight = 20,
         imageWidth = 20,
-        confirm = function() return L["Delete this action list?"] end,
+        -- AceConfig passes the same info table back when the player confirms.
+        confirm = function( info )
+            info.deleteList = Rekili.DB.profile.packs[ pack ].lists[ packControl.listName ]
+            return L["Delete this action list?"]
+        end,
         disabled = function () return packControl.listName == "default" or packControl.listName == "precombat" end,
-        func = function ()
+        func = function( info )
             local p = rawget( Rekili.DB.profile.packs, pack )
+            if not p or not info.deleteList or info.deleteList ~= p.lists[ packControl.listName ] then return end
             p.lists[ packControl.listName ] = nil
             if p.rotationChanges then p.rotationChanges[ packControl.listName ] = nil end
             if p.rotationEmpty then p.rotationEmpty[ packControl.listName ] = nil end
@@ -260,10 +265,16 @@ local function addEntryButtons( args, pack )
         imageWidth = 20,
         width = 0.15,
         order = 2.4,
-        confirm = function() return L["Delete this entry?"] end,
-        func = function ()
+        confirm = function( info )
+            local list = Rekili.DB.profile.packs[ pack ].lists[ packControl.listName ]
+            info.deleteEntry = list and list[ tonumber( packControl.actionID ) ]
+            return L["Delete this entry?"]
+        end,
+        func = function( info )
             local id = tonumber( packControl.actionID )
             local p = rawget( Rekili.DB.profile.packs, pack )
+            local list = p and p.lists[ packControl.listName ]
+            if not list or #list < 2 or not info.deleteEntry or info.deleteEntry ~= list[ id ] then return end
 
             if not p.builtIn then
                 if ns.RotationEditor.Remove( pack, packControl.listName, id ) then

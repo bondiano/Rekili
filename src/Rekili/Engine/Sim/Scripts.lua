@@ -181,12 +181,16 @@ local rightBreak = {
 }
 
 local function HandleDeprecatedOperators( str, opStr, prefix )
-    for left, op, right in str:gmatch("(.+)(" .. opStr .. ")(.+)") do
+    -- Each pass must consume an operator. Leave unfinished input for the line's Lua syntax check.
+    while str:find( opStr ) do
+        local left, right = str:match( "^(.+)" .. opStr .. "(.+)$" )
+        if not left then return str end
         local leftLen, rightLen = left:len(), right:len()
         local val1, val2, len1, len2, b1, b2
 
         if left:sub(-1) == ")" then
             val1 = left:match("(%b())$")
+            if not val1 then return str end
             len1 = val1:len()
             val1 = val1:sub( 2, -2 )
         else
@@ -198,8 +202,7 @@ local function HandleDeprecatedOperators( str, opStr, prefix )
                 local char = left:sub(-i, -i)
 
                 if char == ")" then
-                    -- Grab the full bracketed pair and move on.
-                    i = i + left:sub( 1, 1 + leftLen - i ):match( "(%b())$" ):len()
+                    if not left:sub( 1, 1 + leftLen - i ):match( "(%b())$" ) then return str end
                 elseif leftBreak[ char ] then
                     eos = i - 1
                     break
@@ -220,6 +223,7 @@ local function HandleDeprecatedOperators( str, opStr, prefix )
 
         if right:sub(1, 1) == "(" then
             val2 = right:match("^(%b())")
+            if not val2 then return str end
             len2 = val2:len()
             val2 = val2:sub( 2, -2 )
         else
@@ -230,7 +234,7 @@ local function HandleDeprecatedOperators( str, opStr, prefix )
                 local char = right:sub(i, i)
 
                 if char == "(" then
-                    i = i + right:sub( i ):match( "^(%b())" ):len()
+                    if not right:sub( i ):match( "^(%b())" ) then return str end
                 elseif rightBreak[ char ] then
                     eos = i - 1
                     break
@@ -259,25 +263,19 @@ local function HandleDeprecatedOperators( str, opStr, prefix )
         str = lhs .. prefix .. "(" .. val1 .. "," .. val2 .. ")" .. right:sub( 1 + len2 )
     end
 
-    if str:find(opStr) then return scripts.HandleDeprecatedOperators( str, opStr, prefix ) end
     return str
 end
 scripts.HandleDeprecatedOperators = HandleDeprecatedOperators
 
 
--- A quote is no boundary: a quoted string (a choice setting's candidate, `settings.x='none'` or "none") stays literal.
-local invalid = "([^a-zA-Z0-9_.['\"])"
-
+-- Frontier matches leave the shared operator in rage*rage available to both names.
+-- Quotes protect literals like settings.choice='rage'.
+local nameChars = "%w_.['\""
+local nameStart, nameEnd = "%f[" .. nameChars .. "]", "%f[^" .. nameChars .. "]"
 
 local function extendExpression( str, expr, suffix )
-    if str:find( expr ) then
-        str = str:gsub( "^" .. expr .. invalid, expr .. "." .. suffix .. "%1" )
-        str = str:gsub( invalid .. expr .. "$", "%1" .. expr .. "." .. suffix )
-        str = str:gsub( "^" .. expr .. "$", expr .. "." .. suffix )
-        str = str:gsub( invalid .. expr .. invalid, "%1" .. expr .. "." .. suffix .. "%2" )
-    end
-
-    return str
+    local pattern = nameStart .. expr .. nameEnd
+    return ( str:gsub( pattern, expr .. "." .. suffix ) )
 end
 
 

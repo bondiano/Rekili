@@ -69,6 +69,40 @@ local function body(vm)
             { unpack(H.errors, e0 + 1) }
     end
 
+    it("reads every bare resource across a shared operator without rewriting names or strings" .. vm, function()
+        local convert = Hk.Scripts.SimToLua
+        local check = assert(loadstring("local rage = ...; return " .. convert("30<=rage&rage<=60&rage*rage=1600")))
+        assert.is_true(check({ current = 40 }))
+        assert.is_false(check({ current = 50 }))
+        assert.are.equal(
+            [[target.rage+rage.max+my_rage+'rage'+"rage"]],
+            convert([[target.rage+rage.max+my_rage+'rage'+"rage"]])
+        )
+    end)
+
+    it("an incomplete min/max expression fails locally and leaves the next line usable" .. vm, function()
+        local lines = {}
+        for _, op in ipairs({ "<?", ">?" }) do
+            for _, text in ipairs({ op .. "2", "rage" .. op, "rage" .. op .. "(5", "rage)" .. op .. "2" }) do
+                local hook, mask, count = debug.gethook()
+                debug.sethook(function()
+                    error("compiler did not terminate for " .. text)
+                end, "", 100000)
+                local ok, lua = pcall(Hk.Scripts.SimToLua, text)
+                debug.sethook(hook, mask, count)
+                assert(ok, lua)
+                assert.is_nil((loadstring("return " .. lua)), text)
+                lines[#lines + 1] = "actions+=/heroic_strike,if=" .. text
+            end
+        end
+        local loaded, err = load(table.concat(lines, "\n") .. "\nactions+=/berserker_stance,if=1\n")
+        assert(loaded, err)
+        for i, line in ipairs(lines) do
+            assert.is_truthy(Hk.Scripts.DB[H.PACK .. ":default:" .. i].Error, line)
+        end
+        assert.is_nil(Hk.Scripts.DB[H.PACK .. ":default:" .. (#lines + 1)].Error)
+    end)
+
     it("an empty option loads every line after it and runs (L2412)" .. vm, function()
         for _, key in ipairs(G.KEYS) do
             -- line 1 holds the empty option and fails (if=0); the called list reads variable.v (value= empty)

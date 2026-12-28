@@ -69,10 +69,24 @@ describe("Supply catalog", function()
             assert.is_table(S.plans["MAGE:" .. pack.spec], pack.name)
             local timing = assert(S.Timing("MAGE:" .. pack.spec, pack.name))
             local criterion = pack.lists.consumables[6].criteria
-            if pack.name:match("32/16/3") then
-                assert.matches("fight_remains<=55", criterion, 1, true)
-            else
-                assert.matches("time+fight_remains<" .. timing.manaFrom, criterion, 1, true)
+            assert.matches("time+fight_remains<" .. timing.manaFrom, criterion, 1, true)
+            assert.is_number(timing.frontier.manaFrom)
+            if timing.area then
+                assert.matches("time+fight_remains<" .. timing.area.manaFrom, criterion, 1, true)
+            end
+            if pack.build then
+                local parts = {}
+                for tree in (pack.build .. "-"):gmatch("(%d*)%-") do
+                    local sum = 0
+                    for point in tree:gmatch("%d") do
+                        sum = sum + tonumber(point)
+                    end
+                    parts[#parts + 1] = sum
+                end
+                local title = pack.name:match("(%d+/%d+/%d+)$")
+                if title then
+                    assert.equals(title, table.concat(parts, "/"), pack.name)
+                end
             end
         end
     end)
@@ -98,6 +112,10 @@ describe("Supply catalog", function()
             end
         end
         assert.equals(43, count)
+        assert.equals(60, S.Timing("MAGE:arcane", "Arcane Fire (wowsims.com)").manaFrom)
+        assert.equals(68, S.Timing("MAGE:fire", "Jasnah Frostfire").manaFrom)
+        assert.equals(75, S.Timing("MAGE:fire", "Frostfire (wowsims.com)").manaFrom)
+        assert.equals(100, S.Timing("MAGE:fire", "Jasnah Scorch 17/31/3").manaFrom)
         local function has(key, name, id)
             for _, row in ipairs(S.Plan(key, name)) do
                 if row.id == id then
@@ -113,28 +131,84 @@ describe("Supply catalog", function()
         assert.is_truthy(has(ret, "Holy Shock (wowsims.com)", 250337))
         assert.is_nil(has("HUNTER:survival", "Survival Turret (wowsims.com)", 12217))
         assert.is_truthy(has("HUNTER:survival", "Survival Melee (wowsims.com)", 12217))
+        local melee = has("HUNTER:survival", "Survival Melee (wowsims.com)", 18262)
+        local weave = has("HUNTER:survival", "Survival (wowsims.com)", 18262)
+        assert.is_true(melee.both)
+        assert.is_nil(weave.both)
+        assert.are_not.equal(melee.goalKey or melee.id, weave.goalKey or weave.id)
+        assert.equals(2 * weave.qty[2], melee.qty[2])
         assert.equals(16, has(rogue, nil, 8985).slot)
         assert.equals(17, has(rogue, nil, 8928).slot)
         assert.equals(10, has("WARRIOR:fury", "Fury (wowsims.com)", 18262).qty[2])
         assert.equals(5, has("WARRIOR:fury", "Fury 2H (wowsims.com)", 18262).qty[2])
         assert.is_truthy(has("PRIEST:holy", nil, 249870))
         assert.is_truthy(has("DRUID:restoration", nil, 250066))
+        assert.is_falsy(has("DRUID:restoration", nil, 250337).bagOnly)
+        assert.is_true(has("DRUID:restoration", nil, 250949).manual)
+        assert.is_true(has("DRUID:guardian", nil, 9206).bagOnly)
+        for _, tank in ipairs({ "WARRIOR:protection", "PALADIN:protection" }) do
+            assert.is_falsy(has(tank, nil, 9206).bagOnly)
+            assert.is_true(has(tank, nil, 12451).bagOnly)
+        end
+    end)
+
+    it("shows measured healer limits without promoting manual or lower-rank potions", function()
+        for _, locale in ipairs({ "enUS", "ruRU" }) do
+            local supplies = model(locale)
+            for key, limit in pairs({ ["PRIEST:discipline"] = 75, ["PRIEST:holy"] = 75, ["SHAMAN:restoration"] = 90 }) do
+                local policy = supplies.Timing(key)
+                assert.matches("45–" .. limit, supplies.Note({ id = 250949 }, policy), 1, true)
+                assert.is_nil(supplies.TimingNote(supplies.items[250948], policy))
+            end
+            local druid = supplies.Timing("DRUID:restoration")
+            local mender = supplies.Note({ id = 250949 }, druid)
+            assert.matches("45–60", mender, 1, true)
+            assert.matches(locale == "ruRU" and "Озарением" or "Innervate", mender, 1, true)
+            local shadow = supplies.Timing("PRIEST:shadow", "Shadow (Wowhead)")
+            assert.matches("15%", supplies.Note({ id = 13444 }, shadow), 1, true)
+            assert.matches("195", supplies.Note({ id = 20520 }, shadow), 1, true)
+            local holy = supplies.Timing("PALADIN:holy")
+            assert.matches(locale == "ruRU" and "маны" or "mana", supplies.Note({ id = 250949 }, holy))
+            for _, id in ipairs({ 13444, 20520 }) do
+                local note = supplies.Note({ id = id }, supplies.Timing("DRUID:restoration"))
+                assert.matches("90", note, 1, true)
+                assert.matches("120", note, 1, true)
+                assert.matches(id == 13444 and "2250" or "1500", note, 1, true)
+            end
+        end
     end)
 
     it("has unique stock lines, three ordered presets and complete bilingual item metadata", function()
         local used = {}
-        for key, plan in pairs(S.plans) do
+        local function checkPlan(key, plan)
             local seen = {}
             for _, row in ipairs(plan) do
                 local label = key .. "/" .. row.id
                 assert.is_nil(seen[row.id], label)
                 seen[row.id], used[row.id] = true, true
                 assert.are.equal(row.id, S.items[row.id].id, label)
+                for _, rank in ipairs(row.alternatives or {}) do
+                    assert.is_nil(seen[rank.id], key .. "/" .. rank.id)
+                    seen[rank.id], used[rank.id] = true, true
+                    local item = S.items[rank.id]
+                    assert.equals(S.items[row.id].kind, item.kind)
+                    assert.equals(row.id, rank.goalKey)
+                    assert.equals(row.qty, rank.qty)
+                    if item.auras then
+                        assert.is_true(S.buffIDs[key][item.spell], key .. "/" .. rank.id)
+                    end
+                end
                 assert.are.equal(3, #row.qty, label)
                 for hour, qty in ipairs(row.qty) do
                     positiveInteger(qty, label)
                     assert.is_true(qty >= (row.qty[hour - 1] or 0), label)
                 end
+            end
+        end
+        for key, plan in pairs(S.plans) do
+            checkPlan(key, plan)
+            for _, variant in pairs(S.variants[key] or {}) do
+                checkPlan(key, variant)
             end
         end
         for id, item in pairs(S.items) do
@@ -163,7 +237,9 @@ describe("Supply catalog", function()
     it("keeps cat stock targets, post-hotfix Chili, food triggers and rogue weapon hands distinct", function()
         local rows = {}
         for _, row in ipairs(S.plans[cat]) do
-            rows[#rows + 1] = { row.id, row.qty[2] }
+            if not row.bagOnly then
+                rows[#rows + 1] = { row.id, row.qty[2] }
+            end
         end
         assert.are.same({
             { 250943, 10 },
@@ -186,7 +262,9 @@ describe("Supply catalog", function()
         assert.is_nil(S.items[260814].engineering)
         local ids = {}
         for _, row in ipairs(S.plans[rogue]) do
-            ids[row.id] = S.items[row.id]
+            if not row.manual then
+                ids[row.id] = S.items[row.id]
+            end
         end
         assert.are.equal("thistle_tea", ids[7676].action)
         assert.are.equal(16, ids[8928].slot)
@@ -194,6 +272,94 @@ describe("Supply catalog", function()
         assert.are.equal("weapon", ids[18262].kind)
         assert.is_nil(ids[6373])
         assert.is_nil(ids[13444])
+    end)
+
+    it("lists all 59 Forever elixirs once per rotation and healer kit, including carried-only ranks", function()
+        -- WoWSims Forever 123a7bd, consumables where type == 11.
+        local expected = {
+            2454,
+            2457,
+            2458,
+            3382,
+            3383,
+            3388,
+            3389,
+            3390,
+            3391,
+            3825,
+            3826,
+            5997,
+            6373,
+            6662,
+            8949,
+            8951,
+            9088,
+            9155,
+            9179,
+            9187,
+            9206,
+            9264,
+            12820,
+            13445,
+            13447,
+            13452,
+            13453,
+            13454,
+            17708,
+            21546,
+            246948,
+            247754,
+            247755,
+            250328,
+            250329,
+            250330,
+            250331,
+            250332,
+            250333,
+            250334,
+            250335,
+            250336,
+            250337,
+            250338,
+            250339,
+            250340,
+            250341,
+            250342,
+            250343,
+            250344,
+            250345,
+            250346,
+            250347,
+            250348,
+            250349,
+            250350,
+            250351,
+            250353,
+            250354,
+        }
+        local checked = 0
+        for key in pairs(S.plans) do
+            for _, pack in ipairs(S.rotations[key] or { false }) do
+                local ids = {}
+                for _, row in ipairs(S.Plan(key, pack)) do
+                    ids[row.id] = true
+                    for _, rank in ipairs(row.alternatives or {}) do
+                        assert.is_nil(ids[rank.id], key .. "/" .. rank.id)
+                        ids[rank.id] = true
+                        assert.equals(row.manual, rank.manual)
+                    end
+                    if row.manual then
+                        assert.is_true(row.bagOnly)
+                        assert.is_string(row.noteRu)
+                    end
+                end
+                for _, id in ipairs(expected) do
+                    assert.is_true(ids[id], (pack or key) .. "/" .. id)
+                end
+                checked = checked + 1
+            end
+        end
+        assert.equals(48, checked)
     end)
 
     it("keeps class-only resources and mutually exclusive buffs out of other plans", function()
@@ -206,7 +372,9 @@ describe("Supply catalog", function()
                 elseif item.kind == "mana" or item.kind == "rune" then
                     assert.is_nil(key:match("^ROGUE:") or key:match("^WARRIOR:"), key)
                 end
-                for _, aura in ipairs(item.auras or {}) do
+                -- Check actual purchase targets. One alternate bottle can
+                -- satisfy two planned effects (e.g. Ferocity for STR + AGI).
+                for _, aura in ipairs(not row.bagOnly and item.auras or {}) do
                     assert.is_nil(auras[aura], key .. "/" .. aura)
                     auras[aura] = true
                 end
@@ -234,7 +402,7 @@ describe("Supply shopping without frames", function()
             end
         end
         local rows, total, kinds, export = S.Shopping(db, cat, false)
-        assert.are.equal(#S.plans[cat], #rows)
+        assert.are.equal(13, #rows)
         assert.are.equal(6, rows[1].have)
         assert.are.equal(123, rows[1].bankAt)
         assert.are.equal(456, rows[1].mailAt)
@@ -283,10 +451,16 @@ describe("Supply shopping without frames", function()
 
     it("keeps the single-weapon Fury target independent of the two-weapon quantity", function()
         local key = "WARRIOR:fury"
-        local both = S.Plan(key, "Fury (wowsims.com)")[10]
-        local one = S.Plan(key, "Fury 2H (wowsims.com)")[10]
-        assert.equals(18262, both.id)
-        assert.equals(18262, one.id)
+        local function stones(pack)
+            for _, row in ipairs(S.Plan(key, pack)) do
+                if row.id == 18262 then
+                    return row
+                end
+            end
+            error("Missing stone for " .. pack)
+        end
+        local both = stones("Fury (wowsims.com)")
+        local one = stones("Fury 2H (wowsims.com)")
         S.SetGoal(db, key, both, 8)
         assert.equals(5, S.Goal(db, key, one))
         S.SetGoal(db, key, one, 0)

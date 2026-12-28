@@ -739,6 +739,13 @@ function M.new()
     function api.GetInstanceInfo()
         return "World", "none", 0, "", 5, 0, false, 1
     end
+    function api.GetRealZoneText()
+        return ctl.zone or "World"
+    end
+    api.C_Map = {}
+    function api.C_Map.GetAreaInfo(id)
+        return ctl.areas and ctl.areas[id]
+    end
     function api.IsPlayerSpell(id)
         return ctl.known[id] == true
     end

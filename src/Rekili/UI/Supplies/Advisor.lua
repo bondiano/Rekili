@@ -59,14 +59,15 @@ function S.Active(item, now, row)
         end
         return active, remaining
     end
-    if not item.auras then
+    local auras = item.kind == "food" and S.mealAuras or row and row.auras or item.auras
+    if not auras then
         return false
     end
     local unknown
-    for _, id in ipairs(item.auras) do
-        local up, _, expires = F.ObservedAura("player", id, false, now)
+    for _, id in ipairs(auras) do
+        local up, _, expires = F.ObservedAura("player", id, false, now, not item.action)
         if up then
-            return true, expires and expires > now and expires - now or nil
+            return true, expires and expires > now and expires - now or nil, id
         elseif up == nil then
             unknown = true
         end
@@ -80,9 +81,10 @@ end
 -- can be out of date during combat. Re-read only the relevant bag item.
 function S.Inspect(item, now, row)
     local count = plain(F.C_Item.GetItemCount(item.id))
-    local active, remaining = S.Active(item, now, row)
+    local active, remaining, aura = S.Active(item, now, row)
     if active then
-        return "active", count, remaining
+        local otherMeal = item.kind == "food" and aura ~= item.spell and aura ~= item.auras[2]
+        return "active", count, remaining, (otherMeal or row and row.auras) and aura or nil
     elseif not count then
         return "unknown"
     elseif count < 1 then
@@ -105,8 +107,15 @@ function S.Inspect(item, now, row)
     return "ready", count
 end
 
-local function enabled(profile, settings, item, boss, enemies)
-    local cfg = settings and settings.items and item.action and rawget(settings.items, item.action)
+-- The optional Jasnah pack exposes individual pre-pull controls. Respect
+-- these even when its native list is inactive (e.g. while leveling solo).
+local jasnahPrep = {
+    [13512] = "flask_of_supreme_power", [13454] = "arcane_elixir", [250337] = "crit_elixir",
+    [250341] = "mageblood_elixir", [6373] = "elixir_of_fire_power", [17708] = "elixir_of_frost_power",
+}
+local function enabled(profile, settings, item, boss, enemies, prep)
+    local action = item.action or prep
+    local cfg = settings and settings.items and action and rawget(settings.items, action)
     if
         cfg
         and (
@@ -170,9 +179,62 @@ local function canGainRage()
     return (high or current) <= 40
 end
 
+-- Follow the active priority's use_items conditions. A leveling player
+-- without the talent does not have to wait for an impossible proc.
+local wrath = { kind = "cooldown", id = 1326079 }
+local function talented(id)
+    local _, _, _, selected = F.GetTalentInfoByID(id)
+    return selected
+end
+
+local function burstReady(spec, now)
+    local burst = fight.policy.burst
+    if burst then
+        return F.ObservedAura("player", burst, false, now)
+            or burst == 11129 and F.ObservedAura("player", 28682, false, now)
+    elseif spec.key == "MAGE:fire" and talented(11095) then
+        local up, stacks = F.ObservedAura("target", 22959, true, now)
+        return up and stacks == 5
+    elseif spec.key == "MAGE:frost" and talented(400647) then
+        return F.ObservedAura("player", 400669, false, now) or F.ObservedAura("player", 400670, false, now)
+    elseif spec.key == "MAGE:arcane" then
+        local learned = talented(wrath.id) or plain(F.C_SpellBook.IsSpellKnown(wrath.id))
+        return not learned and not talented(400588)
+            or F.ObservedAura("player", 400589, false, now)
+            or learned and ns.Trackers.Read(wrath, now) == false
+    elseif spec.class == "ROGUE" and not registry.EffectiveSetting("cooldowns_without_snd_or_death_mark") then
+        local known = F.C_SpellBook.IsSpellKnown
+        local slice = plain(known(5171)) or plain(known(6774))
+        local mark = talented(1316709) or plain(known(1325758))
+        return not slice and not mark
+            or slice and (F.ObservedAura("player", 5171, false, now) or F.ObservedAura("player", 6774, false, now))
+            or mark and F.ObservedAura("target", 1325758, true, now)
+    end
+    return true
+end
+
+local function playerHealth()
+    if F.Known(F.KNOWN_HEALTH) then
+        local hp = F.UnitHealth("player")
+        return hp, hp * 100 / math.max(1, F.UnitHealthMax("player"))
+    end
+end
+
+local function safeForRune(hp, percent)
+    return hp ~= nil and hp >= 2500 and percent >= 70
+end
+
 local function combatPriority(item, spec, now, status)
     local kind, policy = item.kind, fight.policy
     local hp, percent, elapsed = fight.hp, fight.percent, fight.elapsed
+    if fight.hunterDelay and elapsed < fight.hunterDelay and (kind == "mana" or kind == "rune") then
+        return
+    end
+    if policy and spec.key == "PALADIN:retribution"
+        and (kind == "potion" or kind == "mana" or kind == "rune")
+        and elapsed < (registry.EffectiveSetting("delay_major_cds") or 0) then
+        return
+    end
     if kind == "heal" then
         if percent and percent <= fight.low then
             return 100, L["Health"]
@@ -182,7 +244,7 @@ local function combatPriority(item, spec, now, status)
             return 90, L["Energy"]
         end
     elseif kind == "rune" then
-        if fight.deficit >= 1500 and hp and hp >= 2500 and percent >= 70 and fight.restore then
+        if fight.deficit >= 1500 and safeForRune(hp, percent) and fight.restore then
             if policy and policy.runeAfter and elapsed < policy.runeAfter then
                 return
             end
@@ -210,12 +272,22 @@ local function combatPriority(item, spec, now, status)
     elseif percent and percent <= math.max(fight.low, 35) then
         return
     elseif kind == "mana" then
-        if fight.deficit >= 2250 and fight.restore and not fight.deferMana then
+        local restore = item.restorePct and fight.capacity * item.restorePct / 100 or item.restore or 2250
+        if fight.deficit >= restore and fight.restore and not fight.deferMana then
+            if policy and policy.manaWindow and not burstReady(spec, now) then
+                return
+            end
+            if policy and policy.manaBelow and fight.deficit * 100 <= fight.capacity * (100 - policy.manaBelow) then
+                return
+            end
+            if spec.key == "DRUID:feral" and (fight.capacity - fight.deficit >= 1400 or not fight.remains or fight.remains < 15) then
+                return
+            end
             return 85, L["Mana"]
         end
-    elseif not fight.boss or elapsed < 1 then
+    elseif not fight.boss then
         return
-    elseif kind == "armor" then
+    elseif kind == "armor" and elapsed >= 1 then
         if
             plain(F.UnitIsUnit("targettarget", "player"))
             or (plain(F.UnitThreatSituation("player", "target")) or 0) >= 2
@@ -223,17 +295,21 @@ local function combatPriority(item, spec, now, status)
             return 95, L["Defensives"]
         end
     elseif kind == "potion" and fight.plentiful then
+        local delay = fight.hunterDelay or item.target and 1 or policy and policy.delay or 1
+        if elapsed < delay then
+            return
+        end
         if item.target then
             if item.target == fight.target then
                 return 80, L["Boss"]
             end
-        elseif fight.reserve then
+        elseif fight.reserve or policy and not burstReady(spec, now) then
             return
         elseif spec.key == "DRUID:feral" then
             if ravagedAt and ravagedAt >= status.combatStart - 1 or elapsed >= 8 then
                 return 70, L["Frenzy"]
             end
-        elseif elapsed >= (policy and policy.delay or 1) then
+        else
             return 70, L["Damage"]
         end
     elseif kind == "rage" then
@@ -248,11 +324,10 @@ local function preparing(boss)
     local _, zone = F.IsInInstance()
     return (boss or F.IsInGroup() or zone == "party" or zone == "raid")
         and not F.IsResting()
-        and F.GetUnitSpeed("player") == 0
-        and not F.IsStealthed()
 end
 
 local function manaBudget(spec, policy, length)
+    fight.capacity = 0
     local power = plain(F.UnitPowerType("player"))
     if power == nil then
         return 0, false, false
@@ -269,6 +344,7 @@ local function manaBudget(spec, policy, length)
     if not current or not max or max <= 0 then
         return 0, cat, false
     end
+    fight.capacity = max
     local plentiful = current >= max * 0.6
     local deficit = max - current
     if policy then
@@ -296,15 +372,44 @@ end
 -- actually use. The ruby is conjured, so it has no shopping target.
 local ruby = { id = 8008, action = "mana_gem", level = 58 }
 
-local function reserveItem(profile, settings, spec, kind, now, status)
-    for _, row in ipairs(S.Plan(spec.key, status.packName)) do
-        local item = S.items[row.id]
-        if item.kind == kind and not item.target then
-            return S.Goal(profile.supplies, spec.key, row) > 0
-                and enabled(profile, settings, item, true, status.numTargets)
+-- Major Mana and the lower ranks, like Dark and Demonic Rune, have
+-- independent action controls. Filter before committing to a rank.
+local function combatEnabled(item)
+    local profile, status = Rekili.DB.profile, output.status
+    return enabled(profile, profile.specs[status.specID], item, fight.boss, status.numTargets)
+end
+
+local function bossEnabled(item)
+    local profile, status = Rekili.DB.profile, output.status
+    return enabled(profile, profile.specs[status.specID], item, true, status.numTargets)
+end
+
+local function reserveItem(profile, spec, kind, now, status)
+    for _, family in ipairs(S.Plan(spec.key, status.packName)) do
+        local top = S.items[family.id]
+        if top.kind == kind and not top.target then
+            local row, held = S.Rank(family, nil, nil, bossEnabled)
+            local item = S.items[row.id]
+            return held ~= false and S.Goal(profile.supplies, spec.key, row) > 0
                 and S.Inspect(item, now, row) == "ready"
         end
     end
+end
+
+-- Preview the same boss loadout as the HUD. A flask in the bag does
+-- not give the extra mana, and a rune on cooldown cannot fund the opener.
+function S.ManaFrom(spec, policy, now, runeSafe)
+    if not policy.withRune then
+        return policy.manaFrom
+    end
+    if runeSafe == nil then
+        runeSafe = safeForRune(playerHealth())
+    end
+    local rune = runeSafe and reserveItem(Rekili.DB.profile, spec, "rune", now, output.status)
+    if F.ObservedAura("player", 17627, false, now) then
+        return rune and policy.withBoth or policy.withWisdom
+    end
+    return rune and policy.withRune or policy.manaFrom
 end
 
 local function observeFight(spec, profile, settings, status, now, hostile, boss, low)
@@ -312,13 +417,18 @@ local function observeFight(spec, profile, settings, status, now, hostile, boss,
     local elapsed = now - status.combatStart
     local remains = policy and boss and (registry.TargetTimeLeft() or S.LearnedRemaining(spec, status.packName, now))
     local length = remains and elapsed + remains
-    fight.policy, fight.elapsed, fight.length = policy, elapsed, length
+    fight.policy, fight.elapsed, fight.length, fight.remains = policy, elapsed, length, remains
     fight.boss, fight.hostile, fight.low = boss, hostile, low
-    fight.hp, fight.percent, fight.target, fight.reserve, fight.deferMana = nil, nil, nil, false, false
-    if F.Known(F.KNOWN_HEALTH) then
-        fight.hp = F.UnitHealth("player")
-        fight.percent = fight.hp * 100 / math.max(1, F.UnitHealthMax("player"))
+    fight.hunterDelay = spec.class == "HUNTER" and policy and policy.delay
+    if fight.hunterDelay == 0 and elapsed < 5 then
+        -- Survival can open at range. Use the same lower bound as target.outside5.
+        local distance = F.LibRangeCheck:GetRange("target")
+        if distance and distance < 5 then
+            fight.hunterDelay = 5
+        end
     end
+    fight.target, fight.reserve, fight.deferMana = nil, false, false
+    fight.hp, fight.percent = playerHealth()
     if boss and F.UnitGUID("target") then
         local _, id = F.UnitCreatureType("target")
         fight.target = types[plain(id)]
@@ -334,17 +444,18 @@ local function observeFight(spec, profile, settings, status, now, hostile, boss,
         if policy.manaFrom or policy.attack then
             -- The second potion must fit. A late first estimate cannot
             -- retroactively give a 150 s fight two uses of a 120 s item.
-            local opener = policy.opener and length and length >= 135 and length <= 165 and remains >= 125
-            fight.reserve = policy.manaFrom
-                and not opener
-                and (not length or length >= policy.manaFrom)
-                and reserveItem(profile, settings, spec, "mana", now, status)
-            if fight.deficit >= 2250 and fight.plentiful and not fight.reserve then
+            -- Frost's second burn band is a single potion under Fingers of Frost.
+            local opener = S.UseOpener(policy, length) and (policy.window or remains >= 125)
+            local manaFrom = S.ManaFrom(spec, policy, now, safeForRune(fight.hp, fight.percent))
+            local long = manaFrom and (not length or length >= manaFrom)
+            fight.reserve = long and not opener
+                and reserveItem(profile, spec, "mana", now, status)
+            if fight.deficit >= 180 and fight.plentiful and not fight.reserve then
                 -- The damage potion and mana potion share a cooldown.
-                fight.deferMana = reserveItem(profile, settings, spec, "potion", now, status)
+                fight.deferMana = reserveItem(profile, spec, "potion", now, status)
             end
         elseif policy.rage then
-            fight.reserve = reserveItem(profile, settings, spec, "rage", now, status)
+            fight.reserve = reserveItem(profile, spec, "rage", now, status)
         end
     end
 end
@@ -377,46 +488,59 @@ function S.Advice(spec, now, out)
     end
     local hostile = plain(F.UnitCanAttack("player", "target")) and plain(F.UnitIsDeadOrGhost("target")) == false
     local boss = hostile and isBoss()
-    if not combat and (F.InCombatLockdown() or not preparing(boss)) then
-        return
+    local elixirsOnly = false
+    if not combat then
+        if F.InCombatLockdown() or F.GetUnitSpeed("player") ~= 0 or F.IsStealthed() then
+            return
+        end
+        -- Long-lived buffs also matter while leveling solo. A target
+        -- isn't required. Keep food, flasks and coatings for group preparation.
+        elixirsOnly = not preparing(boss)
     end
     local settings = profile.specs[status.specID]
     local low = registry.EffectiveSetting("healing_potion_health") or 25
     local pack = status.packName and rawget(profile.packs, status.packName)
     local jasnah = spec.class == "MAGE" and pack and pack.author == "Jasnah Mage"
+    local nativeItems = jasnah and not (Rekili.JasnahFrontier and Rekili.JasnahFrontier())
     if combat then
         observeFight(spec, profile, settings, status, now, hostile, boss, low)
     end
 
-    local best, reason, quantity, score = nil, nil, nil, 0
-    for _, row in ipairs(S.Plan(spec.key, status.packName)) do
-        local item = S.items[row.id]
-        local kind = item.kind
+    local best, reason, quantity, bestRow, score = nil, nil, nil, nil, 0
+    for _, family in ipairs(S.Plan(spec.key, status.packName)) do
+        local top = S.items[family.id]
+        local kind = top.kind
         local healing = kind == "heal"
-        -- Jasnah's APL already budgets its mana gems, runes and potions.
+        -- Standard Jasnah already budgets mana gems, runes and potions.
         -- Leave the native defensive lane authoritative whenever it is present.
         local allowed = healing and defense and spec.trackerOnly or not healing and potions
         if
             allowed
-            and (item.action ~= nil) == combat
-            and S.Goal(db, spec.key, row) > 0
-            and (not jasnah or kind == "explosive" or kind == "food" or kind == "weapon")
-            and enabled(profile, settings, item, boss, status.numTargets)
+            and not family.manual
+            and (top.action ~= nil) == combat
+            and (not elixirsOnly or kind == "elixir")
+            and S.Goal(db, spec.key, family) > 0
+            and (not nativeItems or not combat or kind == "explosive")
         then
+            local row, held = S.Rank(family, nil, nil, combat and combatEnabled)
+            local item = S.items[row.id]
             local priority, label = 1, L["Prepare"]
-            if combat then
+            local prep = jasnah and jasnahPrep[family.id]
+            if held == false or not combat and not enabled(profile, settings, item, boss, status.numTargets, prep) then
+                priority = nil
+            elseif combat then
                 priority, label = combatPriority(item, spec, now, status)
             end
             if priority and priority > score then
                 local state, count = S.Inspect(item, now, row)
                 if state == "ready" then
                     if not combat then
-                        return item, label, count
+                        return item, label, count, row
                     end
-                    best, reason, quantity, score = item, label, count, priority
+                    best, reason, quantity, bestRow, score = item, label, count, row, priority
                 end
             end
         end
     end
-    return best, reason, quantity
+    return best, reason, quantity, bestRow
 end

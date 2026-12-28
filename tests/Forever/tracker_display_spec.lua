@@ -147,6 +147,63 @@ describe("class tracker HUD", function()
         assert.equals(d, tip.owner)
     end)
 
+    it("shows a click-through supply tooltip and follows item changes even with the same icon", function()
+        local tip, S, F = watchTooltip(), H.ns.Supplies, H.ns.Facade
+        local create, clicks, motion = F.CreateFrame
+        F.CreateFrame = function(...)
+            local f = create(...)
+            function f:EnableMouse(enabled)
+                clicks, motion = enabled, enabled
+            end
+            function f:SetMouseClickEnabled(enabled)
+                clicks = enabled
+            end
+            function f:SetMouseMotionEnabled(enabled)
+                motion = enabled
+            end
+            return f
+        end
+        local item = S.items[13511]
+        S.Advice = function()
+            return item, "Buff", 1
+        end
+        d.Active, d.supplyNext = true, nil
+        S.Tick(d, out, now)
+        local hint = assert(d.supplyHint)
+        assert.is_false(clicks)
+        assert.is_true(motion)
+        hover(hint)
+        assert.equals(hint, tip.owner)
+        assert.equals("item:13511", tip.content)
+        assert.equals(S.Note(item), tip.body)
+        item = S.items[250343]
+        assert.equals(hint.texture, item.icon)
+        S.Tick(d, out, now + 0.3)
+        assert.equals("item:250343", tip.content)
+        hover(hint, "OnLeave")
+        assert.is_nil(tip.owner)
+        tip.empty = "item:250343"
+        hover(hint)
+        assert.equals(S.Name(item), tip.content)
+        assert.equals(S.Note(item), tip.body)
+        item = S.items[250934]
+        local status = H.Rekili.Engine.Output.status
+        H.ns.Trackers.Current = function()
+            return H.ns.Trackers.byKey["MAGE:fire"]
+        end
+        for i, pack in ipairs({ "Fire (wowsims.com)", "Frostfire (wowsims.com)" }) do
+            status.packName = pack
+            S.Tick(d, out, now + 0.3 + i * 0.3)
+            assert.equals("item:250934", tip.content)
+            assert.equals(S.Note(item, S.Timing("MAGE:fire", pack)), tip.body)
+        end
+        hover(hint, "OnHide")
+        assert.is_nil(tip.owner)
+        tip:SetOwner(d)
+        hover(hint, "OnHide")
+        assert.equals(d, tip.owner)
+    end)
+
     it("updates pooled effects and cooldowns, including when the client has no tooltip for an aura", function()
         local tip = watchTooltip()
         tip.missing = 400589

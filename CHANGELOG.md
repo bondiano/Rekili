@@ -2,6 +2,50 @@
 
 ## Unreleased
 
+### New
+
+### Changed
+
+### Fixed
+
+### Known issues
+
+### Upgrade notes
+
+## v1.5.0
+
+_Released 2026-12-28_
+
+Use `/rek buffs` to see which consumables are active without opening the raid checklist. The new panel stays visible in combat and works independently of potion recommendations.
+
+### Buff panel
+
+- A red cross marks a missing effect. Timers turn orange in the last minute. Hover over an icon to see the item name.
+- Drag the grip out of combat to move the panel. Click it to open `/rek raid`. Each profile remembers the position and whether the panel is on. Use `/rek buffs reset` to restore the default position.
+
+### Consumables and shopping
+
+- All 28 specializations can check for missing elixirs while standing still out of combat, even when playing solo. The shopping list counts interchangeable ranks toward the same goal.
+- Enable **Potions** in `/rek raid` or run `/rek set potions on`. The item beside your main action shows how many you have in your bags. Hover over it for the item tooltip.
+- Jasnah Mage 1.3.2 uses separate potion timings for Standard and Frontier. Hunter recommendations account for mana needs. Shadow (Wowhead) saves runes on short pulls, and Restoration Druids can plan around their own Innervate.
+
+### Rotation editor and combat predictions
+
+- Importing a rotation with no actions keeps your current rotation and edit history intact. Changing the selection while a delete prompt is open can no longer delete the wrong entry or list.
+- Incomplete `<?` and `>?` conditions report the line that needs fixing. Expressions such as `rage * rage` now read both values.
+- Switching targets or losing a nearby enemy no longer assigns combo points to the wrong cast.
+- Spell haste no longer shortens the predicted 1.5-second global cooldown for affected Hunter attacks, Distract, Holy Strike or Stormstrike.
+
+### Installation
+
+For WoW Forever 1.60.1, extract **Rekili-v1.5.0-forever.zip** into `_forever_/Interface/AddOns` with all 12 folders side by side. Open settings with `/rek`.
+
+## v1.4.0
+
+_Released 2026-12-26_
+
+Cumulative changes through Rekili v1.4.0
+
 - Open `/rek mage` for ten Jasnah priorities, including Scorch, Scorch AoE, Frostfire and Frost without Winter’s Chill. Choose Arcane stacks and filler, tune mana safeguards, and manage AoE, threat and school immunities.
 - Jasnah uses Frontier priorities and the closest talent build by default. Existing manual choices and explicit opt-outs are preserved. Use `/rek mage frontier off` for standard priorities.
 - Mage alerts now appear on the main Rekili display. The separate Mage display and its controls have been removed. Configure reminders with `/rek mage hints`. Water offers remain opt-in and players confirm their own trades.
@@ -47,11 +91,6 @@
 - The automatic selection for Mage 32/16/3 now picks Jasnah Arcane/Pyroblast. Explicit pack choices are preserved.
 
 ### Fixed
-
-- Importing a source with no actions leaves your rotation and edit history intact. A pending delete confirmation cannot remove a different entry or list if you change the selection.
-- An unfinished `<?` or `>?` condition reports an error on its own line. Expressions such as `rage * rage` now read both resource values.
-- Switching targets or losing a nearby enemy no longer attributes combo points to the wrong cast.
-- Spell haste no longer shortens the 1.5-second global cooldown of affected Hunter attacks, Distract, Holy Strike or Stormstrike.
 
 - Jasnah Arcane/Pyroblast now recommends and prices rank 1 Fireball when higher ranks are trained. Power Overwhelming on the player makes Mage spells free in both current and predicted resource calculations.
 - Arcane Blast crystals and recommendations now use the same charges. The paired buff and debuff count once, even when the cast event arrives late.

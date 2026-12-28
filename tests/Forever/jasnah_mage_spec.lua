@@ -576,6 +576,22 @@ describe("Jasnah Mage", function()
         assert.are.equal("evocation", update(H))
     end)
 
+    it("lets a leveling mage spend a lower rank before a Major restore would fit", function()
+        local H = boot(mage.Frost.character(), FROST)
+        H.ctl.itemCount[3827], H.ctl.itemUsable[3827] = 2, true
+        H.Fire("BAG_UPDATE_DELAYED")
+        H.Rekili:FireToggle("potions", "on")
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        local state, scripts = H.Rekili.State, H.Rekili.Scripts
+        state.reset("Primary", true)
+        state.boss, state.target.time_to_die = true, 55
+        state.mana.current, state.mana.lo, state.mana.hi, state.mana.max = 1000, 1000, 1000, 2000
+        assert.is_false(scripts:CheckScript((line(H, FROST, "major_mana_potion"))))
+        assert.is_true(scripts:CheckScript((line(H, FROST, "mana_potion"))))
+        assert.is_true(H.Rekili.Class.abilities.mana_potion.usable)
+        assert.are.same({}, H.errors)
+    end)
+
     it("reserves mana on a long or unknown fight and uses spell power during a short burn", function()
         local H, state, passes = supplies({ 250937, 13444 }, 6500, 4500)
         update(H)
@@ -611,6 +627,29 @@ describe("Jasnah Mage", function()
         H.ctl.auras.player.HELPFUL = { { spellId = 1252558, expirationTime = H.ctl.now + 200 } }
         H.Fire("UNIT_AURA", "player")
         assert.are.equal("fire_blast", update(H))
+    end)
+
+    it("shows only the actual consumable ranks when Jasnah groups their auras", function()
+        local H = boot(mage.Frost.character(), FROST)
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        H.FontMetrics(6, 14)
+        H.ctl.auras.player.HELPFUL = {
+            { spellId = 17628, expirationTime = H.ctl.now + 4000 },
+            { spellId = 11390, expirationTime = H.ctl.now + 35 },
+            { spellId = 1250948, expirationTime = H.ctl.now + 100 },
+        }
+        H.Fire("UNIT_AURA", "player")
+        H.Rekili:CmdLine("buffs on")
+        local panel = assert(H.env.RekiliBuffPanel)
+        local active = {}
+        for i = 1, panel.count do
+            local cell = panel.cells[i]
+            if cell.state == "active" then
+                active[cell.tipItem] = cell.clock:GetText()
+            end
+        end
+        assert.same({ [13512] = "1:06:40", [9155] = "0:35", [250341] = "1:40" }, active)
+        assert.same({}, H.errors)
     end)
 
     it("prepares missing boss buffs from bags, keeps other flasks and never suggests elixirs in combat", function()
@@ -804,6 +843,7 @@ describe("Jasnah Frontier damage priorities", function()
     end)
     it("keeps mana items, Elixirs and recovery outside the damage cue", function()
         local H = frontier(supplies({ 8008, 13444, 20520, 12662, 13512 }, 1200, 4800))
+        assert.is_true(H.Rekili.JasnahFrontier())
         assert.equals("arcane_wrath", update(H))
         H.ctl.distance.target = 8
         H.Rekili.State:AddToHistory(400574)

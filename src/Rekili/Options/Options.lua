@@ -312,7 +312,7 @@ do
                 enabled = true,
                 minimapIcon = false,
                 trackers = { enabled = true, profiles = {} },
-                supplies = { hours = 2, includeAlts = false, goals = {} },
+                supplies = { hours = 2, includeAlts = false, buffPanel = false, goals = {} },
                 screenshot = true,
 
                 -- the action bar glow (UI/BarGlow.lua): one global setting, off until the player turns it on

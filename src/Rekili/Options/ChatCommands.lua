@@ -75,6 +75,7 @@ local commandHandlers = {
     shop     = function () ns.Supplies.Open( "shop" ) end,
     shopping = function () ns.Supplies.Open( "shop" ) end,
     raid     = function () ns.Supplies.Open( "raid" ) end,
+    buffs    = function ( _, args ) ns.Supplies.BuffPanelCommand( args[2] ) end,
     supplies = function ( _, args ) ns.Supplies.Open( args[2] == "raid" and "raid" or "shop" ) end,
     log      = function ( _, args ) ns.RotationLog.Command( args[2] ) end,
     plan     = function () ns.Supplies.OpenStrategy() end,
@@ -591,6 +592,7 @@ function Rekili:DisplayChatCommandList( list )
         self:Print( getOtherCommandsChunk() )
         self:Print( L["Use /rek log, /rek log on, /rek log off or /rek log clear."] )
         self:Print( L["Use /rek shop to plan purchases and /rek raid to check your consumables."] )
+        self:Print( L["/rek buffs [on|off|reset] toggles the food and elixir timers or resets the panel's position."] )
         self:Print( L["/rek queue [on|off|100-400] for the spell queue cue, /rek mage for Mage controls."] )
         self:Print( L["/rek plan for encounter timing, /rek review for the last fight, /rek train for practice."] )
         self:Print( L["/rek why explains the current pick. /rek perf [on/off] reports performance."] )

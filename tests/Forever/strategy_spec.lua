@@ -81,6 +81,20 @@ describe("personal encounter planning", function()
         assert.is_nil(S.PowerCooldown(spec))
     end)
 
+    it("counts the early Survival weave potion against the same deadline as the HUD", function()
+        H.ns.Trackers.Current = function()
+            return H.ns.Trackers.byKey["HUNTER:survival"]
+        end
+        for _, name in ipairs(S.rotations["HUNTER:survival"]) do
+            H.Rekili.Engine.Output.status.packName = name
+            local f = S.OpenStrategy()
+            f.seconds = 140
+            f.back:GetScript("OnClick")(f.back)
+            assert.equals(125, f.seconds)
+            assert.equals(name == "Survival (wowsims.com)" and 2 or 1, f.potions, name)
+        end
+    end)
+
     it("allows healer policies without a rotation but excludes unknown damage packs", function()
         db.learnTiming = true
         H.Rekili.Engine.Output.status.packName = nil

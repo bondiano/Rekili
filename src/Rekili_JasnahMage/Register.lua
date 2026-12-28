@@ -11,7 +11,7 @@ if class ~= "MAGE" then
 end
 
 local SHARE_FORMAT = "Rekili:1"
-local DEFAULT_VERSION = 20261225002
+local DEFAULT_VERSION = 20261228001
 local registered = false
 
 local function mutePackBanners()
@@ -121,7 +121,7 @@ local function registerClosest(kit)
         if pack.build then
             local row = { pack = pack, points = points(pack.build) }
             if pack.id == "jasnah-mage-frost-9-5-37" then
-                -- Frontier puts two more points into Frost Channeling.
+                -- Frontier also recognizes the 12/3/36 Incineration variant.
                 row.alternate = points("203205-3-053500031121331251")
             elseif pack.name == addon.arcaneFireName then
                 arcaneFire = pack

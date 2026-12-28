@@ -42,13 +42,23 @@ Use `/rek why` to see the rule and cost of the current Primary recommendation. `
 
 ## Consumables and shopping
 
+Use `/rek buffs` or **Buff panel** in `/rek raid` to toggle a small panel that stays visible in combat. Drag the left grip out of combat to move it, or click the grip to open the raid checklist. `/rek buffs reset` restores the default position. The panel starts off and remembers your choice and position per profile.
+
+The icons follow your active specialization and rotation. Hover for the item name. Timers turn orange in the last minute. A red cross marks a missing effect, `...` means you are still eating, `+` means the buff is active without a known timer and `?` means its status is unknown. Use **Skip** in the raid checklist to hide an item for the selected duration. **Potions** controls recommendations separately.
+
 Open **Consumables** in the tracker workshop or use `/rek shop` out of combat. Choose a class, specialization and a one-, two- or three-hour session. Browsing leaves your active rotation alone. The quantities are editable starting points. Use **+**, **−** or type a quantity and press Enter. Zero skips the item in that preset. **Reset** restores the selected specialization and duration.
 
 **Missing only** shows shortages. **Copy list** selects the missing names and quantities for Ctrl+C or Cmd+C. Click an item to select just its name for auction search. Automatic opening at the auction house is optional. Rekili never bids or buys.
 
 Bag counts update when your inventory changes. Bank and mail use the last readings taken while each was open. A question mark means no complete reading is available. A plus after a count means the mailbox was only partly loaded. Unpaid cash-on-delivery mail is excluded. **Include alts** uses saved counts for other characters of the same faction and realm. Revisit their bank and mailbox after moving stock.
 
-Use `/rek raid` for the current character's effects, timers, bag counts and item timing. The planner closes in combat. **Potions** starts off by default. Turn it on in the planner or run `/rek set potions on` to see an extra item beside the primary action. Pre-pull reminders require a group, a dungeon, a raid or a boss target. Combat hints check the items actually in your bags and their current usability. **Defensives** controls healing. The main rotation keeps priority, including Jasnah's existing mana budget. Skipping a planner entry leaves explicit actions in your own rotation intact.
+Use `/rek raid` for the current character's effects, timers, bag counts and item timing. The planner closes in combat. **Potions** starts off by default. Turn it on in the planner or run `/rek set potions on`. Look immediately left of the primary action and hover the bottle for its item tooltip. The number is the count in your bags. The icon lets clicks pass through.
+
+All 28 specializations can see missing elixirs while standing still out of combat, even solo with no target. Healers use the tracker. Other preparation reminders require a group, a dungeon, a raid or a boss target. One stock target covers all ranks of the effect. The active rotation selects the relevant spell schools and potion timing. Situational items appear in the planner when carried. See [all 43 combat rotations and five healer profiles](docs/research/forever-class-consumables.md), [the Hunter guide](docs/research/forever-hunter-consumables.md) and [the December 28 simulation results](docs/research/2026-12-28-forever-resim.md) (Russian).
+
+Jasnah uses separate potion timings for Standard and Frontier. Shadow (Wowhead) saves runes on short pulls. Restoration Druids can plan around their own Innervate. See the [Jasnah, Shadow and Druid healing simulations](docs/research/2026-12-28-forever-exact.md) (Russian).
+
+Combat hints check the items actually in your bags and their current usability. **Defensives** controls healing. The main rotation keeps priority, including Jasnah's existing mana budget. Skipping a planner entry leaves explicit actions in your own rotation intact.
 
 Open `/rek plan` to compare fight lengths in 15-second steps and see the earliest shared potion timings. Mages who know Arcane Power can see how many full uses fit alongside those potions with and without the five-piece Manaflare bonus. This preview leaves equipment and priorities alone.
 
@@ -74,7 +84,7 @@ The bundled `Rekili_JasnahMage` module contains our [Frost](https://www.wowhead.
 
 In `Jasnah Arcane/Pyroblast 32/16/3`, an amber bar beside the first icon stays visible while you channel Arcane Missiles. Its five sections show time remaining. Wait for the bar to disappear before starting the next cast if you can stand still. To see Mana Gem recommendations while Potions is off, set Mana Gem → Require Toggle to Cooldowns in the Arcane item settings.
 
-With standard Jasnah priorities, enable **Potions** to suggest missing flask and elixir buffs before a boss and usable items during combat. An early Mana Ruby starts the shared cooldown. Dark Rune and Demonic Rune take priority over smaller gems when health is visible and at least 70% and 2,500 HP. Skip the rune if you expect incoming damage. The packs reserve potions for mana on long fights and can suggest spell power during a short burst or against an elemental. [Mage log analysis and simulation results (Russian)](docs/research/2026-12-24-forever-mage.md)
+Jasnah Frontier shows consumables beside the primary action with **Potions** enabled. With standard Jasnah priorities, enable **Potions** to suggest missing flask and elixir buffs before a boss and usable items during combat. An early Mana Ruby starts the shared cooldown. Dark Rune and Demonic Rune take priority over smaller gems when health is visible and at least 70% and 2,500 HP. Skip the rune if you expect incoming damage. The packs reserve potions for mana on long fights and can suggest spell power during a short burst or against an elemental. [Mage log analysis and simulation results (Russian)](docs/research/2026-12-24-forever-mage.md)
 
 After a boss kill or wipe with this pack, a private window opens once you leave combat. It shows your damage across all targets divided by encounter time, a cast timeline and up to two suggestions for the next pull. If the meter cannot be matched to the fight, DPS stays blank. Select **Details** for more timings. Early missile stops are measured against the channel timer and can reflect latency or movement. Check the combat log to confirm hits.
 

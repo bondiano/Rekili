@@ -6,19 +6,21 @@ local theme = ns.RotationEditorTheme
 local ui, ink, fmt = theme.controls, theme.colors, string.format
 local panel
 
-local function recommendation(policy, seconds)
+local function recommendation(spec, policy, seconds)
     if not policy then return L["Follow your own priority for this encounter."] end
     if policy.tank then return L["Keep the defensive potion ready while tanking."] end
     if policy.tea then return fmt(L["Use tea at %d energy or less."], policy.tea) end
     if policy.rage then return fmt(L["Rage potion from %d s at 40 rage or less."], policy.rage) end
-    if policy.remaining then
-        return seconds <= policy.remaining and L["Use a damage potion during burst if mana allows."]
-            or fmt(L["Save for mana. Consider damage in the final %d s."], policy.remaining)
+    if policy.window and policy.gem and (seconds < policy.manaFrom or S.UseOpener(policy, seconds)) then
+        return S.TimingNote(S.items[250937], policy)
     end
-    if policy.opener and seconds >= 135 and seconds <= 165 then
+    if S.UseOpener(policy, seconds) then
         return L["Early damage potion, then mana if needed."]
     end
-    if policy.manaFrom and seconds >= policy.manaFrom or policy.saveThrough and seconds > policy.saveThrough then
+    if policy.earlyFrom and policy.saveThrough then
+        return S.TimingNote(S.items[13444], policy)
+    end
+    if policy.manaFrom and seconds >= S.ManaFrom(spec, policy, F.GetTime()) or policy.saveThrough and not policy.attack and seconds > policy.saveThrough then
         return L["Keep the shared potion cooldown for mana."]
     end
     if policy.attack or policy.manaFrom then
@@ -55,7 +57,8 @@ end
 local function update(f)
     local s, h = f.seconds, f.history
     f.length:SetText(fmt("%d:%02d", math.floor(s / 60), s % 60))
-    f.hint:SetText(recommendation(S.Timing(f.spec.key, f.pack), s))
+    local policy = S.Timing(f.spec.key, f.pack)
+    f.hint:SetText(recommendation(f.spec, policy, s))
     f.back:SetEnabled(s > 5)
     f.more:SetEnabled(s < 3600)
     local db = Rekili.DB.profile.supplies
@@ -67,11 +70,11 @@ local function update(f)
     f.drain:SetText(h.drain and fmt(L["Median net mana change per kill  %+.0f%%"], -h.drain)
         or L["No comparable mana readings."])
     f.gear:SetShown(f.power ~= nil)
-    -- Earliest potion at 1s, strictly before the end. Use the same time
-    -- origin on both tracks so a change of gear only moves the power bars.
-    f.potions = 1 + math.floor((s - 2) / 120)
+    -- Count only uses strictly before the end of the encounter.
+    local first = policy and (policy.rage or policy.delay) or 1
+    f.potions = math.max(0, 1 + math.floor((s - first - 1) / 120))
     f.potionTitle:SetText(fmt(L["Shared potion cooldown  ·  %d possible uses"], f.potions))
-    plot(f.potionRail, f.potionBars, s, f.potions, 1, 120, 0, ink.seriesB)
+    plot(f.potionRail, f.potionBars, s, f.potions, first, 120, 0, ink.seriesB)
     f.title:SetShown(f.power ~= nil)
     f.rail:SetShown(f.power ~= nil)
     if f.power then

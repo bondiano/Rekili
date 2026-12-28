@@ -177,6 +177,23 @@ end
 
 local function spellPotion(key, item, spell, duration, creature)
     local aura = { id = spell, duration = duration, max_stack = 1 }
+    local items, spells = { item }, { spell }
+    -- Jasnah spends this action in the APL. Lower ranks must go through
+    -- the same resource and burst checks as the level 55 bottle.
+    if file == "MAGE" and key == "major_spellblasting_potion" then
+        items = { item, 250936, 250935, 250934, 250933, 250932 }
+        aura.copy = { 1251931, 1251924, 1251923, 1251922, 1251919 }
+        spells = { spell, unpack(aura.copy) }
+    end
+    local function best()
+        if #items > 1 then
+            local id, have = inBags(items, true)
+            if have then
+                return id
+            end
+        end
+        return item
+    end
     if file ~= "MAGE" then
         aura.cdm = false
     end
@@ -195,13 +212,15 @@ local function spellPotion(key, item, spell, duration, creature)
         cast = 0,
         cooldown = 120,
         gcd = "off",
-        copy = { spell },
+        copy = spells,
         -- Resolve bag items on demand, like the mana restores below. A numeric
         -- item would be polled on every cooldown event even with empty bags.
-        item = function()
-            return item
-        end,
-        items = { item },
+        item = best,
+        items = items,
+        texture = #items > 1 and C_Item.GetItemInfoInstant and function()
+            local _, _, _, _, icon = C_Item.GetItemInfoInstant(best())
+            return icon or 0
+        end or nil,
         bagItem = true,
         startsCombat = false,
         toggle = "potions",
@@ -210,7 +229,7 @@ local function spellPotion(key, item, spell, duration, creature)
         supplyHint = file ~= "MAGE",
         nobuff = key,
         usable = function()
-            return readyInBags(item) and (not creature or target.creature_type == creature)
+            return readyInBags(best()) and (not creature or target.creature_type == creature)
         end,
         handler = effect(),
         now = effect(15),
@@ -430,7 +449,8 @@ local function consume(key, items, cooldown, name, spells, mids, spreads, worn, 
             if pool then
                 local r = byItem[item] or 1
                 local regen = (pool.active_regen or 0) * (regenSeconds or 0)
-                if pool.hi + mids[r] + spreads[r] + regen > pool.max then
+                local amount = mids[r] or pool.max / 5
+                if pool.hi + amount + spreads[r] + regen > pool.max then
                     return false, "would waste mana"
                 end
             end
@@ -439,12 +459,12 @@ local function consume(key, items, cooldown, name, spells, mids, spreads, worn, 
 
         now = spells and function()
             local r = bySpell[cast_id] or 1 -- luacheck: ignore 113 (the `now` context's read, Families/Now.lua)
-            gain(mids[r], "mana", spreads[r])
+            gain(mids[r] or mana.max / 5, "mana", spreads[r]) -- luacheck: ignore 113 (the cast's mana pool)
             holdOthers(key, setCooldown, lockCooldown) -- luacheck: ignore 113 (the context's verb)
         end or nil,
         handler = spells and function()
             local r = byItem[(best())] or 1
-            gain(mids[r], "mana")
+            gain(mids[r] or mana.max / 5, "mana") -- luacheck: ignore 113 (the simulation's mana pool)
             holdOthers(key, setCooldown, lockCooldown) -- luacheck: ignore 113 (the context's verb)
         end or nil,
     })
@@ -457,15 +477,17 @@ end
 -- the Archmage's 18385 500 +- 125, its item's on-use 300 s (db.json).
 consume("major_mana_potion", { 13444 }, 120, nil, 17531, 1800, 450, nil, 5)
 if usesMana then
-    -- Separate fallback for priorities that allow lower ranks. Superior and Combat use the same spell.
+    -- Superior and Combat share a spell, as do Lesser and Full Moonshine.
+    -- Restored has no fixed midpoint (false). It gives 20% of maximum
+    -- mana at use time, with no spread.
     consume(
         "mana_potion",
-        { 13443, 18841, 6149 },
+        { 13443, 18841, 282013, 6149, 3827, 3385, 1072, 2455 },
         120,
         "Mana Potion",
-        { 17530, 17530, 11903 },
-        { 1200, 1200, 800 },
-        { 300, 300, 100 },
+        { 17530, 17530, 1312702, 11903, 2023, 438, 438, 437 },
+        { 1200, 1200, false, 800, 520, 320, 320, 160 },
+        { 300, 300, 0, 100, 65, 40, 40, 20 },
         nil,
         5
     )

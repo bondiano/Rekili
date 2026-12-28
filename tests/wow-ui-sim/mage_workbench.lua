@@ -1,4 +1,5 @@
 local function advance()
+    Rekili:TestSettleSpec()
     for _ = 1, 10 do
         A_Admin.AdvanceTime(0.05)
     end
@@ -17,9 +18,11 @@ test("Jasnah Mage opens all controls and reuses the panels without enabling trad
     assertEquals(nil, f.tabs.hud)
     f.tabs.rotation:Click()
     f.pages.rotation.closest:Click()
+    Rekili:TestSettleSpec()
     A_Admin.AdvanceTime(0.35)
     assertTrue(_G.RekiliJasnahDB.nearest)
     f.pages.rotation.auto:Click()
+    Rekili:TestSettleSpec()
     A_Admin.AdvanceTime(0.35)
     assertEquals(false, _G.RekiliJasnahDB.nearest)
     Rekili:CmdLine("mage spec arcanefire")

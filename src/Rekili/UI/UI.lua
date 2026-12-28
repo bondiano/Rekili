@@ -1370,7 +1370,9 @@ do
 
         local current = ns.Trackers.Current()
         local trackerOnly = current and current.trackerOnly and ns.Trackers.Enabled()
-        Rekili.Engine.observerSpecID = profile.enabled and trackerOnly and Status.specID or nil
+        -- A pinned supply panel can be the only consumer of healer observations.
+        local observe = trackerOnly or current and current.trackerOnly and profile.supplies.buffPanel
+        Rekili.Engine.observerSpecID = profile.enabled and observe and Status.specID or nil
         if profile.enabled and ( specEnabled or trackerOnly ) then
             for i, display in pairs( profile.displays ) do
                 if display.enabled and ( not trackerOnly or i == "Primary" ) then

@@ -74,13 +74,17 @@ local function showTooltip(b)
         local set = item and GameTooltip.SetItemByID or GameTooltip.SetSpellByID
         shown = set(GameTooltip, id) and GameTooltip:NumLines() > 0
         if shown and (item or hasDescription()) then
+            if b.tipNote then
+                GameTooltip_AddNormalLine(GameTooltip, b.tipNote, true)
+                GameTooltip:Show()
+            end
             return
         end
         if not item then
             body = description(F.C_Spell.GetSpellDescription(id))
         end
     end
-    body = body or (effect and ns.Trackers.EffectDescription(effect, _G.GetLocale() == "ruRU"))
+    body = body or b.tipNote or (effect and ns.Trackers.EffectDescription(effect, _G.GetLocale() == "ruRU"))
     if not shown or (body and GameTooltip:NumLines() > 1) then
         if not title and spell and spell > 0 then
             local info = F.C_Spell.GetSpellInfo(spell)
@@ -99,16 +103,16 @@ end
 
 -- A stationary cursor can see a new recommendation or a different pooled aura.
 -- Compare the IDs, since both the record and the artwork can stay the same.
-function Tips.Bind(b, spell, item, title, effect, instance, count)
+function Tips.Bind(b, spell, item, title, effect, instance, count, note)
     if b.showingDiagnostic and not Rekili.Pause then
         hideTooltip(b)
     end
     if b.tipSpell == spell and b.tipItem == item and b.tipTitle == title
-        and b.tipEffect == effect and b.tipInstance == instance and b.tipCount == count then
+        and b.tipEffect == effect and b.tipInstance == instance and b.tipCount == count and b.tipNote == note then
         return
     end
     b.tipSpell, b.tipItem, b.tipTitle = spell, item, title
-    b.tipEffect, b.tipInstance, b.tipCount = effect, instance, count
+    b.tipEffect, b.tipInstance, b.tipCount, b.tipNote = effect, instance, count, note
     if GameTooltip:GetOwner() == b then
         showTooltip(b)
     end

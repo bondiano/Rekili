@@ -11,6 +11,7 @@ simulator=$(realpath "$simulator")
 archive=$1
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
+failed=0
 
 run_suite() {
     class=$1
@@ -34,9 +35,25 @@ run_suite() {
     tests="$root/AddOns/$addon/tests"
     mkdir "$tests"
     cp tests/wow-ui-sim/"$suite"_*.lua "$tests/"
-    "$simulator" --addons-path "$root/AddOns" --session-wtf-path "$root/WTF" \
-        --no-saved-vars --class "$class" run-tests "$addon"
+    # A failed suite must not prevent the other class from being exercised.
+    log="$root/run.log"
+    if ! "$simulator" --addons-path "$root/AddOns" --session-wtf-path "$root/WTF" \
+        --no-saved-vars --class "$class" run-tests "$addon" > "$log" 2>&1; then
+        failed=1
+    fi
+    cat "$log"
+    # run-tests can exit successfully after an error in a background callback.
+    if grep -Eq '^Lua error:|^(Failed during loading|Loaded with Lua errors during loading|Load failures): [1-9]|^\[handler-budget-error\]' "$log"; then
+        echo "$class: wow-ui-sim reported a runtime or loading error" >&2
+        failed=1
+    fi
+    expected=$(awk '/^test\(/ { count++ } END { print count+0 }' "$tests"/*.lua)
+    if [ "$expected" -eq 0 ] || ! grep -Eq "^$expected tests?, " "$log"; then
+        echo "$class: missing or incomplete test results (expected $expected tests)" >&2
+        failed=1
+    fi
 }
 
 run_suite Mage Rekili_JasnahMage mage MageAuraCatalog.lua
 run_suite Priest Rekili_Priest priest PriestSpellCatalog.lua
+exit "$failed"

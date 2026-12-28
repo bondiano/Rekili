@@ -15,6 +15,7 @@ local function find(widget, matches)
 end
 
 local function editor()
+    Rekili:TestSettleSpec()
     A_Admin.AdvanceTime(0.05)
     local window = _G.RekiliRotationEditor
     assert(window and window:IsShown(), "Rotation editor window is missing")
@@ -187,6 +188,7 @@ test("Rotation editor changes a copy, restores its condition, and builds a playa
         A_Admin.LearnSpell(133)
         A_Admin.LearnSpell(11366)
         A_Admin.FireEvent("SPELLS_CHANGED")
+        Rekili:TestSettleSpec()
         A_Admin.SetPlayerPower(5000, 5000, 0)
         A_Admin.SetTarget("Training Dummy", 60, 1, true)
         A_Admin.AdvanceTime(6)
@@ -225,6 +227,7 @@ test("Rotation editor changes a copy, restores its condition, and builds a playa
     A_Admin.FireEvent("SPELLS_CHANGED")
     if active then
         Rekili:ActivatePack(source.spec, active)
+        Rekili:TestSettleSpec()
     end
     if newName then
         db.packs[newName] = nil

@@ -95,6 +95,22 @@ describe("custom tracker observations", function()
         assert.is_nil(engine.observerSpecID)
         local now = observe(H, "player", "HELPFUL", CUSTOM)
         assert.is_nil(H.ns.Trackers.Read(boon, now))
+        H.FontMetrics(6, 14)
+        H.Rekili:CmdLine("buffs on")
+        assert.equals(engine.Output.status.specID, engine.observerSpecID)
+        now = observe(H, "player", "HELPFUL", 1249927)
+        local panel = assert(H.env.RekiliBuffPanel)
+        panel:GetScript("OnUpdate")(panel, 1)
+        local meal
+        for i = 1, panel.count do
+            if panel.cells[i].item.kind == "food" then
+                meal = panel.cells[i]
+            end
+        end
+        assert.equals("0:12", meal.clock:GetText())
+        assert.is_false(H.ns.Trackers.Enabled())
+        H.Rekili:CmdLine("buffs off")
+        assert.is_nil(engine.observerSpecID)
         config.enabled = true
         H.Rekili:UpdateDisplayVisibility()
         assert.equals(engine.Output.status.specID, engine.observerSpecID)

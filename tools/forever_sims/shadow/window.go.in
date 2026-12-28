@@ -1,0 +1,104 @@
+// Built as a Go overlay in sim/core. No changes to WoWSims spell mechanics.
+package core
+
+import "time"
+
+const (
+	pain    = 10894
+	plague  = 19280
+	blast   = 10947
+	flay    = 18807
+	embrace = 15286
+	death   = 1309636
+)
+
+// openerSteps is generated from sequence ... :spell:spell in Shadow (Wowhead).
+type shadowWindow struct {
+	step     int
+	last     int32
+	painCast bool
+	closed   bool
+}
+
+func (w *shadowWindow) waiting(t time.Duration) bool {
+	return t > 0 && t < 15*time.Second && !w.closed && w.step < len(openerSteps) &&
+		(w.step > 0 || (t <= 3*time.Second && !w.painCast))
+}
+
+func (w *shadowWindow) closeIfLate(plagueCD, gcd time.Duration) {
+	if w.step == 1 && plagueCD > gcd {
+		w.closed = true
+	}
+}
+
+// Called by applyEffects, including resisted casts. Selecting or queuing a spell,
+// or failing to pay its cost, cannot advance the window.
+func (w *shadowWindow) confirm(t time.Duration, id int32) {
+	switch id {
+	case 10901, 15473, pain, plague, blast, death, embrace, flay:
+		if w.waiting(t) && openerSteps[w.step] == id {
+			w.step++
+		}
+		if id == pain && t >= 0 {
+			w.painCast = true
+		}
+		w.last = id
+	}
+}
+
+func (r *APLRotation) shadowAllowed(sim *Simulation, i int, a *APLAction) bool {
+	u := r.unit
+	if u.CurrentHealth() <= 0 {
+		panic("Shadow priest died")
+	}
+	if len(r.priorityList) != len(r.shadowRows) {
+		panic("WoWSims dropped a Shadow action")
+	}
+	row := r.shadowRows[i].Notes
+	if row == "shield" {
+		return u.CurrentHealthPercent() <= .50
+	}
+	if row == "advisor" || row == "shadowform" {
+		return true
+	}
+	w := &r.shadow
+	t := sim.CurrentTime
+	// The first post-pull recommendation is at the first positive instant.
+	if t <= 0 {
+		return row == "pull"
+	}
+	if row == "pull" {
+		return false
+	}
+	if w.step == 1 && !w.closed {
+		w.closeIfLate(u.GetSpell(ActionID{SpellID: plague}).TimeToReady(sim), u.GCD.TimeToReady(sim))
+	}
+	spell := castSpellOf(a.impl)
+	if w.waiting(t) {
+		return row == "opener" && spell.SpellID == openerSteps[w.step]
+	}
+	switch row {
+	case "opener":
+		return false
+	case "finish":
+		if t >= 15*time.Second || w.step != len(openerSteps) {
+			return false
+		}
+		if spell.SpellID == flay {
+			return len(sim.Encounter.ActiveTargetUnits) == 1 && w.last == blast
+		}
+		target := a.impl.(*APLActionCastSpell).target.Get()
+		return target != u.CurrentTarget && spell.Dot(u.CurrentTarget).IsActive() &&
+			!spell.Dot(target).IsActive() && sim.GetRemainingDuration() >= spell.Dot(target).Duration/2
+	case "default":
+		switch spell.SpellID {
+		case pain, plague:
+			return !spell.Dot(u.CurrentTarget).IsActive()
+		case embrace:
+			return !spell.RelatedAuraArrays.AnyActive(u.CurrentTarget)
+		case blast, death, flay:
+			return true
+		}
+	}
+	panic("unmapped Shadow row " + row)
+}

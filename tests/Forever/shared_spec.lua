@@ -814,6 +814,27 @@ describe("shared content", function()
         end
     end)
 
+    it("uses the highest usable Spellblasting rank in a mage priority", function()
+        load({ "Consumables" }, "MAGE")
+        local potion = all.abilities.major_spellblasting_potion
+        assert.is_false((potion.usable()))
+        for _, row in ipairs({
+            { 250932, 1251919 },
+            { 250933, 1251922 },
+            { 250934, 1251923 },
+            { 250935, 1251924 },
+            { 250936, 1251931 },
+            { 250937, 1251932 },
+        }) do
+            bags[row[1]] = 2
+            assert.are.equal(row[1], potion.item())
+            assert.is_true((potion.usable()))
+            assert.are.equal(potion, all.abilities[row[2]])
+        end
+        usableAnswer = SECRET
+        assert.is_false((potion.usable()))
+    end)
+
     it("keeps lower mana potions separate and credits each rank by item and observed spell", function()
         load({ "Consumables" }, "MAGE")
         local a = all.abilities.mana_potion
@@ -830,7 +851,16 @@ describe("shared content", function()
         setfenv(a.now, env)
         assert.are.equal("potions", a.toggle)
         assert.is_false((a.usable()))
-        for _, row in ipairs({ { 6149, 11903, 800, 100 }, { 18841, 17530, 1200, 300 }, { 13443, 17530, 1200, 300 } }) do
+        for _, row in ipairs({
+            { 2455, 437, 160, 20 },
+            { 1072, 438, 320, 40 },
+            { 3385, 438, 320, 40 },
+            { 3827, 2023, 520, 65 },
+            { 6149, 11903, 800, 100 },
+            { 282013, 1312702, 1600, 0 },
+            { 18841, 17530, 1200, 300 },
+            { 13443, 17530, 1200, 300 },
+        }) do
             local item, spell, mid, spread = unpack(row)
             bags[item] = 1
             env.cast_id = spell

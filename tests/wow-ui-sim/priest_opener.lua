@@ -8,8 +8,13 @@ local SECOND_TARGET = "Second Training Dummy"
 local FADE, PAIN, BLAST, PLAGUE, DEATH, EMBRACE, FLAY, FORM = 586, 589, 8092, 2944, 1309595, 15286, 15407, 15473
 local SPELLS = { FADE, PAIN, BLAST, PLAGUE, DEATH, EMBRACE, FLAY, FORM }
 
-local function advanceFrames(count)
-    for _ = 1, count do
+-- Advance the quiet part of a cast in one step. Keep real 50 ms frames at
+-- each observation point for the engine coroutine and the display refresh.
+local function advance(seconds)
+    if seconds > 0.4 then
+        A_Admin.AdvanceTime(seconds - 0.4)
+    end
+    for _ = 1, 8 do
         A_Admin.AdvanceTime(0.05)
     end
 end
@@ -26,7 +31,7 @@ local function withPriest(partySize, scenario, secondTarget)
     end
 
     local function expect(spellID, action, listName, expectedIndicator)
-        advanceFrames(10)
+        advance(0.5)
         assertEquals(spellID, recommendation)
         if listName then
             assertEquals(listName, list)
@@ -44,12 +49,13 @@ local function withPriest(partySize, scenario, secondTarget)
 
     assertTrue(Rekili:RegisterRecommendationListener(onRecommendation, "Primary"))
     local ok, err = pcall(function()
-        assertTrue(Rekili:ActivatePack(pack.spec, PACK))
+        Rekili:TestSelectPack(PACK)
         A_Admin.SetPartySize(partySize)
         for _, spell in ipairs(SPELLS) do
             A_Admin.LearnSpell(spell)
         end
         A_Admin.FireEvent("SPELLS_CHANGED")
+        Rekili:TestSettleSpec()
         A_Admin.SetPlayerPower(5000, 5000, 0)
         A_Admin.SetPlayerHealth(5000, 5000)
         A_Admin.SetTarget(TARGET, 63, 1, true)
@@ -62,9 +68,8 @@ local function withPriest(partySize, scenario, secondTarget)
             A_Admin.SetFocus(secondTarget, 63, 1, true)
         end
         A_Admin.AddBuff(FORM, "Shadowform", 136200, 0, 1)
-        -- Allow the addon to settle the pack and leave the combat resume window.
-        A_Admin.AdvanceTime(6)
-        advanceFrames(8)
+        -- Leave the combat resume window.
+        advance(6.4)
         assertEquals(PACK, Rekili.Engine.Output.status.packName)
         scenario(expect, nextReadyAt)
     end)
@@ -105,7 +110,7 @@ local function castInstant(spell, cooldown)
     A_Admin.SetGCD(1.5)
     castSuccess(spell, guid, cooldown)
     -- expect() advances the final half second of the GCD.
-    advanceFrames(20)
+    advance(1)
 end
 
 local function castMindBlast(guid, pull)
@@ -113,7 +118,7 @@ local function castMindBlast(guid, pull)
     A_Admin.SetGCD(1.5)
     A_Admin.SetCasting(BLAST, "Mind Blast", "Interface\\Icons\\Spell_Shadow_UnholyFrenzy", 1.5)
     A_Admin.FireEvent("UNIT_SPELLCAST_START", "player", guid, BLAST)
-    advanceFrames(30)
+    advance(1.5)
     A_Admin.StopCasting()
     if pull then
         A_Admin.SetInCombat(true)
@@ -167,10 +172,10 @@ test("Shadow follows the Wowhead single-target opener from the precast through M
         A_Admin.SetGCD(1.5)
         A_Admin.StartChannel(FLAY, "Mind Flay", "Interface\\Icons\\Spell_Shadow_SiphonMana", 3)
         castSuccess(FLAY, "Cast-First-Flay")
-        advanceFrames(30)
+        advance(1.5)
         local nextCast = nextReadyAt()
         assertTrue(nextCast == nil or nextCast >= channelEnd - 0.05)
-        advanceFrames(31)
+        advance(1.55)
         expect(FLAY, "mind_flay", "default")
     end)
 end)

@@ -58,11 +58,12 @@ local function withMage(packName, spells, scenario)
         if frontier then
             Rekili:CmdLine("mage frontier off")
         end
-        assertTrue(Rekili:ActivatePack(pack.spec, packName))
+        Rekili:TestSelectPack(packName)
         for _, spellID in ipairs(spells) do
             A_Admin.LearnSpell(spellID)
         end
         A_Admin.FireEvent("SPELLS_CHANGED")
+        Rekili:TestSettleSpec()
         A_Admin.SetPlayerPower(5000, 5000, 0)
         A_Admin.SetTarget("Training Dummy", 60, 1, true)
         -- Wait through Rekili's five-second combat resume window between pulls.

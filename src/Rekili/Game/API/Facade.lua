@@ -1449,6 +1449,7 @@ local PASSTHROUGH = {
         "plain [W PR18]; lockoutSchool secret in combat (live 2026-12-05)",
     },
     { "C_LossOfControl.GetActiveLossOfControlDataCount", "plain [W PR18]" },
+    { "C_Map.GetAreaInfo", "localized area name for regional flasks, out of combat, secret-gated" },
     { "C_PetBattles.IsInBattle", "plain [W sweep 2026-10-16]" },
     { "C_PlayerInfo.IsPlayerInTimerunningHeroicWorldTier", "plain [W sweep 2026-10-16]" },
     { "C_PvP.IsWarModeDesired", "plain [W sweep 2026-10-16]" },
@@ -1514,6 +1515,7 @@ local PASSTHROUGH = {
     { "GetNumClasses", "plain [W sweep 2026-10-16]" },
     { "GetNumGroupMembers", "plain [W sweep 2026-10-16]" },
     { "GetNumSubgroupMembers", "plain [W sweep 2026-10-16]" },
+    { "GetRealZoneText", "current zone for regional flasks, out of combat, secret-gated" },
     { "GetRealmName", "plain [W sweep 2026-10-16]" },
     { "GetShapeshiftForm", "plain [W §4 (stance)]" },
     { "GetShapeshiftFormInfo", "plain [W PR10]" },
@@ -1650,8 +1652,9 @@ function Facade.ObservedComboPoints()
 end
 
 --- HUD only. Presence, applications, expiry and native instance ID from the client, without cast predictions.
-function Facade.ObservedAura(unit, spellID, harmful, now)
-    return I.ObservedAura(unit, spellID, harmful, now)
+--- Exact supply observations report presence and expiry for the requested ID only.
+function Facade.ObservedAura(unit, spellID, harmful, now, exact)
+    return I.ObservedAura(unit, spellID, harmful, now, exact)
 end
 
 -- The spell book's castable rank of a base ability. An explicit rank variant already has its own ID.

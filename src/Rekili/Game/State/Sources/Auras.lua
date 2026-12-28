@@ -230,9 +230,9 @@ I.OnBuild(function(def)
     displayBuffs = {}
     if def.displayBuffs then
         for id in pairs(def.displayBuffs) do
-            if not U.bySpell[id] then
-                displayBuffs[id] = { serial = -1 }
-            end
+            -- A rotation can group several different bottles into one aura.
+            -- Preserve the actual spell ID for the consumable icon and timer.
+            displayBuffs[id] = { serial = -1 }
         end
     end
     for id in pairs(TALENT_COPY) do
@@ -365,7 +365,7 @@ local function walk(api, u, unit, t)
                     j = nil
                 end
             end
-            local watch = not j and u == 1 and filter == "HELPFUL" and displayBuffs[id]
+            local watch = u == 1 and filter == "HELPFUL" and displayBuffs[id]
             if watch then
                 watch.serial, watch.expires = serial, Plain(api, data.expirationTime)
             end
@@ -499,11 +499,11 @@ function I.StackBandCurrent(j)
 end
 
 -- A real aura instance is suitable for a native tooltip. U.inst is a separate, synthetic ID.
-function I.ObservedAura(unit, spellID, harmful, now)
+function I.ObservedAura(unit, spellID, harmful, now, exact)
     local U = I.auras
     local u, j = U.index[unit], U.bySpell[spellID]
     local samples = observed[u]
-    if I.built and u == 1 and not harmful and not j and displayBuffs[spellID] then
+    if I.built and u == 1 and not harmful and (exact or not j) and displayBuffs[spellID] then
         local watch = displayBuffs[spellID]
         if watch.serial == samples.serial then
             local expires = watch.expires

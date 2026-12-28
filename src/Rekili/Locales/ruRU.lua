@@ -146,6 +146,7 @@ L["Mage controls are unavailable for this character."] = "Для этого пе
 -- L["Presets: |cFFFFD100/rek set preset name|r applies one of your specialization's presets (unsaved changes are discarded)."] = ""
 L["Use /rek log, /rek log on, /rek log off or /rek log clear."] = "Команды журнала — /rek log, /rek log on, /rek log off и /rek log clear."
 L["Use /rek shop to plan purchases and /rek raid to check your consumables."] = "Откройте /rek shop для закупок и /rek raid для проверки расходников."
+L["/rek buffs [on|off|reset] toggles the food and elixir timers or resets the panel's position."] = "/rek buffs [on|off|reset] — показать или скрыть таймеры еды и эликсиров либо сбросить положение панели."
 L["/rek queue [on|off|100-400] for the spell queue cue, /rek mage for Mage controls."] = "/rek queue [on|off|100-400] для подсветки очереди, /rek mage для настроек мага."
 L["/rek plan for encounter timing, /rek review for the last fight, /rek train for practice."] = "/rek plan — план боя, /rek review — разбор боя, /rek train — тренировка."
 L["/rek why explains the current pick. /rek perf [on/off] reports performance."] = "/rek why — причина выбора, /rek perf [on/off] — производительность."
@@ -1366,6 +1367,7 @@ L["Edit trackers after combat."] = "Настроить трекеры можно
 
 -- Rekili/Options/SupplyPlanner.lua
 L["In effect"] = "Действует"
+L["Other buff"] = "Другой эффект"
 L["Ready"] = "Готово"
 L["Not in bags"] = "Нет в сумках"
 L["Unknown"] = "Нет данных"
@@ -1403,7 +1405,8 @@ L["Only items in your bags are available in combat."] = "В бою учитыв�
 L["%d h"] = "%d ч"
 L["Raid"] = "Рейд"
 L["Shopping"] = "Покупки"
-L["Current specialization"] = "Текущая специализация"
+L["Buff panel"] = "Панель баффов"
+L["Show food and elixir timers in a separate panel, even in combat. Drag the grip on the left to move it."] = "Показывать таймеры еды и эликсиров на отдельной панели даже в бою. Перетащите панель за левый край."
 L["Include the last saved counts for other characters of the same faction on this realm."] = "Учесть запасы других персонажей вашей фракции на этом сервере по последним сохранённым данным."
 L["Restore targets for this specialization and duration."] = "Вернуть исходные количества для этой специализации и длительности рейда."
 L["Item and location"] = "Предмет и запасы"
@@ -1419,13 +1422,17 @@ L["Encounter plan"] = "План боя"
 L["Show preparation and combat item hints beside the rotation. Healing uses Defensives."] = "Показывать расходники рядом с ротацией до и во время боя. Лечение включается в настройках защиты."
 L["Open the supply planner after combat."] = "План покупок доступен после боя."
 
+-- Rekili/UI/Supplies/BuffPanel.lua
+L["Eating"] = "Приём пищи"
+L["Missing"] = "Нет эффекта"
+L["Drag to move. Click to open the raid checklist."] = "Перетащите панель за этот край или нажмите, чтобы открыть список расходников для рейда."
+L["/rek buffs [on|off|reset]"] = "/rek buffs [on|off|reset]"
+
 -- Rekili/Options/StrategyPlanner.lua
 L["Follow your own priority for this encounter."] = "Используйте свою ротацию для этого боя."
 L["Keep the defensive potion ready while tanking."] = "При танковании держите наготове защитное зелье."
 L["Use tea at %d energy or less."] = "Чай при запасе энергии не выше %d."
 L["Rage potion from %d s at 40 rage or less."] = "Зелье ярости с %d-й с, если ярости не больше 40."
-L["Use a damage potion during burst if mana allows."] = "Зелье на урон под усиления, если хватает маны."
-L["Save for mana. Consider damage in the final %d s."] = "Приберегите зелье для маны. В последние %d с можно выбрать урон."
 L["Early damage potion, then mana if needed."] = "Сначала зелье на урон, затем при необходимости зелье маны."
 L["Keep the shared potion cooldown for mana."] = "Сохраните общую перезарядку для зелья маны."
 L["Damage potion from %d s if health and mana allow."] = "Зелье на урон с %d-й с, если хватает здоровья и маны."
@@ -1543,5 +1550,8 @@ L["Practice cancelled."] = "Тренировка отменена."
 -- L["|cFFFF0000WARNING|r: This version of Rekili is for a newer WoW Forever client; you should reinstall for %s."] = ""
 
 -- No longer used (the English changed or went away): reuse or delete
+L["Use a damage potion during burst if mana allows."] = "Зелье на урон под усиления, если хватает маны."
+L["Save for mana. Consider damage in the final %d s."] = "Приберегите зелье для маны. В последние %d с можно выбрать урон."
+L["Current specialization"] = "Текущая специализация"
 L["On"] = "Вкл."
 L["Queue cue %s. Limit %d ms, client %d ms."] = "Подсветка очереди %s. Лимит %d мс, клиент %d мс."

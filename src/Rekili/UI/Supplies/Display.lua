@@ -1,6 +1,18 @@
 -- Share Primary's existing update and visibility across all display styles.
 local _, ns = ...
 local S, T, F = ns.Supplies, ns.Trackers, ns.Facade
+local Tips = ns.UI.Tooltips
+
+function S.Duration(s)
+    if not s then
+        return ""
+    end
+    local seconds = math.ceil(s)
+    if seconds >= 3600 then
+        return string.format("%d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
+    end
+    return string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)
+end
 
 function S.ItemIcon(parent, size)
     local f = F.CreateFrame("Frame", nil, parent)
@@ -21,6 +33,9 @@ end
 
 local function create(d)
     local f = S.ItemIcon(d, 40)
+    Tips.Attach(f)
+    f:SetMouseClickEnabled(false)
+    f:SetMouseMotionEnabled(true)
     f:SetPoint("RIGHT", d, "LEFT", -10, 0)
     f:SetClampedToScreen(true)
     f.count = f:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
@@ -43,9 +58,16 @@ function S.Tick(d, out, now)
         return
     end
     d.supplyNext, d.supplyVersion = now + 0.25, out.version
-    local item, label, count = S.Advice(T.Current(), now, out)
+    local spec = T.Current()
+    local item, label, count, row = S.Advice(spec, now, out)
     if item then
         f = f or create(d)
+        local pack = Rekili.Engine.Output.status.packName
+        local policy = spec and S.Timing(spec.key, pack)
+        if f.tipItem ~= item.id or f.supplyRow ~= row or f.pack ~= pack or f.supplyPolicy ~= policy then
+            f.supplyRow, f.pack, f.supplyPolicy = row, pack, policy
+            Tips.Bind(f, nil, item.id, S.Name(item), nil, nil, nil, S.Note(row or item, policy))
+        end
         if f.texture ~= item.icon then
             f.texture = item.icon
             f.icon:SetTexture(item.icon)

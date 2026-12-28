@@ -11,7 +11,7 @@ need Rekili/LICENSE
 need Rekili/embeds.xml
 need Rekili/Media/Orbs.tga
 for f in Catalog Model Readings Crystals Rows Panel Display; do need "Rekili/UI/Trackers/$f.lua"; done
-for f in Catalog Timings Model Advisor Strategy Display; do need "Rekili/UI/Supplies/$f.lua"; done
+for f in Catalog Timings Model Advisor Strategy Display BuffPanel; do need "Rekili/UI/Supplies/$f.lua"; done
 for f in SupplyStock RotationLog FightHistory; do need "Rekili/Integrations/$f.lua"; done
 for f in TrackerEditor TrackerLooks SupplyPlanner StrategyPlanner CombatTools WindowAce; do need "Rekili/Options/$f.lua"; done
 need Rekili/UI/Kit/Window.lua

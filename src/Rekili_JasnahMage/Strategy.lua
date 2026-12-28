@@ -47,9 +47,12 @@ local attacks = {
 function addon.RegisterStrategy(core, kit)
     local state = core.State
 
-    kit:RegisterStateExpr("mage_frontier", function()
+    -- Frontier leaves consumables out of the spell queue. Let the
+    -- separate supplies display use the same live mode switch.
+    core.JasnahFrontier = function()
         return options().frontier == true
-    end)
+    end
+    kit:RegisterStateExpr("mage_frontier", core.JasnahFrontier)
     kit:RegisterStateExpr("mage_opening", function()
         local start = max(state.combat, state.false_start)
         for _, name in ipairs(attacks) do

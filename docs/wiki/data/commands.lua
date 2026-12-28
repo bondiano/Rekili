@@ -10,6 +10,7 @@ return {
         "shop",
         "shopping",
         "raid",
+        "buffs",
         "supplies",
         "log",
         "plan",
@@ -59,6 +60,10 @@ return {
         shopping = { does = "The same as `/rekili shop`." },
         raid = {
             does = "Shows the current specialization's consumables, active effects, timers and bag counts out of combat.",
+        },
+        buffs = {
+            usage = "buffs [on | off | reset]",
+            does = "Toggles the food and elixir timers, including in combat. Reset restores the panel's position.",
         },
         supplies = {
             usage = "supplies [shop | raid]",

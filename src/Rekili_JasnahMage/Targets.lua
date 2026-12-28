@@ -629,7 +629,7 @@ function addon.RegisterTargets(core, kit)
         end
     end)
 
-    local function allowed(key, school)
+    local function allowed(key, school, anticipate)
         local settings = addon.Options()
         if not settings.aoe or off[school] or noArea then
             return false
@@ -637,11 +637,26 @@ function addon.RegisterTargets(core, kit)
         if not settings.smartAoe then
             return state.spell_targets[key] >= settings.aoeCount
         end
-        if phase ~= "ready" or state.active_enemies <= 1 then
+        if (phase ~= "ready" and not (anticipate and phase == "lead")) or state.active_enemies <= 1 then
             return false
         end
         return count - (excluded[school] or 0) >= settings.aoeCount
             or (count < settings.aoeCount and not excluded[school])
+    end
+
+    -- Budget for the same schools as the actual area list. Frontier can
+    -- already save a potion while waiting for the tank to establish threat.
+    core.JasnahArea = function(name)
+        local pack = addon.ByName[name]
+        if not pack or name ~= core:GetActivePack() or not addon.fighting then
+            return false
+        end
+        local frontier = addon.Options().frontier
+        if pack.spec == "frost" then
+            return allowed("blizzard", "frost", frontier) or not frontier and allowed("arcane_explosion", "arcane")
+        end
+        return allowed("arcane_explosion", "arcane", frontier)
+            or not frontier and (allowed("blizzard", "frost") or allowed("flamestrike", "fire"))
     end
 
     -- Treat resistance as a preference, never a hard immunity. The alternate

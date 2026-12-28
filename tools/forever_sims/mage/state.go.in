@@ -1,0 +1,143 @@
+// Included in sim/core using a read-only Go build overlay. The standard APL
+// still checks spells, queues, resources, item categories and channels.
+package core
+
+import (
+	"github.com/wowsims/forever/sim/core/proto"
+	"math"
+	"time"
+)
+
+type jasnahValue struct {
+	DefaultAPLValueImpl
+	key string
+	u   *Unit
+}
+
+func (v *jasnahValue) Type() proto.APLValueType { return proto.APLValueType_ValueTypeBool }
+func (v *jasnahValue) String() string           { return v.key }
+func (v *jasnahValue) GetBool(sim *Simulation) bool {
+	s := jasnahState{v.u, sim}
+	switch v.key {
+	// GENERATED
+	}
+	panic("Unknown Jasnah condition " + v.key)
+}
+
+type jasnahState struct {
+	u   *Unit
+	sim *Simulation
+}
+
+func (s jasnahState) spell(id int32) *Spell { return s.u.GetSpell(ActionID{SpellID: id}) }
+func (s jasnahState) item(id int32) *Spell  { return s.u.GetSpell(ActionID{ItemID: id}) }
+func (s jasnahState) ruby() bool            { return s.u.GetAuraByID(ActionID{ItemID: 8008}).GetStacks() > 0 }
+func (s jasnahState) aura(id int32) *Aura {
+	if id < 0 {
+		return s.u.CurrentTarget.GetAuraByID(ActionID{SpellID: -id})
+	}
+	return s.u.GetAuraByID(ActionID{SpellID: id})
+}
+func (s jasnahState) up(id int32) bool      { return s.aura(id).IsActive() }
+func (s jasnahState) stacks(id int32) int32 { return s.aura(id).GetStacks() }
+func (s jasnahState) left(id int32) float64 { return s.aura(id).RemainingDuration(s.sim).Seconds() }
+func (s jasnahState) mana() float64         { return s.u.manaAfterHardcast(s.sim) }
+func (s jasnahState) pct() float64          { return s.mana() * 100 / s.u.MaxMana() }
+func (s jasnahState) deficit() float64      { return s.u.MaxMana() - s.mana() }
+func (s jasnahState) fits(n float64) bool {
+	return s.deficit() >= n+5*s.u.ManaRegenPerSecondWhileCasting()
+}
+func (s jasnahState) safeRune() bool {
+	return s.u.CurrentHealth() >= 2500 && s.u.CurrentHealthPercent() >= 0.7
+}
+func (s jasnahState) preferRune() bool {
+	rune := s.item(20520)
+	return rune != nil && rune.IsReady(s.sim) && s.safeRune() && (!s.ruby() || s.pct() < 45)
+}
+func (s jasnahState) cost(id int32) float64 {
+	if sp := s.spell(id); sp != nil && sp.Cost != nil {
+		return sp.Cost.GetCurrentCost()
+	}
+	return 0
+}
+func (s jasnahState) cast(id int32) float64 {
+	if sp := s.spell(id); sp != nil {
+		return sp.CastTime().Seconds()
+	}
+	return 0
+}
+func (s jasnahState) cd(id int32) float64 {
+	if sp := s.spell(id); sp != nil {
+		return sp.rotationTimeToReady(s.sim).Seconds()
+	}
+	return math.Inf(1)
+}
+func (s jasnahState) since(id int32) float64 {
+	if sp := s.spell(id); sp != nil && sp.casts > 0 {
+		return (s.sim.CurrentTime - sp.jasnahLast).Seconds()
+	}
+	return math.Inf(1)
+}
+func (s jasnahState) executing(id int32) bool {
+	return s.u.hardcastRuns(s.sim) && s.u.Hardcast.ActionID.SpellID == id
+}
+func (s jasnahState) opening() bool {
+	for _, sp := range s.u.Spellbook {
+		if sp.casts == 0 {
+			continue
+		}
+		switch sp.ActionID.SpellID {
+		case 1239700, 1326082, 10212, 10199, 18809, 10207, 10151, 133, 143, 1237313, 10181, 1240047, 10161, 10187, 13021, 10216, 10202:
+			return false
+		}
+	}
+	return true
+}
+func (s jasnahState) aoe(frontier bool) bool {
+	if frontier {
+		return s.u.Env.TotalTargetCount() >= 4 && s.sim.CurrentTime >= 5*time.Second
+	}
+	return s.u.Env.TotalTargetCount() >= 3
+}
+func (s jasnahState) now() float64     { return s.sim.CurrentTime.Seconds() }
+func (s jasnahState) remains() float64 { return s.sim.GetRemainingDuration().Seconds() }
+func (s jasnahState) saving(n float64) bool {
+	return s.pct() < n && !s.up(12536) && !s.up(29166) && !s.up(12051) && s.cd(12051) > 0
+}
+func (s jasnahState) cap() int32 {
+	if s.saving(40) {
+		return 2
+	}
+	return 4
+}
+func (s jasnahState) reserve() float64 {
+	if s.cd(12051) == 0 {
+		return 0
+	}
+	return s.cost(10199) + s.cost(18809)
+}
+func (s jasnahState) evo(fire bool) float64 {
+	if fire {
+		return max(3.0, min(20.0, math.Ceil(440*200/s.u.MaxMana())/2))
+	}
+	return 10
+}
+func (s jasnahState) spend(id int32, fire bool) bool {
+	cost := s.cost(id)
+	if cost == 0 {
+		return true
+	}
+	needed := min(99.0, math.Ceil((cost+s.cost(10199)+s.cost(18809))*200/s.u.MaxMana())/2)
+	if s.cd(12051) == 0 {
+		cutoff := 10.0
+		if fire {
+			pyro := s.cost(18809)
+			if pyro == 0 {
+				pyro = 440
+			}
+			cutoff = max(3.0, min(20.0, math.Ceil(pyro*200/s.u.MaxMana())/2))
+		}
+		needed = min(needed, cutoff)
+	}
+	return s.pct() >= needed
+}

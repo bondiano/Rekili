@@ -137,6 +137,7 @@ L["Other available commands:\n - |cFFFFD100/rekili priority|r - View or change p
 L["Presets: |cFFFFD100/rek set preset name|r applies one of your specialization's presets (unsaved changes are discarded)."] = true
 L["Use /rek log, /rek log on, /rek log off or /rek log clear."] = true
 L["Use /rek shop to plan purchases and /rek raid to check your consumables."] = true
+L["/rek buffs [on|off|reset] toggles the food and elixir timers or resets the panel's position."] = true
 L["/rek queue [on|off|100-400] for the spell queue cue, /rek mage for Mage controls."] = true
 L["/rek plan for encounter timing, /rek review for the last fight, /rek train for practice."] = true
 L["/rek why explains the current pick. /rek perf [on/off] reports performance."] = true
@@ -1357,6 +1358,7 @@ L["Edit trackers after combat."] = true
 
 -- Rekili/Options/SupplyPlanner.lua
 L["In effect"] = true
+L["Other buff"] = true
 L["Ready"] = true
 L["Not in bags"] = true
 L["Unknown"] = true
@@ -1394,7 +1396,8 @@ L["Only items in your bags are available in combat."] = true
 L["%d h"] = true
 L["Raid"] = true
 L["Shopping"] = true
-L["Current specialization"] = true
+L["Buff panel"] = true
+L["Show food and elixir timers in a separate panel, even in combat. Drag the grip on the left to move it."] = true
 L["Include the last saved counts for other characters of the same faction on this realm."] = true
 L["Restore targets for this specialization and duration."] = true
 L["Item and location"] = true
@@ -1410,13 +1413,17 @@ L["Encounter plan"] = true
 L["Show preparation and combat item hints beside the rotation. Healing uses Defensives."] = true
 L["Open the supply planner after combat."] = true
 
+-- Rekili/UI/Supplies/BuffPanel.lua
+L["Eating"] = true
+L["Missing"] = true
+L["Drag to move. Click to open the raid checklist."] = true
+L["/rek buffs [on|off|reset]"] = true
+
 -- Rekili/Options/StrategyPlanner.lua
 L["Follow your own priority for this encounter."] = true
 L["Keep the defensive potion ready while tanking."] = true
 L["Use tea at %d energy or less."] = true
 L["Rage potion from %d s at 40 rage or less."] = true
-L["Use a damage potion during burst if mana allows."] = true
-L["Save for mana. Consider damage in the final %d s."] = true
 L["Early damage potion, then mana if needed."] = true
 L["Keep the shared potion cooldown for mana."] = true
 L["Damage potion from %d s if health and mana allow."] = true

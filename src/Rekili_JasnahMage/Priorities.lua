@@ -70,25 +70,27 @@ local arcaneWindow = "buff.arcane_power.up"
 
 -- Check instant restores before starting a channel. Shared item handlers check
 -- bag counts, the high end of the mana estimate, regeneration and cooldowns.
-local function consumables(window, gem, manaFrom)
-    -- Preserve the measured 32/16/3 remaining-time rule. The other
-    -- profiles were compared using the estimated whole encounter length.
-    local short = manaFrom and ("time+fight_remains<" .. manaFrom) or "fight_remains<=55"
-    local spend = manaFrom and "mana.deficit>=2250" or "mana.pct_lo<=60"
+local function consumables(window, manaFrom, area, areaFrom, pyro)
+    -- Use the whole encounter. A late proc must not reclassify a long pull.
+    local short = "time+fight_remains<" .. manaFrom
+    if area then
+        short = "((" .. area .. "&time+fight_remains<" .. areaFrom .. ")||(!" .. area .. "&" .. short .. "))"
+    end
+    -- 32/16/3 holds its restore to 60%. Lower ranks use Shared's own fit check.
+    local spend = pyro and "&mana.pct_lo<=60" or ""
     local conjured = conserve .. "&!mage_save_healthstone"
     local rune = "mage_prefer_rune&target.time_to_die>5"
     local potion = "boss&!mage_save_potion&target.time_to_die>=8"
     local damage = potion .. "&(mana.pct_lo>=60||" .. freeCasts .. "||buff.innervate.up)"
     local mana = "!mage_save_potion&"
         .. conserve
-        .. "&"
         .. spend
         .. "&(boss||mana.pct_lo<15)"
         .. "&(target.time_to_die>15||(mana.pct_lo<15&target.time_to_die>3))"
     return {
         offGCD("dark_rune", conjured .. "&" .. rune),
         offGCD("demonic_rune", conjured .. "&" .. rune),
-        offGCD("mana_gem", gem .. "&" .. conjured .. "&(!(" .. rune .. ")||mana.pct_lo<15)"),
+        offGCD("mana_gem", "mana.deficit>=1200&" .. conjured .. "&(!(" .. rune .. ")||mana.pct_lo<15)"),
         offGCD("robe_of_the_archmage", conserve .. "&target.time_to_die>3"),
         offGCD("potion_of_elemental_purging", damage .. "&mage_elemental&buff.potion_of_elemental_purging.down"),
         -- Unknown duration is not evidence for a short burn. Reserve the
@@ -104,7 +106,7 @@ local function consumables(window, gem, manaFrom)
                 .. freeCasts
                 .. "||buff.innervate.up)"
         ),
-        offGCD("major_mana_potion", mana),
+        offGCD("major_mana_potion", mana .. (pyro and "" or "&mana.deficit>=2250")),
         offGCD("mana_potion", mana .. "&!mage_has_major_mana_potion"),
     }
 end
@@ -193,7 +195,7 @@ local function frost(canCone)
     actions[#actions + 1] = line("arcane_blast", "mage_frost_avoid")
     return {
         precombat = prepare("frost", line("ice_barrier", frostBarrier), line("frostbolt")),
-        consumables = consumables(fingers .. ".up", "mana.deficit>=1200", canCone and 120 or 195),
+        consumables = consumables(fingers .. ".up", canCone and 110 or 195, frostOrArcaneTargets, 65),
         default = actions,
         aoe = frostAoE(),
     }
@@ -246,7 +248,7 @@ local arcanePyro = {
         line("arcane_wrath", stationary .. "&!action.arcane_wrath.executing"),
         line("arcane_blast")
     ),
-    consumables = consumables(arcaneWindow, "mana.deficit>=1200"),
+    consumables = consumables(arcaneWindow, 65, nil, nil, true),
     default = {
         line("arcane_wrath", "buff.presence_of_mind.up&" .. wrathReady),
         useConsumables(),
@@ -291,7 +293,7 @@ local arcanePyro = {
 
 local arcanePure = {
     precombat = prepare("frost", line("arcane_blast")),
-    consumables = consumables(arcaneWindow, "mana.deficit>=1200", 53),
+    consumables = consumables(arcaneWindow, 75, anyMageTargets, 60),
     default = {
         useConsumables(),
         evocation(15, 20),
@@ -371,8 +373,7 @@ local function fire(style)
         ),
         consumables = consumables(
             "time>=6&" .. (hybrid and vulnerability or "buff.combustion.up"),
-            "mana.deficit>=1200",
-            120
+            hybrid and 68 or style == "scorch" and 100 or 95
         ),
         default = actions,
         aoe = hybrid and { flamestrike(), line("blizzard", frostTargets .. "&" .. stationary) } or arcaneAoE(true),
@@ -542,7 +543,7 @@ addon.packs = {
     {
         name = "Jasnah Frost 9/5/37", -- l10n: verbatim
         id = "jasnah-mage-frost-9-5-37",
-        build = "203205-5-053500011121331251",
+        build = "203004-5-053500032121331251",
         spec = "frost",
         description = "Wowhead deep Frost. Queue Ice Lance after Frostbolt on the last Fingers of Frost stack. Spend five Winter's Chill stacks on Cone of Cold.",
         matches = function(arcane, fire, frost)
@@ -582,7 +583,7 @@ addon.packs = {
     {
         name = "Jasnah Pure Arcane 38/10/3", -- l10n: verbatim
         id = "jasnah-mage-pure-arcane-38-10-3",
-        build = "050205223101311531-5500003-003",
+        build = "050225223102311531-55-003",
         spec = "arcane",
         description = "Arcane Blast and Arcane Wrath, with Missile Barrage and mana management.",
         matches = function(arcane, fire, frost)

@@ -75,8 +75,8 @@ end)
 test("Edit Mode previews and saves several Rekili displays independently of the Blizzard layout", function()
     local name = "Jasnah Arcane/Pyroblast 32/16/3"
     local profile = Rekili.DB.profile
-    local pack = assert(rawget(profile.packs, name))
-    assertTrue(Rekili:ActivatePack(pack.spec, name))
+    Rekili:TestSelectPack(name)
+    Rekili:TestSettleSpec()
     A_Admin.AdvanceTime(6)
     for _ = 1, 10 do
         A_Admin.AdvanceTime(0.05)
@@ -313,4 +313,27 @@ test("Shopping switches presets and exports deficits without changing the active
     assertTrue(f.content:IsVisible())
     assertEquals(name, Rekili:GetActivePack())
     f:Hide()
+end)
+
+test("The pinned food and elixir timers stay visible and let clicks through in combat", function()
+    Rekili:CmdLine("buffs off")
+    Rekili:CmdLine("raid")
+    local planner = assert(_G.RekiliSupplyPlanner)
+    planner.buffPanel:Click()
+    local panel = assert(_G.RekiliBuffPanel)
+    assertTrue(panel:IsVisible() and panel.count > 0)
+    for i = 1, panel.count do
+        local cell = panel.cells[i]
+        assertTrue(cell:IsMouseMotionEnabled() and not cell:IsMouseClickEnabled())
+    end
+    A_Admin.SetInCombat(true)
+    local visible = panel:IsVisible() and not planner:IsVisible()
+    local passThrough = not panel.grip:IsMouseClickEnabled()
+    A_Admin.SetInCombat(false)
+    assertTrue(visible and passThrough)
+    panel.grip:Click()
+    assertTrue(planner:IsVisible() and planner.mode == "raid")
+    planner:Hide()
+    Rekili:CmdLine("buffs off")
+    assertTrue(not panel:IsVisible())
 end)

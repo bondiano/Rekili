@@ -187,6 +187,7 @@ Options\RotationEditorWindow.lua
 Options\TrackerLooks.lua
 Options\TrackerEditor.lua
 Options\SupplyPlanner.lua
+UI\Supplies\BuffPanel.lua
 Options\StrategyPlanner.lua
 Options\EllesmereUI.lua
 Integrations\EllesmereUI.lua

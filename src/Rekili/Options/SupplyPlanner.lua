@@ -11,6 +11,7 @@ local fmt, ceil, min, max = string.format, math.ceil, math.min, math.max
 local window, refresh, setMode, setCompact
 local statusNames = {
     active = L["In effect"],
+    covered = L["Other buff"],
     ready = L["Ready"],
     empty = L["Not in bags"],
     unknown = L["Unknown"],
@@ -19,16 +20,6 @@ local statusNames = {
     unusable = L["Unavailable"],
     skip = L["Skipped"],
 }
-local function duration(s)
-    if not s then
-        return ""
-    end
-    local seconds = ceil(s)
-    if seconds >= 3600 then
-        return fmt("%d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
-    end
-    return fmt("%d:%02d", math.floor(seconds / 60), seconds % 60)
-end
 
 local function editBox(parent, x, y, w, h)
     local box = place(create("EditBox", nil, parent), x, y, w, h)
@@ -205,20 +196,21 @@ end
 
 local function paintRaid(b, data, item)
     local status = data.status
-    local active = status == "active" or status == "ready" and item.action
+    local active = status == "active" or status == "covered" or status == "ready" and item.action
     local tone = active and ink.success
         or status == "skip" and ink.muted
         or status == "empty" and ink.alert
         or ink.bronze
-    b.detail:SetText(S.Note(data.row, data.policy))
+    -- The row has room for one line. The item tooltip includes the other conditions.
+    b.detail:SetText(S.Note(data.row, data.policy):match("^[^\n]+"))
     b.bags:SetText(data.bags or "?")
     b.status:SetText(
         status == "level" and fmt(statusNames.level, item.level)
-            or status == "ready" and not item.action and L["Apply before pull"]
+            or status == "ready" and not item.action and not data.row.manual and L["Apply before pull"]
             or statusNames[status]
     )
     theme.TextColor(b.status, tone)
-    b.time:SetText(duration(data.seconds))
+    b.time:SetText(S.Duration(data.seconds))
     b.skip.label:SetText(status == "skip" and L["Restore"] or L["Skip"])
     return tone
 end
@@ -355,7 +347,8 @@ refresh = function(f)
     local title = S.rotations[spec.key] and S.rotations[spec.key][live] and packTitle(live) or T.Title(spec)
     f.active:SetText((LOCALIZED_CLASS_NAMES_MALE[spec.class] or spec.class) .. "  /  " .. title)
     f.alts:SetShown(shop)
-    f.legend:SetShown(not shop)
+    f.buffPanel:SetShown(not shop)
+    mark(f.buffPanel, db.buffPanel)
     mark(f.alts, db.includeAlts)
     f.alts.label:SetText(db.includeAlts and L["Alts included"] or L["Include alts"])
     mark(f.filterBtn, f.filter)
@@ -446,7 +439,11 @@ local function buildToolbar(f)
         pickSpec(f, choice and choice.spec or T.byKey[key], choice and choice.pack)
     end)
     f.active = text(p, "title", "", 18, 54, 350, 28)
-    f.legend = text(p, "small", L["Current specialization"], 380, 54, 148, 28, "CENTER")
+    f.buffPanel = button(p, L["Buff panel"], 386, 55, 142, 27, function()
+        S.BuffPanelCommand()
+        refresh(f)
+    end, "toggle")
+    tip(f.buffPanel, L["Show food and elixir timers in a separate panel, even in combat. Drag the grip on the left to move it."])
     f.alts = button(p, "", 386, 55, 142, 27, function()
         f.db.includeAlts = not f.db.includeAlts
         refresh(f)

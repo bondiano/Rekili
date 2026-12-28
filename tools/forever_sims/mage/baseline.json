@@ -1,0 +1,63 @@
+{
+  "sha256": "d5ecb20b1ccb5bf239992a4c7c645ba19769636fb045aa9479c8ba3274dc3dea",
+  "profiles": {
+    "jasnah_frost_9_5_37": [
+      120,
+      0,
+      0
+    ],
+    "jasnah_frost_18_0_33": [
+      120,
+      0,
+      0
+    ],
+    "jasnah_frost_incineration": [
+      195,
+      0,
+      1
+    ],
+    "jasnah_arcane_pyroblast": [
+      0,
+      55,
+      2
+    ],
+    "jasnah_pure_arcane": [
+      53,
+      0,
+      3
+    ],
+    "jasnah_fireball_arcane": [
+      120,
+      0,
+      4
+    ],
+    "jasnah_scorch": [
+      120,
+      0,
+      4
+    ],
+    "jasnah_scorch_aoe": [
+      120,
+      0,
+      4
+    ],
+    "jasnah_frost_no_wc": [
+      195,
+      0,
+      1
+    ],
+    "jasnah_frostfire": [
+      68,
+      0,
+      5
+    ]
+  },
+  "conditions": [
+    "boss&!mage_save_potion&target.time_to_die>=8&(mana.pct_lo>=60||debuff.power_overwhelming.up||buff.innervate.up)&buff.fingers_of_frost.up&(!mage_has_mana_potion||(fight_remains_known&time+fight_remains<120)||debuff.power_overwhelming.up||buff.innervate.up)",
+    "boss&!mage_save_potion&target.time_to_die>=8&(mana.pct_lo>=60||debuff.power_overwhelming.up||buff.innervate.up)&buff.fingers_of_frost.up&(!mage_has_mana_potion||(fight_remains_known&time+fight_remains<195)||debuff.power_overwhelming.up||buff.innervate.up)",
+    "boss&!mage_save_potion&target.time_to_die>=8&(mana.pct_lo>=60||debuff.power_overwhelming.up||buff.innervate.up)&buff.arcane_power.up&(!mage_has_mana_potion||(fight_remains_known&fight_remains<=55)||debuff.power_overwhelming.up||buff.innervate.up)",
+    "boss&!mage_save_potion&target.time_to_die>=8&(mana.pct_lo>=60||debuff.power_overwhelming.up||buff.innervate.up)&buff.arcane_power.up&(!mage_has_mana_potion||(fight_remains_known&time+fight_remains<53)||debuff.power_overwhelming.up||buff.innervate.up)",
+    "boss&!mage_save_potion&target.time_to_die>=8&(mana.pct_lo>=60||debuff.power_overwhelming.up||buff.innervate.up)&time>=6&buff.combustion.up&(!mage_has_mana_potion||(fight_remains_known&time+fight_remains<120)||debuff.power_overwhelming.up||buff.innervate.up)",
+    "boss&!mage_save_potion&target.time_to_die>=8&(mana.pct_lo>=60||debuff.power_overwhelming.up||buff.innervate.up)&time>=6&(!talent.improved_scorch.enabled||debuff.fire_vulnerability.stack=5)&(!mage_has_mana_potion||(fight_remains_known&time+fight_remains<68)||debuff.power_overwhelming.up||buff.innervate.up)"
+  ]
+}

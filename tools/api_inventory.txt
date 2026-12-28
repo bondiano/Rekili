@@ -30,6 +30,7 @@ C_Item.IsEquippedItem	passthrough
 C_Item.IsUsableItem	passthrough
 C_LossOfControl.GetActiveLossOfControlData	passthrough
 C_LossOfControl.GetActiveLossOfControlDataCount	passthrough
+C_Map.GetAreaInfo	passthrough
 C_PetBattles.IsInBattle	passthrough
 C_PlayerInfo.IsPlayerInTimerunningHeroicWorldTier	passthrough
 C_PvP.IsWarModeDesired	passthrough
@@ -112,6 +113,7 @@ GetNumGroupMembers	passthrough
 GetNumSubgroupMembers	passthrough
 GetPowerRegenForPowerType	hybrid
 GetRangedCritChance	hybrid
+GetRealZoneText	passthrough
 GetRealmName	passthrough
 GetShapeshiftForm	passthrough
 GetShapeshiftFormInfo	passthrough

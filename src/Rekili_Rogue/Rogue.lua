@@ -1406,6 +1406,7 @@ spec:RegisterAbilities(rogue({
         cast = 0,
         cooldown = 30,
         gcd = "spell",
+        gcdTime = 1.5, -- Fixed even when spell haste shortens the GCD of spells.
 
         spend = function()
             return poised(buff, talent, 30)

@@ -90,10 +90,60 @@ describe("the simulation's GCD rule (dry-gcd)", function()
         near(1, S.gcd.max, "off max in Cat Form")
     end)
 
-    it("prices a Rogue's spell-kind press at 1.5 s x haste and its wait at 1 s, Adrenaline Rush or not", function()
-        local _, S = load(rw.Combat, 20)
-        S.this_action = "distract" -- the row's 1.5 s GCD (wowsims pin spells_auto_gen.go, 1725)
-        near(1.5 / 1.2, S.gcd.execute, "distract")
+    local function checkGcd(H, key, seconds)
+        local S, I = H.Rekili.State, H.ns.VirtualStateInternal
+        S.this_action = key
+        near(seconds, S.gcd.execute, key .. " forecast")
+        local index = assert(I.ab.bySpell[H.Rekili.Class.abilities[key].id], key)
+        near(seconds, I.GcdLen(index, H.ctl.now), key .. " belief")
+    end
+
+    it("keeps the Hunter's shots and melee attacks at 1.5 s while spell haste shortens traps and marks", function()
+        local H = load(require("Forever.helpers.hunter_world").Survival, 20)
+        for _, key in ipairs({
+            "serpent_sting",
+            "serpent_sting_rank4",
+            "arcane_shot",
+            "summon_hawk",
+            "aimed_shot",
+            "aimed_shot_rank1",
+            "multi_shot",
+            "sniper_shot",
+            "mongoose_bite",
+            "strider_kick",
+            "wing_clip",
+            "scorpid_sting",
+            "viper_sting",
+            "concussive_shot",
+            "scatter_shot",
+            "counterattack",
+            "disengage",
+            "distracting_shot",
+            "tranquilizing_shot",
+            "volley",
+            "call_pet",
+        }) do
+            checkGcd(H, key, 1.5)
+        end
+        checkGcd(H, "immolation_trap", 1.25)
+        checkGcd(H, "hunters_mark", 1.25)
+    end)
+
+    it("applies spell haste to Consecration but not Holy Strike", function()
+        local H = load(require("Forever.helpers.paladin_world").Retribution, 20)
+        checkGcd(H, "holy_strike", 1.5)
+        checkGcd(H, "consecration", 1.25)
+    end)
+
+    it("applies spell haste to Earth Shock but not Stormstrike", function()
+        local H = load(require("Forever.helpers.shaman_world").Enhancement, 20)
+        checkGcd(H, "stormstrike", 1.5)
+        checkGcd(H, "earth_shock", 1.25)
+    end)
+
+    it("keeps Distract at 1.5 s and a Rogue's wait at 1 s under spell haste", function()
+        local H, S = load(rw.Combat, 20)
+        checkGcd(H, "distract", 1.5)
         S.this_action = "wait"
         near(1, S.gcd.execute, "wait")
         near(1, S.gcd.max, "wait max")

@@ -889,6 +889,7 @@ spec:RegisterAbilities({
             return talent.shieldsworn.enabled and 6 or 10
         end,
         gcd = "spell",
+        gcdTime = 1.5, -- Fixed even when spell haste shortens the GCD of spells.
 
         spend = function()
             return byRank(HOLY_STRIKE_COST, HOLY_STRIKE) * (1 - 0.02 * talent.benediction.rank)

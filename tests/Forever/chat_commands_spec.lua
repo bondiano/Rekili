@@ -20,6 +20,7 @@ describe("the /rekili command table", function()
         end
         table.sort(names)
         assert.are.same({
+            "buffs",
             "disable",
             "dotinfo",
             "enable",

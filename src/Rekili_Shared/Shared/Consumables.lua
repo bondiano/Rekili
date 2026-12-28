@@ -409,6 +409,13 @@ local function consume(key, items, cooldown, name, spells, mids, spreads, worn, 
     for r = 1, spells and #spells or 0 do
         bySpell[spells[r]], byItem[items[r]] = r, r
     end
+    -- Only the lower-rank potion list includes Restored Mana Potion. Keep
+    -- the fixed restores independent of a mana pool on Warriors and Rogues.
+    local function fixedRestore()
+        local r = bySpell[cast_id] or 1 -- luacheck: ignore 113 (the observed use spell)
+        gain(mids[r], "mana", spreads[r])
+        holdOthers(key, setCooldown, lockCooldown) -- luacheck: ignore 113 (the context's verb)
+    end
     shared:RegisterAbility(key, {
         name = name,
         cast = 0,
@@ -457,11 +464,11 @@ local function consume(key, items, cooldown, name, spells, mids, spreads, worn, 
             return true
         end,
 
-        now = spells and function()
+        now = key == "mana_potion" and function()
             local r = bySpell[cast_id] or 1 -- luacheck: ignore 113 (the `now` context's read, Families/Now.lua)
             gain(mids[r] or mana.max / 5, "mana", spreads[r]) -- luacheck: ignore 113 (the cast's mana pool)
             holdOthers(key, setCooldown, lockCooldown) -- luacheck: ignore 113 (the context's verb)
-        end or nil,
+        end or spells and fixedRestore or nil,
         handler = spells and function()
             local r = byItem[(best())] or 1
             gain(mids[r] or mana.max / 5, "mana") -- luacheck: ignore 113 (the simulation's mana pool)

@@ -392,6 +392,10 @@ class Repository(unittest.TestCase):
                     missing.append("%s: computed name %s" % (rel, m.group(0)))
             if rel.endswith(".sh"):
                 names |= shell_reads(text)
+            if rel.startswith("tools/forever_sims/"):
+                # Only standalone WoWSims runs use these paths and worker counts.
+                # Keep checking generic names such as LUA and JOBS everywhere else.
+                names -= {"SS", "OUT", "LUA", "MAGE_OUT", "SHADOW_OUT", "JOBS", "WORKERS"}
             missing += ["%s: %s" % (rel, n) for n in sorted(names - listed - set(NOT_INPUTS))]
         makefile = read("Makefile")
         lines = "\n".join(recipes(makefile, set(CHECK_PARTS.split())))

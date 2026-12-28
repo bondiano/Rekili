@@ -527,6 +527,7 @@ local function shift(n, resource, spread)
         and journal
         and curA == C.a
         and C.ptA == 0
+        and pinned == 0 -- the read describes the current target, not a cast sent at a previous one
         and R.readable[r]
         and I.readPlain[r]
         and not R.restMax[r]
@@ -1648,7 +1649,10 @@ end)
 -- tell: a dead target reads 0 in poll 1 too, so an avoided spend whose target dies inside the hold reads as landed and
 -- its undo is lost (L2127 M2): est and hi under the truth by what the undo would give back, and lo over it by the
 -- lowered part (SPEND-LO's y, a gain past the share) until the next answer.
-I.On(Obs.TargetGone, function(_, t)
+I.On(Obs.TargetGone, function(o, t)
+    if o.a ~= 0 and o.a ~= I.curSlot then -- slot 0 reports the current target without an identity
+        return
+    end
     if C.ptA ~= 0 and C.ptGo == 0 then
         if moved() then
             drop()

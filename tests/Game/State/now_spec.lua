@@ -2231,6 +2231,27 @@ describe("now handlers", function()
                 readAt(5.4, 3)
                 assert.are.same({ 8, 1 }, rageAvoids(5.5))
             end)
+            it("losing a different mob leaves the builder waiting for its own target's point", function()
+                beginPoints(2)
+                ctl.now = 5
+                ctl.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", fs.SPENDER_C)
+                readAt(5.02, 2)
+                local other = I.targetSlot == 1 and 2 or 1
+                I.Sources.Direct(VS.Obs.TargetGone, 5.05, other)
+                readAt(5.4, 2)
+                assert.are.same({ false, 8, 1 }, landedState())
+            end)
+            it("a cast sent before a swap cannot miss just because the new target gained no points", function()
+                beginPoints(2)
+                ctl.now = 4.6
+                ctl.Fire("UNIT_SPELLCAST_SENT", "player", "", "Cast-1", fs.SPENDER_C)
+                ctl.now = 4.7
+                ctl.guid.target = "Creature-2"
+                ctl.Fire("PLAYER_TARGET_CHANGED")
+                readAt(4.8, 1)
+                castRead(nil, 1)
+                assert.are.same({ 0, 0 }, rageAvoids(5.5))
+            end)
             it("the target's death since the cast is silent: a rise read after it proves nothing", function()
                 beginPoints(2)
                 castDodge()

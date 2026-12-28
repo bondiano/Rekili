@@ -48,6 +48,11 @@
 
 ### Fixed
 
+- Importing a source with no actions leaves your rotation and edit history intact. A pending delete confirmation cannot remove a different entry or list if you change the selection.
+- An unfinished `<?` or `>?` condition reports an error on its own line. Expressions such as `rage * rage` now read both resource values.
+- Switching targets or losing a nearby enemy no longer attributes combo points to the wrong cast.
+- Spell haste no longer shortens the 1.5-second global cooldown of affected Hunter attacks, Distract, Holy Strike or Stormstrike.
+
 - Jasnah Arcane/Pyroblast now recommends and prices rank 1 Fireball when higher ranks are trained. Power Overwhelming on the player makes Mage spells free in both current and predicted resource calculations.
 - Arcane Blast crystals and recommendations now use the same charges. The paired buff and debuff count once, even when the cast event arrives late.
 - Mage proc highlights now respect Missile Barrage and Presence of Mind. A new proc no longer inherits the previous proc's stack count. Mage trackers include Revelation, Arcane also shows Ignite, and Fire also shows Clearcasting.

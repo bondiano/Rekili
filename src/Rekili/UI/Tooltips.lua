@@ -129,7 +129,8 @@ function Tips.Effect(b, e, title, instance, count)
 end
 
 function Tips.Recommendation(b, rec)
-    Tips.Bind(b, rec.actionID, rec.item, rec.name or rec.actionName)
+    local note = rec.actionName == "arcane_blast" and Rekili:ArcaneBlastGuide() or nil
+    Tips.Bind(b, rec.actionID, rec.item, rec.name or rec.actionName, nil, nil, nil, note)
 end
 
 -- Classic and Timeline keep their pause diagnostics and layout controls. Normal hover never takes clicks.

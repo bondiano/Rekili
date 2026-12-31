@@ -403,6 +403,11 @@ local COMBAT_RESUME_TIME = 5
 RegisterEvent( "PLAYER_REGEN_DISABLED", function( event )
     local t = GetTime()
 
+    -- A swing can trigger combat a moment later. Discard older out-of-combat events on either hand.
+    local sw = state.swings
+    if t - sw.mh_actual > 1 then sw.mh_actual = 0 end
+    if t - sw.oh_actual > 1 then sw.oh_actual = 0 end
+
     if t - combat_ended <= COMBAT_RESUME_TIME then
         state.combat = last_combat
     else

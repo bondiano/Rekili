@@ -1203,9 +1203,6 @@ do
                     -- nothing is pressable on it before an answer confirms it (the swings after it keep their own
                     -- times: `resume`). `pending` records the pending swing time this forecast accepted (0: none), so
                     -- a pack's `value` reads it instead of repeating this test.
-                    -- shortcut: the walk's re-forecast (a spend later in the walk) adds a pending swing the walk already
-                    -- advanced past (state.advance booked it into actual) a second time (L2384: mh/oh_pending are the
-                    -- reset's reads, never cleared in the walk); its fix waits for L2363 + L2374, its own per-pack A/B
                     v.resume, v.pending, v.asked, v.shown = nil, 0, false, false
                     if v.swing and i > 0 then
                         local p, a
@@ -1214,17 +1211,22 @@ do
                         else
                             p, a = state.swings.mh_pending, state.swings.mh_actual
                         end
-                        -- L872 / review I1: a pending swing newer than the last swing row (mh_actual / oh_actual,
+                        -- L872 / review I1: a pending swing newer than the last anchor (mh_actual / oh_actual,
                         -- within the parry pull's 1 ms) is not the anchor's swing: the swings after it run off it.
                         -- That is the fight's first swing after the combat-start pseudo swing, however soon after the
                         -- pull, or an early (hasted) swing mid-fight. Else it is the anchor's own swing, and the
                         -- anchor keeps its phase (a parry-haste pull moves it).
-                        if p > 0 then
+                        local credit = p + 2 * ns.ORACLE_MIN
+                        if p > 0 and ( state.offset == 0 or credit > now ) then
                             local from = p > a + 0.001 and p or l
-                            v.next, v.resume, v.pending = max( now, p + 2 * ns.ORACLE_MIN ), from + i, p
-                            -- an answer at the reset could show it (ORACLE_MIN after it): the ceiling bounds its gain
-                            -- (L2318); the reset's now, when the ceiling was read, not a walk's re-forecast time
+                            v.next, v.resume, v.pending = max( now, credit ), from + i, p
+                            -- Only the reset's ceiling can tell whether a resource answer already saw this swing.
                             v.shown = p + ns.ORACLE_MIN <= state.now + 1e-6
+                        else
+                            -- After advance the pending gain is in actual. Remember its charge for Reckless Swings,
+                            -- but schedule only the next regular swing, strictly after the start of this forecast.
+                            v.pending = p
+                            if v.next <= now then v.next = v.next + i end
                         end
                     end
 
@@ -1328,7 +1330,6 @@ do
                         -- L2379: the belief's top (slot 3) holds a pending swing's gain since its PLAYER_SWING; the top
                         -- takes it again only where the estimate would pass it: a lift the top lacks, a swing the walk
                         -- adds again, a cap a strike's cost left stale.
-                        -- shortcut: the walk's second add (L2384) then raises the top with the estimate; goes with its fix
                         -- shortcut: a lift the top lacks while the estimate still fits under it leaves the top low, by up to
                         -- that gain; upgrade with L2384, or if a hi-under row traces here
                         if not e.resume or gain + w <= 0 or v > h then h = max( 0, min( r.max, h + gain + w ) ) end
@@ -1864,17 +1865,17 @@ do
         end
 
         if script.JoinedRecheck then
-            recheckHelper( workTable, script.JoinedRecheck() )
-            return
+            if scripts.RunRecheck( script, script.JoinedRecheck, recheckHelper, workTable ) then return end
+            script.JoinedRecheck = false
         end
 
         if script.Recheck then
-            recheckHelper( workTable, script.Recheck() )
+            scripts.RunRecheck( script, script.Recheck, recheckHelper, workTable )
         end
 
         if script.Variables then
             for id, func in pairs( script.AllRechecks ) do
-                recheckHelper( workTable, func() )
+                scripts.RunRecheck( scripts.DB[ id ] or script, func, recheckHelper, workTable )
             end
         end
     end
@@ -2244,7 +2245,7 @@ do
                 -- swaps read the count before the plate hold: a dotted add dying (its debuffs forgotten at once) is far
                 -- more common than an edge flap, which disarms a swap for one update (owner no-jitter rule, ledger L709)
                 local _, _, unheld = ns.getNumberTargets()
-                local targets = min( t.true_active_enemies, unheld or t.true_active_enemies )
+                local targets = t.previewTargets or min( t.true_active_enemies, unheld or t.true_active_enemies )
                 local timeframe = t.delay + t.offset
 
                 local minTTD = timeframe + min( t.cycleInfo.minTTD or 10, t.settings.cycle_min )
@@ -2255,10 +2256,22 @@ do
                     minTTD = max( minTTD, t.debuff[ t.settings.cycleDebuff ].duration / 2 )
                 end
 
-                targets = targets - Rekili:GetNumTTDsBefore( minTTD )
+                local aura = t.cycleInfo.aura and class.auras[ t.cycleInfo.aura ]
+                if aura and aura.cycle_known_min then
+                    local seconds = timeframe + max( aura.cycle_known_min, t.settings.cycle_min )
+                    targets = min( targets, 1 + Rekili:GetNumDurableAdds( seconds ) )
+                elseif t.previewTargets then
+                    if t.longest_ttd < minTTD then return 1 end
+                else
+                    targets = targets - Rekili:GetNumTTDsBefore( minTTD )
+                end
 
                 if maxTTD then
-                    targets = targets - Rekili:GetNumTTDsAfter( maxTTD )
+                    if t.previewTargets then
+                        if t.longest_ttd > maxTTD then return 1 end
+                    else
+                        targets = targets - Rekili:GetNumTTDsAfter( maxTTD )
+                    end
                 end
 
                 -- So the reason we're stuck here is that we may need "cycle_enemies" when we *aren't* cycling targets.
@@ -2969,6 +2982,7 @@ ns.metatables.mt_stances = mt_stances
 
 -- Table of supported toggles (via keybinding).
 -- Need to add a commandline interface for these, but for some reason, I keep neglecting that.
+state.previewTargets = false
 local mt_toggle = {
     __index = function( t, k )
         if not k then return end
@@ -2979,7 +2993,7 @@ local mt_toggle = {
         if k == "essences" then k = "minor_cooldowns" end -- upstream's name for it, in pasted or saved priorities
         local toggle = toggles[ k ]
 
-        if k == "cooldowns" and ( toggle.override and state.buff.bloodlust.up or toggle.infusion and state.buff.power_infusion.up ) then return true end
+        if k == "cooldowns" and ( Rekili.Engine.burst or toggle.override and state.buff.bloodlust.up or toggle.infusion and state.buff.power_infusion.up ) then return true end
         if k == "minor_cooldowns" and toggle.override and state.toggle.cooldowns then return true end
         if k == "potions" and toggle.override and state.toggle.cooldowns then return true end
 
@@ -3046,6 +3060,7 @@ do
         level = 1,
         moving = 1,
         real_ttd = 1,
+        true_ttd = 1,
         time_to_die = 1,
         unit = 1,
         npcid = 1,
@@ -3175,8 +3190,12 @@ do
                 if state.IsCycling() then return state.raid_event.adds.remains end
 
                 local ttd = t.real_ttd
+                -- A short pull prior only. Keep real_ttd, ttd_known and plate selection live-only.
+                if ttd == 3600 and ns.TargetForecast and not Rekili.bandOff then
+                    ttd = ns.TargetForecast.Early( state.now ) or ttd
+                end
                 if ttd == 3600 then t[k] = ttd
-                else return max( 1, t.real_ttd - ( state.offset + state.delay ) ) end
+                else return max( 1, ttd - ( state.offset + state.delay ) ) end
 
             elseif k:sub(1, 12) == "time_to_pct_" then
                 local percent = tonumber( k:sub( 13 ) ) or 0
@@ -3317,7 +3336,7 @@ do
             local noFeignCD = rawget( settings.specs, state.spec.id )
             noFeignCD = noFeignCD and noFeignCD.noFeignedCooldown
 
-            local raw = ( state.display ~= "Primary" and state.display ~= "AOE" ) or ( settings.toggles.cooldowns.value and settings.toggles.cooldowns.separate and noFeignCD )
+            local raw = ( state.display ~= "Primary" and state.display ~= "AOE" ) or ( ( settings.toggles.cooldowns.value or Rekili.Engine.burst ) and settings.toggles.cooldowns.separate and noFeignCD )
 
             if k:sub(1, 5) == "true_" then
                 k = k:sub(6)
@@ -4477,16 +4496,55 @@ do
             e.cycle  = nil
             e.func   = nil
             e.inflight = nil
+            e.id, e.cast = nil, nil
 
             insert( eventPool, e )
             remove( queue, i )
         end
     end
 
+    -- The cast in flight with no GUID (the Map restriction; ledger L1734): its action, finish and last success seen
+    -- (the ability's realCast), and the target's stable ID (Facade.TargetID) when the compare first met its
+    -- CAST_FINISH, so a tab during the cast reads as one.
+    -- shortcut: a tab before the first update after the cast's start pins the new mob; exact with a pin at the SENT
+    -- (Engine/Sim/Events.lua), a reader the owner has not allowed.
+    local barPin = { time = -1 }
+
+    -- Projectiles share the cast comparison, but each keeps its own pin.
+    -- A second cast on the bar must never redirect an earlier launch.
+    local function landsElsewhere( e, launch )
+        if not launch and not e.inflight then return false end
+        local g = e.target
+        if g and g ~= "unknown" and g ~= "" then return g ~= state.target.unit end
+        local castPin = ( launch or e.id ~= nil ) and e or barPin
+        if launch and barPin.action == e.action and math.abs( barPin.time - e.start ) < 0.1 then
+            e.id = barPin.id
+        elseif launch or e.type == "CAST_FINISH" then
+            -- A pushback keeps the pin. A new cast or a success since the last pin resets it.
+            local rc = class.abilities[ e.action ].realCast
+            if launch or castPin.action ~= e.action or e.start >= castPin.time or rc ~= castPin.cast then
+                castPin.action, castPin.id, castPin.cast = e.action, Facade.TargetID(), rc
+            end
+            castPin.time = e.time
+        end
+        return castPin.action == e.action and castPin.id ~= nil and castPin.id ~= Facade.TargetID()
+    end
+
     -- cycle: a swapped cast (Core.lua's cycle icon): on another target, its debuffs count and the target's stand.
     function state:QueueEvent( action, start, time, type, target, real, cycle )
         local queue = real and realQueue or virtualQueue
-        local e = NewEvent()
+        if type == "PROJECTILE_IMPACT" then
+            local spell = class.abilities[ action ]
+            if spell and spell.impactStack then
+                if spell.impactStackTalent and not state.talent[ spell.impactStackTalent ].enabled then
+                    return
+                end
+                -- Match the belief's range estimate. Unknown range means instant contact.
+                local lo, hi = RC:GetRange( "target" )
+                local yards = lo and ( lo + ( hi or max( 40, lo ) ) ) * 0.5 or 0
+                time = start + ( ( spell.velocity or 0 ) > 0 and yards / spell.velocity or 0 )
+            end
+        end
 
         if not time then
             local ability = class.abilities[ action ]
@@ -4507,6 +4565,7 @@ do
         end
 
         if action and start and time and type then
+            local e = NewEvent()
             if time < start then time = start + time end
 
             e.action = action
@@ -4522,6 +4581,9 @@ do
             sort( queue, byTime )
 
             if real then
+                if type == "PROJECTILE_IMPACT" and class.abilities[ action ] and class.abilities[ action ].impactStack then
+                    landsElsewhere( e, true )
+                end
                 queue[ action ] = ( queue[ action ] or 0 ) + 1
             end
 
@@ -4585,6 +4647,7 @@ do
         for i = #queue, 1, -1 do
             if queue[ i ] == e then
                 Rekili:Debug( "Removing %d from queue.", i )
+                local action = e.action
                 RecycleEvent( queue, i )
 
                 if real then
@@ -4679,13 +4742,6 @@ do
 
     local EVENT_EXPIRE_MARGIN = 0.2
 
-    -- The cast in flight with no GUID (the Map restriction; ledger L1734): its action, finish and last success seen
-    -- (the ability's realCast), and the target's stable ID (Facade.TargetID) when the compare first met its
-    -- CAST_FINISH, so a tab during the cast reads as one.
-    -- shortcut: a tab before the first update after the cast's start pins the new mob; exact with a pin at the SENT
-    -- (Engine/Sim/Events.lua), a reader the owner has not allowed.
-    local castPin = { time = -1 }
-
     function state:ResetQueues()
         for i = #virtualQueue, 1, -1 do
             RecycleEvent( virtualQueue, i )
@@ -4696,11 +4752,12 @@ do
         for i = #realQueue, 1, -1 do
             local e = realQueue[ i ]
 
-            if e.time + EVENT_EXPIRE_MARGIN < now then
+            local key = e.action
+            local projectile = e.type == "PROJECTILE_IMPACT" and class.abilities[ key ]
+            if e.time + EVENT_EXPIRE_MARGIN < now or projectile and projectile.impactStack and e.time <= now then
+                -- At its landing the live stack already includes this projectile.
                 RecycleEvent( realQueue, i )
-                if e.action then
-                    realQueue[ e.action ] = max( 0, ( realQueue[ e.action ] or 1 ) - 1 )
-                end
+                if key then realQueue[ key ] = max( 0, ( realQueue[ key ] or 1 ) - 1 ) end
             end
         end
 
@@ -4712,13 +4769,14 @@ do
             e.time   = r.time
             e.type   = r.type
             e.target = r.target
+            e.id = r.id
             e.inflight = true -- the game's own cast or impact, not a forecast (landsElsewhere)
 
             virtualQueue[ i ] = e
         end
 
         -- the pinned cast left the real queue (its success, a stop): the next cast of that action pins anew
-        if castPin.action and ( realQueue[ castPin.action ] or 0 ) == 0 then castPin.time = -1 end
+        if barPin.action and ( realQueue[ barPin.action ] or 0 ) == 0 then barPin.time = -1 end
     end
 
 
@@ -4738,26 +4796,6 @@ do
     function state:GetQueue( real )
         if real then return realQueue end
         return virtualQueue
-    end
-
-
-    -- True when event e is the cast in flight (copied from the real queue) and it went to another mob than the target
-    -- now: by its GUID where it has one, else by the stable ID pinned for it (a projectile's impact: its cast's).
-    local function landsElsewhere( e )
-        if not e.inflight then return false end
-        local g = e.target
-        if g ~= nil and g ~= "unknown" then return g ~= state.target.unit end
-        if e.type == "CAST_FINISH" then
-            -- a new cast (another action, one starting at or after the pinned finish, or the action's success seen
-            -- since the pin) pins anew; a pushback (UNIT_SPELLCAST_DELAYED: a later start and finish, no target under
-            -- Map, no success) keeps the pin, moves its finish
-            local rc = class.abilities[ e.action ].realCast
-            if castPin.action ~= e.action or e.start >= castPin.time or rc ~= castPin.cast then
-                castPin.action, castPin.id, castPin.cast = e.action, Facade.TargetID(), rc
-            end
-            castPin.time = e.time
-        end
-        return castPin.action == e.action and castPin.id ~= nil and castPin.id ~= Facade.TargetID()
     end
 
 
@@ -4814,6 +4852,11 @@ do
             -- the mob it was sent at, as the belief has it, L1734: its debuffs count, the target's stand).
             self.cycle = e.cycle or elsewhere or nil
             self:RunHandler( action )
+            -- A cast still on the bar needs an impact only in this forecast. The real queue
+            -- gets it on success, so pushback and interrupts cannot cancel an older bolt.
+            if e.inflight and ability.impactStack then
+                self:QueueEvent( action, e.time, nil, "PROJECTILE_IMPACT", e.target, false, self.cycle )
+            end
             self.cycle = nil
             self.hardcast = nil
             self.whitelist = nil
@@ -4855,7 +4898,12 @@ do
             end
 
             self.cycle = e.cycle or elsewhere or nil
-            if ability.impact then ability.impact( e.real ) end
+            if ability.impactStack then
+                local key = ability.impactStack
+                self.applyDebuff( "target", key, nil, self.debuff[ key ].stack + 1, nil, true )
+            elseif ability.impact then
+                ability.impact( e.real )
+            end
             self.cycle = nil
             self:StartCombat()
 
@@ -5258,12 +5306,11 @@ do
         state.swings.ranged_projected = ranged
         state.swings.ranged_actual = ranged > 0 and ranged - state.swings.ranged_speed or 0
 
-        state.nextMH = ( state.combat > 0 and state.swings.mh_actual > state.combat and state.swings.mh_actual + state.mainhand_speed ) or 0
-        state.nextOH = ( state.combat > 0 and state.swings.oh_actual > state.combat and state.swings.oh_actual + state.offhand_speed ) or 0
+        state.nextMH = ( state.combat > 0 and state.swings.mh_actual > 0 and state.swings.mh_actual + state.mainhand_speed ) or 0
+        state.nextOH = ( state.combat > 0 and state.swings.oh_actual > 0 and state.swings.oh_actual + state.offhand_speed ) or 0
 
         -- Forever parry haste (parry-haste spec decision 59): after our parry the next main-hand swing comes early. The
-        -- pull holds only while mh_actual is the swing it was taken from: that swing's row lands after its PLAYER_SWING,
-        -- so a pull never shifts a later swing, nor an earlier one.
+        -- pull belongs only to the swing that was running at the parry.
         if pull > 0 and state.nextMH > 0 and math.abs( state.swings.mh_actual - pullFrom ) < 0.001 then
             state.swings.mh_pseudo = state.swings.mh_actual - pull
             state.nextMH = state.nextMH - pull
@@ -5276,7 +5323,7 @@ do
             -- a pull taken before this fight's first swing (from: 0 or an older fight's swing; CombatEnd clears it)
             -- moves the combat-start anchor; nextMH stays 0 as E8 has it
             if pull > 0 and pullFrom < state.combat then state.swings.mh_pseudo = state.combat - pull end
-            -- review R3: only until the off hand's own first swing row lands (it may swing before the main hand)
+            -- review R3: only until the off hand's own first swing (it may swing before the main hand)
             if state.offhand_speed > 0 and state.swings.oh_actual == 0 then state.swings.oh_pseudo = state.combat + state.offhand_speed / 2 end
             state:ForecastSwingbasedResources()
         end

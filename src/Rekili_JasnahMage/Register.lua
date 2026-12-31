@@ -11,7 +11,7 @@ if class ~= "MAGE" then
 end
 
 local SHARE_FORMAT = "Rekili:1"
-local DEFAULT_VERSION = 20261228001
+local DEFAULT_VERSION = 20261231001
 local registered = false
 
 local function mutePackBanners()
@@ -177,6 +177,40 @@ local function registerClosest(kit)
     end
 end
 
+-- A range check belongs to the spell's learned rank. Absence of a reading
+-- is different from the client positively reporting an unreachable target.
+function Rekili:JasnahSpellInRange(key, spellID)
+    local ability = self.Class.abilities[key]
+    if not ability then
+        return
+    end
+    if
+        key == "ice_barrier"
+        or key == "evocation"
+        or key == "cold_snap"
+        or key == "combustion"
+        or key == "presence_of_mind"
+        or key == "arcane_power"
+    then
+        return true
+    end
+    local hostile = client.UnitCanAttack("player", "target")
+    if client.issecretvalue(hostile) or not hostile then
+        return
+    end
+    if key == "cone_of_cold" then
+        local low, high = client.LibRangeCheck:GetRange("target")
+        if high and high <= 10 then
+            return true
+        elseif low and low >= 10 then
+            return false
+        end
+        return
+    end
+    local inRange = client.C_Spell.IsSpellInRange(ability.rangeSpell or spellID or ability.id, "target")
+    return inRange
+end
+
 local function registerPacks()
     if registered then
         return true
@@ -205,6 +239,40 @@ local function registerPacks()
     if addon.RegisterStrategy then
         addon.RegisterStrategy(Rekili, kit)
     end
+    local windows = { arcane_wrath = 0.15, fire_blast = 0.15 }
+    kit:RegisterHook("priorityWindow", function(default, name)
+        return addon.ByName[name] and addon.Options().frontier and windows or default
+    end, true)
+    kit:RegisterHook("reset_precast", function()
+        local state = Rekili.State
+        if
+            state.rangefilter
+            and (state.display == "Primary" or state.display == "AOE")
+            and addon.Options().frontier
+        then
+            -- Distance is a cue to move. Fire Blast has its own reach check
+            -- in the priority, even with the display range filter disabled.
+            state.rangefilter = false
+        end
+    end, true)
+    -- Read the projected aura at each slot's start. A stack expiring during
+    -- this cast won't carry into the next one. Keep explicit APL labels.
+    local numbers = { "1", "2", "3", "4" }
+    kit:RegisterHook("recommendation", function(slot, name)
+        if not addon.ByName[name] then
+            return
+        end
+        local display = Rekili.State.display
+        if (display == "Primary" or display == "AOE") and addon.Options().frontier then
+            slot.exactQueue = true
+            slot.outOfRange = Rekili:JasnahSpellInRange(slot.actionName) == false
+            slot.noRepeat = windows[slot.actionName] ~= nil
+        end
+        if slot.actionName == "arcane_blast" and not slot.label and addon.Character().display.blastNumber then
+            local aura = Rekili.State.buff.arcane_blast
+            slot.label = numbers[aura.remains > slot.castTime and math.min(4, aura.stack + 1) or 1]
+        end
+    end, true)
 
     for index, pack in ipairs(addon.packs) do
         addon.ByName[pack.name] = pack

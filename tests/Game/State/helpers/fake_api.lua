@@ -361,6 +361,11 @@ function M.new()
     local function hidden(unit, always)
         return unit == "player" and (always or ctl.combat) and not ctl.healthPlain
     end
+    -- Solo and no keyboard focus by default. Healer fixtures install
+    -- their own roster and incoming-heal observations before loading.
+    function api.GetCurrentKeyBoardFocus() end
+    function api.GetRaidRosterInfo() end
+    function api.UnitGetIncomingHeals() end
     function api.UnitHealth(unit)
         return ctl.unitHealth[unit] or (hidden(unit, true) and SECRET) or ctl.health
     end

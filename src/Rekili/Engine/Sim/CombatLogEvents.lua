@@ -1,4 +1,4 @@
--- Apply combat-log rows to cast history, swing clocks, target tracking and recent damage.
+-- Apply combat-log rows to cast history, target tracking and recent damage.
 local addon, ns = ...
 local Rekili = _G[ addon ]
 local class, state = Rekili.Class, Rekili.State
@@ -6,7 +6,7 @@ local Facade = ns.Facade
 local RegisterEvent, RegisterUnitEvent = ns.RegisterEvent, ns.RegisterUnitEvent
 local CombatLogGetCurrentEventInfo, GetTime = Facade.CombatLogGetCurrentEventInfo, Facade.GetTime
 local InCombatLockdown, IsInGroup, IsResting = Facade.InCombatLockdown, Facade.IsInGroup, Facade.IsResting
-local UnitAttackSpeed, UnitExists, UnitGUID = Facade.UnitAttackSpeed, Facade.UnitExists, Facade.UnitGUID
+local UnitExists, UnitGUID = Facade.UnitExists, Facade.UnitGUID
 local UnitInParty, UnitInRaid, UnitIsPlayer = Facade.UnitInParty, Facade.UnitInRaid, Facade.UnitIsPlayer
 local TimerunningCheck = ns.TimerunningCheck
 
@@ -215,11 +215,26 @@ local function CLEU_HANDLER( event, timestamp, subtype, hideCaster, sourceGUID, 
             Rekili:ForceUpdate( subtype )
         end
 
+        -- A direct ticket carries the successful cast's timestamp, even when its row
+        -- arrives after a second bolt has launched.
+        if subtype == "SPELL_DAMAGE" or subtype == "SPELL_MISSED" then
+            local spell = class.abilities[ spellID ]
+            if spell and spell.impactStack then
+                for _, e in ipairs( state.realQueue ) do
+                    if e.type == "PROJECTILE_IMPACT" and e.action == spell.key and e.start == timestamp then
+                        state:RemoveEvent( e, true )
+                        Rekili:ForceUpdate( "PROJECTILE_IMPACT" )
+                        break
+                    end
+                end
+            end
+        end
+
         if cast_events[ subtype ] then
             local ability = class.abilities[ spellID ]
 
             if ability then
-                destGUID = ns.HandlePlayerCast( subtype, ability, destGUID, time, amount )
+                destGUID = ns.HandlePlayerCast( subtype, ability, destGUID, ability.impactStack and timestamp or time, amount )
             end
 
             state.gcd.lastStart = max( state.gcd.lastStart, Facade.C_Spell.GetSpellCooldown( ns.GCD_SPELL ).startTime )
@@ -231,24 +246,9 @@ local function CLEU_HANDLER( event, timestamp, subtype, hideCaster, sourceGUID, 
         if sourceGUID ~= "" then ns.updateTarget( sourceGUID, time, true ) end
 
     elseif subtype:sub( 1, 5 ) == 'SWING' and not multistrike then
-        if subtype == 'SWING_MISSED' then offhand = spellName end
         -- Forever (border batch 2, E14): our landed swing (its resource) is a reason for a sooner cycle; the swing
         -- timer's unpaid close is SWING_DAMAGE 0 (amount rides the spellID slot) and is not one.
         if amSource and subtype == 'SWING_DAMAGE' and type( spellID ) == 'number' and spellID > 0 then Rekili:ForceUpdate( subtype ) end
-
-        local sw = state.swings
-
-        if offhand and time > sw.oh_actual and sw.oh_speed then
-            sw.oh_actual = time
-            sw.oh_speed = select( 2, UnitAttackSpeed( 'player' ) ) or sw.oh_speed
-            sw.oh_projected = sw.oh_actual + sw.oh_speed
-
-        elseif not offhand and time > sw.mh_actual then
-            sw.mh_actual = time
-            sw.mh_speed = UnitAttackSpeed( 'player' ) or sw.mh_speed
-            sw.mh_projected = sw.mh_actual + sw.mh_speed
-
-        end
 
     -- Player/Minion Event
     elseif ( amSource or petSource or isSensePower ) or ( countPets and minion ) or ( sourceGUID == destGUID and sourceGUID == UnitGUID( 'target' ) ) then

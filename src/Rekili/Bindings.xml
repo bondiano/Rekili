@@ -1,0 +1,8 @@
+<Bindings>
+    <Binding name="REKILI_EXPLAIN" header="REKILI_TRAINER">
+        Rekili:ExplainSelected()
+    </Binding>
+    <Binding name="REKILI_BURST">
+        Rekili:BurstOnce()
+    </Binding>
+</Bindings>

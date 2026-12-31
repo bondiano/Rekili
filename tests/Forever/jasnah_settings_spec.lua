@@ -85,15 +85,33 @@ describe("Mage settings and encounters", function()
             assert.is_true(m.BossHistory(boss)[1].won)
         end
     )
-    it("keeps a rolling six, ignores wipes for the median, and respects logging off", function()
+    it("validates the character's Mage style independently of the Rekili layout", function()
+        local h, m = boot()
+        local function style(value)
+            return h.Rekili:MageCommand({ "mage", "style", value })
+        end
+        local display = m.Character().display
+        assert.equals("current", display.style)
+        assert.is_true(display.showKeys)
+        assert.is_true(style())
+        assert.equals("classic", display.style)
+        assert.is_false(style("bogus"))
+        assert.equals("classic", display.style)
+        assert.is_true(style("current"))
+        assert.equals("current", display.style)
+        assert.is_true(style("classic"))
+        assert.equals("classic", display.style)
+        assert.same({}, h.errors)
+    end)
+    it("keeps a rolling twenty, ignores wipes for the median, and respects logging off", function()
         local h, m = boot()
         local boss = m.Encounter(3486, 1)
-        for i = 1, 8 do
+        for i = 1, 21 do
             h.Fire("ENCOUNTER_START", 3486, "Elder Tangleclaw", 1, 10)
-            h.ctl.now = h.ctl.now + (i == 8 and 65 or 300)
-            h.Fire("ENCOUNTER_END", 3486, "Elder Tangleclaw", 1, 10, i == 8 and 0 or 1)
+            h.ctl.now = h.ctl.now + (i == 21 and 65 or 300)
+            h.Fire("ENCOUNTER_END", 3486, "Elder Tangleclaw", 1, 10, i == 21 and 0 or 1)
         end
-        assert.equals(6, #m.BossHistory(boss))
+        assert.equals(20, #m.BossHistory(boss))
         assert.is_false(m.BossHistory(boss)[1].won)
         assert.equals(3, m.Advice(boss).cap)
         h.env.RekiliRotationLog.enabled = false

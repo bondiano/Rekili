@@ -50,6 +50,7 @@
 -- Re-pin 09ff1b358c -> 4348258107 (DRU-120, 1.2.0): request, list and pack lines unchanged; the larger boss swing
 -- (5e2eadd504) and the new fight. Replay 1.000 (112/112), floor 0.99 holds; flicker 0.33 -> 1.00/min traced
 -- (tests/Forever/wowsims_druid_spec.lua).
+local group = "settings.group_swipe&active_enemies>=3&(toggle.movement&target.outside5|target.within5)"
 return {
     class = "DRUID",
     pack = "Guardian (wowsims.com)",
@@ -108,8 +109,20 @@ return {
     -- Balance's Moonkin Form (ruling L16); the re-pin's Faerie Fire line has no form gate, so a trailing line came after
     -- it. Silent in the replay (the log is in Bear Form from the pre-pull on).
     levelingFirst = { "bear_form,if=!buff.bear_form.up" },
-    -- owner 2026-11-28 (L2035): upstream's targetIsBleedImmune, which the client never tells, is this setting
+    -- Leave the original lines as a fallback when a group action is unavailable.
+    extra = {
+        { before = "lacerate", line = "swipe_bear,if=" .. group .. "&action.swipe_bear.time_since>time" },
+        {
+            before = "lacerate",
+            line = "lacerate,focus=2,if="
+                .. group
+                .. "&action.lacerate.known&!settings.bleed_immune&(debuff.lacerate.stack<5|debuff.lacerate.remains<7)",
+        },
+        { before = "lacerate", last = true, line = "swipe_bear,if=" .. group },
+    },
     settings = {
+        group_swipe = { default = true, desc = "prioritize group threat on three or more enemies" },
+        -- owner 2026-11-28 (L2035): upstream's targetIsBleedImmune, which the client never tells, is this setting
         bleed_immune = { default = false, desc = "the target takes no bleeds, set by the player" },
     },
 }

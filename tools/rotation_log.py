@@ -23,11 +23,27 @@ COLUMNS = (
 def read_events(path):
     # Only the addon's flat string array is data. Never load a player's Lua as code.
     text = path.read_text(encoding="utf-8-sig")
-    match = re.search(r'(?m)^RekiliRotationLog\s*=\s*\{[^{}]*?(?:\["rows"\]|\brows)\s*=\s*\{([^{}]*)\}', text)
-    if not match:
+    start = re.search(r'(?m)^RekiliRotationLog\s*=\s*\{', text)
+    # SavedVariables may serialize nested details or strategies before rows.
+    # Skip quoted braces and never cross into the next global.
+    depth, rows = 1, None
+    if start:
+        tokens = re.compile(r'"(?:[^"\\]|\\.)*"|[{}]|(?:\["rows"\]|\brows)\s*=\s*\{')
+        for token in tokens.finditer(text, start.end()):
+            value = token.group()
+            if value == "}":
+                depth -= 1
+                if not depth:
+                    break
+            elif value.endswith("{"):
+                if depth == 1 and value != "{":
+                    rows = re.match(r"([^{}]*)\}", text[token.end():])
+                    break
+                depth += 1
+    if not rows:
         raise ValueError("RekiliRotationLog.rows missing. Check the character file after /reload.")
     events = []
-    for line in re.findall(r'"([^"\r\n]*)"', match.group(1)):
+    for line in re.findall(r'"([^"\r\n]*)"', rows.group(1)):
         fields = line.split("|")
         if fields[0] != "RK1" or len(fields) != len(FIELDS) + 1:
             raise ValueError("Unsupported or damaged RekiliRotationLog row")

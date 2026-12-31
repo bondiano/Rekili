@@ -132,6 +132,17 @@ M.scopes = {
         "vSpends=0",
         "vT=0",
     },
+    ["now.build.projectile"] = {
+        "shotAbility=0",
+        "shotApplied=0",
+        "shotAura=0",
+        "shotCast=0",
+        "shotCount=0",
+        "shotDue=0",
+        "shotExpires=0",
+        "shotLanded=-1",
+        "shotSlot=0",
+    },
     ["now.build.refund"] = {
         "rfOld=-1",
         "rfT=-1",

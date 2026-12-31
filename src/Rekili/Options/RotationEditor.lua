@@ -70,6 +70,79 @@ function E.SaveOriginals(pack, list)
     end
 end
 
+-- Compare the actual row, including nested sequence steps. Whitespace in a
+-- caption or a quoted setting is data, unlike spacing between APL operators.
+local function sameValue(old, new, key)
+    if old == new then
+        return true
+    end
+    if (key == "criteria" or key == "target_if") and type(old) == "string" and type(new) == "string" then
+        return not old:find("[\"']") and not new:find("[\"']") and ns.SpaceOut(old) == ns.SpaceOut(new)
+    end
+    if type(old) ~= "table" or type(new) ~= "table" then
+        return false
+    end
+    for k, v in pairs(old) do
+        if not sameValue(v, rawget(new, k), k) then
+            return false
+        end
+    end
+    for k in pairs(new) do
+        if rawget(old, k) == nil then
+            return false
+        end
+    end
+    return true
+end
+
+-- Undo records and selection belong to a row, not its position. Match duplicates
+-- once each in source order and never move edit history between unrelated lists.
+function E.Reimport(name, lists)
+    local pack = getPack(name)
+    local changed = false
+    for list, incoming in pairs(lists) do
+        local old = rawget(pack.lists, list)
+        if old and not isPlaceholder(pack, list, old) and sameValue(old, incoming) then
+            E.Rows(name, list) -- bind saved originals before rebuilding the change index
+            lists[list] = old
+        else
+            changed = true
+            if old then
+                local candidates = {}
+                for _, row in ipairs(E.Rows(name, list)) do
+                    local action = row.action or false
+                    local group = candidates[action] or {}
+                    candidates[action], group[#group + 1] = group, row
+                end
+                for i, row in ipairs(incoming) do
+                    local group = candidates[row.action or false] or empty
+                    for j, candidate in ipairs(group) do
+                        if candidate and sameValue(candidate, row) then
+                            incoming[i], group[j] = candidate, false
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end
+    for list in pairs(pack.lists) do
+        if not lists[list] then
+            changed = true
+        end
+    end
+    if not changed then
+        return false
+    end
+    table.wipe(pack.lists)
+    pack.rotationChanges, pack.rotationEmpty = nil, nil
+    for list, rows in pairs(lists) do
+        pack.lists[list] = rows
+        E.SaveOriginals(pack, list)
+    end
+    return true
+end
+
 function E.Select(name, list, index)
     local pack = getPack(name)
     if not pack or not pack.lists or not pack.lists[list] then

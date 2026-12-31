@@ -80,8 +80,13 @@ func (r *APLRotation) shadowAllowed(sim *Simulation, i int, a *APLAction) bool {
 	switch row {
 	case "opener":
 		return false
+	case "spread":
+		if t < 15*time.Second {
+			return false
+		}
+		fallthrough
 	case "finish":
-		if t >= 15*time.Second || w.step != len(openerSteps) {
+		if row == "finish" && (t >= 15*time.Second || w.step != len(openerSteps)) {
 			return false
 		}
 		if spell.SpellID == flay {
@@ -89,7 +94,7 @@ func (r *APLRotation) shadowAllowed(sim *Simulation, i int, a *APLAction) bool {
 		}
 		target := a.impl.(*APLActionCastSpell).target.Get()
 		return target != u.CurrentTarget && spell.Dot(u.CurrentTarget).IsActive() &&
-			!spell.Dot(target).IsActive() && sim.GetRemainingDuration() >= spell.Dot(target).Duration/2
+			!spell.Dot(target).IsActive() && sim.GetRemainingDuration() >= 6*time.Second
 	case "default":
 		switch spell.SpellID {
 		case pain, plague:

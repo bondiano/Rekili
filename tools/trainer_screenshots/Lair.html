@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ониксия · Разбор боя · Rekili</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffcf80;--paper:#fff1d9;--line:#f9c48e45;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{margin:0;color:var(--paper);background:#100b0b}
+main{isolation:isolate;position:relative;overflow:hidden;height:100dvh;min-height:570px;--pad:clamp(20px,4vw,82px)}
+canvas,.shade{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+canvas{touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.shade{pointer-events:none;z-index:-1;background:linear-gradient(180deg,#0d0909f7 0%,#12090a77 13%,transparent 35%,transparent 57%,#110b0ded 92%,#0e0a0c 100%),radial-gradient(ellipse at 50% 45%,transparent 43%,#11070980 100%)}
+header,footer,.row,.actions,nav,.identity{display:flex;align-items:center}
+header,footer{justify-content:space-between}
+header{height:80px;margin:0 var(--pad);border-bottom:1px solid var(--line);gap:22px}
+.identity{letter-spacing:.23em;font-size:15px;line-height:1;font-weight:650;gap:14px;color:var(--gold)}
+.identity span{border-left:1px solid var(--line);padding-left:16px;color:#eddfca;letter-spacing:.14em;font-size:11px}
+button,input{cursor:pointer;accent-color:var(--gold)}
+button{appearance:none;color:inherit;font:inherit;border:0;background:transparent;padding:10px 15px;transition:background .16s,color .16s}
+button:hover,button:focus-visible{color:var(--gold);background:#ffcf8015}
+button:focus-visible,input:focus-visible{outline:2px solid #ffcf80;outline-offset:3px}
+nav{height:100%;gap:20px}
+nav button{height:100%;position:relative;font-size:15px;color:#e1cfc3;padding:0 6px}
+nav button[aria-current]{color:var(--gold)}
+nav button[aria-current]:after{content:"";position:absolute;inset:auto 0 -1px;height:2px;background:var(--gold);box-shadow:0 0 15px #f28228}
+nav b{margin-right:8px;font-size:12px;opacity:.7;font-weight:500;letter-spacing:.08em}
+#quiz,.choice button{border:1px solid #ffd38d80;background:#291a14b3;color:var(--gold);font-size:15px;border-radius:4px;padding:10px 19px}
+#quiz:hover,.choice button:hover{background:#5b381d}
+.title{position:absolute;left:var(--pad);top:clamp(105px,14vh,165px);pointer-events:none;text-shadow:0 2px 12px #100707}
+h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;line-height:1.04;margin:0}
+h1{font-size:clamp(48px,5.25vw,90px);letter-spacing:-.03em}
+.kicker{margin:0 0 12px;color:var(--gold);font-size:12px;letter-spacing:.17em;font-weight:600;text-transform:uppercase}
+.panel{position:absolute;left:var(--pad);right:var(--pad);bottom:0;pointer-events:none}
+.row{align-items:flex-end;justify-content:space-between;gap:2rem;margin-bottom:clamp(20px,3.8vh,50px)}
+h2{font-size:clamp(28px,2.82vw,51px)}
+p{margin:10px 0 0;color:#eddcd1;font-size:clamp(16px,1.3vw,23px);line-height:1.45;text-shadow:0 1px 5px #000;max-width:42em}
+#cue{color:var(--gold);font-weight:550;letter-spacing:.03em;font-size:16px}
+#cue span{font-variant-numeric:tabular-nums}
+.hint{color:#ebdacfbb;font-size:13px;white-space:nowrap;align-self:flex-end}
+footer,.choice{pointer-events:auto}
+footer{padding:18px 0 24px;gap:20px;font-size:15px;border-top:1px solid var(--line)}
+.actions{gap:4px}
+#play{display:grid;place-items:center;background:var(--gold);color:#281505;width:46px;height:46px;border-radius:50%;padding:0}
+svg{width:20px;height:20px;fill:currentColor;display:block}
+#again{padding:12px}
+#clock{font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.06em;font-size:14px;color:#e3c9b5}
+#seek{flex:1;min-width:40px;height:20px;background:transparent}
+#seek::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--gold) var(--progress,0%),#ffffff40 var(--progress,0%))}
+#seek::-webkit-slider-thumb{margin-top:-6px}
+#next{color:var(--gold);padding-inline:6px;white-space:nowrap}
+.choice{margin-bottom:20px;display:flex;gap:12px;flex-wrap:wrap}
+[hidden]{display:none!important}
+#problem{position:absolute;inset:0;background:#190e0d;display:grid;place-items:center;padding:25px;font-size:18px}
+@media (max-width:930px){
+  header{height:66px;gap:6px}.identity span,nav b,.hint{display:none}nav{gap:8px}nav button,#quiz{font-size:14px}#quiz{padding:8px}
+}
+@media (max-width:680px){
+  header{flex-wrap:wrap;height:105px;padding:10px 0 0}nav{order:3;justify-content:space-between;height:44px;width:100%}nav button{padding:0;font-size:13px}
+  .title{top:128px}.title .kicker{font-size:10px;margin-bottom:6px}h1{font-size:40px}
+  .row{margin-bottom:14px}footer{gap:9px;padding:12px 0 18px;font-size:13px}#clock{font-size:12px}#next,#again{padding:6px}
+  .choice{gap:6px;margin-bottom:8px}.choice button{font-size:14px;padding:8px}#play{width:36px;height:36px}
+  p{font-size:15px}.kicker{font-size:11px;margin-bottom:7px}.shade{background:linear-gradient(#0d0707ed,transparent 37%,transparent 51%,#130b0ce8 82%,#0e0808 100%)}
+}
+</style>
+<main>
+<canvas aria-label="Трёхмерная сцена боя в Логове Ониксии"></canvas><div class="shade"></div>
+<header>
+<div class="identity">REKILI<span>РАЗБОР БОЯ</span></div>
+<nav aria-label="Фаза"><button><b>01</b>Фланг</button><button><b>02</b>Глубокое дыхание</button><button><b>03</b>Приземление</button></nav>
+<button id="quiz">Проверить себя</button>
+</header>
+<div class="title"><div class="kicker">Логово Ониксии</div><h1>Ониксия</h1><p id="cue"></p></div>
+<div class="panel">
+  <div class="row"><div><div class="kicker" id="step"></div><h2 id="goal"></h2><p id="detail"></p></div>
+  <div class="hint">Потяни, чтобы повернуть камеру</div></div>
+  <div class="choice" hidden></div>
+  <footer>
+    <div class="actions">
+    <button id="play" aria-label="Пауза"><svg viewBox="0 0 24 24"><path id="icon" d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button>
+    <button id="again" aria-label="Повторить фазу" title="Повторить фазу"><svg viewBox="0 0 24 24"><path d="M11 3a9 9 0 1 1-8 12h2.3A7 7 0 1 0 12 5H8l3 3-1.6 1.5L4 4l5.4-5.3L11 .2 8.3 3Z"/></svg></button></div>
+    <span id="clock"></span><input id="seek" aria-label="Время разбора" type="range" min="0" max="27" step=".01" value="0">
+    <button id="next">Дальше　→</button>
+  </footer>
+</div>
+<div id="problem">Загрузка Логова…</div>
+</main>
+<script>
+const source = /* DATA */;
+/* SCRIPT */
+</script>
+</html>

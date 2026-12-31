@@ -56,7 +56,10 @@ return {
     -- against the 5 s window. The guard: the rage a swap keeps (the kit's stance_rage_kept: Tactical Mastery's 10, its
     -- improvement's 5 a rank) pays for Overpower, and Overpower is ready before the window closes. A deviation
     -- (docs/dev/wowsims-packs.md).
+    settings = { group_cleave_rage = { default = 50, desc = "Cleave minimum rage on three or more enemies" } },
     guard = {
+        -- Applies to the two-handed pack only. Dual wield loses damage with the extra reserve.
+        cleave = "active_enemies<3|!action.whirlwind.known|rage.lo>=settings.group_cleave_rage",
         battle_stance = "!action.overpower.known|(stance_rage_kept>=action.overpower.cost"
             .. "&cooldown.overpower.remains<buff.overpower_ready.remains)",
     },

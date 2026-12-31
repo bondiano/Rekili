@@ -10,7 +10,12 @@ local addons = require("helpers.addons")
 local M = {}
 
 -- The client's English names of the spells a pack reads at registration (spec §5), from DB2 (wowdb spell <id>).
-M.SPELL_NAMES = { [440892] = "Curse of the Elements", [704] = "Curse of Recklessness", [702] = "Curse of Weakness" }
+M.SPELL_NAMES = {
+    [440892] = "Curse of the Elements",
+    [704] = "Curse of Recklessness",
+    [702] = "Curse of Weakness",
+    [589] = "Shadow Word: Pain",
+}
 
 -- [class token] = { client class id, the client's pseudo-spec id } (the class worlds' CLASS_ID and CLIENT_SPEC)
 local CLASSES = {

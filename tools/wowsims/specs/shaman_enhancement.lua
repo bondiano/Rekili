@@ -81,6 +81,16 @@ return {
         lightning_bolt = 1,
         flame_shock = 2,
     },
+    -- A full Maelstrom pays for an instant Bolt. Spend it before the area
+    -- rotation on two or three enemies, after interrupts, totems and cooldowns.
+    extra = {
+        {
+            before = "call_action_list",
+            last = true,
+            line = "lightning_bolt,focus=1,if=active_enemies>1&active_enemies<=3"
+                .. "&talent.maelstrom_weapon.enabled&buff.maelstrom_weapon.stack=5",
+        },
+    },
     -- before Stormstrike (learned at 40): Lightning Bolt fills while the shocks wait; silent from 40, and so at 60,
     -- where wowsims casts it only at five Maelstrom Weapon stacks
     leveling = { "lightning_bolt,if=!action.stormstrike.known" },

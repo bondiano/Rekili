@@ -61,7 +61,7 @@ describe("spell queue cue", function()
         d.resolved[2].inRange = false
         assert.is_nil(cue.Tick(d, out, t + 1))
     end)
-    it("opens at a readable channel tail only for Frontier and accepts an alternate rotation spell", function()
+    it("protects the last tick and waits 100 ms in Frontier, then accepts another rotation spell", function()
         local t = H.ctl.now
         d.resolved.channel, d.resolved.channelEnd = true, t + 3
         assert.is_nil(cue.Tick(d, out, t + 2.9))
@@ -69,16 +69,34 @@ describe("spell queue cue", function()
             return not id or id == 116
         end
         assert.is_nil(cue.Tick(d, out, t + 2.8))
-        assert.equals(button, cue.Tick(d, out, t + 2.9))
+        assert.is_nil(cue.Tick(d, out, t + 2.9))
+        d.resolved.channel, d.resolved.channelEnd = false, nil
+        assert.is_nil(cue.Tick(d, out, t + 3.09))
+        assert.equals(button, cue.Tick(d, out, t + 3.1))
         H.Fire("UNIT_SPELLCAST_SENT", "player", "target", "C", 12042)
         assert.is_true(core:IsQueueOpen())
         H.Fire("UNIT_SPELLCAST_SENT", "player", "target", "D", 116)
         assert.is_false(core:IsQueueOpen())
         H.Fire("UNIT_SPELLCAST_FAILED", "player", "D", 116)
-        d.resolved.channelEnd = nil
-        assert.is_nil(cue.Tick(d, out, t + 2.9))
+        d.resolved.channel = true
+        assert.is_nil(cue.Tick(d, out, t + 4))
         d.resolved.channel, d.resolved.untimed = false, true
-        assert.is_nil(cue.Tick(d, out, t + 2.9))
+        assert.is_nil(cue.Tick(d, out, t + 4.1))
+    end)
+    it("counts Frontier's delay from an interrupted channel's stop", function()
+        core.MageQueueSpell = function()
+            return true
+        end
+        local t = H.ctl.now
+        H.Fire("UNIT_SPELLCAST_CHANNEL_START", "player", "Clip", 10212)
+        d.resolved.channel, d.resolved.channelEnd = true, t + 5
+        assert.is_nil(cue.Tick(d, out, t))
+        H.ctl.now = t + 1
+        H.Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "Clip", 10212)
+        d.resolved.channel, d.resolved.channelEnd = false, nil
+        out.version = out.version + 1
+        assert.is_nil(cue.Tick(d, out, t + 1.099))
+        assert.equals(button, cue.Tick(d, out, t + 1.101))
     end)
     it("opens on the precast but stays dark while idle before combat", function()
         local t = H.ctl.now

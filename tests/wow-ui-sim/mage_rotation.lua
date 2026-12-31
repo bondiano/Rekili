@@ -41,8 +41,14 @@ local function withMage(packName, spells, scenario)
     end
     assertTrue(Rekili:RegisterRecommendationListener(onRecommendation, "Primary"))
 
-    local function expect(spellID, action, list)
+    local function expect(spellID, action, list, afterVersion)
         advanceFrames(10)
+        if afterVersion then
+            assertTrue(
+                Rekili.Engine.Output.Primary.version > afterVersion,
+                "no new Primary recommendation after mode switch"
+            )
+        end
         assertEquals(spellID, recommendation)
         if list then
             assertEquals(list, recommendationList)
@@ -166,6 +172,35 @@ test("Arcane/Pyroblast precasts Wrath on one target or Flamestrike on three targ
         spec.aoe = 3
         Rekili:FireToggle("mode", "aoe")
         expect(2120, "flamestrike", "precombat")
+    end)
+end)
+
+test("Frontier keeps a single-target queue in AoE display mode and waits for nearby nameplates", function()
+    local name = "Jasnah Arcane/Pyroblast 32/16/3"
+    withMage(name, { 400574, 1326079, 2120, 1449, 2136 }, function(expect, spec)
+        expect(1326079, "arcane_wrath", "precombat")
+        Rekili:CmdLine("mage frontier on")
+        Rekili:TestSettleSpec()
+        Rekili:TestSelectPack(name)
+        Rekili:TestSettleSpec()
+        spec.aoe = 4
+        Rekili:FireToggle("mode", "aoe")
+        assertTrue(Rekili.JasnahFrontier())
+        assertEquals("aoe", Rekili:GetToggleState("mode"))
+        -- Rebuilding the spec cancels an in-flight prediction. Request a fresh
+        -- pass and check the publication, not the pre-switch listener value.
+        local out = Rekili.Engine.Output.Primary
+        local before = out.version
+        Rekili:ForceUpdate("MAGE_SETTINGS", true)
+        expect(400574, "arcane_blast", "frontier", before)
+        for i = 1, out.count do
+            assertEquals("frontier", out.recs[i].listName)
+            assertTrue(out.recs[i].actionName ~= "arcane_explosion" and out.recs[i].actionName ~= "flamestrike")
+        end
+        local sign = assert(_G.RekiliMageHints, "no contextual cues").aoe
+        assertEquals("AoE", sign.word:GetText())
+        assertEquals(false, sign:IsShown())
+        assertEquals(nil, Rekili:JasnahVisibleAoE())
     end)
 end)
 
@@ -405,6 +440,31 @@ test("Arcane/Pyroblast reviews bosses out of combat, expands and recalls the rea
         assertTrue(hasLabel("— DPS"))
         A_Admin.SetInCombat(true)
         assertEquals(false, panel:IsShown())
+    end)
+end)
+
+test("Arcane Blast review links the longest run to its first cast", function()
+    withMage("Jasnah Arcane/Pyroblast 32/16/3", { 400574 }, function()
+        pull()
+        for i = 1, 9 do
+            local guid = "Cast-Run-" .. i
+            A_Admin.FireEvent("UNIT_SPELLCAST_SENT", "player", "Dummy", guid, 400574)
+            A_Admin.AdvanceTime(1.5)
+            A_Admin.FireEvent("UNIT_SPELLCAST_SUCCEEDED", "player", guid, 400574)
+        end
+        A_Admin.SetInCombat(false)
+        advanceFrames(6)
+        Rekili:CmdLine("review")
+        local panel = assert(_G.RekiliFightReview)
+        panel.classButton:Click()
+        local runs = panel.classPanel.arcane
+        assertTrue(runs:IsVisible())
+        assertTrue(runs.stats:GetText():find("longest run 9", 1, true) ~= nil)
+        assertTrue(runs.advice:GetText():find("4–6", 1, true) ~= nil)
+        runs.link:Click()
+        assertTrue(panel.report:IsVisible())
+        assertEquals(1, panel.index)
+        panel:Hide()
     end)
 end)
 

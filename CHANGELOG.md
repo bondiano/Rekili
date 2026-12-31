@@ -12,6 +12,37 @@
 
 ### Upgrade notes
 
+## v1.6.0
+
+Practice a rotation with `/rek trainer`, review the decisions from a real fight with `/rek review`, or rehearse raid mechanics with `/rek trainer raids`.
+
+### Training and combat review
+
+- Try puzzles, free combat and a campaign for all 28 specializations. Mage lessons cover all three schools.
+- Practice 23 raid encounters. Start with `/rek trainer guide 3347` for the Council of Thorns. Tactical markers stay visible when the client cannot show a model.
+- Check preparation and healer assignments with `/rek ready`. Open `/rek coach` for class-specific advice on resources, timing, defense and healing.
+- Use `/rek log mark` in combat to bookmark a decision. Review the displayed queue, compare attempts and replay choices from the last three raid evenings with `/rek archive`. Practice scores stay separate from combat history.
+
+### Mage
+
+- Jasnah Mage 1.7.0 includes Frontier Mage 3.2.1. New mages start on the Frontier panel. Open it with `/rek mage`, or use `/rek mage panel rekili` followed by `/reload` for the native panel. Each keeps its own history.
+- Try Self-pilot on either Arcane build. Arcane Fire can plan mana use around the expected boss duration. Open `/rek mage practice` for timed rounds, Endless and Trial of the Archmage.
+- Waterboy rechecks each bag slot before adding water to a group trade. You confirm the trade yourself. Disable it with `/rek mage water off`.
+
+### Rotation fixes
+
+- Reimporting a rotation keeps matching entries selected and preserves undo history. Imported priorities distinguish target selection from casting conditions.
+- Failed conditions no longer interrupt the rest of the priority list. Late combat events no longer delay swing timers or count rage twice.
+- Frost spells apply Winter’s Chill on impact. The mage queue refreshes follow-up recommendations when the first spell changes.
+
+### Installation and saved data
+
+For WoW Forever 1.60.1, move the previous addon folders out of the game directory. Extract all 12 folders from **Rekili-v1.6.0-forever.zip** directly into `_forever_/Interface/AddOns`. Open settings with `/rek`.
+
+The character’s rotation log switch also controls raid recording. **`/rek log clear` deletes the journal, raid history, saved clips, combat assessments and suspended replays.** Campaign progress is preserved.
+
+The embedded Frontier panel uses its original English labels. If a standalone FrontierMage is enabled, it controls that panel. Disable the standalone addon to use the embedded version.
+
 ## v1.5.0
 
 _Released 2026-12-28_

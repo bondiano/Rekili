@@ -1419,6 +1419,8 @@ do
     local noSlotTok, noSlotAt = false, 0
 
     local function slotRelease( sl )
+        if sl.hp then sl.hp:Release() end
+        sl.hp, sl.hpRetry = nil, nil
         if sl.h then sl.h:Release() end
         sl.tok, sl.h, sl.real, sl.held = false, false, false, false
     end
@@ -1713,6 +1715,109 @@ do
         return FOREVER
     end
 
+    local function healthBand( unit )
+        if unit == "target" then return Facade.TargetHealthBand() end
+        local now = GetTime()
+        local sl = slotOf( unit, now, false )
+        if not sl or Rekili.bandOff then return end
+        if not sl.hp and now >= ( sl.hpRetry or 0 ) then
+            sl.hp = Facade.WatchPlateHealth( unit )
+            sl.hpRetry = now + TTD_RETRY
+        end
+        if sl.hp and sl.hp:State() == "live" then return sl.hp:Get() end
+    end
+
+    -- Compare only disjoint ranges. Neither an unobserved lifetime nor the
+    -- fallback full health of an arbitrary unit is evidence for a swap.
+    local function score( field, unit, ttd )
+        if field == "target.health.pct" then return healthBand( unit ) end
+        local value
+        if field == "target.level" then
+            value = plain( Facade.UnitLevel( unit ) )
+        elseif field == "target.time_to_die" or field == "time_to_die" then
+            value = ttd or Rekili:GetTTD( unit )
+            if value == FOREVER then return end
+        end
+        if value and value > 0 then return value, value end
+    end
+
+    local function matches( mode, low, high, lo, hi )
+        if not low or not high or high <= 0 then return false end
+        if mode == "min" or mode == "<" then return high < lo end
+        if mode == "max" or mode == ">" then return low > hi end
+        if mode == "<=" then return high <= lo end
+        if mode == ">=" then return low >= hi end
+        return false
+    end
+
+    local function betterPlate( field, mode, ability )
+        local lo, hi
+        if mode == "min" or mode == "max" then
+            lo, hi = score( field, "target" )
+        else
+            local limit
+            field, mode, limit = field:match( "^([%w_.]+)%s*([<>]=?)%s*(%d+%.?%d*)$" )
+            if not field or field == "time_to_die" then return false end
+            lo = tonumber( limit )
+            if field == "target.time_to_die" then lo = lo + state.offset + state.delay end
+            hi = lo
+        end
+        if not lo or not hi then return false end
+        for i = 1, passJoin.n do
+            local unit = passJoin[ i ]
+            if plain( UnitIsUnit( "target", unit ) ) == false and plain( UnitIsDead( unit ) ) == false
+                and Facade.C_Spell.IsSpellInRange( ability.rangeSpell or ability.id, unit ) == true then
+                local ttd = Rekili:GetTTD( unit )
+                if ttd > state.offset + state.delay + max( state.settings.cycle_min, ability.min_ttd or 0 )
+                    and ( not ability.max_ttd or ttd <= ability.max_ttd ) then
+                    local low, high = score( field, unit, ttd )
+                    if matches( mode, low, high, lo, hi ) then return true end
+                end
+            end
+        end
+        return false
+    end
+
+    -- A hint, never a target change. Evaluate a general predicate on the
+    -- current target only. For a different unit we can prove a missing DoT
+    -- from the existing cycle counts, or compare a measured plate value.
+    function ns.TargetChoice( entry, ability, scriptID, other )
+        local expr, mode = entry.target_if, entry.target_mode
+        if type( expr ) ~= "string" then return false end
+        local rank = mode == "min" or mode == "max"
+        local current = true
+        if not rank then
+            local script = Rekili.Scripts.DB[ scriptID ]
+            local fn = script and script.Modifiers and script.Modifiers.target_if
+            if not fn then return false end
+            local ok, value = Rekili.Scripts.Evaluate( script, "target_if", fn )
+            if not ok then return false end
+            current = state.safebool( value )
+        end
+        if current and not rank and not other then return true end
+        if state.index ~= 1 or not state.settings.cycle or state.cycle_enemies <= 1 or ability.usable_on or ability.debuff
+            or not ( ability.startsCombat or ability.cycle ) then return current, false end
+
+        local aura
+        if mode == "min" then
+            aura = expr:match( "^dot%.([%w_]+)%.remains$" ) or expr:match( "^debuff%.([%w_]+)%.remains$" )
+        elseif not rank then
+            aura = expr:match( "^!%s*debuff%.([%w_]+)%.up$" ) or expr:match( "^debuff%.([%w_]+)%.down$" )
+        end
+        if aura and aura == ( ability.cycle or ability.aura or ability.key ) and class.auras[ aura ] and not ability.cycle_to then
+            state.SetupCycle( ability, true, other, aura )
+            if state.IsCycling( nil, true ) then return true, true end
+        elseif not ability.funcs.usable then
+            -- Do not evaluate a second target-dependent condition on the wrong unit.
+            local condition = entry.criteria or ""
+            if not ( condition:find( "target%." ) or condition:find( "debuff%." ) or condition:find( "dot%." )
+                or condition:find( "variable%." ) or condition:find( "time_to_die" ) ) then
+                if betterPlate( expr, mode, ability ) then return true, true end
+            end
+        end
+        return current, false
+    end
+
     function Rekili:GetTimeToPct( unit, percent )
         if percent >= 1 then
             percent = percent / 100
@@ -1774,12 +1879,12 @@ do
     -- live estimate at most x, by the join's own reads (seed rule, 1 s hold, slots tracked in combat), and those a fact
     -- ended (plainly dead, plate gone, watch gone) as 0: a kill leaves the swap count as it was. Unknown members are
     -- After. Today's 0 with one enemy, no library or Rekili.bandOff. Allocates nothing but a plate's first Track.
-    function Rekili:GetNumTTDsWithin( x )
+    local function countTTDs( x, durableAdds )
         if not several then return 0 end
         local est = hostileTargetTTD() -- finds the library; on bandOff releases every track
         if not ttdLib or Rekili.bandOff then return 0 end
         local now, m = GetTime(), heldLow and passJoin or join
-        local n = m.target and ( est and est <= x or plain( UnitIsDead( "target" ) ) == true ) and 1 or 0
+        local n = not durableAdds and m.target and ( est and est <= x or plain( UnitIsDead( "target" ) ) == true ) and 1 or 0
         local track = sweep( now )
         for i = 1, m.n do
             local tok = m[ i ]
@@ -1787,12 +1892,27 @@ do
                 local sl = slotOf( tok, now, track )
                 local e, s
                 if sl and sl.h then e, s = plateTTD( sl ) end
-                if e and e <= x or s == "gone" then n = n + 1 end
-            else
+                if durableAdds then
+                    if e and e >= x and s ~= "gone" then n = n + 1 end
+                elseif e and e <= x or s == "gone" then n = n + 1 end
+            elseif not durableAdds then
                 n = n + 1
             end
         end
         return n
+    end
+
+    -- The current target already carries this DoT. Only measured adds can justify
+    -- another cast. Counting all active copies against this subset errs on the safe side.
+    function Rekili:GetNumDurableAdds( seconds )
+        if state.previewTargets then
+            return state.longest_ttd >= seconds and state.previewTargets - 1 or 0
+        end
+        return countTTDs( seconds, true )
+    end
+
+    function Rekili:GetNumTTDsWithin( x )
+        return countTTDs( x, false )
     end
     Rekili.GetNumTTDsBefore = Rekili.GetNumTTDsWithin
 

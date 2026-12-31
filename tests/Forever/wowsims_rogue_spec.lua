@@ -156,18 +156,30 @@ local NO_SLICE = { -- the no-Slice string decoded on the 90ac634298 tree ({ spel
 describe("the Subtlety wowsims.com pack's two builds #slow #wowsims", function()
     local loop = require("Game.harness.loop")
     local pack = "Subtlety (wowsims.com)"
-    local function snd(talents)
+    local function snd(talents, expectedFirst)
         local L = loop.new(content("rogue_subtlety", W.Subtlety, pack, 60, { talents = talents }))
-        local run = loop.run(L, 1, { duration = 120 }, { { H = L.us } })
+        local first
+        local function checkFinishers(run)
+            if not first then
+                if run.pressedBy.rupture then
+                    first = "rupture"
+                elseif run.pressedBy.death_mark then
+                    first = "death_mark"
+                end
+            end
+        end
+        local run = loop.run(L, 1, { duration = 120, on = checkFinishers }, { { H = L.us } })
         assert.are.equal(0, run.errors + run.raises, pack)
         assert.is_true(run.presses > 0, pack)
+        assert.are.equal(expectedFirst, first)
+        assert.is_truthy(run.pressedBy.rupture and run.pressedBy.death_mark)
         return run.pressedBy.slice_and_dice or 0
     end
 
     it(
         "never offers Slice and Dice without Improved Slice and Dice once Death Mark is known (Death Mark no Slice)",
         function()
-            assert.are.equal(0, snd(NO_SLICE))
+            assert.are.equal(0, snd(NO_SLICE, "rupture"))
         end
     )
 
@@ -191,7 +203,7 @@ describe("the Subtlety wowsims.com pack's two builds #slow #wowsims", function()
     )
 
     it("keeps Slice and Dice up with it (Death Mark with Slice)", function()
-        assert.is_true(snd(ws.header("rogue_subtlety").talents) > 0)
+        assert.is_true(snd(ws.header("rogue_subtlety").talents, "death_mark") > 0)
     end)
 end)
 

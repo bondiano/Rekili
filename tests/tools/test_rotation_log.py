@@ -49,6 +49,12 @@ class History(unittest.TestCase):
                                  check=True, capture_output=True, text=True)
         return list(csv.DictReader(process.stdout.splitlines()))
 
+    def test_nested_decision_details_can_precede_the_flat_event_array(self):
+        self.save(event(1, "SHOW"), event(2, "QUEUE"), event(3, "MARK"))
+        text = self.saved.read_text(encoding="utf-8-sig")
+        self.saved.write_text(text.replace('["enabled"]', '["details"] = { { ["condition"] = "}" } }, ["enabled"]'))
+        self.assertEqual([row["event"] for row in log.read_events(self.saved)], ["SHOW", "QUEUE", "MARK"])
+
     def test_sent_freezes_the_display_before_success_even_with_overlapping_attempts(self):
         self.save(
             event(5, "SUCCESS", cast="a", spell="1239700", mana="3499"),

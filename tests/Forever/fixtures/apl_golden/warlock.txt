@@ -1,4 +1,4 @@
-# WARLOCK: 5 priorities, 179 entries (sequence members included), 179 scripts
+# WARLOCK: 5 priorities, 180 entries (sequence members included), 180 scripts
 [[pack "Affliction (wowsims.com)"]]
 [script "Affliction (wowsims.com):cooldowns_aff:1"]
 .Conditions = <function>
@@ -1388,7 +1388,41 @@ warnings = "Imported 6 action lists."
 .action = "call_action_list"
 [script "Demonology (wowsims.com):default:15"]
 .Conditions = <function>
-.Debug = "-- Demonology (wowsims.com):default:15 condition debug\010local prev_action = this_action\010this_action = \"call_action_list\"\010\010local arg1 = debugformat( action.bane_of_doom.known )\010local arg2 = debugformat( target.time_to_die )\010local arg3 = debugformat( debuff.bane_of_doom.duration )\010local arg4 = debugformat( debuff.bane_of_doom.up )\010local arg5 = debugformat( active_enemies )\010local arg6 = debugformat( target.within5 )\010this_action = prev_action\010return format( \"((action.bane_of_doom.known[%s]&((!action.bane_of_doom.known[%s]||((target.time_to_die[%s]-5)/debuff.bane_of_doom.duration[%s])<1)&(!action.bane_of_doom.known[%s]||!debuff.bane_of_doom.up[%s])))||((action.bane_of_doom.known[%s]&debuff.bane_of_doom.up[%s])||(active_enemies[%s]>=3&target.within5[%s])))\", arg1, arg1, arg2, arg3, arg1, arg4, arg1, arg4, arg5, arg6 )"
+.Debug = "-- Demonology (wowsims.com):default:15 condition debug\010local prev_action = this_action\010this_action = \"immolate\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( target.ttd_known )\010local arg3 = debugformat( target.time_to_die )\010local arg4 = debugformat( debuff.immolate.duration )\010local arg5 = debugformat( debuff.immolate.up )\010this_action = prev_action\010return format( \"active_enemies[%s]=1&target.ttd_known[%s]&target.time_to_die[%s]>8&target.time_to_die[%s]<=debuff.immolate.duration[%s]&!debuff.immolate.up[%s]\", arg1, arg2, arg3, arg3, arg4, arg5 )"
+.Elements.active_enemies = <function>
+.Elements["debuff.immolate.duration"] = <function>
+.Elements["debuff.immolate.up"] = <function>
+.Elements["target.time_to_die"] = <function>
+.Elements["target.ttd_known"] = <function>
+.EmuPreSim = "active_enemies=1&target.ttd_known&target.time_to_die>8&target.time_to_die<=debuff.immolate.duration&!debuff.immolate.up"
+.Emulated = "active_enemies==1 and target.ttd_known and target.time_to_die>8 and target.time_to_die<=debuff.immolate.duration and not (debuff.immolate.up)"
+.ID = "Demonology (wowsims.com):default:15"
+.Lua = "active_enemies==1 and target.ttd_known and target.time_to_die>8 and target.time_to_die<=debuff.immolate.duration and not (debuff.immolate.up)"
+.ModElements = {}
+.ModEmulates = {}
+.ModSimC = {}
+.Modifiers = {}
+.NeedsCast = false
+.NeedsHealth = false
+.Print = <function>
+.ReadsWindow = false
+.Recheck = <function>
+.RecheckElements["debuff.immolate.duration"] = <function>
+.RecheckElements["debuff.immolate.remains"] = <function>
+.RecheckElements["target.time_to_die"] = <function>
+.RecheckParts[1] = "0.01+target.time_to_die-8"
+.RecheckParts[2] = "target.time_to_die-debuff.immolate.duration"
+.RecheckParts[3] = "debuff.immolate.remains"
+.RecheckParts["0.01+target.time_to_die-8"] = true
+.RecheckParts["debuff.immolate.remains"] = true
+.RecheckParts["target.time_to_die-debuff.immolate.duration"] = true
+.RecheckScript = "0.01+target.time_to_die-8, target.time_to_die-debuff.immolate.duration, debuff.immolate.remains"
+.SimC = "active_enemies=1&target.ttd_known&target.time_to_die>8&target.time_to_die<=debuff.immolate.duration&!debuff.immolate.up"
+.SpecialMods = ""
+.action = "immolate"
+[script "Demonology (wowsims.com):default:16"]
+.Conditions = <function>
+.Debug = "-- Demonology (wowsims.com):default:16 condition debug\010local prev_action = this_action\010this_action = \"call_action_list\"\010\010local arg1 = debugformat( action.bane_of_doom.known )\010local arg2 = debugformat( target.time_to_die )\010local arg3 = debugformat( debuff.bane_of_doom.duration )\010local arg4 = debugformat( debuff.bane_of_doom.up )\010local arg5 = debugformat( active_enemies )\010local arg6 = debugformat( target.within5 )\010this_action = prev_action\010return format( \"((action.bane_of_doom.known[%s]&((!action.bane_of_doom.known[%s]||((target.time_to_die[%s]-5)/debuff.bane_of_doom.duration[%s])<1)&(!action.bane_of_doom.known[%s]||!debuff.bane_of_doom.up[%s])))||((action.bane_of_doom.known[%s]&debuff.bane_of_doom.up[%s])||(active_enemies[%s]>=3&target.within5[%s])))\", arg1, arg1, arg2, arg3, arg1, arg4, arg1, arg4, arg5, arg6 )"
 .Elements["action.bane_of_doom.known"] = <function>
 .Elements.active_enemies = <function>
 .Elements["debuff.bane_of_doom.duration"] = <function>
@@ -1397,7 +1431,7 @@ warnings = "Imported 6 action lists."
 .Elements["target.within5"] = <function>
 .EmuPreSim = "((action.bane_of_doom.known&((!action.bane_of_doom.known||((target.time_to_die-5)/debuff.bane_of_doom.duration)<1)&(!action.bane_of_doom.known||!debuff.bane_of_doom.up)))||((action.bane_of_doom.known&debuff.bane_of_doom.up)||(active_enemies>=3&target.within5)))"
 .Emulated = "((action.bane_of_doom.known and ((not (action.bane_of_doom.known) or ((target.time_to_die-5)/debuff.bane_of_doom.duration)<1) and (not (action.bane_of_doom.known) or not (debuff.bane_of_doom.up)))) or ((action.bane_of_doom.known and debuff.bane_of_doom.up) or (active_enemies>=3 and target.within5)))"
-.ID = "Demonology (wowsims.com):default:15"
+.ID = "Demonology (wowsims.com):default:16"
 .Lua = "((action.bane_of_doom.known and ((not (action.bane_of_doom.known) or ((target.time_to_die-5)/debuff.bane_of_doom.duration)<1) and (not (action.bane_of_doom.known) or not (debuff.bane_of_doom.up)))) or ((action.bane_of_doom.known and debuff.bane_of_doom.up) or (active_enemies>=3 and target.within5)))"
 .ModElements.list_name["'cooldowns'"] = <function>
 .ModEmulates.list_name = "'cooldowns'"
@@ -1423,14 +1457,14 @@ warnings = "Imported 6 action lists."
 .SpecialMods = " - list_name : cooldowns"
 .TimeSensitive = true
 .action = "call_action_list"
-[script "Demonology (wowsims.com):default:16"]
+[script "Demonology (wowsims.com):default:17"]
 .Conditions = <function>
-.Debug = "-- Demonology (wowsims.com):default:16 condition debug\010local prev_action = this_action\010this_action = \"hellfire\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( target.within5 )\010this_action = prev_action\010return format( \"active_enemies[%s]>=3&target.within5[%s]\", arg1, arg2 )"
+.Debug = "-- Demonology (wowsims.com):default:17 condition debug\010local prev_action = this_action\010this_action = \"hellfire\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( target.within5 )\010this_action = prev_action\010return format( \"active_enemies[%s]>=3&target.within5[%s]\", arg1, arg2 )"
 .Elements.active_enemies = <function>
 .Elements["target.within5"] = <function>
 .EmuPreSim = "active_enemies>=3&target.within5"
 .Emulated = "active_enemies>=3 and target.within5"
-.ID = "Demonology (wowsims.com):default:16"
+.ID = "Demonology (wowsims.com):default:17"
 .Lua = "active_enemies>=3 and target.within5"
 .ModElements = {}
 .ModEmulates = {}
@@ -1448,9 +1482,9 @@ warnings = "Imported 6 action lists."
 .SimC = "active_enemies>=3&target.within5"
 .SpecialMods = ""
 .action = "hellfire"
-[script "Demonology (wowsims.com):default:17"]
+[script "Demonology (wowsims.com):default:18"]
 .Conditions = <function>
-.Debug = "-- Demonology (wowsims.com):default:17 condition debug\010local prev_action = this_action\010this_action = \"soul_fire\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( target.outside5 )\010local arg3 = debugformat( buff.decimation.up )\010local arg4 = debugformat( target.time_to_die )\010local arg5 = debugformat( action.soul_fire.cast )\010local arg6 = debugformat( action.soul_fire.travel_time )\010local arg7 = debugformat( action.soul_fire.executing )\010this_action = prev_action\010return format( \"((!(active_enemies[%s]>=3)||target.outside5[%s])&buff.decimation.up[%s]&target.time_to_die[%s]>(action.soul_fire.cast[%s]+action.soul_fire.travel_time[%s])&!action.soul_fire.executing[%s])\", arg1, arg2, arg3, arg4, arg5, arg6, arg7 )"
+.Debug = "-- Demonology (wowsims.com):default:18 condition debug\010local prev_action = this_action\010this_action = \"soul_fire\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( target.outside5 )\010local arg3 = debugformat( buff.decimation.up )\010local arg4 = debugformat( target.time_to_die )\010local arg5 = debugformat( action.soul_fire.cast )\010local arg6 = debugformat( action.soul_fire.travel_time )\010local arg7 = debugformat( action.soul_fire.executing )\010this_action = prev_action\010return format( \"((!(active_enemies[%s]>=3)||target.outside5[%s])&buff.decimation.up[%s]&target.time_to_die[%s]>(action.soul_fire.cast[%s]+action.soul_fire.travel_time[%s])&!action.soul_fire.executing[%s])\", arg1, arg2, arg3, arg4, arg5, arg6, arg7 )"
 .Elements["action.soul_fire.cast"] = <function>
 .Elements["action.soul_fire.executing"] = <function>
 .Elements["action.soul_fire.travel_time"] = <function>
@@ -1460,7 +1494,7 @@ warnings = "Imported 6 action lists."
 .Elements["target.time_to_die"] = <function>
 .EmuPreSim = "((!(active_enemies>=3)||target.outside5)&buff.decimation.up&target.time_to_die>(action.soul_fire.cast+action.soul_fire.travel_time)&!action.soul_fire.executing)"
 .Emulated = "((not (active_enemies>=3) or target.outside5) and buff.decimation.up and target.time_to_die>(action.soul_fire.cast+action.soul_fire.travel_time) and not (action.soul_fire.executing))"
-.ID = "Demonology (wowsims.com):default:17"
+.ID = "Demonology (wowsims.com):default:18"
 .Lua = "((not (active_enemies>=3) or target.outside5) and buff.decimation.up and target.time_to_die>(action.soul_fire.cast+action.soul_fire.travel_time) and not (action.soul_fire.executing))"
 .ModElements = {}
 .ModEmulates = {}
@@ -1486,15 +1520,15 @@ warnings = "Imported 6 action lists."
 .SimC = "((!(active_enemies>=3)||target.outside5)&buff.decimation.up&target.time_to_die>(action.soul_fire.cast+action.soul_fire.travel_time)&!action.soul_fire.executing)"
 .SpecialMods = ""
 .action = "soul_fire"
-[script "Demonology (wowsims.com):default:18"]
+[script "Demonology (wowsims.com):default:19"]
 .Conditions = <function>
-.Debug = "-- Demonology (wowsims.com):default:18 condition debug\010local prev_action = this_action\010this_action = \"death_coil\"\010\010local arg1 = debugformat( action.searing_pain.known )\010local arg2 = debugformat( action.searing_pain.cast )\010local arg3 = debugformat( target.time_to_die )\010this_action = prev_action\010return format( \"(!action.searing_pain.known[%s]||action.searing_pain.cast[%s]>target.time_to_die[%s])\", arg1, arg2, arg3 )"
+.Debug = "-- Demonology (wowsims.com):default:19 condition debug\010local prev_action = this_action\010this_action = \"death_coil\"\010\010local arg1 = debugformat( action.searing_pain.known )\010local arg2 = debugformat( action.searing_pain.cast )\010local arg3 = debugformat( target.time_to_die )\010this_action = prev_action\010return format( \"(!action.searing_pain.known[%s]||action.searing_pain.cast[%s]>target.time_to_die[%s])\", arg1, arg2, arg3 )"
 .Elements["action.searing_pain.cast"] = <function>
 .Elements["action.searing_pain.known"] = <function>
 .Elements["target.time_to_die"] = <function>
 .EmuPreSim = "(!action.searing_pain.known||action.searing_pain.cast>target.time_to_die)"
 .Emulated = "(not (action.searing_pain.known) or action.searing_pain.cast>target.time_to_die)"
-.ID = "Demonology (wowsims.com):default:18"
+.ID = "Demonology (wowsims.com):default:19"
 .Lua = "(not (action.searing_pain.known) or action.searing_pain.cast>target.time_to_die)"
 .ModElements = {}
 .ModEmulates = {}
@@ -1513,37 +1547,6 @@ warnings = "Imported 6 action lists."
 .SimC = "(!action.searing_pain.known||action.searing_pain.cast>target.time_to_die)"
 .SpecialMods = ""
 .action = "death_coil"
-[script "Demonology (wowsims.com):default:19"]
-.Bands[1].key = "mana"
-.Bands[1].kind = "pct"
-.Bands[1].n = 35
-.Conditions = <function>
-.Debug = "-- Demonology (wowsims.com):default:19 condition debug\010local prev_action = this_action\010this_action = \"life_tap\"\010\010local arg1 = debugformat( mana.pct_lo )\010local arg2 = debugformat( fight_remains )\010this_action = prev_action\010return format( \"(mana.pct_lo[%s]<35&fight_remains[%s]>60)\", arg1, arg2 )"
-.Elements.fight_remains = <function>
-.Elements["mana.pct_lo"] = <function>
-.EmuPreSim = "(mana.pct_lo<35&fight_remains>60)"
-.Emulated = "(mana.pct_lo<35 and fight_remains>60)"
-.ID = "Demonology (wowsims.com):default:19"
-.Lua = "(mana.pct_lo<35 and fight_remains>60)"
-.ModElements = {}
-.ModEmulates = {}
-.ModSimC = {}
-.Modifiers = {}
-.NeedsCast = false
-.NeedsHealth = false
-.Print = <function>
-.ReadsWindow = false
-.Recheck = <function>
-.RecheckElements.fight_remains = <function>
-.RecheckElements["mana.pct_lo"] = <function>
-.RecheckParts[1] = "0.01+mana.pct_lo-35"
-.RecheckParts[2] = "0.01+fight_remains-60"
-.RecheckParts["0.01+fight_remains-60"] = true
-.RecheckParts["0.01+mana.pct_lo-35"] = true
-.RecheckScript = "0.01+mana.pct_lo-35, 0.01+fight_remains-60"
-.SimC = "(mana.pct_lo<35&fight_remains>60)"
-.SpecialMods = ""
-.action = "life_tap"
 [script "Demonology (wowsims.com):default:2"]
 .Conditions = <function>
 .Debug = "-- Demonology (wowsims.com):default:2 condition debug\010local prev_action = this_action\010this_action = \"shatter_curse\"\010\010local arg1 = debugformat( health.known )\010local arg2 = debugformat( health.pct )\010local arg3 = debugformat( settings.shatter_curse_health )\010this_action = prev_action\010return format( \"health.known[%s]&health.pct[%s]<=settings.shatter_curse_health[%s]\", arg1, arg2, arg3 )"
@@ -1572,16 +1575,36 @@ warnings = "Imported 6 action lists."
 .SpecialMods = ""
 .action = "shatter_curse"
 [script "Demonology (wowsims.com):default:20"]
+.Bands[1].key = "mana"
+.Bands[1].kind = "pct"
+.Bands[1].n = 35
+.Conditions = <function>
+.Debug = "-- Demonology (wowsims.com):default:20 condition debug\010local prev_action = this_action\010this_action = \"life_tap\"\010\010local arg1 = debugformat( mana.pct_lo )\010local arg2 = debugformat( fight_remains )\010this_action = prev_action\010return format( \"(mana.pct_lo[%s]<35&fight_remains[%s]>60)\", arg1, arg2 )"
+.Elements.fight_remains = <function>
+.Elements["mana.pct_lo"] = <function>
+.EmuPreSim = "(mana.pct_lo<35&fight_remains>60)"
+.Emulated = "(mana.pct_lo<35 and fight_remains>60)"
 .ID = "Demonology (wowsims.com):default:20"
+.Lua = "(mana.pct_lo<35 and fight_remains>60)"
 .ModElements = {}
 .ModEmulates = {}
 .ModSimC = {}
 .Modifiers = {}
 .NeedsCast = false
 .NeedsHealth = false
+.Print = <function>
 .ReadsWindow = false
+.Recheck = <function>
+.RecheckElements.fight_remains = <function>
+.RecheckElements["mana.pct_lo"] = <function>
+.RecheckParts[1] = "0.01+mana.pct_lo-35"
+.RecheckParts[2] = "0.01+fight_remains-60"
+.RecheckParts["0.01+fight_remains-60"] = true
+.RecheckParts["0.01+mana.pct_lo-35"] = true
+.RecheckScript = "0.01+mana.pct_lo-35, 0.01+fight_remains-60"
+.SimC = "(mana.pct_lo<35&fight_remains>60)"
 .SpecialMods = ""
-.action = "searing_pain"
+.action = "life_tap"
 [script "Demonology (wowsims.com):default:21"]
 .ID = "Demonology (wowsims.com):default:21"
 .ModElements = {}
@@ -1592,16 +1615,27 @@ warnings = "Imported 6 action lists."
 .NeedsHealth = false
 .ReadsWindow = false
 .SpecialMods = ""
-.action = "shadow_bolt"
+.action = "searing_pain"
 [script "Demonology (wowsims.com):default:22"]
+.ID = "Demonology (wowsims.com):default:22"
+.ModElements = {}
+.ModEmulates = {}
+.ModSimC = {}
+.Modifiers = {}
+.NeedsCast = false
+.NeedsHealth = false
+.ReadsWindow = false
+.SpecialMods = ""
+.action = "shadow_bolt"
+[script "Demonology (wowsims.com):default:23"]
 .Conditions = <function>
-.Debug = "-- Demonology (wowsims.com):default:22 condition debug\010local prev_action = this_action\010this_action = \"life_tap\"\010\010local arg1 = debugformat( action.shadow_bolt.known )\010local arg2 = debugformat( mana.lo )\010local arg3 = debugformat( action.shadow_bolt.cost )\010this_action = prev_action\010return format( \"!action.shadow_bolt.known[%s]||mana.lo[%s]<action.shadow_bolt.cost[%s]\", arg1, arg2, arg3 )"
+.Debug = "-- Demonology (wowsims.com):default:23 condition debug\010local prev_action = this_action\010this_action = \"life_tap\"\010\010local arg1 = debugformat( action.shadow_bolt.known )\010local arg2 = debugformat( mana.lo )\010local arg3 = debugformat( action.shadow_bolt.cost )\010this_action = prev_action\010return format( \"!action.shadow_bolt.known[%s]||mana.lo[%s]<action.shadow_bolt.cost[%s]\", arg1, arg2, arg3 )"
 .Elements["action.shadow_bolt.cost"] = <function>
 .Elements["action.shadow_bolt.known"] = <function>
 .Elements["mana.lo"] = <function>
 .EmuPreSim = "!action.shadow_bolt.known||mana.lo<action.shadow_bolt.cost"
 .Emulated = "not (action.shadow_bolt.known) or mana.lo<action.shadow_bolt.cost"
-.ID = "Demonology (wowsims.com):default:22"
+.ID = "Demonology (wowsims.com):default:23"
 .Lua = "not (action.shadow_bolt.known) or mana.lo<action.shadow_bolt.cost"
 .ModElements = {}
 .ModEmulates = {}
@@ -2150,6 +2184,7 @@ ids["default"][19] = "Demonology (wowsims.com):default:19"
 ids["default"][20] = "Demonology (wowsims.com):default:20"
 ids["default"][21] = "Demonology (wowsims.com):default:21"
 ids["default"][22] = "Demonology (wowsims.com):default:22"
+ids["default"][23] = "Demonology (wowsims.com):default:23"
 ids["multi_target_dot_logic"][1] = "Demonology (wowsims.com):multi_target_dot_logic:1"
 ids["multi_target_dot_logic"][2] = "Demonology (wowsims.com):multi_target_dot_logic:2"
 ids["multi_target_dot_logic"][3] = "Demonology (wowsims.com):multi_target_dot_logic:3"
@@ -2233,30 +2268,34 @@ import.default[14].action = "call_action_list"
 import.default[14].criteria = "active_enemies > 1"
 import.default[14].enabled = true
 import.default[14].list_name = "multi_target_dot_logic"
-import.default[15].action = "call_action_list"
-import.default[15].criteria = "( ( action.bane_of_doom.known & ( ( ! action.bane_of_doom.known || ( ( target.time_to_die - 5 ) / debuff.bane_of_doom.duration ) < 1 ) & ( ! action.bane_of_doom.known || ! debuff.bane_of_doom.up ) ) ) || ( ( action.bane_of_doom.known & debuff.bane_of_doom.up ) || ( active_enemies >= 3 & target.within5 ) ) )"
+import.default[15].action = "immolate"
+import.default[15].criteria = "active_enemies = 1 & target.ttd_known & target.time_to_die > 8 & target.time_to_die <= debuff.immolate.duration & ! debuff.immolate.up"
 import.default[15].enabled = true
-import.default[15].list_name = "cooldowns"
-import.default[16].action = "hellfire"
-import.default[16].criteria = "active_enemies >= 3 & target.within5"
+import.default[15].focus = 2
+import.default[16].action = "call_action_list"
+import.default[16].criteria = "( ( action.bane_of_doom.known & ( ( ! action.bane_of_doom.known || ( ( target.time_to_die - 5 ) / debuff.bane_of_doom.duration ) < 1 ) & ( ! action.bane_of_doom.known || ! debuff.bane_of_doom.up ) ) ) || ( ( action.bane_of_doom.known & debuff.bane_of_doom.up ) || ( active_enemies >= 3 & target.within5 ) ) )"
 import.default[16].enabled = true
-import.default[17].action = "soul_fire"
-import.default[17].criteria = "( ( ! ( active_enemies >= 3 ) || target.outside5 ) & buff.decimation.up & target.time_to_die > ( action.soul_fire.cast + action.soul_fire.travel_time ) & ! action.soul_fire.executing )"
+import.default[16].list_name = "cooldowns"
+import.default[17].action = "hellfire"
+import.default[17].criteria = "active_enemies >= 3 & target.within5"
 import.default[17].enabled = true
-import.default[17].focus = 1
-import.default[18].action = "death_coil"
-import.default[18].criteria = "( ! action.searing_pain.known || action.searing_pain.cast > target.time_to_die )"
+import.default[18].action = "soul_fire"
+import.default[18].criteria = "( ( ! ( active_enemies >= 3 ) || target.outside5 ) & buff.decimation.up & target.time_to_die > ( action.soul_fire.cast + action.soul_fire.travel_time ) & ! action.soul_fire.executing )"
 import.default[18].enabled = true
-import.default[19].action = "life_tap"
-import.default[19].criteria = "( mana.pct_lo < 35 & fight_remains > 60 )"
+import.default[18].focus = 1
+import.default[19].action = "death_coil"
+import.default[19].criteria = "( ! action.searing_pain.known || action.searing_pain.cast > target.time_to_die )"
 import.default[19].enabled = true
-import.default[20].action = "searing_pain"
+import.default[20].action = "life_tap"
+import.default[20].criteria = "( mana.pct_lo < 35 & fight_remains > 60 )"
 import.default[20].enabled = true
-import.default[21].action = "shadow_bolt"
+import.default[21].action = "searing_pain"
 import.default[21].enabled = true
-import.default[22].action = "life_tap"
-import.default[22].criteria = "! action.shadow_bolt.known || mana.lo < action.shadow_bolt.cost"
+import.default[22].action = "shadow_bolt"
 import.default[22].enabled = true
+import.default[23].action = "life_tap"
+import.default[23].criteria = "! action.shadow_bolt.known || mana.lo < action.shadow_bolt.cost"
+import.default[23].enabled = true
 import.multi_target_dot_logic[1].action = "bane_of_agony"
 import.multi_target_dot_logic[1].criteria = "( ( ! action.bane_of_doom.known || ! debuff.bane_of_doom.up ) & ! debuff.bane_of_agony.up & active_enemies < 5 )"
 import.multi_target_dot_logic[1].enabled = true
@@ -4034,13 +4073,16 @@ warnings = "Imported 6 action lists."
 .action = "shadow_bolt"
 [script "SM Ruin (wowsims.com):default:17"]
 .Conditions = <function>
-.Debug = "-- SM Ruin (wowsims.com):default:17 condition debug\010local prev_action = this_action\010this_action = \"corruption\"\010\010local arg1 = debugformat( debuff.corruption.remains )\010local arg2 = debugformat( action.corruption.cast )\010this_action = prev_action\010return format( \"debuff.corruption.remains[%s]<=action.corruption.cast[%s]\", arg1, arg2 )"
+.Debug = "-- SM Ruin (wowsims.com):default:17 condition debug\010local prev_action = this_action\010this_action = \"corruption\"\010\010local arg1 = debugformat( debuff.corruption.remains )\010local arg2 = debugformat( action.corruption.cast )\010local arg3 = debugformat( active_enemies )\010local arg4 = debugformat( target.ttd_known )\010local arg5 = debugformat( target.time_to_die )\010this_action = prev_action\010return format( \"debuff.corruption.remains[%s]<=action.corruption.cast[%s]&(active_enemies[%s]!=1||!target.ttd_known[%s]||target.time_to_die[%s]>10)\", arg1, arg2, arg3, arg4, arg5 )"
 .Elements["action.corruption.cast"] = <function>
+.Elements.active_enemies = <function>
 .Elements["debuff.corruption.remains"] = <function>
-.EmuPreSim = "debuff.corruption.remains<=action.corruption.cast"
-.Emulated = "debuff.corruption.remains<=action.corruption.cast"
+.Elements["target.time_to_die"] = <function>
+.Elements["target.ttd_known"] = <function>
+.EmuPreSim = "debuff.corruption.remains<=action.corruption.cast&(active_enemies!=1||!target.ttd_known||target.time_to_die>10)"
+.Emulated = "debuff.corruption.remains<=action.corruption.cast and (active_enemies~=1 or not (target.ttd_known) or target.time_to_die>10)"
 .ID = "SM Ruin (wowsims.com):default:17"
-.Lua = "debuff.corruption.remains<=action.corruption.cast"
+.Lua = "debuff.corruption.remains<=action.corruption.cast and (active_enemies~=1 or not (target.ttd_known) or target.time_to_die>10)"
 .ModElements = {}
 .ModEmulates = {}
 .ModSimC = {}
@@ -4052,21 +4094,27 @@ warnings = "Imported 6 action lists."
 .Recheck = <function>
 .RecheckElements["action.corruption.cast"] = <function>
 .RecheckElements["debuff.corruption.remains"] = <function>
+.RecheckElements["target.time_to_die"] = <function>
 .RecheckParts[1] = "debuff.corruption.remains-action.corruption.cast"
+.RecheckParts[2] = "0.01+target.time_to_die-10"
+.RecheckParts["0.01+target.time_to_die-10"] = true
 .RecheckParts["debuff.corruption.remains-action.corruption.cast"] = true
-.RecheckScript = "debuff.corruption.remains-action.corruption.cast"
-.SimC = "debuff.corruption.remains<=action.corruption.cast"
+.RecheckScript = "debuff.corruption.remains-action.corruption.cast, 0.01+target.time_to_die-10"
+.SimC = "debuff.corruption.remains<=action.corruption.cast&(active_enemies!=1||!target.ttd_known||target.time_to_die>10)"
 .SpecialMods = ""
 .action = "corruption"
 [script "SM Ruin (wowsims.com):default:18"]
 .Conditions = <function>
-.Debug = "-- SM Ruin (wowsims.com):default:18 condition debug\010local prev_action = this_action\010this_action = \"siphon_life\"\010\010local arg1 = debugformat( debuff.siphon_life.remains )\010local arg2 = debugformat( action.siphon_life.cast )\010this_action = prev_action\010return format( \"debuff.siphon_life.remains[%s]<=action.siphon_life.cast[%s]\", arg1, arg2 )"
+.Debug = "-- SM Ruin (wowsims.com):default:18 condition debug\010local prev_action = this_action\010this_action = \"siphon_life\"\010\010local arg1 = debugformat( debuff.siphon_life.remains )\010local arg2 = debugformat( action.siphon_life.cast )\010local arg3 = debugformat( active_enemies )\010local arg4 = debugformat( target.ttd_known )\010local arg5 = debugformat( target.time_to_die )\010this_action = prev_action\010return format( \"debuff.siphon_life.remains[%s]<=action.siphon_life.cast[%s]&(active_enemies[%s]!=1||!target.ttd_known[%s]||target.time_to_die[%s]>22)\", arg1, arg2, arg3, arg4, arg5 )"
 .Elements["action.siphon_life.cast"] = <function>
+.Elements.active_enemies = <function>
 .Elements["debuff.siphon_life.remains"] = <function>
-.EmuPreSim = "debuff.siphon_life.remains<=action.siphon_life.cast"
-.Emulated = "debuff.siphon_life.remains<=action.siphon_life.cast"
+.Elements["target.time_to_die"] = <function>
+.Elements["target.ttd_known"] = <function>
+.EmuPreSim = "debuff.siphon_life.remains<=action.siphon_life.cast&(active_enemies!=1||!target.ttd_known||target.time_to_die>22)"
+.Emulated = "debuff.siphon_life.remains<=action.siphon_life.cast and (active_enemies~=1 or not (target.ttd_known) or target.time_to_die>22)"
 .ID = "SM Ruin (wowsims.com):default:18"
-.Lua = "debuff.siphon_life.remains<=action.siphon_life.cast"
+.Lua = "debuff.siphon_life.remains<=action.siphon_life.cast and (active_enemies~=1 or not (target.ttd_known) or target.time_to_die>22)"
 .ModElements = {}
 .ModEmulates = {}
 .ModSimC = {}
@@ -4078,21 +4126,27 @@ warnings = "Imported 6 action lists."
 .Recheck = <function>
 .RecheckElements["action.siphon_life.cast"] = <function>
 .RecheckElements["debuff.siphon_life.remains"] = <function>
+.RecheckElements["target.time_to_die"] = <function>
 .RecheckParts[1] = "debuff.siphon_life.remains-action.siphon_life.cast"
+.RecheckParts[2] = "0.01+target.time_to_die-22"
+.RecheckParts["0.01+target.time_to_die-22"] = true
 .RecheckParts["debuff.siphon_life.remains-action.siphon_life.cast"] = true
-.RecheckScript = "debuff.siphon_life.remains-action.siphon_life.cast"
-.SimC = "debuff.siphon_life.remains<=action.siphon_life.cast"
+.RecheckScript = "debuff.siphon_life.remains-action.siphon_life.cast, 0.01+target.time_to_die-22"
+.SimC = "debuff.siphon_life.remains<=action.siphon_life.cast&(active_enemies!=1||!target.ttd_known||target.time_to_die>22)"
 .SpecialMods = ""
 .action = "siphon_life"
 [script "SM Ruin (wowsims.com):default:19"]
 .Conditions = <function>
-.Debug = "-- SM Ruin (wowsims.com):default:19 condition debug\010local prev_action = this_action\010this_action = \"immolate\"\010\010local arg1 = debugformat( debuff.immolate.remains )\010local arg2 = debugformat( action.immolate.cast )\010this_action = prev_action\010return format( \"debuff.immolate.remains[%s]<=action.immolate.cast[%s]\", arg1, arg2 )"
+.Debug = "-- SM Ruin (wowsims.com):default:19 condition debug\010local prev_action = this_action\010this_action = \"immolate\"\010\010local arg1 = debugformat( debuff.immolate.remains )\010local arg2 = debugformat( action.immolate.cast )\010local arg3 = debugformat( active_enemies )\010local arg4 = debugformat( target.ttd_known )\010local arg5 = debugformat( target.time_to_die )\010this_action = prev_action\010return format( \"debuff.immolate.remains[%s]<=action.immolate.cast[%s]&(active_enemies[%s]!=1||!target.ttd_known[%s]||target.time_to_die[%s]>12)\", arg1, arg2, arg3, arg4, arg5 )"
 .Elements["action.immolate.cast"] = <function>
+.Elements.active_enemies = <function>
 .Elements["debuff.immolate.remains"] = <function>
-.EmuPreSim = "debuff.immolate.remains<=action.immolate.cast"
-.Emulated = "debuff.immolate.remains<=action.immolate.cast"
+.Elements["target.time_to_die"] = <function>
+.Elements["target.ttd_known"] = <function>
+.EmuPreSim = "debuff.immolate.remains<=action.immolate.cast&(active_enemies!=1||!target.ttd_known||target.time_to_die>12)"
+.Emulated = "debuff.immolate.remains<=action.immolate.cast and (active_enemies~=1 or not (target.ttd_known) or target.time_to_die>12)"
 .ID = "SM Ruin (wowsims.com):default:19"
-.Lua = "debuff.immolate.remains<=action.immolate.cast"
+.Lua = "debuff.immolate.remains<=action.immolate.cast and (active_enemies~=1 or not (target.ttd_known) or target.time_to_die>12)"
 .ModElements = {}
 .ModEmulates = {}
 .ModSimC = {}
@@ -4104,10 +4158,13 @@ warnings = "Imported 6 action lists."
 .Recheck = <function>
 .RecheckElements["action.immolate.cast"] = <function>
 .RecheckElements["debuff.immolate.remains"] = <function>
+.RecheckElements["target.time_to_die"] = <function>
 .RecheckParts[1] = "debuff.immolate.remains-action.immolate.cast"
+.RecheckParts[2] = "0.01+target.time_to_die-12"
+.RecheckParts["0.01+target.time_to_die-12"] = true
 .RecheckParts["debuff.immolate.remains-action.immolate.cast"] = true
-.RecheckScript = "debuff.immolate.remains-action.immolate.cast"
-.SimC = "debuff.immolate.remains<=action.immolate.cast"
+.RecheckScript = "debuff.immolate.remains-action.immolate.cast, 0.01+target.time_to_die-12"
+.SimC = "debuff.immolate.remains<=action.immolate.cast&(active_enemies!=1||!target.ttd_known||target.time_to_die>12)"
 .SpecialMods = ""
 .action = "immolate"
 [script "SM Ruin (wowsims.com):default:2"]
@@ -4422,15 +4479,15 @@ import.default[16].criteria = "( ! talent.nightfall.enabled || buff.shadow_tranc
 import.default[16].enabled = true
 import.default[16].focus = 1
 import.default[17].action = "corruption"
-import.default[17].criteria = "debuff.corruption.remains <= action.corruption.cast"
+import.default[17].criteria = "debuff.corruption.remains <= action.corruption.cast & ( active_enemies != 1 || ! target.ttd_known || target.time_to_die > 10 )"
 import.default[17].enabled = true
 import.default[17].focus = 2
 import.default[18].action = "siphon_life"
-import.default[18].criteria = "debuff.siphon_life.remains <= action.siphon_life.cast"
+import.default[18].criteria = "debuff.siphon_life.remains <= action.siphon_life.cast & ( active_enemies != 1 || ! target.ttd_known || target.time_to_die > 22 )"
 import.default[18].enabled = true
 import.default[18].focus = 2
 import.default[19].action = "immolate"
-import.default[19].criteria = "debuff.immolate.remains <= action.immolate.cast"
+import.default[19].criteria = "debuff.immolate.remains <= action.immolate.cast & ( active_enemies != 1 || ! target.ttd_known || target.time_to_die > 12 )"
 import.default[19].enabled = true
 import.default[19].focus = 2
 import.default[20].action = "life_tap"

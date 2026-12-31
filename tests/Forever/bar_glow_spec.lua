@@ -362,6 +362,45 @@ describe("action bar glow", function()
         assert.is_false(active("AOE"))
     end)
 
+    it("keeps the tracker pair until a listener or WeakAuras needs the full Primary queue", function()
+        local hk = H.Rekili
+        hk:CmdLine("trackers on")
+        H.ctl.inRange.target, H.ctl.level.target = true, 60
+        H.Fire("PLAYER_TARGET_CHANGED")
+        H.ctl.combat = true
+        H.Fire("PLAYER_REGEN_DISABLED")
+        hk.DB.profile.packs[ww.PACK].lists = { default = { { enabled = true, action = "sunder_armor" } } }
+        hk:LoadScripts()
+        local function step(n)
+            assert(headless.cycle(H, H.ctl.now + 0.2))
+            assert.are.equal(n, hk.Engine.Output.Primary.count)
+        end
+        local third
+        local function listener(display, payload)
+            if display == "Primary" then
+                third = payload[3].actionName
+            end
+        end
+        step(2)
+        assert.is_true(hk:RegisterRecommendationListener(listener, "Primary"))
+        step(3)
+        assert.are.equal("sunder_armor", third)
+        assert.is_true(hk:RegisterRecommendationListener(listener, "AOE"))
+        step(2)
+        assert.is_true(hk:RegisterRecommendationListener(listener))
+        step(3)
+        hk:UnregisterRecommendationListener(listener)
+        step(2)
+        H.env.WeakAuras = { ScanEvents = function() end }
+        H.Fire("PLAYER_ENTERING_WORLD", false, false)
+        cfg.enabled = false
+        BG.Apply()
+        cfg.enabled = true
+        BG.Apply()
+        step(3)
+        assert.are.same({}, H.errors)
+    end)
+
     it("still follows its display with 4 outside display listeners registered first (the same public cap)", function()
         cfg.enabled = false
         BG.Apply()

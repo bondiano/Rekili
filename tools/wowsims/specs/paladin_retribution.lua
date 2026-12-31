@@ -85,7 +85,17 @@ return {
     },
     -- (X4, Protection's owner ruling 2026-11-24) rule 13's low-health Stoneform waits while Divine Shield is up
     -- (L2164) and under Divine Protection before 34: the one shared aura, as Lay on Hands
-    guard = { stoneform = "!buff.divine_shield.up" },
+    guard = {
+        stoneform = "!buff.divine_shield.up",
+        -- Small packs compete for mana with Consecration. Let Righteousness
+        -- reach three Echoes on long pulls. Never delay restoring a lost seal.
+        ["default #9"] = {
+            expect = "seal_of_command",
+            cond = "!action.seal_of_righteousness.known"
+                .. "|active_enemies<2|active_enemies>3|!fight_remains_known|fight_remains<=30|mana.pct_hi>=50"
+                .. "|!buff.seal_of_righteousness.up|buff.echo_of_righteousness.stack>=3",
+        },
+    },
     settings = {
         divine_shield_health = { default = 20, desc = "player health threshold, percent" },
         divine_protection_health = {

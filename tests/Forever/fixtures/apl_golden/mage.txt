@@ -1,4 +1,4 @@
-# MAGE: 5 priorities, 145 entries (sequence members included), 145 scripts
+# MAGE: 5 priorities, 149 entries (sequence members included), 149 scripts
 [[pack "Arcane (wowsims.com)"]]
 [script "Arcane (wowsims.com):default:1"]
 .Conditions = <function>
@@ -231,12 +231,61 @@
 .SpecialMods = " - use_off_gcd : 1"
 .action = "mana_gem"
 [script "Arcane (wowsims.com):default:17"]
+.Bands[1].key = "mana"
+.Bands[1].kind = "pct"
+.Bands[1].n = 50
 .Conditions = <function>
-.Debug = "-- Arcane (wowsims.com):default:17 condition debug\010local prev_action = this_action\010this_action = \"arcane_missiles\"\010\010local arg1 = debugformat( buff.missile_barrage.up )\010this_action = prev_action\010return format( \"buff.missile_barrage.up[%s]\", arg1 )"
+.Debug = "-- Arcane (wowsims.com):default:17 condition debug\010local prev_action = this_action\010this_action = \"flamestrike\"\010\010local arg1 = debugformat( spell_targets.flamestrike )\010local arg2 = debugformat( fight_remains_known )\010local arg3 = debugformat( fight_remains )\010local arg4 = debugformat( mana.pct_lo )\010local arg5 = debugformat( action.flamestrike.time_since )\010local arg6 = debugformat( time )\010local arg7 = debugformat( action.flamestrike.executing )\010this_action = prev_action\010return format( \"spell_targets.flamestrike[%s]>=3&fight_remains_known[%s]&fight_remains[%s]>=9&mana.pct_lo[%s]>=50&action.flamestrike.time_since[%s]>time[%s]&!action.flamestrike.executing[%s]\", arg1, arg2, arg3, arg4, arg5, arg6, arg7 )"
+.Elements["action.flamestrike.executing"] = <function>
+.Elements["action.flamestrike.time_since"] = <function>
+.Elements.fight_remains = <function>
+.Elements.fight_remains_known = <function>
+.Elements["mana.pct_lo"] = <function>
+.Elements["spell_targets.flamestrike"] = <function>
+.Elements.time = <function>
+.EmuPreSim = "spell_targets.flamestrike>=3&fight_remains_known&fight_remains>=9&mana.pct_lo>=50&action.flamestrike.time_since>time&!action.flamestrike.executing"
+.Emulated = "spell_targets.flamestrike>=3 and fight_remains_known and fight_remains>=9 and mana.pct_lo>=50 and action.flamestrike.time_since>time and not (action.flamestrike.executing)"
+.ID = "Arcane (wowsims.com):default:17"
+.Lua = "spell_targets.flamestrike>=3 and fight_remains_known and fight_remains>=9 and mana.pct_lo>=50 and action.flamestrike.time_since>time and not (action.flamestrike.executing)"
+.ModElements = {}
+.ModEmulates = {}
+.ModSimC = {}
+.Modifiers = {}
+.NeedsCast = false
+.NeedsHealth = false
+.Print = <function>
+.ReadsWindow = false
+.Recheck = <function>
+.RecheckElements["action.flamestrike.execute_remains"] = <function>
+.RecheckElements["action.flamestrike.time_since"] = <function>
+.RecheckElements.fight_remains = <function>
+.RecheckElements["mana.max"] = <function>
+.RecheckElements["mana.timeToLo"] = <function>
+.RecheckElements["spell_targets.flamestrike"] = <function>
+.RecheckElements.time = <function>
+.RecheckParts[1] = "0.01+spell_targets.flamestrike-3"
+.RecheckParts[2] = "0.01+fight_remains-9"
+.RecheckParts[3] = "mana.timeToLo(mana.max*(50/100))"
+.RecheckParts[4] = "mana.timeToLo(1+mana.max*((50)/100))"
+.RecheckParts[5] = "0.01+action.flamestrike.time_since-time"
+.RecheckParts[6] = "action.flamestrike.execute_remains"
+.RecheckParts["0.01+action.flamestrike.time_since-time"] = true
+.RecheckParts["0.01+fight_remains-9"] = true
+.RecheckParts["0.01+spell_targets.flamestrike-3"] = true
+.RecheckParts["action.flamestrike.execute_remains"] = true
+.RecheckParts["mana.timeToLo(1+mana.max*((50)/100))"] = true
+.RecheckParts["mana.timeToLo(mana.max*(50/100))"] = true
+.RecheckScript = "0.01+spell_targets.flamestrike-3, 0.01+fight_remains-9, mana.timeToLo(mana.max*(50/100)), mana.timeToLo(1+mana.max*((50)/100)), 0.01+action.flamestrike.time_since-time, action.flamestrike.execute_remains"
+.SimC = "spell_targets.flamestrike>=3&fight_remains_known&fight_remains>=9&mana.pct_lo>=50&action.flamestrike.time_since>time&!action.flamestrike.executing"
+.SpecialMods = ""
+.action = "flamestrike"
+[script "Arcane (wowsims.com):default:18"]
+.Conditions = <function>
+.Debug = "-- Arcane (wowsims.com):default:18 condition debug\010local prev_action = this_action\010this_action = \"arcane_missiles\"\010\010local arg1 = debugformat( buff.missile_barrage.up )\010this_action = prev_action\010return format( \"buff.missile_barrage.up[%s]\", arg1 )"
 .Elements["buff.missile_barrage.up"] = <function>
 .EmuPreSim = "buff.missile_barrage.up"
 .Emulated = "buff.missile_barrage.up"
-.ID = "Arcane (wowsims.com):default:17"
+.ID = "Arcane (wowsims.com):default:18"
 .Lua = "buff.missile_barrage.up"
 .ModElements = {}
 .ModEmulates = {}
@@ -254,15 +303,15 @@
 .SimC = "buff.missile_barrage.up"
 .SpecialMods = ""
 .action = "arcane_missiles"
-[script "Arcane (wowsims.com):default:18"]
+[script "Arcane (wowsims.com):default:19"]
 .Conditions = <function>
-.Debug = "-- Arcane (wowsims.com):default:18 condition debug\010local prev_action = this_action\010this_action = \"presence_of_mind\"\010\010local arg1 = debugformat( gcd.remains )\010local arg2 = debugformat( action.arcane_wrath.known )\010local arg3 = debugformat( cooldown.arcane_wrath.ready )\010this_action = prev_action\010return format( \"gcd.remains[%s]<=0.4&(!action.arcane_wrath.known[%s]||cooldown.arcane_wrath.ready[%s])\", arg1, arg2, arg3 )"
+.Debug = "-- Arcane (wowsims.com):default:19 condition debug\010local prev_action = this_action\010this_action = \"presence_of_mind\"\010\010local arg1 = debugformat( gcd.remains )\010local arg2 = debugformat( action.arcane_wrath.known )\010local arg3 = debugformat( cooldown.arcane_wrath.ready )\010this_action = prev_action\010return format( \"gcd.remains[%s]<=0.4&(!action.arcane_wrath.known[%s]||cooldown.arcane_wrath.ready[%s])\", arg1, arg2, arg3 )"
 .Elements["action.arcane_wrath.known"] = <function>
 .Elements["cooldown.arcane_wrath.ready"] = <function>
 .Elements["gcd.remains"] = <function>
 .EmuPreSim = "gcd.remains<=0.4&(!action.arcane_wrath.known||cooldown.arcane_wrath.ready)"
 .Emulated = "gcd.remains<=0.4 and (not (action.arcane_wrath.known) or cooldown.arcane_wrath.ready)"
-.ID = "Arcane (wowsims.com):default:18"
+.ID = "Arcane (wowsims.com):default:19"
 .Lua = "gcd.remains<=0.4 and (not (action.arcane_wrath.known) or cooldown.arcane_wrath.ready)"
 .ModElements = {}
 .ModEmulates.use_off_gcd = 1
@@ -283,33 +332,6 @@
 .SimC = "gcd.remains<=0.4&(!action.arcane_wrath.known||cooldown.arcane_wrath.ready)"
 .SpecialMods = " - use_off_gcd : 1"
 .action = "presence_of_mind"
-[script "Arcane (wowsims.com):default:19"]
-.Conditions = <function>
-.Debug = "-- Arcane (wowsims.com):default:19 condition debug\010local prev_action = this_action\010this_action = \"arcane_wrath\"\010\010local arg1 = debugformat( action.presence_of_mind.known )\010local arg2 = debugformat( prev[1].presence_of_mind )\010local arg3 = debugformat( action.arcane_wrath.known )\010local arg4 = debugformat( cooldown.arcane_wrath.ready )\010this_action = prev_action\010return format( \"((action.presence_of_mind.known[%s]&prev[1].presence_of_mind[%s])||(!action.presence_of_mind.known[%s]&(!action.arcane_wrath.known[%s]||cooldown.arcane_wrath.ready[%s])))&(!action.arcane_wrath.known[%s]||cooldown.arcane_wrath.ready[%s])\", arg1, arg2, arg1, arg3, arg4, arg3, arg4 )"
-.Elements["action.arcane_wrath.known"] = <function>
-.Elements["action.presence_of_mind.known"] = <function>
-.Elements["cooldown.arcane_wrath.ready"] = <function>
-.Elements["prev[1].presence_of_mind"] = <function>
-.EmuPreSim = "((action.presence_of_mind.known&prev.1.presence_of_mind)||(!action.presence_of_mind.known&(!action.arcane_wrath.known||cooldown.arcane_wrath.ready)))&(!action.arcane_wrath.known||cooldown.arcane_wrath.ready)"
-.Emulated = "((action.presence_of_mind.known and prev[1].presence_of_mind) or (not (action.presence_of_mind.known) and (not (action.arcane_wrath.known) or cooldown.arcane_wrath.ready))) and (not (action.arcane_wrath.known) or cooldown.arcane_wrath.ready)"
-.ID = "Arcane (wowsims.com):default:19"
-.Lua = "((action.presence_of_mind.known and prev[1].presence_of_mind) or (not (action.presence_of_mind.known) and (not (action.arcane_wrath.known) or cooldown.arcane_wrath.ready))) and (not (action.arcane_wrath.known) or cooldown.arcane_wrath.ready)"
-.ModElements = {}
-.ModEmulates = {}
-.ModSimC = {}
-.Modifiers = {}
-.NeedsCast = false
-.NeedsHealth = false
-.Print = <function>
-.ReadsWindow = false
-.Recheck = <function>
-.RecheckElements["cooldown.arcane_wrath.remains"] = <function>
-.RecheckParts[1] = "cooldown.arcane_wrath.remains"
-.RecheckParts["cooldown.arcane_wrath.remains"] = true
-.RecheckScript = "cooldown.arcane_wrath.remains"
-.SimC = "((action.presence_of_mind.known&prev.1.presence_of_mind)||(!action.presence_of_mind.known&(!action.arcane_wrath.known||cooldown.arcane_wrath.ready)))&(!action.arcane_wrath.known||cooldown.arcane_wrath.ready)"
-.SpecialMods = ""
-.action = "arcane_wrath"
 [script "Arcane (wowsims.com):default:2"]
 .Conditions = <function>
 .Debug = "-- Arcane (wowsims.com):default:2 condition debug\010local prev_action = this_action\010this_action = \"ice_barrier_defensive\"\010\010local arg1 = debugformat( health.known )\010local arg2 = debugformat( health.pct )\010local arg3 = debugformat( settings.ice_barrier_defensive_health )\010local arg4 = debugformat( action.ice_barrier.known )\010local arg5 = debugformat( buff.ice_barrier.up )\010this_action = prev_action\010return format( \"health.known[%s]&health.pct[%s]<=settings.ice_barrier_defensive_health[%s]&(!action.ice_barrier.known[%s]||!buff.ice_barrier.up[%s])\", arg1, arg2, arg3, arg4, arg5 )"
@@ -343,14 +365,30 @@
 .SpecialMods = ""
 .action = "ice_barrier_defensive"
 [script "Arcane (wowsims.com):default:20"]
+.Conditions = <function>
+.Debug = "-- Arcane (wowsims.com):default:20 condition debug\010local prev_action = this_action\010this_action = \"arcane_wrath\"\010\010local arg1 = debugformat( action.presence_of_mind.known )\010local arg2 = debugformat( prev[1].presence_of_mind )\010local arg3 = debugformat( action.arcane_wrath.known )\010local arg4 = debugformat( cooldown.arcane_wrath.ready )\010this_action = prev_action\010return format( \"((action.presence_of_mind.known[%s]&prev[1].presence_of_mind[%s])||(!action.presence_of_mind.known[%s]&(!action.arcane_wrath.known[%s]||cooldown.arcane_wrath.ready[%s])))&(!action.arcane_wrath.known[%s]||cooldown.arcane_wrath.ready[%s])\", arg1, arg2, arg1, arg3, arg4, arg3, arg4 )"
+.Elements["action.arcane_wrath.known"] = <function>
+.Elements["action.presence_of_mind.known"] = <function>
+.Elements["cooldown.arcane_wrath.ready"] = <function>
+.Elements["prev[1].presence_of_mind"] = <function>
+.EmuPreSim = "((action.presence_of_mind.known&prev.1.presence_of_mind)||(!action.presence_of_mind.known&(!action.arcane_wrath.known||cooldown.arcane_wrath.ready)))&(!action.arcane_wrath.known||cooldown.arcane_wrath.ready)"
+.Emulated = "((action.presence_of_mind.known and prev[1].presence_of_mind) or (not (action.presence_of_mind.known) and (not (action.arcane_wrath.known) or cooldown.arcane_wrath.ready))) and (not (action.arcane_wrath.known) or cooldown.arcane_wrath.ready)"
 .ID = "Arcane (wowsims.com):default:20"
+.Lua = "((action.presence_of_mind.known and prev[1].presence_of_mind) or (not (action.presence_of_mind.known) and (not (action.arcane_wrath.known) or cooldown.arcane_wrath.ready))) and (not (action.arcane_wrath.known) or cooldown.arcane_wrath.ready)"
 .ModElements = {}
 .ModEmulates = {}
 .ModSimC = {}
 .Modifiers = {}
 .NeedsCast = false
 .NeedsHealth = false
+.Print = <function>
 .ReadsWindow = false
+.Recheck = <function>
+.RecheckElements["cooldown.arcane_wrath.remains"] = <function>
+.RecheckParts[1] = "cooldown.arcane_wrath.remains"
+.RecheckParts["cooldown.arcane_wrath.remains"] = true
+.RecheckScript = "cooldown.arcane_wrath.remains"
+.SimC = "((action.presence_of_mind.known&prev.1.presence_of_mind)||(!action.presence_of_mind.known&(!action.arcane_wrath.known||cooldown.arcane_wrath.ready)))&(!action.arcane_wrath.known||cooldown.arcane_wrath.ready)"
 .SpecialMods = ""
 .action = "arcane_wrath"
 [script "Arcane (wowsims.com):default:21"]
@@ -363,7 +401,7 @@
 .NeedsHealth = false
 .ReadsWindow = false
 .SpecialMods = ""
-.action = "fire_blast"
+.action = "arcane_wrath"
 [script "Arcane (wowsims.com):default:22"]
 .ID = "Arcane (wowsims.com):default:22"
 .ModElements = {}
@@ -374,14 +412,25 @@
 .NeedsHealth = false
 .ReadsWindow = false
 .SpecialMods = ""
-.action = "arcane_blast"
+.action = "fire_blast"
 [script "Arcane (wowsims.com):default:23"]
+.ID = "Arcane (wowsims.com):default:23"
+.ModElements = {}
+.ModEmulates = {}
+.ModSimC = {}
+.Modifiers = {}
+.NeedsCast = false
+.NeedsHealth = false
+.ReadsWindow = false
+.SpecialMods = ""
+.action = "arcane_blast"
+[script "Arcane (wowsims.com):default:24"]
 .Conditions = <function>
-.Debug = "-- Arcane (wowsims.com):default:23 condition debug\010local prev_action = this_action\010this_action = \"frostbolt\"\010\010local arg1 = debugformat( talent.arcane_instability.enabled )\010this_action = prev_action\010return format( \"!talent.arcane_instability.enabled[%s]\", arg1 )"
+.Debug = "-- Arcane (wowsims.com):default:24 condition debug\010local prev_action = this_action\010this_action = \"frostbolt\"\010\010local arg1 = debugformat( talent.arcane_instability.enabled )\010this_action = prev_action\010return format( \"!talent.arcane_instability.enabled[%s]\", arg1 )"
 .Elements["talent.arcane_instability.enabled"] = <function>
 .EmuPreSim = "!talent.arcane_instability.enabled"
 .Emulated = "not (talent.arcane_instability.enabled)"
-.ID = "Arcane (wowsims.com):default:23"
+.ID = "Arcane (wowsims.com):default:24"
 .Lua = "not (talent.arcane_instability.enabled)"
 .ModElements = {}
 .ModEmulates = {}
@@ -725,6 +774,7 @@ ids["default"][20] = "Arcane (wowsims.com):default:20"
 ids["default"][21] = "Arcane (wowsims.com):default:21"
 ids["default"][22] = "Arcane (wowsims.com):default:22"
 ids["default"][23] = "Arcane (wowsims.com):default:23"
+ids["default"][24] = "Arcane (wowsims.com):default:24"
 ids["evocation"][1] = "Arcane (wowsims.com):evocation:1"
 ids["evocation"][2] = "Arcane (wowsims.com):evocation:2"
 ids["evocation"][3] = "Arcane (wowsims.com):evocation:3"
@@ -791,26 +841,29 @@ import.default[16].action = "mana_gem"
 import.default[16].criteria = "( buff.missile_barrage.up || ( action.arcane_wrath.known & cooldown.arcane_wrath.ready ) )"
 import.default[16].enabled = true
 import.default[16].use_off_gcd = 1
-import.default[17].action = "arcane_missiles"
-import.default[17].criteria = "buff.missile_barrage.up"
+import.default[17].action = "flamestrike"
+import.default[17].criteria = "spell_targets.flamestrike >= 3 & fight_remains_known & fight_remains >= 9 & mana.pct_lo >= 50 & action.flamestrike.time_since > time & ! action.flamestrike.executing"
 import.default[17].enabled = true
-import.default[17].focus = 1
-import.default[18].action = "presence_of_mind"
-import.default[18].criteria = "gcd.remains <= 0.4 & ( ! action.arcane_wrath.known || cooldown.arcane_wrath.ready )"
+import.default[18].action = "arcane_missiles"
+import.default[18].criteria = "buff.missile_barrage.up"
 import.default[18].enabled = true
-import.default[18].use_off_gcd = 1
-import.default[19].action = "arcane_wrath"
-import.default[19].criteria = "( ( action.presence_of_mind.known & prev.1.presence_of_mind ) || ( ! action.presence_of_mind.known & ( ! action.arcane_wrath.known || cooldown.arcane_wrath.ready ) ) ) & ( ! action.arcane_wrath.known || cooldown.arcane_wrath.ready )"
+import.default[18].focus = 1
+import.default[19].action = "presence_of_mind"
+import.default[19].criteria = "gcd.remains <= 0.4 & ( ! action.arcane_wrath.known || cooldown.arcane_wrath.ready )"
 import.default[19].enabled = true
+import.default[19].use_off_gcd = 1
 import.default[20].action = "arcane_wrath"
+import.default[20].criteria = "( ( action.presence_of_mind.known & prev.1.presence_of_mind ) || ( ! action.presence_of_mind.known & ( ! action.arcane_wrath.known || cooldown.arcane_wrath.ready ) ) ) & ( ! action.arcane_wrath.known || cooldown.arcane_wrath.ready )"
 import.default[20].enabled = true
-import.default[21].action = "fire_blast"
+import.default[21].action = "arcane_wrath"
 import.default[21].enabled = true
-import.default[22].action = "arcane_blast"
+import.default[22].action = "fire_blast"
 import.default[22].enabled = true
-import.default[23].action = "frostbolt"
-import.default[23].criteria = "! talent.arcane_instability.enabled"
+import.default[23].action = "arcane_blast"
 import.default[23].enabled = true
+import.default[24].action = "frostbolt"
+import.default[24].criteria = "! talent.arcane_instability.enabled"
+import.default[24].enabled = true
 import.evocation[1].action = "read_ley_line"
 import.evocation[1].criteria = "( ! buff.energized.up & action.read_ley_line.known )"
 import.evocation[1].enabled = true
@@ -1114,13 +1167,22 @@ warnings = "Imported 3 action lists."
 .SpecialMods = " - use_off_gcd : 1"
 .action = "mana_gem"
 [script "Arcane Fire (wowsims.com):default:19"]
+.Bands[1].key = "mana"
+.Bands[1].kind = "pct"
+.Bands[1].n = 50
 .Conditions = <function>
-.Debug = "-- Arcane Fire (wowsims.com):default:19 condition debug\010local prev_action = this_action\010this_action = \"arcane_missiles\"\010\010local arg1 = debugformat( buff.missile_barrage.up )\010this_action = prev_action\010return format( \"buff.missile_barrage.up[%s]\", arg1 )"
-.Elements["buff.missile_barrage.up"] = <function>
-.EmuPreSim = "buff.missile_barrage.up"
-.Emulated = "buff.missile_barrage.up"
+.Debug = "-- Arcane Fire (wowsims.com):default:19 condition debug\010local prev_action = this_action\010this_action = \"flamestrike\"\010\010local arg1 = debugformat( spell_targets.flamestrike )\010local arg2 = debugformat( fight_remains_known )\010local arg3 = debugformat( fight_remains )\010local arg4 = debugformat( mana.pct_lo )\010local arg5 = debugformat( action.flamestrike.time_since )\010local arg6 = debugformat( time )\010local arg7 = debugformat( action.flamestrike.executing )\010this_action = prev_action\010return format( \"spell_targets.flamestrike[%s]>=5&fight_remains_known[%s]&fight_remains[%s]>=9&mana.pct_lo[%s]>=50&action.flamestrike.time_since[%s]>time[%s]&!action.flamestrike.executing[%s]\", arg1, arg2, arg3, arg4, arg5, arg6, arg7 )"
+.Elements["action.flamestrike.executing"] = <function>
+.Elements["action.flamestrike.time_since"] = <function>
+.Elements.fight_remains = <function>
+.Elements.fight_remains_known = <function>
+.Elements["mana.pct_lo"] = <function>
+.Elements["spell_targets.flamestrike"] = <function>
+.Elements.time = <function>
+.EmuPreSim = "spell_targets.flamestrike>=5&fight_remains_known&fight_remains>=9&mana.pct_lo>=50&action.flamestrike.time_since>time&!action.flamestrike.executing"
+.Emulated = "spell_targets.flamestrike>=5 and fight_remains_known and fight_remains>=9 and mana.pct_lo>=50 and action.flamestrike.time_since>time and not (action.flamestrike.executing)"
 .ID = "Arcane Fire (wowsims.com):default:19"
-.Lua = "buff.missile_barrage.up"
+.Lua = "spell_targets.flamestrike>=5 and fight_remains_known and fight_remains>=9 and mana.pct_lo>=50 and action.flamestrike.time_since>time and not (action.flamestrike.executing)"
 .ModElements = {}
 .ModEmulates = {}
 .ModSimC = {}
@@ -1130,13 +1192,29 @@ warnings = "Imported 3 action lists."
 .Print = <function>
 .ReadsWindow = false
 .Recheck = <function>
-.RecheckElements["buff.missile_barrage.remains"] = <function>
-.RecheckParts[1] = "buff.missile_barrage.remains"
-.RecheckParts["buff.missile_barrage.remains"] = true
-.RecheckScript = "buff.missile_barrage.remains"
-.SimC = "buff.missile_barrage.up"
+.RecheckElements["action.flamestrike.execute_remains"] = <function>
+.RecheckElements["action.flamestrike.time_since"] = <function>
+.RecheckElements.fight_remains = <function>
+.RecheckElements["mana.max"] = <function>
+.RecheckElements["mana.timeToLo"] = <function>
+.RecheckElements["spell_targets.flamestrike"] = <function>
+.RecheckElements.time = <function>
+.RecheckParts[1] = "0.01+spell_targets.flamestrike-5"
+.RecheckParts[2] = "0.01+fight_remains-9"
+.RecheckParts[3] = "mana.timeToLo(mana.max*(50/100))"
+.RecheckParts[4] = "mana.timeToLo(1+mana.max*((50)/100))"
+.RecheckParts[5] = "0.01+action.flamestrike.time_since-time"
+.RecheckParts[6] = "action.flamestrike.execute_remains"
+.RecheckParts["0.01+action.flamestrike.time_since-time"] = true
+.RecheckParts["0.01+fight_remains-9"] = true
+.RecheckParts["0.01+spell_targets.flamestrike-5"] = true
+.RecheckParts["action.flamestrike.execute_remains"] = true
+.RecheckParts["mana.timeToLo(1+mana.max*((50)/100))"] = true
+.RecheckParts["mana.timeToLo(mana.max*(50/100))"] = true
+.RecheckScript = "0.01+spell_targets.flamestrike-5, 0.01+fight_remains-9, mana.timeToLo(mana.max*(50/100)), mana.timeToLo(1+mana.max*((50)/100)), 0.01+action.flamestrike.time_since-time, action.flamestrike.execute_remains"
+.SimC = "spell_targets.flamestrike>=5&fight_remains_known&fight_remains>=9&mana.pct_lo>=50&action.flamestrike.time_since>time&!action.flamestrike.executing"
 .SpecialMods = ""
-.action = "arcane_missiles"
+.action = "flamestrike"
 [script "Arcane Fire (wowsims.com):default:2"]
 .Conditions = <function>
 .Debug = "-- Arcane Fire (wowsims.com):default:2 condition debug\010local prev_action = this_action\010this_action = \"ice_barrier_defensive\"\010\010local arg1 = debugformat( health.known )\010local arg2 = debugformat( health.pct )\010local arg3 = debugformat( settings.ice_barrier_defensive_health )\010local arg4 = debugformat( action.ice_barrier.known )\010local arg5 = debugformat( buff.ice_barrier.up )\010this_action = prev_action\010return format( \"health.known[%s]&health.pct[%s]<=settings.ice_barrier_defensive_health[%s]&(!action.ice_barrier.known[%s]||!buff.ice_barrier.up[%s])\", arg1, arg2, arg3, arg4, arg5 )"
@@ -1171,13 +1249,37 @@ warnings = "Imported 3 action lists."
 .action = "ice_barrier_defensive"
 [script "Arcane Fire (wowsims.com):default:20"]
 .Conditions = <function>
-.Debug = "-- Arcane Fire (wowsims.com):default:20 condition debug\010local prev_action = this_action\010this_action = \"presence_of_mind\"\010\010local arg1 = debugformat( gcd.remains )\010local arg2 = debugformat( action.arcane_wrath.known )\010local arg3 = debugformat( cooldown.arcane_wrath.ready )\010this_action = prev_action\010return format( \"gcd.remains[%s]<=0.4&(!action.arcane_wrath.known[%s]||cooldown.arcane_wrath.ready[%s])\", arg1, arg2, arg3 )"
+.Debug = "-- Arcane Fire (wowsims.com):default:20 condition debug\010local prev_action = this_action\010this_action = \"arcane_missiles\"\010\010local arg1 = debugformat( buff.missile_barrage.up )\010this_action = prev_action\010return format( \"buff.missile_barrage.up[%s]\", arg1 )"
+.Elements["buff.missile_barrage.up"] = <function>
+.EmuPreSim = "buff.missile_barrage.up"
+.Emulated = "buff.missile_barrage.up"
+.ID = "Arcane Fire (wowsims.com):default:20"
+.Lua = "buff.missile_barrage.up"
+.ModElements = {}
+.ModEmulates = {}
+.ModSimC = {}
+.Modifiers = {}
+.NeedsCast = false
+.NeedsHealth = false
+.Print = <function>
+.ReadsWindow = false
+.Recheck = <function>
+.RecheckElements["buff.missile_barrage.remains"] = <function>
+.RecheckParts[1] = "buff.missile_barrage.remains"
+.RecheckParts["buff.missile_barrage.remains"] = true
+.RecheckScript = "buff.missile_barrage.remains"
+.SimC = "buff.missile_barrage.up"
+.SpecialMods = ""
+.action = "arcane_missiles"
+[script "Arcane Fire (wowsims.com):default:21"]
+.Conditions = <function>
+.Debug = "-- Arcane Fire (wowsims.com):default:21 condition debug\010local prev_action = this_action\010this_action = \"presence_of_mind\"\010\010local arg1 = debugformat( gcd.remains )\010local arg2 = debugformat( action.arcane_wrath.known )\010local arg3 = debugformat( cooldown.arcane_wrath.ready )\010this_action = prev_action\010return format( \"gcd.remains[%s]<=0.4&(!action.arcane_wrath.known[%s]||cooldown.arcane_wrath.ready[%s])\", arg1, arg2, arg3 )"
 .Elements["action.arcane_wrath.known"] = <function>
 .Elements["cooldown.arcane_wrath.ready"] = <function>
 .Elements["gcd.remains"] = <function>
 .EmuPreSim = "gcd.remains<=0.4&(!action.arcane_wrath.known||cooldown.arcane_wrath.ready)"
 .Emulated = "gcd.remains<=0.4 and (not (action.arcane_wrath.known) or cooldown.arcane_wrath.ready)"
-.ID = "Arcane Fire (wowsims.com):default:20"
+.ID = "Arcane Fire (wowsims.com):default:21"
 .Lua = "gcd.remains<=0.4 and (not (action.arcane_wrath.known) or cooldown.arcane_wrath.ready)"
 .ModElements = {}
 .ModEmulates.use_off_gcd = 1
@@ -1198,16 +1300,16 @@ warnings = "Imported 3 action lists."
 .SimC = "gcd.remains<=0.4&(!action.arcane_wrath.known||cooldown.arcane_wrath.ready)"
 .SpecialMods = " - use_off_gcd : 1"
 .action = "presence_of_mind"
-[script "Arcane Fire (wowsims.com):default:21"]
+[script "Arcane Fire (wowsims.com):default:22"]
 .Conditions = <function>
-.Debug = "-- Arcane Fire (wowsims.com):default:21 condition debug\010local prev_action = this_action\010this_action = \"arcane_wrath\"\010\010local arg1 = debugformat( action.presence_of_mind.known )\010local arg2 = debugformat( prev[1].presence_of_mind )\010local arg3 = debugformat( action.arcane_wrath.known )\010local arg4 = debugformat( cooldown.arcane_wrath.ready )\010this_action = prev_action\010return format( \"((action.presence_of_mind.known[%s]&prev[1].presence_of_mind[%s])||(!action.presence_of_mind.known[%s]&(!action.arcane_wrath.known[%s]||cooldown.arcane_wrath.ready[%s])))&(!action.arcane_wrath.known[%s]||cooldown.arcane_wrath.ready[%s])\", arg1, arg2, arg1, arg3, arg4, arg3, arg4 )"
+.Debug = "-- Arcane Fire (wowsims.com):default:22 condition debug\010local prev_action = this_action\010this_action = \"arcane_wrath\"\010\010local arg1 = debugformat( action.presence_of_mind.known )\010local arg2 = debugformat( prev[1].presence_of_mind )\010local arg3 = debugformat( action.arcane_wrath.known )\010local arg4 = debugformat( cooldown.arcane_wrath.ready )\010this_action = prev_action\010return format( \"((action.presence_of_mind.known[%s]&prev[1].presence_of_mind[%s])||(!action.presence_of_mind.known[%s]&(!action.arcane_wrath.known[%s]||cooldown.arcane_wrath.ready[%s])))&(!action.arcane_wrath.known[%s]||cooldown.arcane_wrath.ready[%s])\", arg1, arg2, arg1, arg3, arg4, arg3, arg4 )"
 .Elements["action.arcane_wrath.known"] = <function>
 .Elements["action.presence_of_mind.known"] = <function>
 .Elements["cooldown.arcane_wrath.ready"] = <function>
 .Elements["prev[1].presence_of_mind"] = <function>
 .EmuPreSim = "((action.presence_of_mind.known&prev.1.presence_of_mind)||(!action.presence_of_mind.known&(!action.arcane_wrath.known||cooldown.arcane_wrath.ready)))&(!action.arcane_wrath.known||cooldown.arcane_wrath.ready)"
 .Emulated = "((action.presence_of_mind.known and prev[1].presence_of_mind) or (not (action.presence_of_mind.known) and (not (action.arcane_wrath.known) or cooldown.arcane_wrath.ready))) and (not (action.arcane_wrath.known) or cooldown.arcane_wrath.ready)"
-.ID = "Arcane Fire (wowsims.com):default:21"
+.ID = "Arcane Fire (wowsims.com):default:22"
 .Lua = "((action.presence_of_mind.known and prev[1].presence_of_mind) or (not (action.presence_of_mind.known) and (not (action.arcane_wrath.known) or cooldown.arcane_wrath.ready))) and (not (action.arcane_wrath.known) or cooldown.arcane_wrath.ready)"
 .ModElements = {}
 .ModEmulates = {}
@@ -1225,7 +1327,7 @@ warnings = "Imported 3 action lists."
 .SimC = "((action.presence_of_mind.known&prev.1.presence_of_mind)||(!action.presence_of_mind.known&(!action.arcane_wrath.known||cooldown.arcane_wrath.ready)))&(!action.arcane_wrath.known||cooldown.arcane_wrath.ready)"
 .SpecialMods = ""
 .action = "arcane_wrath"
-[script "Arcane Fire (wowsims.com):default:22"]
+[script "Arcane Fire (wowsims.com):default:23"]
 .Bands[1].key = "buff.arcane_blast.stack"
 .Bands[1].kind = "aura"
 .Bands[1].n = 3
@@ -1233,14 +1335,14 @@ warnings = "Imported 3 action lists."
 .Bands[2].kind = "aura"
 .Bands[2].n = 4
 .Conditions = <function>
-.Debug = "-- Arcane Fire (wowsims.com):default:22 condition debug\010local prev_action = this_action\010this_action = \"arcane_blast\"\010\010local arg1 = debugformat( buff.arcane_blast.stack )\010local arg2 = debugformat( buff.arcane_blast.remains )\010local arg3 = debugformat( action.arcane_blast.cast )\010local arg4 = debugformat( action.arcane_blast.executing )\010this_action = prev_action\010return format( \"(buff.arcane_blast.stack[%s]<3||buff.arcane_blast.remains[%s]<action.arcane_blast.cast[%s]||(!action.arcane_blast.executing[%s]&buff.arcane_blast.stack[%s]<4))\", arg1, arg2, arg3, arg4, arg1 )"
+.Debug = "-- Arcane Fire (wowsims.com):default:23 condition debug\010local prev_action = this_action\010this_action = \"arcane_blast\"\010\010local arg1 = debugformat( buff.arcane_blast.stack )\010local arg2 = debugformat( buff.arcane_blast.remains )\010local arg3 = debugformat( action.arcane_blast.cast )\010local arg4 = debugformat( action.arcane_blast.executing )\010this_action = prev_action\010return format( \"(buff.arcane_blast.stack[%s]<3||buff.arcane_blast.remains[%s]<action.arcane_blast.cast[%s]||(!action.arcane_blast.executing[%s]&buff.arcane_blast.stack[%s]<4))\", arg1, arg2, arg3, arg4, arg1 )"
 .Elements["action.arcane_blast.cast"] = <function>
 .Elements["action.arcane_blast.executing"] = <function>
 .Elements["buff.arcane_blast.remains"] = <function>
 .Elements["buff.arcane_blast.stack"] = <function>
 .EmuPreSim = "(buff.arcane_blast.stack<3||buff.arcane_blast.remains<action.arcane_blast.cast||(!action.arcane_blast.executing&buff.arcane_blast.stack<4))"
 .Emulated = "(buff.arcane_blast.stack<3 or buff.arcane_blast.remains<action.arcane_blast.cast or (not (action.arcane_blast.executing) and buff.arcane_blast.stack<4))"
-.ID = "Arcane Fire (wowsims.com):default:22"
+.ID = "Arcane Fire (wowsims.com):default:23"
 .Lua = "(buff.arcane_blast.stack<3 or buff.arcane_blast.remains<action.arcane_blast.cast or (not (action.arcane_blast.executing) and buff.arcane_blast.stack<4))"
 .ModElements = {}
 .ModEmulates = {}
@@ -1261,8 +1363,8 @@ warnings = "Imported 3 action lists."
 .SimC = "(buff.arcane_blast.stack<3||buff.arcane_blast.remains<action.arcane_blast.cast||(!action.arcane_blast.executing&buff.arcane_blast.stack<4))"
 .SpecialMods = ""
 .action = "arcane_blast"
-[script "Arcane Fire (wowsims.com):default:23"]
-.ID = "Arcane Fire (wowsims.com):default:23"
+[script "Arcane Fire (wowsims.com):default:24"]
+.ID = "Arcane Fire (wowsims.com):default:24"
 .ModElements = {}
 .ModEmulates = {}
 .ModSimC = {}
@@ -1272,14 +1374,14 @@ warnings = "Imported 3 action lists."
 .ReadsWindow = false
 .SpecialMods = ""
 .action = "arcane_wrath"
-[script "Arcane Fire (wowsims.com):default:24"]
+[script "Arcane Fire (wowsims.com):default:25"]
 .Conditions = <function>
-.Debug = "-- Arcane Fire (wowsims.com):default:24 condition debug\010local prev_action = this_action\010this_action = \"arcane_blast\"\010\010local arg1 = debugformat( mana.pct_lo )\010local arg2 = debugformat( fight_remains )\010this_action = prev_action\010return format( \"mana.pct_lo[%s]>=((0.2+((fight_remains[%s]/1)*0.013))*100)\", arg1, arg2 )"
+.Debug = "-- Arcane Fire (wowsims.com):default:25 condition debug\010local prev_action = this_action\010this_action = \"arcane_blast\"\010\010local arg1 = debugformat( mana.pct_lo )\010local arg2 = debugformat( fight_remains )\010this_action = prev_action\010return format( \"mana.pct_lo[%s]>=((0.2+((fight_remains[%s]/1)*0.013))*100)\", arg1, arg2 )"
 .Elements.fight_remains = <function>
 .Elements["mana.pct_lo"] = <function>
 .EmuPreSim = "mana.pct_lo>=((0.2+((fight_remains/1)*0.013))*100)"
 .Emulated = "mana.pct_lo>=((0.2+((fight_remains/1)*0.013))*100)"
-.ID = "Arcane Fire (wowsims.com):default:24"
+.ID = "Arcane Fire (wowsims.com):default:25"
 .Lua = "mana.pct_lo>=((0.2+((fight_remains/1)*0.013))*100)"
 .ModElements = {}
 .ModEmulates = {}
@@ -1301,8 +1403,8 @@ warnings = "Imported 3 action lists."
 .SimC = "mana.pct_lo>=((0.2+((fight_remains/1)*0.013))*100)"
 .SpecialMods = ""
 .action = "arcane_blast"
-[script "Arcane Fire (wowsims.com):default:25"]
-.ID = "Arcane Fire (wowsims.com):default:25"
+[script "Arcane Fire (wowsims.com):default:26"]
+.ID = "Arcane Fire (wowsims.com):default:26"
 .ModElements = {}
 .ModEmulates = {}
 .ModSimC = {}
@@ -1312,13 +1414,13 @@ warnings = "Imported 3 action lists."
 .ReadsWindow = false
 .SpecialMods = ""
 .action = "scorch"
-[script "Arcane Fire (wowsims.com):default:26"]
+[script "Arcane Fire (wowsims.com):default:27"]
 .Conditions = <function>
-.Debug = "-- Arcane Fire (wowsims.com):default:26 condition debug\010local prev_action = this_action\010this_action = \"fireball\"\010\010local arg1 = debugformat( action.scorch.known )\010this_action = prev_action\010return format( \"!action.scorch.known[%s]\", arg1 )"
+.Debug = "-- Arcane Fire (wowsims.com):default:27 condition debug\010local prev_action = this_action\010this_action = \"fireball\"\010\010local arg1 = debugformat( action.scorch.known )\010this_action = prev_action\010return format( \"!action.scorch.known[%s]\", arg1 )"
 .Elements["action.scorch.known"] = <function>
 .EmuPreSim = "!action.scorch.known"
 .Emulated = "not (action.scorch.known)"
-.ID = "Arcane Fire (wowsims.com):default:26"
+.ID = "Arcane Fire (wowsims.com):default:27"
 .Lua = "not (action.scorch.known)"
 .ModElements = {}
 .ModEmulates = {}
@@ -1665,6 +1767,7 @@ ids["default"][23] = "Arcane Fire (wowsims.com):default:23"
 ids["default"][24] = "Arcane Fire (wowsims.com):default:24"
 ids["default"][25] = "Arcane Fire (wowsims.com):default:25"
 ids["default"][26] = "Arcane Fire (wowsims.com):default:26"
+ids["default"][27] = "Arcane Fire (wowsims.com):default:27"
 ids["evocation"][1] = "Arcane Fire (wowsims.com):evocation:1"
 ids["evocation"][2] = "Arcane Fire (wowsims.com):evocation:2"
 ids["evocation"][3] = "Arcane Fire (wowsims.com):evocation:3"
@@ -1738,30 +1841,33 @@ import.default[18].action = "mana_gem"
 import.default[18].criteria = "( buff.missile_barrage.up || ( action.arcane_wrath.known & cooldown.arcane_wrath.ready ) )"
 import.default[18].enabled = true
 import.default[18].use_off_gcd = 1
-import.default[19].action = "arcane_missiles"
-import.default[19].criteria = "buff.missile_barrage.up"
+import.default[19].action = "flamestrike"
+import.default[19].criteria = "spell_targets.flamestrike >= 5 & fight_remains_known & fight_remains >= 9 & mana.pct_lo >= 50 & action.flamestrike.time_since > time & ! action.flamestrike.executing"
 import.default[19].enabled = true
-import.default[19].focus = 1
-import.default[20].action = "presence_of_mind"
-import.default[20].criteria = "gcd.remains <= 0.4 & ( ! action.arcane_wrath.known || cooldown.arcane_wrath.ready )"
+import.default[20].action = "arcane_missiles"
+import.default[20].criteria = "buff.missile_barrage.up"
 import.default[20].enabled = true
-import.default[20].use_off_gcd = 1
-import.default[21].action = "arcane_wrath"
-import.default[21].criteria = "( ( action.presence_of_mind.known & prev.1.presence_of_mind ) || ( ! action.presence_of_mind.known & ( ! action.arcane_wrath.known || cooldown.arcane_wrath.ready ) ) ) & ( ! action.arcane_wrath.known || cooldown.arcane_wrath.ready )"
+import.default[20].focus = 1
+import.default[21].action = "presence_of_mind"
+import.default[21].criteria = "gcd.remains <= 0.4 & ( ! action.arcane_wrath.known || cooldown.arcane_wrath.ready )"
 import.default[21].enabled = true
-import.default[22].action = "arcane_blast"
-import.default[22].criteria = "( buff.arcane_blast.stack < 3 || buff.arcane_blast.remains < action.arcane_blast.cast || ( ! action.arcane_blast.executing & buff.arcane_blast.stack < 4 ) )"
+import.default[21].use_off_gcd = 1
+import.default[22].action = "arcane_wrath"
+import.default[22].criteria = "( ( action.presence_of_mind.known & prev.1.presence_of_mind ) || ( ! action.presence_of_mind.known & ( ! action.arcane_wrath.known || cooldown.arcane_wrath.ready ) ) ) & ( ! action.arcane_wrath.known || cooldown.arcane_wrath.ready )"
 import.default[22].enabled = true
-import.default[23].action = "arcane_wrath"
+import.default[23].action = "arcane_blast"
+import.default[23].criteria = "( buff.arcane_blast.stack < 3 || buff.arcane_blast.remains < action.arcane_blast.cast || ( ! action.arcane_blast.executing & buff.arcane_blast.stack < 4 ) )"
 import.default[23].enabled = true
-import.default[24].action = "arcane_blast"
-import.default[24].criteria = "mana.pct_lo >= ( ( 0.2 + ( ( fight_remains / 1 ) * 0.013 ) ) * 100 )"
+import.default[24].action = "arcane_wrath"
 import.default[24].enabled = true
-import.default[25].action = "scorch"
+import.default[25].action = "arcane_blast"
+import.default[25].criteria = "mana.pct_lo >= ( ( 0.2 + ( ( fight_remains / 1 ) * 0.013 ) ) * 100 )"
 import.default[25].enabled = true
-import.default[26].action = "fireball"
-import.default[26].criteria = "! action.scorch.known"
+import.default[26].action = "scorch"
 import.default[26].enabled = true
+import.default[27].action = "fireball"
+import.default[27].criteria = "! action.scorch.known"
+import.default[27].enabled = true
 import.evocation[1].action = "read_ley_line"
 import.evocation[1].criteria = "( ! buff.energized.up & action.read_ley_line.known )"
 import.evocation[1].enabled = true
@@ -2090,15 +2196,64 @@ warnings = "Imported 3 action lists."
 .SpecialMods = ""
 .action = "ice_barrier_defensive"
 [script "Fire (wowsims.com):default:20"]
+.Bands[1].key = "mana"
+.Bands[1].kind = "pct"
+.Bands[1].n = 50
 .Conditions = <function>
-.Debug = "-- Fire (wowsims.com):default:20 condition debug\010local prev_action = this_action\010this_action = \"arcane_blast\"\010\010local arg1 = debugformat( buff.arcane_blast.up )\010local arg2 = debugformat( buff.arcane_blast.remains )\010local arg3 = debugformat( action.arcane_blast.cast )\010local arg4 = debugformat( action.arcane_blast.executing )\010this_action = prev_action\010return format( \"((!buff.arcane_blast.up[%s]||buff.arcane_blast.remains[%s]<action.arcane_blast.cast[%s])&!action.arcane_blast.executing[%s])\", arg1, arg2, arg3, arg4 )"
+.Debug = "-- Fire (wowsims.com):default:20 condition debug\010local prev_action = this_action\010this_action = \"flamestrike\"\010\010local arg1 = debugformat( spell_targets.flamestrike )\010local arg2 = debugformat( fight_remains_known )\010local arg3 = debugformat( fight_remains )\010local arg4 = debugformat( mana.pct_lo )\010local arg5 = debugformat( action.flamestrike.time_since )\010local arg6 = debugformat( time )\010local arg7 = debugformat( action.flamestrike.executing )\010this_action = prev_action\010return format( \"spell_targets.flamestrike[%s]>=5&fight_remains_known[%s]&fight_remains[%s]>=9&mana.pct_lo[%s]>=50&action.flamestrike.time_since[%s]>time[%s]&!action.flamestrike.executing[%s]\", arg1, arg2, arg3, arg4, arg5, arg6, arg7 )"
+.Elements["action.flamestrike.executing"] = <function>
+.Elements["action.flamestrike.time_since"] = <function>
+.Elements.fight_remains = <function>
+.Elements.fight_remains_known = <function>
+.Elements["mana.pct_lo"] = <function>
+.Elements["spell_targets.flamestrike"] = <function>
+.Elements.time = <function>
+.EmuPreSim = "spell_targets.flamestrike>=5&fight_remains_known&fight_remains>=9&mana.pct_lo>=50&action.flamestrike.time_since>time&!action.flamestrike.executing"
+.Emulated = "spell_targets.flamestrike>=5 and fight_remains_known and fight_remains>=9 and mana.pct_lo>=50 and action.flamestrike.time_since>time and not (action.flamestrike.executing)"
+.ID = "Fire (wowsims.com):default:20"
+.Lua = "spell_targets.flamestrike>=5 and fight_remains_known and fight_remains>=9 and mana.pct_lo>=50 and action.flamestrike.time_since>time and not (action.flamestrike.executing)"
+.ModElements = {}
+.ModEmulates = {}
+.ModSimC = {}
+.Modifiers = {}
+.NeedsCast = false
+.NeedsHealth = false
+.Print = <function>
+.ReadsWindow = false
+.Recheck = <function>
+.RecheckElements["action.flamestrike.execute_remains"] = <function>
+.RecheckElements["action.flamestrike.time_since"] = <function>
+.RecheckElements.fight_remains = <function>
+.RecheckElements["mana.max"] = <function>
+.RecheckElements["mana.timeToLo"] = <function>
+.RecheckElements["spell_targets.flamestrike"] = <function>
+.RecheckElements.time = <function>
+.RecheckParts[1] = "0.01+spell_targets.flamestrike-5"
+.RecheckParts[2] = "0.01+fight_remains-9"
+.RecheckParts[3] = "mana.timeToLo(mana.max*(50/100))"
+.RecheckParts[4] = "mana.timeToLo(1+mana.max*((50)/100))"
+.RecheckParts[5] = "0.01+action.flamestrike.time_since-time"
+.RecheckParts[6] = "action.flamestrike.execute_remains"
+.RecheckParts["0.01+action.flamestrike.time_since-time"] = true
+.RecheckParts["0.01+fight_remains-9"] = true
+.RecheckParts["0.01+spell_targets.flamestrike-5"] = true
+.RecheckParts["action.flamestrike.execute_remains"] = true
+.RecheckParts["mana.timeToLo(1+mana.max*((50)/100))"] = true
+.RecheckParts["mana.timeToLo(mana.max*(50/100))"] = true
+.RecheckScript = "0.01+spell_targets.flamestrike-5, 0.01+fight_remains-9, mana.timeToLo(mana.max*(50/100)), mana.timeToLo(1+mana.max*((50)/100)), 0.01+action.flamestrike.time_since-time, action.flamestrike.execute_remains"
+.SimC = "spell_targets.flamestrike>=5&fight_remains_known&fight_remains>=9&mana.pct_lo>=50&action.flamestrike.time_since>time&!action.flamestrike.executing"
+.SpecialMods = ""
+.action = "flamestrike"
+[script "Fire (wowsims.com):default:21"]
+.Conditions = <function>
+.Debug = "-- Fire (wowsims.com):default:21 condition debug\010local prev_action = this_action\010this_action = \"arcane_blast\"\010\010local arg1 = debugformat( buff.arcane_blast.up )\010local arg2 = debugformat( buff.arcane_blast.remains )\010local arg3 = debugformat( action.arcane_blast.cast )\010local arg4 = debugformat( action.arcane_blast.executing )\010this_action = prev_action\010return format( \"((!buff.arcane_blast.up[%s]||buff.arcane_blast.remains[%s]<action.arcane_blast.cast[%s])&!action.arcane_blast.executing[%s])\", arg1, arg2, arg3, arg4 )"
 .Elements["action.arcane_blast.cast"] = <function>
 .Elements["action.arcane_blast.executing"] = <function>
 .Elements["buff.arcane_blast.remains"] = <function>
 .Elements["buff.arcane_blast.up"] = <function>
 .EmuPreSim = "((!buff.arcane_blast.up||buff.arcane_blast.remains<action.arcane_blast.cast)&!action.arcane_blast.executing)"
 .Emulated = "((not (buff.arcane_blast.up) or buff.arcane_blast.remains<action.arcane_blast.cast) and not (action.arcane_blast.executing))"
-.ID = "Fire (wowsims.com):default:20"
+.ID = "Fire (wowsims.com):default:21"
 .Lua = "((not (buff.arcane_blast.up) or buff.arcane_blast.remains<action.arcane_blast.cast) and not (action.arcane_blast.executing))"
 .ModElements = {}
 .ModEmulates = {}
@@ -2119,13 +2274,13 @@ warnings = "Imported 3 action lists."
 .SimC = "((!buff.arcane_blast.up||buff.arcane_blast.remains<action.arcane_blast.cast)&!action.arcane_blast.executing)"
 .SpecialMods = ""
 .action = "arcane_blast"
-[script "Fire (wowsims.com):default:21"]
+[script "Fire (wowsims.com):default:22"]
 .Conditions = <function>
-.Debug = "-- Fire (wowsims.com):default:21 condition debug\010local prev_action = this_action\010this_action = \"arcane_missiles\"\010\010local arg1 = debugformat( buff.missile_barrage.up )\010this_action = prev_action\010return format( \"buff.missile_barrage.up[%s]\", arg1 )"
+.Debug = "-- Fire (wowsims.com):default:22 condition debug\010local prev_action = this_action\010this_action = \"arcane_missiles\"\010\010local arg1 = debugformat( buff.missile_barrage.up )\010this_action = prev_action\010return format( \"buff.missile_barrage.up[%s]\", arg1 )"
 .Elements["buff.missile_barrage.up"] = <function>
 .EmuPreSim = "buff.missile_barrage.up"
 .Emulated = "buff.missile_barrage.up"
-.ID = "Fire (wowsims.com):default:21"
+.ID = "Fire (wowsims.com):default:22"
 .Lua = "buff.missile_barrage.up"
 .ModElements = {}
 .ModEmulates = {}
@@ -2143,15 +2298,15 @@ warnings = "Imported 3 action lists."
 .SimC = "buff.missile_barrage.up"
 .SpecialMods = ""
 .action = "arcane_missiles"
-[script "Fire (wowsims.com):default:22"]
+[script "Fire (wowsims.com):default:23"]
 .Conditions = <function>
-.Debug = "-- Fire (wowsims.com):default:22 condition debug\010local prev_action = this_action\010this_action = \"fireball\"\010\010local arg1 = debugformat( action.fire_blast.known )\010local arg2 = debugformat( cooldown.fire_blast.remains )\010local arg3 = debugformat( action.fireball.cast )\010this_action = prev_action\010return format( \"(!action.fire_blast.known[%s]||cooldown.fire_blast.remains[%s]>=action.fireball.cast[%s])\", arg1, arg2, arg3 )"
+.Debug = "-- Fire (wowsims.com):default:23 condition debug\010local prev_action = this_action\010this_action = \"fireball\"\010\010local arg1 = debugformat( action.fire_blast.known )\010local arg2 = debugformat( cooldown.fire_blast.remains )\010local arg3 = debugformat( action.fireball.cast )\010this_action = prev_action\010return format( \"(!action.fire_blast.known[%s]||cooldown.fire_blast.remains[%s]>=action.fireball.cast[%s])\", arg1, arg2, arg3 )"
 .Elements["action.fire_blast.known"] = <function>
 .Elements["action.fireball.cast"] = <function>
 .Elements["cooldown.fire_blast.remains"] = <function>
 .EmuPreSim = "(!action.fire_blast.known||cooldown.fire_blast.remains>=action.fireball.cast)"
 .Emulated = "(not (action.fire_blast.known) or cooldown.fire_blast.remains>=action.fireball.cast)"
-.ID = "Fire (wowsims.com):default:22"
+.ID = "Fire (wowsims.com):default:23"
 .Lua = "(not (action.fire_blast.known) or cooldown.fire_blast.remains>=action.fireball.cast)"
 .ModElements = {}
 .ModEmulates = {}
@@ -2170,8 +2325,8 @@ warnings = "Imported 3 action lists."
 .SimC = "(!action.fire_blast.known||cooldown.fire_blast.remains>=action.fireball.cast)"
 .SpecialMods = ""
 .action = "fireball"
-[script "Fire (wowsims.com):default:23"]
-.ID = "Fire (wowsims.com):default:23"
+[script "Fire (wowsims.com):default:24"]
+.ID = "Fire (wowsims.com):default:24"
 .ModElements = {}
 .ModEmulates = {}
 .ModSimC = {}
@@ -2500,6 +2655,7 @@ ids["default"][20] = "Fire (wowsims.com):default:20"
 ids["default"][21] = "Fire (wowsims.com):default:21"
 ids["default"][22] = "Fire (wowsims.com):default:22"
 ids["default"][23] = "Fire (wowsims.com):default:23"
+ids["default"][24] = "Fire (wowsims.com):default:24"
 ids["evocation"][1] = "Fire (wowsims.com):evocation:1"
 ids["evocation"][2] = "Fire (wowsims.com):evocation:2"
 ids["evocation"][3] = "Fire (wowsims.com):evocation:3"
@@ -2575,18 +2731,21 @@ import.default[19].action = "mana_gem"
 import.default[19].criteria = "( ! talent.improved_scorch.enabled || debuff.fire_vulnerability.stack = 5 )"
 import.default[19].enabled = true
 import.default[19].use_off_gcd = 1
-import.default[20].action = "arcane_blast"
-import.default[20].criteria = "( ( ! buff.arcane_blast.up || buff.arcane_blast.remains < action.arcane_blast.cast ) & ! action.arcane_blast.executing )"
+import.default[20].action = "flamestrike"
+import.default[20].criteria = "spell_targets.flamestrike >= 5 & fight_remains_known & fight_remains >= 9 & mana.pct_lo >= 50 & action.flamestrike.time_since > time & ! action.flamestrike.executing"
 import.default[20].enabled = true
-import.default[21].action = "arcane_missiles"
-import.default[21].criteria = "buff.missile_barrage.up"
+import.default[21].action = "arcane_blast"
+import.default[21].criteria = "( ( ! buff.arcane_blast.up || buff.arcane_blast.remains < action.arcane_blast.cast ) & ! action.arcane_blast.executing )"
 import.default[21].enabled = true
-import.default[21].focus = 1
-import.default[22].action = "fireball"
-import.default[22].criteria = "( ! action.fire_blast.known || cooldown.fire_blast.remains >= action.fireball.cast )"
+import.default[22].action = "arcane_missiles"
+import.default[22].criteria = "buff.missile_barrage.up"
 import.default[22].enabled = true
-import.default[23].action = "scorch"
+import.default[22].focus = 1
+import.default[23].action = "fireball"
+import.default[23].criteria = "( ! action.fire_blast.known || cooldown.fire_blast.remains >= action.fireball.cast )"
 import.default[23].enabled = true
+import.default[24].action = "scorch"
+import.default[24].enabled = true
 import.evocation[1].action = "read_ley_line"
 import.evocation[1].criteria = "( ! buff.energized.up & action.read_ley_line.known )"
 import.evocation[1].enabled = true
@@ -2873,16 +3032,54 @@ warnings = "Imported 3 action lists."
 .SpecialMods = ""
 .action = "fire_blast"
 [script "Frostfire (wowsims.com):default:19"]
+.Bands[1].key = "mana"
+.Bands[1].kind = "pct"
+.Bands[1].n = 50
+.Conditions = <function>
+.Debug = "-- Frostfire (wowsims.com):default:19 condition debug\010local prev_action = this_action\010this_action = \"flamestrike\"\010\010local arg1 = debugformat( spell_targets.flamestrike )\010local arg2 = debugformat( fight_remains_known )\010local arg3 = debugformat( fight_remains )\010local arg4 = debugformat( mana.pct_lo )\010local arg5 = debugformat( action.flamestrike.time_since )\010local arg6 = debugformat( time )\010local arg7 = debugformat( action.flamestrike.executing )\010this_action = prev_action\010return format( \"spell_targets.flamestrike[%s]>=5&fight_remains_known[%s]&fight_remains[%s]>=9&mana.pct_lo[%s]>=50&action.flamestrike.time_since[%s]>time[%s]&!action.flamestrike.executing[%s]\", arg1, arg2, arg3, arg4, arg5, arg6, arg7 )"
+.Elements["action.flamestrike.executing"] = <function>
+.Elements["action.flamestrike.time_since"] = <function>
+.Elements.fight_remains = <function>
+.Elements.fight_remains_known = <function>
+.Elements["mana.pct_lo"] = <function>
+.Elements["spell_targets.flamestrike"] = <function>
+.Elements.time = <function>
+.EmuPreSim = "spell_targets.flamestrike>=5&fight_remains_known&fight_remains>=9&mana.pct_lo>=50&action.flamestrike.time_since>time&!action.flamestrike.executing"
+.Emulated = "spell_targets.flamestrike>=5 and fight_remains_known and fight_remains>=9 and mana.pct_lo>=50 and action.flamestrike.time_since>time and not (action.flamestrike.executing)"
 .ID = "Frostfire (wowsims.com):default:19"
+.Lua = "spell_targets.flamestrike>=5 and fight_remains_known and fight_remains>=9 and mana.pct_lo>=50 and action.flamestrike.time_since>time and not (action.flamestrike.executing)"
 .ModElements = {}
 .ModEmulates = {}
 .ModSimC = {}
 .Modifiers = {}
 .NeedsCast = false
 .NeedsHealth = false
+.Print = <function>
 .ReadsWindow = false
+.Recheck = <function>
+.RecheckElements["action.flamestrike.execute_remains"] = <function>
+.RecheckElements["action.flamestrike.time_since"] = <function>
+.RecheckElements.fight_remains = <function>
+.RecheckElements["mana.max"] = <function>
+.RecheckElements["mana.timeToLo"] = <function>
+.RecheckElements["spell_targets.flamestrike"] = <function>
+.RecheckElements.time = <function>
+.RecheckParts[1] = "0.01+spell_targets.flamestrike-5"
+.RecheckParts[2] = "0.01+fight_remains-9"
+.RecheckParts[3] = "mana.timeToLo(mana.max*(50/100))"
+.RecheckParts[4] = "mana.timeToLo(1+mana.max*((50)/100))"
+.RecheckParts[5] = "0.01+action.flamestrike.time_since-time"
+.RecheckParts[6] = "action.flamestrike.execute_remains"
+.RecheckParts["0.01+action.flamestrike.time_since-time"] = true
+.RecheckParts["0.01+fight_remains-9"] = true
+.RecheckParts["0.01+spell_targets.flamestrike-5"] = true
+.RecheckParts["action.flamestrike.execute_remains"] = true
+.RecheckParts["mana.timeToLo(1+mana.max*((50)/100))"] = true
+.RecheckParts["mana.timeToLo(mana.max*(50/100))"] = true
+.RecheckScript = "0.01+spell_targets.flamestrike-5, 0.01+fight_remains-9, mana.timeToLo(mana.max*(50/100)), mana.timeToLo(1+mana.max*((50)/100)), 0.01+action.flamestrike.time_since-time, action.flamestrike.execute_remains"
+.SimC = "spell_targets.flamestrike>=5&fight_remains_known&fight_remains>=9&mana.pct_lo>=50&action.flamestrike.time_since>time&!action.flamestrike.executing"
 .SpecialMods = ""
-.action = "frostfire_bolt"
+.action = "flamestrike"
 [script "Frostfire (wowsims.com):default:2"]
 .Conditions = <function>
 .Debug = "-- Frostfire (wowsims.com):default:2 condition debug\010local prev_action = this_action\010this_action = \"ice_barrier_defensive\"\010\010local arg1 = debugformat( health.known )\010local arg2 = debugformat( health.pct )\010local arg3 = debugformat( settings.ice_barrier_defensive_health )\010local arg4 = debugformat( action.ice_barrier.known )\010local arg5 = debugformat( buff.ice_barrier.up )\010this_action = prev_action\010return format( \"health.known[%s]&health.pct[%s]<=settings.ice_barrier_defensive_health[%s]&(!action.ice_barrier.known[%s]||!buff.ice_barrier.up[%s])\", arg1, arg2, arg3, arg4, arg5 )"
@@ -2916,12 +3113,23 @@ warnings = "Imported 3 action lists."
 .SpecialMods = ""
 .action = "ice_barrier_defensive"
 [script "Frostfire (wowsims.com):default:20"]
+.ID = "Frostfire (wowsims.com):default:20"
+.ModElements = {}
+.ModEmulates = {}
+.ModSimC = {}
+.Modifiers = {}
+.NeedsCast = false
+.NeedsHealth = false
+.ReadsWindow = false
+.SpecialMods = ""
+.action = "frostfire_bolt"
+[script "Frostfire (wowsims.com):default:21"]
 .Conditions = <function>
-.Debug = "-- Frostfire (wowsims.com):default:20 condition debug\010local prev_action = this_action\010this_action = \"fireball\"\010\010local arg1 = debugformat( action.frostfire_bolt.known )\010this_action = prev_action\010return format( \"!action.frostfire_bolt.known[%s]\", arg1 )"
+.Debug = "-- Frostfire (wowsims.com):default:21 condition debug\010local prev_action = this_action\010this_action = \"fireball\"\010\010local arg1 = debugformat( action.frostfire_bolt.known )\010this_action = prev_action\010return format( \"!action.frostfire_bolt.known[%s]\", arg1 )"
 .Elements["action.frostfire_bolt.known"] = <function>
 .EmuPreSim = "!action.frostfire_bolt.known"
 .Emulated = "not (action.frostfire_bolt.known)"
-.ID = "Frostfire (wowsims.com):default:20"
+.ID = "Frostfire (wowsims.com):default:21"
 .Lua = "not (action.frostfire_bolt.known)"
 .ModElements = {}
 .ModEmulates = {}
@@ -3251,6 +3459,7 @@ ids["default"][17] = "Frostfire (wowsims.com):default:17"
 ids["default"][18] = "Frostfire (wowsims.com):default:18"
 ids["default"][19] = "Frostfire (wowsims.com):default:19"
 ids["default"][20] = "Frostfire (wowsims.com):default:20"
+ids["default"][21] = "Frostfire (wowsims.com):default:21"
 ids["evocation"][1] = "Frostfire (wowsims.com):evocation:1"
 ids["evocation"][2] = "Frostfire (wowsims.com):evocation:2"
 ids["evocation"][3] = "Frostfire (wowsims.com):evocation:3"
@@ -3324,11 +3533,14 @@ import.default[18].action = "fire_blast"
 import.default[18].criteria = "buff.fingers_of_frost.stack < 2"
 import.default[18].enabled = true
 import.default[18].focus = 1
-import.default[19].action = "frostfire_bolt"
+import.default[19].action = "flamestrike"
+import.default[19].criteria = "spell_targets.flamestrike >= 5 & fight_remains_known & fight_remains >= 9 & mana.pct_lo >= 50 & action.flamestrike.time_since > time & ! action.flamestrike.executing"
 import.default[19].enabled = true
-import.default[20].action = "fireball"
-import.default[20].criteria = "! action.frostfire_bolt.known"
+import.default[20].action = "frostfire_bolt"
 import.default[20].enabled = true
+import.default[21].action = "fireball"
+import.default[21].criteria = "! action.frostfire_bolt.known"
+import.default[21].enabled = true
 import.evocation[1].action = "read_ley_line"
 import.evocation[1].criteria = "( ! buff.energized.up & action.read_ley_line.known )"
 import.evocation[1].enabled = true

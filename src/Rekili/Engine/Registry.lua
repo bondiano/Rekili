@@ -96,6 +96,18 @@ function Registry.IsDisabled(key, strict)
     return state:IsDisabled(key, strict)
 end
 
+--- The same rank, gear and talent gates as prediction. Read between predictions.
+function Registry.IsKnown(key)
+    return state:IsKnown(key)
+end
+
+--- A form can use a different main bar. Binding labels may be overridden,
+--- so practice chooses its raw chord in the same page order as the display.
+function Registry.BindingPages()
+    local rules = class.kit and class.kit.bindings
+    return rules and rules.pages and rules.pages(state)
+end
+
 --- The pack editor's preview of `pack`:`list`:`action` (pack and list names, action index): resets the state, loads
 --- the pack's other variables, then fills `results` with the values of the entry's conditions (`mod` nil) or of its
 --- modifier `mod` (a ModElements key: "value", "value_else", "strict_if"). Returns results, list, action.

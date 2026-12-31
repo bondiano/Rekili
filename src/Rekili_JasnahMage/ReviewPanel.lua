@@ -76,6 +76,9 @@ local function details(pull, tips)
     end
     lines[#lines + 1] =
         string.format("%s   %d     ·     %s   %s", L.spells, #pull.attacks, L.dead, addon.Clock(pull.dead))
+    if pull.arcaneStats then
+        lines[#lines + 1] = pull.arcaneStats
+    end
     for _, key in ipairs(addon.reviewKeys) do
         if #pull[key] > 0 then
             lines[#lines + 1] = addon.reviewNames[key] .. "   " .. addon.Times(pull[key])
@@ -111,7 +114,7 @@ function addon.CreateReviewPanel(client)
         self:StopMovingOrSizing()
     end)
 
-    theme.Window(panel)
+    addon.StyleWindow(panel)
     ui.image(panel, "Interface\\AddOns\\Rekili\\Textures\\JasnahMage", 15, 14, 40)
     local boss = label(panel, 64, 13, 196, 16, ink.bronze)
     local outcome = label(panel, 64, 38, 196, 12, ink.muted)
@@ -165,6 +168,8 @@ function addon.CreateReviewPanel(client)
         remaining:Hide()
         layout()
     end)
+    addon.StyleButton(plan)
+    addon.StyleButton(panel.details)
     panel.details:ClearAllPoints()
     panel.details:SetPoint("BOTTOMLEFT", 16, 7)
     panel:SetScript("OnUpdate", function(self, elapsed)

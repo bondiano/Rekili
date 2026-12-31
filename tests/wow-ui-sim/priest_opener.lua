@@ -180,12 +180,21 @@ test("Shadow follows the Wowhead single-target opener from the precast through M
     end)
 end)
 
-test("Shadow follows the Wowhead AoE opener and shows the Shadow Word: Pain target swap", function()
+test("Shadow waits for a measured lifetime before swapping at the end of the Wowhead opener", function()
     withPriest(1, function(expect, nextReadyAt)
         castFade(expect)
         castOpeningSpells(expect, nextReadyAt)
         assertEquals(2, (Rekili:GetNumTargets()))
-        expect(PAIN, "shadow_word_pain", "opener_finish", "cycle")
+        -- Focus gives a second enemy but no measured lifetime. The separate
+        -- plate-tracking tests cover the estimate itself.
+        expect(FLAY, "mind_flay")
+        local live = Rekili.GetNumDurableAdds
+        Rekili.GetNumDurableAdds = function(_, minimum)
+            return minimum >= 6 and minimum <= 90 and 1 or 0
+        end
+        local ok, err = pcall(expect, PAIN, "shadow_word_pain", "opener_finish", "cycle")
+        Rekili.GetNumDurableAdds = live
+        assert(ok, err)
 
         A_Admin.ClearFocus()
         expect(FLAY, "mind_flay")

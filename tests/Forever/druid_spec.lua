@@ -1279,7 +1279,11 @@ describe("Forever Druid", function()
             n = n + 1
         end
         local roar = w.settings.maintain_demoralizing_roar
-        assert.are.same({ 33, false, false }, { n, w.settings.behind.default, roar.default }) -- 27 generated (SET-D; re-pin a4bb3482df: two gone upstream, 12 new, the Howling cutoff left out (D3); bleed_immune by hand)
+        assert.are.same({ 35, false, false }, { n, w.settings.behind.default, roar.default })
+        assert.is_false(w.settings.finish_hurricane.default)
+        assert.are.same({ "balance" }, w.settings.finish_hurricane.specs)
+        assert.is_true(w.settings.group_swipe.default)
+        assert.are.same({ "guardian", "feral" }, w.settings.group_swipe.specs)
         assert.is_nil(roar.option.sim) -- the harness turns it on itself (tests/Forever/helpers/harness_settings.lua)
         -- L1808: the recorder keeps the first default, Balance's own Barkskin 50 (Guardian's and Feral's bear line 60
         -- is registered after it, on those specs: tests/Forever/defensive_settings_spec.lua reads each spec's)
@@ -2180,7 +2184,7 @@ describe("Forever Druid 2-3 enemies (wowsims #1087)", function()
         return table.concat(names, " ")
     end
 
-    it("calls no action list in Feral or Guardian and reads no enemy count", function()
+    it("keeps the single list and limits enemy counts to the Guardian group option", function()
         for _, p in ipairs({ PACK, "Guardian (wowsims.com)" }) do
             local f = assert(io.open("src/Rekili_Druid/APLs/" .. p .. ".simc"))
             local s = f:read("*a")
@@ -2188,7 +2192,9 @@ describe("Forever Druid 2-3 enemies (wowsims #1087)", function()
             -- (TRK-3) Guardian's one call is wowsims's reactive defensive trinkets group, no enemy count
             s = s:gsub("call_action_list,name=reactive_defensive_trinkets", "")
             assert.is_nil(s:find("call_action_list", 1, true), p)
-            assert.is_nil(s:find("active_enemies", 1, true), p)
+            local rest, count = s:gsub("settings%.group_swipe&active_enemies>=3", "")
+            assert.are.equal(p == PACK and 0 or 3, count, p)
+            assert.is_nil(rest:find("active_enemies", 1, true), p)
         end
     end)
 

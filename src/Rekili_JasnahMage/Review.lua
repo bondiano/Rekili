@@ -75,6 +75,18 @@ function addon.EnableFightReview(core, packName)
     local frame = client.CreateFrame("Frame")
     local pull, lastBoss, pending, panel
     local combat = false
+    -- Both listeners use the same encounter events. A later pull of the same
+    -- boss must never inherit the previous fight's statistics or timestamp.
+    function addon.AttachArcaneReview(id, start, row, requestTime)
+        if lastBoss and lastBoss.id == id and lastBoss.start == start and lastBoss.duration == row.duration then
+            local stats, advice = core:ArcaneBlastReview(row.arcane, row.won and not row.died)
+            lastBoss.arcaneStats = stats
+            if row.arcane.longest > 6 and advice then
+                lastBoss.arcaneAt = math.max(0, requestTime - start)
+                lastBoss.arcaneAdvice = string.format(addon.L.blastRun, row.arcane.longest, advice)
+            end
+        end
+    end
     local function busy()
         return combat or client.InCombatLockdown() or client.UnitAffectingCombat("player")
     end
@@ -131,6 +143,9 @@ function addon.EnableFightReview(core, packName)
     end
 
     local function record(_, event, a, b, c, _, success)
+        if core.JasnahOwnsDisplay and core.JasnahOwnsDisplay() then
+            return
+        end
         if event == METER_CHANGED then
             -- A party member can start a different segment while we wait for
             -- the player's totals to become readable.
@@ -195,7 +210,7 @@ function addon.EnableFightReview(core, packName)
             if event == "UNIT_SPELLCAST_SUCCEEDED" then
                 local ability = core.Class.abilities[c]
                 if ability then
-                    addon.Cast(pull, ability.key, t)
+                    addon.Cast(pull, ability.variantOf or ability.key, t)
                 end
             elseif event == "PLAYER_DEAD" then
                 pull.died = pull.died or t

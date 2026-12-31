@@ -36,7 +36,7 @@ end
 local function controls(p, w)
     local f = F.CreateFrame("Frame", nil, p)
     f:SetPoint("TOPLEFT", 18, -106)
-    f:SetSize(w, 404)
+    f:SetSize(w, 452)
     f.watch = {}
     function f:Watch(fn)
         self.watch[#self.watch + 1] = fn
@@ -57,10 +57,10 @@ local function note(f, title, x, y, w, h)
     return fs
 end
 local function button(f, title, x, y, w, fn, on, kind)
-    local b = ui.button(f, title, x, y, w, 28, fn, kind)
+    local b = addon.StyleButton(ui.button(f, title, x, y, w, 28, fn, kind))
     if on then
         f:Watch(function()
-            ui.mark(b, on())
+            addon.MarkButton(b, on())
         end)
     end
     return b
@@ -124,7 +124,7 @@ local function selectTab(key)
     for _, tab in ipairs(tabs) do
         local k = tab[1]
         panel.pages[k]:SetShown(k == key)
-        ui.mark(panel.tabs[k], k == key)
+        addon.MarkButton(panel.tabs[k], k == key)
     end
     changed()
 end
@@ -174,6 +174,7 @@ local function rotation(f)
     section(f, T("Arcane Blast", "Чародейская вспышка"), 76)
     number(f, T("Target stacks", "Цель по стакам"), 0, 109, 282, "cap", 1, 4, 1)
     f.burn = toggle(f, "Burn", 304, 109, 105, "burn")
+    ui.tip(f.burn, core:ArcaneBlastGuide())
     toggle(f, T("Expiry margin", "Запас до сброса"), 417, 109, 191, "margin")
     label(f, T("Filler", "Заполнение"), 0, 147, 112)
     local fillers = {}
@@ -188,7 +189,7 @@ local function rotation(f)
     toggle(f, T("Save mana", "Резерв маны"), 0, 190, 168, "reserve")
     toggle(f, T("Low mana mode", "Экономия маны"), 176, 190, 168, "failsafe")
     toggle(f, T("Hold Wrath for Fire Blast", "Ждать Огненного взрыва"), 352, 190, 256, "holdWrath")
-    note(
+    local manaNote = note(
         f,
         T(
             "Arcane Fire switches to R1 and at most 2 stacks below 40% while Evocation is unavailable. Deep Fire uses R2 below 30%. Burn lasts one pull.",
@@ -198,6 +199,27 @@ local function rotation(f)
         227,
         608,
         42
+    )
+    local opener = { label(f, T("Long opener", "Долгий первый каст"), 0, 230, 160) }
+    local modes = {
+        always = T("Always", "Всегда"),
+        boss = T("Bosses only", "Только боссы"),
+        off = T("Never", "Никогда"),
+    }
+    for i, mode in ipairs({ "always", "boss", "off" }) do
+        opener[#opener + 1] = button(f, modes[mode], 163 + (i - 1) * 150, 230, 145, function()
+            addon.SetOption("opener", mode)
+        end, function()
+            return addon.Options().opener == mode
+        end)
+    end
+    local shield = toggle(
+        f,
+        T("Recast broken Ice Barrier", "Обновлять разбитую Ледяную преграду"),
+        0,
+        230,
+        420,
+        "reshield"
     )
     section(f, T("Spell queue · all classes", "Очередь заклинаний · все классы"), 279)
     button(f, T("Queue glow", "Подсветка"), 0, 314, 162, function()
@@ -227,7 +249,7 @@ local function rotation(f)
         end
     )
     local client = ui.text(f, "small", "", 426, 314, 182, 28, "RIGHT")
-    note(
+    local queueNote = note(
         f,
         T(
             "A highlighted button is on. The cue follows your client's queue window and never changes it.",
@@ -238,6 +260,53 @@ local function rotation(f)
         608,
         38
     )
+    f.adaptive = toggle(f, "Adaptive", 0, 352, 154, "adaptive")
+    f.jow = toggle(
+        f,
+        T("My raid has Judgement of Wisdom", "В рейде есть Правосудие мудрости"),
+        162,
+        352,
+        328,
+        "judgementWisdom"
+    )
+    f.mana = button(f, T("Mana", "Мана"), 498, 352, 110, function()
+        core:CmdLine("mage mana")
+    end)
+    f.evo = toggle(f, T("Count on Evocation", "Учитывать Прилив сил"), 0, 388, 300, "countEvocation")
+    f.items = toggle(
+        f,
+        T("Count on mana items", "Учитывать расходники на ману"),
+        308,
+        388,
+        300,
+        "countManaItems"
+    )
+    local info = note(
+        f,
+        T(
+            "Adaptive sets stacks and filler on bosses. Manual changes last one pull.",
+            "На боссах Adaptive выбирает стаки и заполнение. Ручные изменения действуют до конца боя."
+        ),
+        0,
+        419,
+        608,
+        32
+    )
+    ui.tip(
+        f.evo,
+        T(
+            "Spend less if you plan to skip Evocation. Low mana alerts stay on.",
+            "Выключите, если не планируете Прилив сил. Подсказка при нехватке маны останется."
+        )
+    )
+    ui.tip(
+        f.items,
+        T(
+            "Turn off to plan without gems, potions and runes.",
+            "Выключите для расчёта без самоцветов, зелий и рун."
+        )
+    )
+    local manaControls = { f.adaptive, f.jow, f.mana, f.evo, f.items, info }
     f:Watch(function()
         local p = active()
         f.pick:SetText(p and p.name:gsub("^Jasnah ", "") or profile())
@@ -257,6 +326,17 @@ local function rotation(f)
                     "Сейчас действуют обычные приоритеты Jasnah. Включите Frontier для его ротаций и планов боссов."
                 )
         )
+        local frontier = addon.Options().frontier
+        local arcane = frontier and addon.ArcaneProfile()
+        queueNote:SetShown(not arcane)
+        for _, widget in ipairs(manaControls) do
+            widget:SetShown(arcane)
+        end
+        manaNote:SetShown(not frontier)
+        shield:SetShown(frontier and p.spec == "frost")
+        for _, widget in ipairs(opener) do
+            widget:SetShown(frontier and p.spec ~= "frost")
+        end
         fillers.frostbolt:SetShown(profile():find("Pure Arcane", 1, true) ~= nil)
         local _, _, ms = core:QueueSettings()
         client:SetText(T("Client · ", "Клиент · ") .. ms .. T(" ms", " мс"))
@@ -279,8 +359,11 @@ function addon.ChangeSchool(key, mode)
     addon.Changed()
 end
 local function area(f)
-    toggle(f, T("AoE spells", "Заклинания AoE"), 0, 2, 173, "aoe")
-    toggle(f, T("Nearby enemies", "Ближние цели"), 181, 2, 200, "smartAoe")
+    toggle(f, T("AoE mode", "Режим AoE"), 0, 2, 173, "aoe")
+    local nearby = toggle(f, T("Nearby enemies", "Ближние цели"), 181, 2, 200, "smartAoe")
+    f:Watch(function()
+        nearby:SetEnabled(not addon.Options().frontier)
+    end)
     toggle(f, T("Group threat guard", "Контроль угрозы"), 389, 2, 219, "threatGuard")
     number(f, T("Enemies", "Противники"), 0, 47, 286, "aoeCount", 2, 10, 1)
     number(f, T("Lead-in", "Ожидание"), 320, 47, 288, "aoeDelay", 0, 10, 0.5, function(n)
@@ -290,7 +373,7 @@ local function area(f)
     number(f, T("Explosion rank", "Ранг взрыва"), 320, 85, 288, "explosionRank", 0, 6, 1, function(n)
         return n == 0 and T("Max", "Макс.") or n
     end)
-    note(
+    local areaNote = note(
         f,
         T(
             "Nearby mode uses enemy nameplates within 10 yd. Yellow waits for the tank, green allows AoE, red pauses AoE. Hidden threat is shown as ?.",
@@ -301,7 +384,30 @@ local function area(f)
         608,
         42
     )
+    local areaLabels = {
+        above = T("Above", "Сверху"),
+        replace = T("Replace", "Вместо"),
+        word = T("Word only", "Только текст"),
+    }
+    f.iconModes = {}
+    local title = label(f, T("AoE icon", "Значок AoE"), 0, 128, 132)
+    for i, key in ipairs({ "above", "replace", "word" }) do
+        f.iconModes[key] = button(f, areaLabels[key], 137 + (i - 1) * 159, 128, 153, function()
+            addon.SetOption("aoeDisplay", key)
+        end, function()
+            return addon.Options().aoeDisplay == key
+        end)
+    end
+    f:Watch(function()
+        local frontier = addon.Options().frontier
+        title:SetShown(frontier)
+        for _, mode in pairs(f.iconModes) do
+            mode:SetShown(frontier)
+        end
+        areaNote:SetShown(not frontier)
+    end)
     section(f, T("Magic schools", "Школы магии"), 174)
+    toggle(f, T("Manual rules only", "Только ручные правила"), 351, 172, 257, "manualSchools")
     for i, k in ipairs({ "arcane", "fire", "frost" }) do
         local key, y = k, 172 + 40 * i
         local reason = label(f, "", 0, y, 150)
@@ -346,6 +452,17 @@ local function area(f)
         425,
         42
     )
+    note(
+        f,
+        T(
+            "Yellow waits for the tank, green allows AoE, red warns about threat. Replace changes the first spell only on green.",
+            "Жёлтый — ждите танка, зелёный — можно бить по группе, красный — высокая угроза. Замена первого значка работает только на зелёном."
+        ),
+        0,
+        395,
+        608,
+        44
+    )
 end
 local function summary(s)
     if not s then
@@ -369,10 +486,12 @@ local function bossPage(f)
         instances[i] = group.name
         order[i] = i
     end
+    local page, pages = 1, 1
     local function loadPlan(b)
+        page = 1
         f.planProfile, f.planFrontier = profile(), addon.Options().frontier
-        local db = addon.Profile().bosses
-        local s = db[b.key] or db[b.base] or addon.StarterPlan(b) or addon.Options()
+        local db = addon.Profile()
+        local s = addon.BossPlan(b) or (f.planFrontier and db.frontierOptions or db)
         f.plan = { cap = s.cap, filler = s.filler, burn = s.burn or false }
     end
     local function set(b)
@@ -405,7 +524,12 @@ local function bossPage(f)
     button(f, T("Last fight", "Последний бой"), 486, 0, 122, function()
         set(recent() or addon.boss)
     end)
-    local saved = label(f, "", 0, 37, 390)
+    local saved = label(f, "", 0, 37, 300)
+    f.auto = button(f, T("Auto", "Авто"), 308, 38, 95, function()
+        local _, enabled = addon.BossPlan(f.boss)
+        addon.SetBossAuto(f.boss, not enabled)
+        set(f.boss)
+    end)
     toggle(f, T("Use starter plans", "Базовые планы"), 411, 38, 197, "presets")
     step(f, T("Stacks", "Стаки"), 0, 77, 205, function()
         return f.plan.cap
@@ -446,11 +570,17 @@ local function bossPage(f)
         if not group then
             return
         end
-        local plans = addon.Profile().bosses
+        local db = addon.Profile()
         for _, b in ipairs(group) do
-            for key in pairs(plans) do
-                if key == b.base or key:match("^" .. b.base .. "/") then
-                    plans[key] = nil
+            addon.Character().aoeBosses[b.base] = nil
+        end
+        local modes = db.frontierOptions and db.frontierOptions.autoBosses
+        for _, plans in ipairs({ db.bosses, modes }) do
+            for _, b in ipairs(group) do
+                for key in pairs(plans) do
+                    if key == b.base or key:match("^" .. b.base .. "/") then
+                        plans[key] = nil
+                    end
                 end
             end
         end
@@ -462,22 +592,31 @@ local function bossPage(f)
         panel:Hide()
         core:CmdLine("review")
     end)
-    section(
-        f,
-        T(
-            "Last six attempts · outcome / time / plan / mana / match / active time / grade",
-            "Последние 6 боёв · исход / время / план / мана / совпадения / активность / оценка"
-        ),
-        155
-    )
+    local stats = note(f, "", 0, 151, 486, 31)
+    local function turn(delta)
+        page = math.max(1, math.min(pages, page + delta))
+        changed()
+    end
+    local prev = button(f, "<", 492, 153, 28, function()
+        turn(-1)
+    end)
+    local number = ui.text(f, "number", "", 522, 153, 56, 28, "CENTER")
+    local nextPage = button(f, ">", 580, 153, 28, function()
+        turn(1)
+    end)
+    f:EnableMouseWheel(true)
+    f:SetScript("OnMouseWheel", function(_, delta)
+        turn(delta > 0 and -1 or 1)
+    end)
     local rows, tips = {}, {}
+    f.attempts = rows
     for i = 1, 6 do
         rows[i] = label(f, "", 0, 164 + i * 22, 608)
         tips[i] = ui.place(F.CreateFrame("Frame", nil, f), 0, 166 + i * 22, 608, 22)
         tips[i]:EnableMouse(true)
         ui.tip(tips[i], "")
     end
-    local advice = note(f, "", 0, 327, 420, 39)
+    f.advice = note(f, "", 0, 327, 420, 39)
     local apply = button(f, T("Save suggestion", "Принять совет"), 426, 331, 182, function()
         local plan = addon.Advice(f.boss)
         if plan then
@@ -485,11 +624,27 @@ local function bossPage(f)
             set(f.boss)
         end
     end)
+    f.aoe = button(f, T("AoE icon", "Значок AoE"), 0, 410, 146, function()
+        addon.SetBossAoE(f.boss, not addon.BossAoE(f.boss))
+    end, function()
+        return addon.BossAoE(f.boss)
+    end, "toggle")
     note(
         f,
         T(
-            "Suggestions are available after a kill. A dash means no readable sample. Personal plans apply on target or pull.",
-            "Совет доступен после победы. Прочерк означает, что данных нет. Свой план включается при выборе босса или начале боя."
+            "Applies to this boss in Frontier. With Adaptive, saved stack plans are on standby.",
+            "Для этого босса в Frontier. При включённом Adaptive сохранённые планы стаков не применяются."
+        ),
+        158,
+        403,
+        450,
+        42
+    )
+    note(
+        f,
+        T(
+            "Date · result · time · plan · mana · match · activity · grade. Save locks a manual plan.",
+            "Дата · итог · время · план · мана · совпадения · активность · оценка. «Сохранить» закрепляет ручной план."
         ),
         0,
         366,
@@ -506,24 +661,45 @@ local function bossPage(f)
         end
         f.instance:SetText(b.group and b.group.name or T("Other", "Другие"))
         f.enemy:SetText(b.name)
-        local db = addon.Profile().bosses
-        local s = db[b.key] or db[b.base]
-        saved:SetText(
-            (b.difficulty and ("#" .. b.difficulty .. " · ") or "")
-                .. (s and T("Saved", "Сохранено") or T("Starter", "Базовый"))
-                .. " · "
-                .. summary(s or addon.StarterPlan(b))
-        )
+        local db = addon.Profile()
+        local canAuto = addon.Options().frontier and profile() == addon.arcaneFireName
+        local s, enabled = addon.BossPlan(b)
+        f.auto:SetShown(canAuto)
+        addon.MarkButton(f.auto, enabled)
+        local mode = enabled and T("Auto", "Авто")
+            or (db.bosses[b.key] or db.bosses[b.base]) and T("Manual", "Вручную")
+            or s and T("Starter", "Базовый")
+            or T("Profile", "Профиль")
+        saved:SetText(mode .. " · " .. summary(s or (addon.Options().frontier and db.frontierOptions or db)))
         filler.label:SetText(titles[f.plan.filler])
         local list = addon.BossHistory(b)
+        local median, count, best = addon.KillMedian(b)
+        local difficulty = b.difficulty or db.recentLevel and db.recentLevel[b.base]
+        stats:SetText(
+            (difficulty and ("#" .. difficulty .. " · ") or "")
+                .. T("Wins ", "Побед ")
+                .. count
+                .. "/"
+                .. #list
+                .. T(" · Median ", " · Медиана ")
+                .. (median and addon.Clock(median) or "—")
+                .. T(" · Best ", " · Лучшая ")
+                .. (best and addon.Clock(best) or "—")
+        )
+        pages = math.max(1, math.ceil(#list / #rows))
+        page = math.min(page, pages)
+        number:SetText(page .. "/" .. pages)
+        prev:SetEnabled(page > 1)
+        nextPage:SetEnabled(page < pages)
         local function percent(n, m)
             return n and fmt("%.0f%%", n * (m or 1)) or "—"
         end
         for i, row in ipairs(rows) do
-            local v = list[i]
+            local v = list[(page - 1) * #rows + i]
             row:SetText(
                 v
                         and table.concat({
+                            v.day or "—",
                             v.won and T("Win", "Победа") or T("Attempt", "Попытка"),
                             addon.Clock(v.duration),
                             summary(v),
@@ -531,7 +707,7 @@ local function bossPage(f)
                             percent(v.match, 100),
                             percent(v.active, 100),
                             v.grade or "—",
-                        }, "     ")
+                        }, "   ")
                     or (
                         i == 1
                             and T(
@@ -547,7 +723,7 @@ local function bossPage(f)
             tip.tip = v and addon.FightDetails(v) or ""
         end
         local plan, reason = addon.Advice(b)
-        advice:SetText(plan and (reason .. "   /   " .. summary(plan)) or reason or "—")
+        f.advice:SetText(plan and (reason .. "   /   " .. summary(plan)) or reason or "—")
         apply:SetEnabled(plan ~= nil)
     end)
 end
@@ -570,8 +746,8 @@ local function hints(f)
     note(
         f,
         T(
-            "In Frontier, a small icon marks a ready cooldown or mana item. The line above the spell shows when to wait, use AoE or return to one target.",
-            "В режиме Frontier маленький значок показывает готовый кулдаун или расходник. Полоска над заклинанием подсказывает, когда ждать, применять AoE или вернуться к одной цели."
+            "Choose the AoE icon under Area & schools. Self-pilot only shows the filler and the Arcane Blast target.",
+            "Значок AoE настраивается на вкладке «AoE и школы». Self-pilot показывает только заполнение и цель по стакам."
         ),
         0,
         116,
@@ -593,21 +769,35 @@ local function hints(f)
         296,
         40
     )
-    section(f, T("Rekili display", "Основная панель Rekili"), 303)
-    f.editor = button(f, T("Open workshop", "Открыть редактор"), 0, 343, 198, function()
+    section(f, T("Rekili display", "Основная панель Rekili"), 288)
+    f.editor = button(f, T("Open workshop", "Открыть редактор"), 0, 322, 198, function()
         panel:Hide()
         core:CmdLine("trackers")
     end)
-    note(
+    local blastNumber = toggle(
         f,
-        T(
-            "Choose the layout, icon size and position in the main display workshop.",
-            "В редакторе можно изменить вид панели, размер и расположение значков."
-        ),
+        T("Next Arcane Blast stack", "Следующий стак Arcane Blast"),
         214,
-        337,
+        322,
         394,
-        42
+        "blastNumber",
+        true
+    )
+    ui.tip(blastNumber, core:ArcaneBlastGuide())
+    f.classic = button(f, T("Classic style", "Стиль Classic"), 0, 362, 198, function()
+        local classic = addon.Character().display.style == "classic"
+        addon.SetOption("style", classic and "current" or "classic")
+    end, function()
+        return addon.Character().display.style == "classic"
+    end, "toggle")
+    f.showKeys = toggle(
+        f,
+        T("Keys on icons and queue", "Клавиши на иконках и в очереди"),
+        214,
+        362,
+        394,
+        "showKeys",
+        true
     )
 end
 local function keys(f)
@@ -666,8 +856,12 @@ local function keys(f)
     )
     f:Watch(function()
         local list, count = addon.AuditKeys()
-        missing:SetText(T("Missing keys · ", "Нет клавиш · ") .. count)
-        theme.TextColor(missing, count > 0 and ink.alert or ink.teal)
+        local visible = addon.Character().display.showKeys
+        missing:SetText(
+            visible and (T("Missing keys · ", "Нет клавиш · ") .. count)
+                or T("Labels off", "Подписи скрыты")
+        )
+        theme.TextColor(missing, visible and count > 0 and ink.alert or ink.teal)
         if f.offset >= #list then
             f.offset = 0
         end
@@ -681,9 +875,10 @@ local function keys(f)
                     not data.known and T("Not learned", "Не изучено")
                         or data.manual and T("Manual", "Вручную")
                         or data.binding ~= "" and T("Detected", "Найдено")
-                        or T("Missing", "Не назначено")
+                        or visible and T("Missing", "Не назначено")
+                        or "—"
                 )
-                theme.TextColor(row.auto, data.known and data.binding == "" and ink.alert or ink.teal)
+                theme.TextColor(row.auto, visible and data.known and data.binding == "" and ink.alert or ink.teal)
                 if not row.field:HasFocus() then
                     row.field:SetText(data.manual or data.binding or "")
                 end
@@ -776,9 +971,9 @@ local builders = { rotation = rotation, area = area, boss = bossPage, hints = hi
 local function build()
     local f = F.CreateFrame("Frame", "RekiliMageSettings", UIParent)
     f:Hide()
-    f:SetSize(644, 528)
+    f:SetSize(644, 576)
     f:SetPoint("CENTER")
-    f:SetScale(math.min(1, (UIParent:GetWidth() - 20) / 644, (UIParent:GetHeight() - 30) / 528))
+    f:SetScale(math.min(1, (UIParent:GetWidth() - 20) / 644, (UIParent:GetHeight() - 30) / 576))
     f:SetFrameStrata("DIALOG")
     f:SetClampedToScreen(true)
     f:SetMovable(true)
@@ -787,10 +982,27 @@ local function build()
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
     table.insert(_G.UISpecialFrames, f:GetName())
-    theme.Window(f)
+    addon.StyleWindow(f)
     ui.image(f, "Interface\\AddOns\\Rekili\\Textures\\JasnahMage", 17, 13, 40)
-    ui.text(f, "hero", "Jasnah Mage", 68, 9, 410, 27)
+    ui.text(f, "hero", "Jasnah Mage", 68, 9, 190, 27)
     f.caption = ui.text(f, "small", "", 68, 36, 480, 19)
+    f.autoPilot = button(f, "Autopilot", 260, 8, 102, function()
+        addon.SetOption("selfPilot", false)
+    end)
+    f.selfPilot = button(f, "Self-pilot", 368, 8, 106, function()
+        addon.SetOption("selfPilot", true)
+    end)
+    ui.tip(
+        f.selfPilot,
+        T(
+            "Arcane Fire and Pure Arcane. Build the number of stacks shown until it turns green.",
+            "Для Arcane Fire и Pure Arcane. Наберите указанное число стаков, пока цифра не станет зелёной."
+        )
+    )
+    f.practice = button(f, T("Practice", "Тренировка"), 480, 8, 114, function()
+        f:Hide()
+        core:CmdLine("mage practice")
+    end)
     local close = theme.Close(f, function()
         f:Hide()
     end)
@@ -801,12 +1013,16 @@ local function build()
         f.tabs[k] = ui.tab(f, tab[2], 18 + (i - 1) * 102, 62, 98, 29, function()
             selectTab(k)
         end)
+        addon.StyleButton(f.tabs[k])
         local page = controls(f, 608)
         f.pages[k] = page
         page:Hide()
         builders[k](page)
     end
     function f:Refresh()
+        self.selfPilot:SetEnabled(addon.ArcaneProfile())
+        addon.MarkButton(self.autoPilot, not addon.SelfPilot())
+        addon.MarkButton(self.selfPilot, addon.SelfPilot())
         self.caption:SetText(
             addon.pending and (T("After combat · ", "После боя · ") .. addon.pending) or profile()
         )
@@ -849,6 +1065,9 @@ function addon.Open(tab, boss)
     return panel
 end
 function core:OpenMageBoss(id, level)
+    if core.JasnahOwnsDisplay and core.JasnahOwnsDisplay() then
+        return self:MageCommand({ "mage", "boss" })
+    end
     return addon.Open("boss", id and addon.Encounter(id, level) or recent())
 end
 addon.Choose = choose

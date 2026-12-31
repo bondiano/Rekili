@@ -54,6 +54,27 @@ describe("per-character rotation log", function()
         log.Display(d, out, H.ctl.now)
     end
 
+    it("records the held first slot and its actual engine rule on a Warrior", function()
+        local warrior = require("Forever.helpers.warrior_world")
+        H = headless.new({ character = warrior.character(), pack = "Fury (wowsims.com)" })
+        assert.same({}, H.loadErrors)
+        H.ctl.combat = true
+        H.Fire("PLAYER_REGEN_DISABLED")
+        log = H.ns.RotationLog
+        H.ns.Output.steady = true
+        H.Rekili.Engine.settings.packs.Test = { lists = { default = { { criteria = "rage>20" } } } }
+        out.held, out.rawName = { true }, { "execute" }
+        out.rawPrimary = { pack = "Test", listName = "default", action = 1 }
+        out.scratch = { {} }
+        draw("heroic_strike", 78, 15)
+        local db = H.env.RekiliRotationLog
+        local detail = db.details[db.seq]
+        assert.same({ "heroic_strike", "execute", true }, { detail[1], detail[4], detail[7] })
+        assert.equals("rage>20", detail.rawCondition)
+        assert.is_nil(detail.fire)
+        assert.is_nil(detail.wrath)
+    end)
+
     it("keeps the original decision when the next icon replaces it mid-cast, without names or GUIDs", function()
         draw("arcane_blast", 400574, 182)
         draw("arcane_blast", 400574, 182)
@@ -148,12 +169,17 @@ describe("per-character rotation log", function()
         assert.matches("^RK1|24000|", db.rows[24000])
         assert.matches("^RK1|24001|", db.rows[1])
         assert.is_nil(db.rows[24001])
+        assert.equals(24001, db.details[1].seq)
+        db.seq = 48000
+        H.Fire("UNIT_SPELLCAST_SENT", "player", "", "Cast-A", 1239700)
+        assert.is_nil(db.details[1])
     end)
 
     it("honours off, on and clear for the current character", function()
         draw("fire_blast", 2136, 340)
         H.Rekili:CmdLine("log off")
         local seq = H.env.RekiliRotationLog.seq
+        assert.is_false(H.Rekili:MarkRotationDecision())
         draw("arcane_blast", 400574, 182)
         H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-Off", 1239700)
         assert.equals(seq, H.env.RekiliRotationLog.seq)
@@ -162,5 +188,6 @@ describe("per-character rotation log", function()
         assert.equals("arcane_blast", records(H, "SHOW")[2][9])
         H.Rekili:CmdLine("log clear")
         assert.same({}, H.env.RekiliRotationLog.rows)
+        assert.same({}, H.env.RekiliRotationLog.details)
     end)
 end)

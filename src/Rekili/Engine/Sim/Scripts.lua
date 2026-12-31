@@ -395,6 +395,19 @@ scripts.SimToLua = SimToLua
 local loadingPure
 
 
+local clearSyntaxStack
+
+-- Compilation probes are allowed to fail (for instance when a value is not available yet).
+-- A failed read must not change the context in which the next term is compiled.
+local function probe( fn, ... )
+    local action, id, delay, offset = state.this_action, state.scriptID, state.delay, state.offset
+    local ok, value = pcall( fn, ... )
+    if not ok then
+        state.this_action, state.scriptID, state.delay, state.offset = action, id, delay, offset
+    end
+    return ok, value
+end
+
 do
     -- Okay, this is the auto-recheck parser.
 
@@ -965,6 +978,12 @@ do
 
     local tree = {}
 
+    -- An exception bypasses the normal pop in EmulateSyntax.
+    clearSyntaxStack = function()
+        esDepth, esString = 0, nil
+        twipe( tree )
+    end
+
     function scripts:EmulateSyntax( p, numeric )
         if not p or type( p ) ~= "string" then return p end
 
@@ -1120,7 +1139,7 @@ do
                         if func then
                             setfenv( func, state )
                             state:SetDefaultVariable( 1 )
-                            local pass, val = pcall( func )
+                            local pass, val = probe( func )
                             state:SetDefaultVariable( 0 )
 
                             if not pass and not piece.s:match("variable") then
@@ -1153,7 +1172,7 @@ do
                             setfenv( func, state )
 
                             state:SetDefaultVariable( 1 )
-                            local pass, val = pcall( func )
+                            local pass, val = probe( func )
                             state:SetDefaultVariable( 0 )
 
                             if not pass and not piece.s:match("variable") then
@@ -1254,7 +1273,7 @@ do
 
         for k, v in pairs( elems ) do
             if not ignore[ k ] then
-                local s, r = pcall( v )
+                local s, r = probe( v )
 
                 if s then tbl[ k ] = r
                 elseif type( r ) == 'string' then tbl[ k ] = r:match( "lua:(%d+: .*)" ) or r end
@@ -1286,7 +1305,7 @@ local function GetScriptElements( script )
             local ef = Rekili:Loadstring( "return ".. s )
             if ef then
                 setfenv( ef, state )
-                local success, v = pcall( ef )
+                local success, v = probe( ef )
 
                 if success then
                     e[ s ] = ef
@@ -1465,8 +1484,9 @@ local function ConvertScript( node, hasModifiers, header )
 
     if sf and not e then
         state:SetDefaultVariable( 1 )
-        local success, msg = pcall( sf )
-        if not success then e = msg end
+        local success, msg = probe( sf )
+        -- WoW raises where standalone Lua returns infinity. The divisor may recover in combat.
+        if not success and not tostring( msg ):find( "Division by zero", 1, true ) then e = msg end
         state:SetDefaultVariable( 0 )
     end
     if e then e = e:match( ":(%d+: .*)" ) or e end
@@ -1628,6 +1648,55 @@ local function ConvertScript( node, hasModifiers, header )
 end
 scripts.ConvertScript = ConvertScript
 
+-- A bad entry must not abort the load or leave a partial script at its old ID.
+local function loadEntry( node, hasModifiers, header )
+    local action, list, id, delay, offset = state.this_action, state.this_list, state.scriptID, state.delay, state.offset
+    local ok, entry = pcall( ConvertScript, node, hasModifiers, header )
+    state.this_action, state.this_list, state.scriptID, state.delay, state.offset = action, list, id, delay, offset
+    if ok then return entry end
+
+    clearSyntaxStack()
+    state:SetDefaultVariable( 0 )
+    return { ID = header, Error = tostring( entry ), Modifiers = {}, ModElements = {}, ModEmulates = {}, ModSimC = {} }
+end
+
+-- Keep runtime diagnostics separate from Error, which disables a line until reload.
+-- A changing error string still produces just one diagnostic per operation and compiled line.
+local function reportFault( script, kind, message )
+    local faults = script.Faults
+    if not faults then
+        faults = {}
+        script.Faults = faults
+    end
+    if faults[ kind ] then return end
+    faults[ kind ] = tostring( message )
+    Rekili:Error( format( "APL %s (%s): %s", script.ID or "?", kind, faults[ kind ] ) )
+end
+
+function scripts.Evaluate( script, kind, fn, ... )
+    local ok, value = probe( fn, ... )
+    if not ok then reportFault( script, kind, value ) end
+    return ok, value
+end
+
+-- Forward all the times, including holes, without packing them into a table.
+local function emitTimes( add, out, ok, ... )
+    if not ok then return false, ... end
+    add( out, ... )
+    return true
+end
+
+function scripts.RunRecheck( script, fn, add, out )
+    local action, id, delay, offset = state.this_action, state.scriptID, state.delay, state.offset
+    local ok, err = emitTimes( add, out, pcall( fn ) )
+    if not ok then
+        state.this_action, state.scriptID, state.delay, state.offset = action, id, delay, offset
+        -- A joined failure is retried in parts so the diagnostic names the faulty line.
+        if fn ~= script.JoinedRecheck then reportFault( script, "recheck", err ) end
+    end
+    return ok
+end
+
 
 function scripts:CheckScript( scriptID, action, elem, default )
     local prev_action = state.this_action
@@ -1653,9 +1722,13 @@ function scripts:CheckScript( scriptID, action, elem, default )
 
         end
 
-        local result = script.Conditions()
+        local id, delay, offset = state.scriptID, state.delay, state.offset
+        local ok, result = pcall( script.Conditions )
         state.this_action = prev_action
-        return result
+        if ok then return result end
+        state.scriptID, state.delay, state.offset = id, delay, offset
+        reportFault( script, "condition", result )
+        return false, result
     end
 
     if not script.Modifiers[ elem ] then
@@ -1663,7 +1736,7 @@ function scripts:CheckScript( scriptID, action, elem, default )
         return nil, elem .. " not set."
     end
 
-    local success, value = pcall( script.Modifiers[ elem ] )
+    local success, value = scripts.Evaluate( script, elem, script.Modifiers[ elem ] )
 
     if success then
         state.this_action = prev_action
@@ -1689,7 +1762,7 @@ function scripts:CheckVariable( scriptID )
     local mods = script.Modifiers
 
     if mods.value then
-        local s, val = pcall( mods.value )
+        local s, val = scripts.Evaluate( script, "value", mods.value )
         if s then return val end
     end
 
@@ -1712,7 +1785,7 @@ function scripts:GetModifiers( scriptID, out )
     if not script then return out end
 
     for k, v in pairs( script.Modifiers ) do
-        local success, value = pcall(v)
+        local success, value = probe( v )
         if success then out[ k ] = value end
     end
 
@@ -2082,10 +2155,39 @@ local channelModifiers = {
 }
 
 
+-- A channel may be interrupted by any matching line, including an item line.
+-- Carry a separate failure flag so a failed interrupt never means interrupt=0.
+local function addChannel( pack, action, script )
+    local channels = scripts.Channels
+    channels[ pack ] = channels[ pack ] or {}
+    local info = channels[ pack ][ action ] or {}
+    channels[ pack ][ action ] = info
+    for key in pairs( channelModifiers ) do
+        local fn = script.Modifiers[ key ]
+        if type( fn ) == "function" then
+            local prev = info[ key ]
+            info[ key ] = function()
+                local failed
+                if prev then
+                    local value
+                    value, failed = prev()
+                    if state.safebool( value ) then return value end
+                end
+                local ok, value = scripts.Evaluate( script, key, fn )
+                return ok and value, failed or not ok
+            end
+            local text = script.ModEmulates[ key ]
+            info[ "_" .. key ] = prev and format( "( %s ) or ( %s )", info[ "_" .. key ] or "nil", text ) or text
+        end
+    end
+end
+
 function scripts:SwapScripts( s1, s2 )
     local swap = scripts.DB[ s1 ]
     scripts.DB[ s1 ] = scripts.DB[ s2 ]
     scripts.DB[ s2 ] = swap
+    if scripts.DB[ s1 ] then scripts.DB[ s1 ].ID = s1 end
+    if scripts.DB[ s2 ] then scripts.DB[ s2 ].ID = s2 end
 
     -- CN25: the editor moved a line (its list is already reordered): the pure variables' script IDs follow it
     local pack = s1:match( "^(.*):[^:]*:%d+$" )
@@ -2198,7 +2300,7 @@ function scripts:LoadSequences( pack )
         if d.seq then
             self.HiddenLists[ pack ][ d.hidden ], self.HiddenLists[ pack ][ d.startList ] = d.hiddenEntries, d.startEntries
             for k, m in ipairs( d.members ) do
-                self.DB[ d.memberIDs[ k ] ] = ConvertScript( m, false, d.memberIDs[ k ] )
+                self.DB[ d.memberIDs[ k ] ] = loadEntry( m, false, d.memberIDs[ k ] )
                 for _, h in ipairs( { { d.hiddenEntries, d.hiddenIDs, d.hidden }, { d.startEntries, d.startIDs, d.startList } } ) do
                     local sid = h[ 2 ][ k ]
                     Rekili:LoadScript( pack, h[ 3 ], k, h[ 1 ], sid ) -- an ordinary line's bookkeeping (off-GCD, channels, items, auras)
@@ -2346,6 +2448,7 @@ function Rekili.Scripts:LoadItemScripts()
     end
 
     local pack = "UseItems"
+    self.Channels[ pack ] = nil
 
     for list, lData in pairs( class.itemPack.lists ) do
         local specData = class.specs[ state.spec.id ]
@@ -2354,7 +2457,7 @@ function Rekili.Scripts:LoadItemScripts()
             local scriptID = pack .. ":" .. list .. ":" .. action
             recordID( lData, action, scriptID )
 
-            local script = ConvertScript( data, true, scriptID )
+            local script = loadEntry( data, true, scriptID )
             local lua = script.Lua
 
             if lua then
@@ -2406,41 +2509,7 @@ function Rekili.Scripts:LoadItemScripts()
                 ability = specData.abilities[ data.action ] or class.abilities[ data.action ]
             end
 
-            if ability then
-                if ability.channeled then
-                    if not self.Channels[ pack ] then self.Channels[ pack ] = {} end
-                    if not self.Channels[ pack ][ data.action ] then
-                        self.Channels[ pack ][ data.action ] = {}
-                    end
-
-                    local cInfo = self.Channels[ pack ][ data.action ]
-
-                    -- This will load the channel criteria for the first entry for this ability in any of the action lists.
-                    -- This seems OK as long as channel breakage criteria is based on the same logic for the same spell.
-                    -- There's genuinely no way to know if a person is channeling Mind Flay because it was recommended, or just because they felt like it.
-                    -- 2020-10-22:  Modified this to decide that if any breakchannel logic is met, you break the channel.
-                    -- TODO:  Phase 3 would be only using channel-break logic for channel entries that you've passed in the current APL run.
-
-                    for k in pairs( channelModifiers ) do
-                        if script.Modifiers[ k ] then
-                            local newfunc = script.Modifiers[ k ]
-
-                            if newfunc and type( newfunc ) == "function" then
-                                local oldfunc = cInfo[ k ]
-
-                                if oldfunc then
-                                    local oldstr = cInfo[ "_" .. k ]
-                                    cInfo[ k ] = setfenv( function() return ( oldfunc() ) or ( newfunc() ) end, state )
-                                    cInfo[ "_" .. k ] = format( "( %s ) or ( %s )", oldstr or "nil", script.ModEmulates[ k ] )
-                                else
-                                    cInfo[ "_" .. k ] = script.ModEmulates[ k ]
-                                    cInfo[ k ] = script.Modifiers[ k ]
-                                end
-                            end
-                        end
-                    end
-                end
-            end
+            if ability and ability.channeled then addChannel( pack, data.action, script ) end
 
             self.DB[ scriptID ] = script
         end
@@ -2511,7 +2580,7 @@ function Rekili:LoadScript( pack, list, id, entries, scriptID )
 
     local info = scripts.PackInfo[ pack ]
     loadingPure = info and info.pure
-    local script = ConvertScript( data, true, scriptID )
+    local script = loadEntry( data, true, scriptID )
     loadingPure = nil
 
     if script.Error then
@@ -2601,39 +2670,7 @@ function Rekili:LoadScript( pack, list, id, entries, scriptID )
     end
 
     if ability then
-        if ability.channeled then
-            if not scripts.Channels[ pack ] then scripts.Channels[ pack ] = {} end
-            if not scripts.Channels[ pack ][ data.action ] then
-                scripts.Channels[ pack ][ data.action ] = {}
-            end
-
-            local cInfo = scripts.Channels[ pack ][ data.action ]
-
-            -- This will load the channel criteria for the first entry for this ability in any of the action lists.
-            -- This seems OK as long as channel breakage criteria is based on the same logic for the same spell.
-            -- There's genuinely no way to know if a person is channeling Mind Flay because it was recommended, or just because they felt like it.
-            -- 2020-10-22:  Modified this to decide that if any breakchannel logic is met, you break the channel.
-            -- TODO:  Phase 3 would be only using channel-break logic for channel entries that you've passed in the current APL run.
-
-            for k in pairs( channelModifiers ) do
-                if script.Modifiers[ k ] then
-                    local newfunc = script.Modifiers[ k ]
-
-                    if newfunc and type( newfunc ) == "function" then
-                        local oldfunc = cInfo[ k ]
-
-                        if oldfunc then
-                            local oldstr = cInfo[ "_" .. k ]
-                            cInfo[ k ] = setfenv( function() return ( oldfunc() ) or ( newfunc() ) end, state )
-                            cInfo[ "_" .. k ] = format( "( %s ) or ( %s )", oldstr or "nil", script.ModEmulates[ k ] )
-                        else
-                            cInfo[ "_" .. k ] = script.ModEmulates[ k ]
-                            cInfo[ k ] = script.Modifiers[ k ]
-                        end
-                    end
-                end
-            end
-        end
+        if ability.channeled then addChannel( pack, data.action, script ) end
 
         if list ~= "precombat" and data.enabled then
             if ( ability.item or data.action == "trinket1" or data.action == "trinket2" or data.action == "main_hand" ) then
@@ -2695,7 +2732,7 @@ local function embedConditionsAndValues( source, elements )
             for k, v in pairs( elements ) do
                 if not checked[ k ] then
                     local key = key_cache[ k ]
-                    local success, value = pcall( v, true )
+                    local success, value = probe( v, true )
 
                     if type( value ) == "number" then
                         if source == key then
@@ -2746,7 +2783,10 @@ do
             return embedConditionsAndValues( script.RecheckScript, script.RecheckElements )
         end
 
-        if script.Print then return script.Print() end
+        if script.Print then
+            local ok, text = scripts.Evaluate( script, "snapshot", script.Print )
+            return ok and text or script.SimC or "[no data]"
+        end
 
         return embedConditionsAndValues( script.SimC, script.Elements )
     end
@@ -2768,7 +2808,7 @@ function scripts:GetModifierValues( modifier, scriptID, listName, actID )
         for k, v in pairs( script.ModElements[ modifier ] ) do
             if not checked[ k ] then
                 local key = key_cache[ k ]
-                local success, value = pcall( v )
+                local success, value = probe( v )
 
                 if type( value ) == 'number' then
                     if output == key then

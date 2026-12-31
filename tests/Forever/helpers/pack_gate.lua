@@ -530,18 +530,22 @@ M.FLICKER = {
     -- flicker, readyShort and heldReady unchanged). The 8 left are the yes-liftTo class (a yes shows a pending swing that
     -- is not there: seed 1 t 40.8-42.6, seed 16 t 65.4). Seed 11's range now reads lo = est = hi = 15 under the truth
     -- 16.50 (crossed()'s top holds no swing in flight: hi under truth 9.4% -> 9.6%)
+    -- PLAYER_SWING (local snapshot 5d46cd6, CastEvents.lua blob e889963 vs fd5f0abc3, LuaJIT seeds 1-20 / 21-40 /
+    -- 41-60): heldReady 1067 -> 1077 / 873 / 1130, loOver 8 -> 6 / 35 / 23. In fight 11 the next main hand is
+    -- 0.022 s away instead of 0.242 s on the late damage clock. Heroic Strike queues in time, re-timing the rage
+    -- spends. The extra waits are mostly Heroic Strike (+6) and Sunder (+3). The old clock alone restores 1067.
     ["Fury L24"] = {
-        loOver = 8,
+        loOver = 6,
         flicker = 0.21, -- reading 0.20 + 0.01 (oracle 0.39); was 0.17 (swing-lo), 0.21 (fury-weapons)
         flickerK = 0.6,
         retracted = 0,
         readyShort = 0,
-        heldReady = 1067,
+        heldReady = 1077,
         cause = {
-            loOver = "L2019 + rp-war@8bf7f4609 + L2165 + fury-weapons@191f3b79b + L2166 + L2263 + core-110@c9e43d480",
+            loOver = "L2019 + rp-war@8bf7f4609 + L2165 + fury-weapons@191f3b79b + L2166 + L2263 + core-110@c9e43d480 + swing-clock@5d46cd6",
             flicker = "L2019 + rp-war@8bf7f4609 + L2165 + fury-weapons@191f3b79b + L2166 + L2263 + L2279",
             flickerK = "forever-repin@dd94c1854",
-            heldReady = "L2019 + rp-war@8bf7f4609 + L2165 + fury-weapons@191f3b79b + L2166 + L2263",
+            heldReady = "L2019 + rp-war@8bf7f4609 + L2165 + fury-weapons@191f3b79b + L2166 + L2263 + swing-clock@5d46cd6",
         },
     }, -- flicker 0.23 / 0.30 / 0.24, retracted 0 / 0 / 0 (swing width)
     -- none -> floored (gap CI, 2026-10-31; seeds 1-20 / 21-40 / 41-60, measured after the Warrior world resolved every
@@ -1562,12 +1566,15 @@ M.FLICKER = {
     -- 108 on `mana.pct_lo>=10` and seal_of_fury 15 on `mana.lo>=(seal_of_fury.cost+seal_of_righteousness.cost)`, lo
     -- ~150 under the truth; the floor reaches each APL threshold up to one 0.1 s client step later; per fight -2..+4
     -- (the fights re-time from tick 1)
+    -- PLAYER_SWING (same snapshot and seed sets as Fury L24): heldReady 123 -> 132 / 110 / 116. The main-hand
+    -- clock changes the gap to Judgement and re-times mana spends. Consecration waits on mana.pct_lo>=10
+    -- 108 -> 114 ticks, Seal of Fury on the cost of both seals 15 -> 18. The old clock alone restores 123.
     ["Retribution Seal of Fury"] = {
         flicker = 0,
         retracted = 0,
         readyShort = 0,
-        heldReady = 123,
-        cause = { heldReady = "world-2@ef5d0e713 + core-regen-loops@2bce91957" },
+        heldReady = 132,
+        cause = { heldReady = "world-2@ef5d0e713 + core-regen-loops@2bce91957 + swing-clock@5d46cd6" },
     },
     -- 0.1 -> 0.2 (Task 4, wowsims's Shaman regen in): estimate pinned at the crossing floor, 3-8 mana low at ~30 mana/s;
     -- a pick ~0.23 s from its cost slips a tick (owner ruling 2026-10-29, fallback of option 2)
@@ -2297,7 +2304,16 @@ M.ARM_FLOORS = {
         -- 0.01: 7 flips over 7472 ticks is 0.281/min, over a 0.28 floor)
         -- FLOORS 1.2.0 (L2324; Mac 50704723136 on the frozen tip 621d9d878, seeds 1-20 LuaJIT, the reading + 0.01): 0.29 -> 0.05 (0.04,
         -- oracle 0.64): the shipped twin of L2324's bands row, stale the same way
-        ["Fury L24"] = { flicker = 0.05, cause = { flicker = "floors-120@621d9d878" } },
+        -- PLAYER_SWING (LuaJIT seeds 1-20 / 21-40 / 41-60): flicker 0.08 / 0.00 / 0.04, heldReady 59 / 51 / 66,
+        -- loOver 0 / 2 / 2. Two flips in 7470 polls, one on the old clock. In fight 3 at 3.4 s the off hand has
+        -- already swung (was forecast in 0.155 s). Rend now waits outside the display hold window, showing for one
+        -- poll between Sunder and the main hand making Sunder ready at 3.8 s. Keep the two tighter counts here.
+        ["Fury L24"] = {
+            flicker = 0.09,
+            heldReady = 59,
+            loOver = 0,
+            cause = { flicker = "floors-120@621d9d878 + swing-clock@5d46cd6", heldReady = "swing-clock@5d46cd6" },
+        },
         -- INTEG (integ/1.0.0-w3 stage 5, merged tree: shipped 0.21, bands 0.21, default 0.21): the shipped arm no longer reads
         -- worse than the default floor 0.22, so its Fury L24 row is dropped (the one rule) and the arm is judged on M.FLICKER
         -- INTEG (integ/1.0.0-w3 stage 6): the default floor is now 0.19 (lane R14) and shipped reads 0.21: its row is back
@@ -2518,6 +2534,8 @@ M.ARM_FLOORS = {
         ["Enhancement"] = { heldReady = 42, cause = { heldReady = "floors-120@621d9d878" } },
         ["Frost"] = { heldReady = 5, cause = { heldReady = "floors-120@621d9d878" } },
         ["Elemental"] = { heldReady = 2, cause = { heldReady = "floors-120@621d9d878" } },
+        -- PLAYER_SWING: heldReady 12 / 15 / 9 on the same three sets. Keep the shipped reading as default rises.
+        ["Retribution Seal of Fury"] = { heldReady = 12, cause = { heldReady = "swing-clock@5d46cd6" } },
     },
 }
 
@@ -2535,7 +2553,25 @@ M.ONE_RULE_EXCEPTIONS = {
         "shipped",
         "Fury L24",
         "flicker",
-        why = "FLOORS 1.2.0 (L2324): bands reads 0.16, under M.FLICKER's 0.21, and a bands row names only a worse reading",
+        why = "PLAYER_SWING: bands reads 0.20, under M.FLICKER's 0.21, and a bands row names only a worse reading",
+    },
+    {
+        "shipped",
+        "Fury L24",
+        "heldReady",
+        why = "PLAYER_SWING: bands reads 58, below the new default 1077. Keep shipped at its own 59.",
+    },
+    {
+        "shipped",
+        "Fury L24",
+        "loOver",
+        why = "PLAYER_SWING: bands reads 1, below the new default 6. Keep shipped at its own 0.",
+    },
+    {
+        "shipped",
+        "Retribution Seal of Fury",
+        "heldReady",
+        why = "PLAYER_SWING: bands reads 12, below the new default 132. Keep shipped at its own 12.",
     },
     {
         "shipped",

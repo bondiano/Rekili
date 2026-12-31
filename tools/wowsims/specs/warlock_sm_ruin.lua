@@ -88,9 +88,20 @@ return {
             first = true,
             line = "death_coil_defensive,if=health.known&health.pct<=settings.death_coil_defensive_health",
         },
-        { before = "life_tap", line = "corruption,focus=2,if=debuff.corruption.remains<=action.corruption.cast" },
-        { before = "life_tap", line = "siphon_life,focus=2,if=debuff.siphon_life.remains<=action.siphon_life.cast" },
-        { before = "life_tap", line = "immolate,focus=2,if=debuff.immolate.remains<=action.immolate.cast" },
+        -- The measured single-target cutoff is a proxy for the missing DPET
+        -- calculation. With no estimate, keep the previous refresh behavior.
+        {
+            before = "life_tap",
+            line = "corruption,focus=2,if=debuff.corruption.remains<=action.corruption.cast&(active_enemies!=1|!target.ttd_known|target.time_to_die>10)",
+        },
+        {
+            before = "life_tap",
+            line = "siphon_life,focus=2,if=debuff.siphon_life.remains<=action.siphon_life.cast&(active_enemies!=1|!target.ttd_known|target.time_to_die>22)",
+        },
+        {
+            before = "life_tap",
+            line = "immolate,focus=2,if=debuff.immolate.remains<=action.immolate.cast&(active_enemies!=1|!target.ttd_known|target.time_to_die>12)",
+        },
     },
     guard = {
         -- issue #27 (L2415): Shadow Trance copies the Nightfall talent's ID (the Cooldown Manager links both), so rule 6

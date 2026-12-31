@@ -248,6 +248,7 @@ ns.EngineFrame:SetScript("OnUpdate", function(self, elapsed)
             local ok, err = coroutine.resume(thread)
 
             if not ok then
+                ns.bagScan.current = false
                 err = err .. "\n\n" .. debugstack(thread)
                 Rekili:Error("Update: " .. err)
 

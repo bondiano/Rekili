@@ -1065,7 +1065,7 @@ describe("Forever Paladin priorities", function()
             -- wowsims's refresh lines (Should refresh SoC / SoR), after the recipe's kick-start (no tier)
             local function refresh(action)
                 for _, e in ipairs(packs[R].lists.default) do
-                    if e.action == action and (e.criteria or ""):find("^talent%.twist_of_light%.enabled&%(%(") then
+                    if e.action == action and (e.criteria or ""):find("^%(?talent%.twist_of_light%.enabled&%(%(") then
                         return e
                     end
                 end

@@ -1156,6 +1156,180 @@ local function travel(a)
     return 0
 end
 
+-- A stack belongs to the target at launch. A cast between launch and impact may consume
+-- the previous stacks, so compute the new count at impact. Keep the last few applications
+-- for late misses, independently of the cast journal (the next cast already owns it).
+local SHOTS = 8
+local nextShot, flying = 0, 0
+local shotAbility, shotCast, shotDue, shotSlot, shotAura = {}, {}, {}, {}, {}
+local shotApplied, shotExpires, shotCount, shotLanded = {}, {}, {}, {}
+for _, arr in ipairs({ shotAbility, shotCast, shotDue, shotSlot, shotAura, shotApplied, shotExpires, shotCount }) do
+    I.Scope(arr, 0, "now.build.projectile")
+end
+I.Scope(shotLanded, -1, "now.build.projectile")
+
+I.OnBuild(function()
+    nextShot, flying = 0, 0
+    for shot = 1, SHOTS do
+        I.Reset("now.build.projectile", shot)
+    end
+end)
+
+local function current(shot, t)
+    if shotSlot[shot] == I.curSlot then
+        local rec, n, at = VS.Aura("target", auraSpell[shotAura[shot]], t)
+        return rec and rec.est, n, at
+    end
+    return I.AuraMemOf(shotSlot[shot], auraSpell[shotAura[shot]], t)
+end
+
+local function writeStack(shot, t, at, expires, n, event)
+    local j = shotAura[shot]
+    if shotSlot[shot] == I.curSlot then
+        I.AuraModel(2, j, at, expires, n, t, event, true)
+        if expires > 0 then
+            I.AuraOurs(2, j, 0)
+        else
+            I.AuraUndone(j, shotCast[shot], 0, t)
+        end
+        I.Fact()
+    elseif shotSlot[shot] > 0 then
+        I.AuraMem(shotSlot[shot], j, at, expires, n)
+    end
+end
+
+local function land(shot, at)
+    flying = flying - 1
+    local j = shotAura[shot]
+    shotLanded[shot] = at
+    local e, n, old = current(shot, at)
+    if shotSlot[shot] == I.curSlot and e then
+        local seen = I.auras.rec[2][j].last.observed
+        if
+            I.LandedSince(I.AURA_UNIT + j, shotCast[shot])
+            or (seen.event == Obs.Read and seen.t >= shotCast[shot] and old >= shotCast[shot])
+        then
+            shotAbility[shot] = 0 -- an observed application during the flight already includes this hit
+            return
+        end
+    end
+    shotExpires[shot], shotCount[shot], shotApplied[shot] = e or 0, n or 0, old or 0
+    writeStack(shot, at, at, at + auraDur[j], math.min(shotCount[shot] + 1, auraMax[j]), CAST)
+end
+
+local function launch(a, cast, t, key)
+    local slot, j = I.CastSlot(a, cast), auraByKey[key]
+    if slot < 0 or not j or not auraDur[j] or I.auras.n < 2 then
+        return
+    end
+    nextShot = nextShot % SHOTS + 1
+    local shot = nextShot
+    if shotAbility[shot] == 0 or shotLanded[shot] >= 0 then
+        flying = flying + 1
+    end
+    shotAbility[shot], shotAura[shot], shotSlot[shot] = a, j, slot == 0 and I.curSlot or slot
+    shotCast[shot], shotDue[shot], shotLanded[shot] = cast, cast + travel(a), -1
+    if shotDue[shot] <= t then
+        land(shot, t)
+    end
+end
+
+I.OnAdvance(function(_, t)
+    while flying > 0 do
+        local first
+        for shot = 1, SHOTS do
+            if
+                shotAbility[shot] > 0
+                and shotLanded[shot] < 0
+                and shotDue[shot] <= t
+                and (not first or shotDue[shot] < shotDue[first])
+            then
+                first = shot
+            end
+        end
+        if not first then
+            break
+        end
+        land(first, shotDue[first])
+    end
+end)
+
+I.On(Obs.TargetGone, function(o)
+    for shot = 1, SHOTS do
+        if shotAbility[shot] > 0 and shotSlot[shot] == o.a then
+            if shotLanded[shot] < 0 then
+                flying = flying - 1
+            end
+            I.Reset("now.build.projectile", shot)
+        end
+    end
+end)
+
+I.On(Obs.Landed, function(o, t)
+    if flying > 0 and o.a > 0 then
+        for shot = 1, SHOTS do
+            if shotAbility[shot] == o.a and shotCast[shot] == o.b and shotLanded[shot] < 0 then
+                land(shot, t)
+                break
+            end
+        end
+    end
+end)
+
+-- Undo only a chain of our own increments. A spend, expiry or observed replacement breaks it.
+local function miss(shot, t)
+    shotAbility[shot] = 0
+    if shotLanded[shot] < 0 then
+        flying = flying - 1
+        return
+    end
+    local at, n, e = shotApplied[shot], shotCount[shot], shotExpires[shot]
+    local last = shotLanded[shot]
+    for _ = 1, SHOTS do
+        local nextHit
+        for hit = 1, SHOTS do
+            if
+                shotAbility[hit] > 0
+                and shotSlot[hit] == shotSlot[shot]
+                and shotAura[hit] == shotAura[shot]
+                and shotApplied[hit] == last
+                and shotLanded[hit] > last
+            then
+                nextHit = hit
+                break
+            end
+        end
+        if not nextHit then
+            break
+        end
+        last = shotLanded[nextHit]
+        shotApplied[nextHit], shotCount[nextHit], shotExpires[nextHit] = at, n, e
+        at, n, e = last, math.min(auraMax[shotAura[shot]], (e > last and n or 0) + 1), last + auraDur[shotAura[shot]]
+    end
+    local _, _, applied = current(shot, t)
+    if applied ~= last then
+        return
+    end
+    if shotSlot[shot] == I.curSlot then
+        local seen = I.auras.rec[2][shotAura[shot]].last.observed
+        if seen.event == Obs.Read and seen.t >= shotLanded[shot] then
+            return
+        end
+    end
+    writeStack(shot, t, at, e > t and e or 0, n, Obs.Avoided)
+end
+
+I.On(Obs.Avoided, function(o, t)
+    if o.a > 0 and A.obj[o.a] and A.obj[o.a].impactStack then
+        for shot = 1, SHOTS do
+            if shotAbility[shot] == o.a and shotCast[shot] == o.b then
+                miss(shot, t)
+                break
+            end
+        end
+    end
+end)
+
 local function run(o, t)
     local a = o.a
     if not A.obj[a] or not A.key[a] or A.extra[a] then
@@ -1193,6 +1367,10 @@ local function run(o, t)
     A.castStartT[a] = 0 -- consumed: a later instant cast of the same ability starts its own GCD
     I.castsRun = I.castsRun + 1
     I.WindowCast(a, t) -- the stepped and strict windows' one per-cast hook (Families/Windows.lua), before the `now`
+    local ability = A.obj[a]
+    if ability.impactStack and (not ability.impactStackTalent or NAMES.talent[ability.impactStackTalent].enabled) then
+        launch(a, o.t, t, ability.impactStack)
+    end
     if A.now[a] then
         rawset(NAMES, "cast_start", started)
         rawset(NAMES, "instant", started == 0)

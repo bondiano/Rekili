@@ -25,7 +25,7 @@ local function settle(H)
     error("no spec event frame")
 end
 
-local function boot(character, saved, mageDB)
+local function boot(character, saved, mageDB, existingFM)
     local module = {}
     local H = headless.new({
         character = character,
@@ -33,6 +33,10 @@ local function boot(character, saved, mageDB)
         beforeLogin = function(core)
             local env = getfenv(core.OnInitialize)
             env.RekiliJasnahDB = mageDB
+            if existingFM then
+                env.SLASH_OTHER1, env.SLASH_OTHER2 = "/other", "/fm"
+                env.SlashCmdList.OTHER = existingFM
+            end
             for _, path in ipairs(addons.files("Rekili_JasnahMage")) do
                 setfenv(assert(loadfile(path)), env)("Rekili_JasnahMage", module)
             end
@@ -62,14 +66,82 @@ local function combat(H, active)
 end
 
 describe("Jasnah Mage activation", function()
+    it("keeps configured Frontier plans on upgrade and leaves an occupied /fm alone", function()
+        local tuning = { initialized = true, cap = 3, filler = "scorch" }
+        local saved = { rotations = { [ARCANE_FIRE] = { frontierOptions = tuning } } }
+        local other = function() end
+        local h, m = boot(mage.ArcaneFire.character(), nil, saved, other)
+        assert.equals(other, h.env.SlashCmdList.OTHER)
+        assert.is_nil(h.env.SlashCmdList.ACECONSOLE_FM)
+        assert.is_false(m.Options().adaptive)
+        assert.equals(3, m.Options().cap)
+        assert.equals("scorch", m.Options().filler)
+        h.Rekili:CmdLine("mage adaptive on")
+        h.Rekili:CmdLine("mage items off")
+        h.Rekili:CmdLine("mage jow off")
+        assert.is_true(tuning.adaptive)
+        assert.is_false(tuning.judgementWisdom)
+        assert.is_false(tuning.countManaItems)
+        assert.is_true(tuning.countEvocation)
+        assert.are.same({}, h.errors)
+    end)
+
+    it("provides a free /fm alias and limits Self-pilot to the two Arcane profiles", function()
+        local h, m = boot(mage.ArcaneFire.character())
+        local alias = assert(h.env.SlashCmdList.ACECONSOLE_FM)
+        assert.is_false(m.SelfPilot())
+        alias("pilot")
+        assert.is_true(m.SelfPilot())
+        combat(h, true)
+        alias("pilot")
+        assert.is_true(m.SelfPilot())
+        combat(h, false)
+        assert(m.Activate(PURE))
+        settle(h)
+        assert.is_true(m.SelfPilot())
+        assert(m.Activate(NO_WC))
+        settle(h)
+        assert.is_false(m.SelfPilot())
+        assert(m.Activate(ARCANE_FIRE))
+        settle(h)
+        assert.is_true(m.SelfPilot())
+        alias("pilot auto")
+        assert.is_false(m.SelfPilot())
+        alias("aoe word")
+        assert.equals("word", m.Options().aoeDisplay)
+        alias("aoe above")
+        assert.equals("above", m.Options().aoeDisplay)
+        assert.is_false(m.SetOption("aoeDisplay", "invalid"))
+        local args
+        h.ns.TrainerUI.Command = function(request)
+            args = request
+        end
+        alias("practice")
+        assert.same({ "trainer", "free" }, args)
+        assert.same({}, h.errors)
+    end)
+
     it("defaults to the closest Frontier rotation and retains explicit opt-outs across reloads", function()
         local H, m = boot(mage.ArcaneFire.character())
         assert.equals(ARCANE_FIRE, H.Rekili:GetActivePack())
         assert.is_true(m.Character().nearest)
         local p = m.Options()
         assert.is_true(p.frontier)
-        assert.is_true(p.smartAoe and p.presets and p.holdWrath)
-        assert.same({ 4, 4, "scorch" }, { p.cap, p.aoeCount, p.filler })
+        assert.is_true(p.smartAoe and p.presets)
+        assert.is_true(p.manualSchools)
+        assert.is_false(m.SetOption("smartAoe", false))
+        local saved = m.Profile().frontierOptions
+        saved.smartAoe = false
+        assert.is_true(m.SetOption("manualSchools", false))
+        assert.is_false(p.holdWrath)
+        assert.equals("boss", p.opener)
+        assert.is_true(m.SetOption("holdWrath", true))
+        H, m = boot(mage.ArcaneFire.character(), H.env.RekiliDB, m.Character())
+        assert.is_true(m.Options().holdWrath)
+        assert.is_true(m.Options().smartAoe)
+        assert.is_false(m.Options().manualSchools)
+        assert.same({ 1, 4, "fireball" }, { p.cap, p.aoeCount, p.filler })
+        assert.is_true(p.adaptive and p.judgementWisdom and p.countEvocation and p.countManaItems)
         assert.is_nil(m.Character().display.enabled)
         assert.is_false(m.WaterSettings().enabled)
         H.Rekili:CmdLine("mage frontier off")
@@ -89,7 +161,17 @@ describe("Jasnah Mage activation", function()
         }
         local H, m = boot(mage.ArcaneFire.character(), nil, saved)
         local d = m.Character().display
-        assert.same({ hints = true, cooldowns = true, curse = false, drink = true, drinkAt = 63, feedback = true }, d)
+        assert.same({
+            hints = true,
+            cooldowns = true,
+            curse = false,
+            drink = true,
+            drinkAt = 63,
+            feedback = true,
+            blastNumber = true,
+            style = "current",
+            showKeys = true,
+        }, d)
         assert.is_true(m.Options().frontier)
         assert.equals("K", m.Profile().keys.arcane_blast)
         assert.equals(1, m.Profile().bosses.custom.cap)
@@ -125,7 +207,7 @@ describe("Jasnah Mage activation", function()
         assert.equals("K", m.Profile().keys.arcane_blast)
         command("frontier on")
         assert.equals(PURE, command("rotation arcane"))
-        assert.equals("blast", m.Options().filler)
+        assert.equals("fireball", m.Options().filler)
         assert.equals(PURE, command("frontier off"))
         assert.equals("frostbolt", m.Options().filler)
     end)
@@ -201,7 +283,7 @@ describe("Jasnah Mage activation", function()
         assert.equals(4, m.Options().cap)
         assert.is_true(m.Activate(PURE))
         assert.equals(PURE, settle(H))
-        assert.equals("blast", m.Options().filler)
+        assert.equals("fireball", m.Options().filler)
         assert.is_true(m.Activate("auto"))
         assert.equals(ARCANE_FIRE, settle(H))
         assert.equals(2, m.Options().cap)

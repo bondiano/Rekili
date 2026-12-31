@@ -215,7 +215,7 @@ function Rekili:GetBindingForAction( key, display, i )
     key = ability and ability.key or key
 
     local labels = self.RotationBindings
-    local manual = labels and labels.Override( key )
+    local manual = labels and labels.Override( key, i, display )
     if manual then return manual end
 
     local spec = state.spec.id

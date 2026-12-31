@@ -19,7 +19,7 @@ def read_apl(path):
     lines = [s for s in path.read_text().splitlines() if s and not s.startswith('#')]
     # Conditions in window.go.in are specialized to this exact pack. Require a
     # translation review for ANY change, including the branches unreachable here.
-    if hashlib.sha256('\n'.join(lines).encode()).hexdigest() != 'fa4f3c142b28aad1b3c1bcd2eaf56a49e080c2e97ba48f5265f44a07d2aef6ae':
+    if hashlib.sha256('\n'.join(lines).encode()).hexdigest() != '3d49626c72a14f0da3fa5cf4de9cbb1b2314ce5584451439523ed05fe72210fe':
         raise ValueError('Shadow APL changed, review all conditions before running')
     return [s.split('=', 1)[1].lstrip('/') for s in lines]
 
@@ -107,7 +107,7 @@ def request(sec, targets=1, n=1, seed=493201, kit='plan', delay=6, rune_from=195
     env['targets'] *= targets
     p = d['raid']['parties'][0]['players'][0]
     assert p['race'] == 'RaceHuman' and p['talentsString'] == '00530200103-3-50042201251312051'
-    assert targets in (1, 2, 3) and sec >= 30 and mode in ('advisor', 'mana', 'hold', 'refill', 'purge')
+    assert targets in (1, 2, 3, 4, 5) and sec >= 6 and mode in ('advisor', 'mana', 'hold', 'refill', 'purge')
     c = p['consumables'] = dict(flaskId=13512, foodId=13935, mhImbueId=20750,
                                   elixirIds=[13454, 250337, 250341, 9264])
     if kit == 'bare':
@@ -190,13 +190,16 @@ def request(sec, targets=1, n=1, seed=493201, kit='plan', delay=6, rune_from=195
     for line in LINES[-2:]:
         name = line.split(',')[0]
         if 'other_target=1' in line:
-            for i in range(1, targets):
+            for i in range(1, min(3, targets)):
                 rows.append(dict(notes='finish', action=action(name, i)))
         else:
             rows.append(dict(notes='finish', action=action(name)))
     for line in LINES[14:-2]:
         name = line.split(',')[0]
-        if name != 'smite':  # Mind Flay known, missing casts fail the row-count guard.
+        if 'other_target=1' in line:
+            for i in range(1, min(3, targets)):
+                rows.append(dict(notes='spread', action=action(name, i)))
+        elif name != 'smite':  # Mind Flay known, missing casts fail the row-count guard.
             rows.append(dict(notes='default', action=action(name)))
     return d
 

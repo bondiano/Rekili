@@ -305,10 +305,11 @@ describe("Engine.Output (pure)", function()
 end)
 
 -- One publish of `list` ({ name, time } per record) into Primary.
-local function pub(Out, list)
+local function pub(Out, list, exactQueue)
     local s = Out.Begin("Primary")
     for i = 1, #list do
         s[i].actionName, s[i].time = list[i][1], list[i][2]
+        s[i].exactQueue = exactQueue
     end
     Out.Publish("Primary", #list)
 end
@@ -574,6 +575,53 @@ describe("Engine.Output steady icons (the experimental hold, pure)", function()
         assert.are.equal("a", o.recs[1].actionName)
         assert.are.equal("x", o.recs[2].actionName)
         assert.are.same({ false, true }, { o.held[1], o.held[2] })
+    end)
+
+    it("does not hold a cooldown above the same spell in the next slot", function()
+        Out.steady = true
+        for _, name in ipairs({ "fire_blast", "arcane_wrath" }) do
+            Out.Acted()
+            pub(Out, { { name, 1 } }, true)
+            Out.Primary.recs[1].noRepeat = true
+            pub(Out, { { "scorch", 0.8 }, { name, 2.3 } }, true)
+            assert.equals("scorch", Out.Primary.recs[1].actionName)
+            assert.equals(name, Out.Primary.recs[2].actionName)
+        end
+    end)
+
+    it("never holds a shorter countdown above a follow-up timed for the new cast", function()
+        Out.steady = true
+        pub(Out, { { "fireball_rank1", 1 }, { "arcane_wrath", 2.5 } }, true)
+        pub(Out, { { "arcane_wrath", 0.8 }, { "fire_blast", 4.1 } }, true)
+        assert.equals("arcane_wrath", Out.Primary.recs[1].actionName)
+        assert.equals("fire_blast", Out.Primary.recs[2].actionName)
+        assert.is_false(Out.Primary.held[1])
+        assert.is_false(Out.Primary.held[2])
+    end)
+
+    it("keeps a held rule available after the next forecast has reused scratch", function()
+        Out.steady = true
+        pub(Out, { { "a", 1 } })
+        local rec = Out.Begin("Primary")[1]
+        rec.actionName, rec.time = "b", 1
+        rec.pack, rec.listName, rec.action, rec.script = "test", "default", 3, "test:default:3"
+        Out.Publish("Primary", 1)
+        assert.is_true(Out.Primary.held[1])
+        Out.Begin("Primary")
+        assert.are.same(
+            { pack = "test", listName = "default", action = 3, script = "test:default:3" },
+            Out.Primary.rawPrimary
+        )
+    end)
+
+    it("publishes the new Primary follow-ups when the visible first spell changes", function()
+        pub(Out, { { "arcane_wrath", 0 }, { "fire_blast", 3.3 }, { "arcane_blast", 4.8 } }, true)
+        pub(Out, { { "fireball_rank1", 0 }, { "arcane_blast", 1.5 }, { "fire_blast", 3 } }, true)
+        local o = Out.Primary
+        assert.are.equal("fireball_rank1", o.recs[1].actionName)
+        assert.are.equal("arcane_blast", o.recs[2].actionName)
+        assert.are.equal("fire_blast", o.recs[3].actionName)
+        assert.are.same({ false, false }, { o.held[2], o.held[3] })
     end)
 
     it("allocates nothing on the held path over 1000 publishes", function()

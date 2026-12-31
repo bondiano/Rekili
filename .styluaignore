@@ -20,3 +20,5 @@ tests/Game/API/fixtures/g_spaced_double.lua
 tests/Game/API/fixtures/g_spaced_single.lua
 # A frozen copy of upstream parser code (lane T0): kept byte for byte, never formatted.
 tests/Forever/helpers/apl_parser_t0.lua
+# Keep the layout of the adapted FrontierMage 3.2.1 source for upstream comparisons.
+src/Rekili_JasnahMage/Frontier321.lua

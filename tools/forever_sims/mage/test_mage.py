@@ -32,6 +32,9 @@ class Mage(unittest.TestCase):
                         self.assertTrue(model.translate(clip, ids))
                 self.assertEqual(any(a == "mana_gem" for a, _, _ in actions), not frontier)
                 self.assertFalse(any(a.endswith("_action_list") for a, _, _ in actions))
+                if frontier:
+                    area = {"arcane_explosion", "flamestrike", "blizzard", "blast_wave"}
+                    self.assertFalse(any(a in area for a, _, _ in actions), key)
 
     def test_unmapped_expressions_fail(self):
         with self.assertRaises(KeyError):
@@ -47,18 +50,24 @@ class Mage(unittest.TestCase):
                     d = run.request(key, mode, 120, targets, 1, 780231, "shipped", True)
                     log = run.simulate(d)["logs"]
                     failures = [line for line in log.splitlines() if "failed to cast" in line]
-                    if (key, mode, targets) == ("jasnah_pure_arcane", "frontier", 1):
+                    if (key, mode) == ("jasnah_pure_arcane", "frontier"):
+                        # Frontier keeps its single-target queue even with four enemies.
                         # The preceding Blast gains a stack after queueing. Its new
                         # cost exceeds the remaining mana. WoWSims must immediately
-                        # re-evaluate the list and spend the free Missile Barrage.
+                        # re-evaluate the list and spend the free Missile Barrage
+                        # or fall back to Fireball R1 when there is no proc.
                         self.assertEqual(len(failures), 1)
                         self.assertIn("{SpellID: 1239700} failed to cast: not enough mana", failures[0])
                         tick = failures[0].split()[0]
                         events = [line for line in log.splitlines() if line.startswith(tick)]
                         i = events.index(failures[0])
                         self.assertTrue(any("Queueing up {SpellID: 1239700}" in x for x in events[:i]))
-                        self.assertTrue(any("{SpellID: 400573} stacks: 0 --> 1" in x for x in events[:i]))
-                        self.assertIn("Casting {SpellID: 10212} (Cost = 0.000", events[i + 1])
+                        stacks, fallback = {
+                            1: ("0 --> 1", "Casting {SpellID: 10212} (Cost = 0.000"),
+                            4: ("3 --> 4", "Casting {SpellID: 133} (Cost = 30.000"),
+                        }[targets]
+                        self.assertTrue(any("{SpellID: 400573} stacks: " + stacks in x for x in events[:i]))
+                        self.assertIn(fallback, events[i + 1])
                     else:
                         self.assertEqual(failures, [], (key, mode, targets))
                     casts = [int(i) for i in re.findall(r"Casting \{SpellID: (\d+)\} .*?APL:", log)]
@@ -74,7 +83,7 @@ class Mage(unittest.TestCase):
                         if targets == 1:
                             self.assertIn("Queueing up {SpellID: 1240047}", log)
                         else:
-                            self.assertIn(10187, casts)
+                            self.assertEqual(10187 in casts, mode == "standard")
                         if targets == 1 and key.endswith(("no_wc", "incineration")):
                             self.assertNotIn(10161, casts)
                     if key == "jasnah_scorch_aoe":

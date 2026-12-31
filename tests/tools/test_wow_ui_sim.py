@@ -35,6 +35,7 @@ if [ "$2" = Mage ]; then
         lua) echo "Lua error: [OnUpdate] interrupted" >&2 ;;
         load) echo "Failed during loading: 1" ;;
         missing) count=$((count - 1)) ;;
+        failed) echo "$count tests, $((count - 1)) passed, 1 failed"; exit 0 ;;
     esac
 fi
 echo "$count tests, $count passed, 0 failed"
@@ -55,6 +56,6 @@ echo "$count tests, $count passed, 0 failed"
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_first_suite_failure_is_reported_after_both_suites(self):
-        for case in ("crash", "lua", "load", "missing"):
+        for case in ("crash", "lua", "load", "missing", "failed"):
             with self.subTest(case=case):
                 self.assertNotEqual(self.run_case(case).returncode, 0)

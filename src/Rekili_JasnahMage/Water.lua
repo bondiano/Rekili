@@ -411,6 +411,9 @@ local function manual(trade, settings)
 end
 
 local function give(automatic)
+    if addon.core.JasnahOwnsDisplay and addon.core.JasnahOwnsDisplay() then
+        return false
+    end
     local trade, settings = current, addon.WaterSettings()
     local n = partner(trade, settings)
     if not n or trade.busy then
@@ -516,6 +519,9 @@ for _, event in ipairs({
     events:RegisterEvent(event)
 end
 events:SetScript("OnEvent", function(_, event, first, message)
+    if addon.core.JasnahOwnsDisplay and addon.core.JasnahOwnsDisplay() then
+        return
+    end
     if event == "MODIFIER_STATE_CHANGED" then
         if current then
             protectReserve()

@@ -4168,14 +4168,16 @@ warnings = "Imported 8 action lists."
 .action = "battle_stance"
 [script "Arms (wowsims.com):default:29"]
 .Conditions = <function>
-.Debug = "-- Arms (wowsims.com):default:29 condition debug\010local prev_action = this_action\010this_action = \"cleave\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( rage.lo )\010local arg3 = debugformat( settings.cleave_rage )\010this_action = prev_action\010return format( \"(active_enemies[%s]>1&rage.lo[%s]>=settings.cleave_rage[%s])\", arg1, arg2, arg3 )"
+.Debug = "-- Arms (wowsims.com):default:29 condition debug\010local prev_action = this_action\010this_action = \"cleave\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( rage.lo )\010local arg3 = debugformat( settings.cleave_rage )\010local arg4 = debugformat( action.whirlwind.known )\010local arg5 = debugformat( settings.group_cleave_rage )\010this_action = prev_action\010return format( \"(active_enemies[%s]>1&rage.lo[%s]>=settings.cleave_rage[%s])&(active_enemies[%s]<3||!action.whirlwind.known[%s]||rage.lo[%s]>=settings.group_cleave_rage[%s])\", arg1, arg2, arg3, arg1, arg4, arg2, arg5 )"
+.Elements["action.whirlwind.known"] = <function>
 .Elements.active_enemies = <function>
 .Elements["rage.lo"] = <function>
 .Elements["settings.cleave_rage"] = <function>
-.EmuPreSim = "(active_enemies>1&rage.lo>=settings.cleave_rage)"
-.Emulated = "(active_enemies>1 and rage.lo>=settings.cleave_rage)"
+.Elements["settings.group_cleave_rage"] = <function>
+.EmuPreSim = "(active_enemies>1&rage.lo>=settings.cleave_rage)&(active_enemies<3||!action.whirlwind.known||rage.lo>=settings.group_cleave_rage)"
+.Emulated = "(active_enemies>1 and rage.lo>=settings.cleave_rage) and (active_enemies<3 or not (action.whirlwind.known) or rage.lo>=settings.group_cleave_rage)"
 .ID = "Arms (wowsims.com):default:29"
-.Lua = "(active_enemies>1 and rage.lo>=settings.cleave_rage)"
+.Lua = "(active_enemies>1 and rage.lo>=settings.cleave_rage) and (active_enemies<3 or not (action.whirlwind.known) or rage.lo>=settings.group_cleave_rage)"
 .ModElements = {}
 .ModEmulates.use_off_gcd = 1
 .ModSimC = {}
@@ -4188,12 +4190,17 @@ warnings = "Imported 8 action lists."
 .RecheckElements.active_enemies = <function>
 .RecheckElements["rage.timeToLo"] = <function>
 .RecheckElements["settings.cleave_rage"] = <function>
+.RecheckElements["settings.group_cleave_rage"] = <function>
 .RecheckParts[1] = "0.01+active_enemies-1"
 .RecheckParts[2] = "rage.timeToLo(settings.cleave_rage)"
+.RecheckParts[3] = "0.01+active_enemies-3"
+.RecheckParts[4] = "rage.timeToLo(settings.group_cleave_rage)"
 .RecheckParts["0.01+active_enemies-1"] = true
+.RecheckParts["0.01+active_enemies-3"] = true
 .RecheckParts["rage.timeToLo(settings.cleave_rage)"] = true
-.RecheckScript = "0.01+active_enemies-1, rage.timeToLo(settings.cleave_rage)"
-.SimC = "(active_enemies>1&rage.lo>=settings.cleave_rage)"
+.RecheckParts["rage.timeToLo(settings.group_cleave_rage)"] = true
+.RecheckScript = "0.01+active_enemies-1, rage.timeToLo(settings.cleave_rage), 0.01+active_enemies-3, rage.timeToLo(settings.group_cleave_rage)"
+.SimC = "(active_enemies>1&rage.lo>=settings.cleave_rage)&(active_enemies<3||!action.whirlwind.known||rage.lo>=settings.group_cleave_rage)"
 .SpecialMods = " - use_off_gcd : 1"
 .action = "cleave"
 [script "Arms (wowsims.com):default:3"]
@@ -5291,7 +5298,7 @@ import.default[28].criteria = "( ! buff.battle_stance.up & ! ( active_enemies >=
 import.default[28].enabled = true
 import.default[28].use_off_gcd = 1
 import.default[29].action = "cleave"
-import.default[29].criteria = "( active_enemies > 1 & rage.lo >= settings.cleave_rage )"
+import.default[29].criteria = "( active_enemies > 1 & rage.lo >= settings.cleave_rage ) & ( active_enemies < 3 || ! action.whirlwind.known || rage.lo >= settings.group_cleave_rage )"
 import.default[29].enabled = true
 import.default[29].focus = 2
 import.default[29].use_off_gcd = 1
@@ -5935,14 +5942,16 @@ warnings = "Imported 8 action lists."
 .action = "shatter_curse"
 [script "Fury 2H (wowsims.com):default:20"]
 .Conditions = <function>
-.Debug = "-- Fury 2H (wowsims.com):default:20 condition debug\010local prev_action = this_action\010this_action = \"cleave\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( rage.lo )\010local arg3 = debugformat( settings.cleave_rage )\010this_action = prev_action\010return format( \"(active_enemies[%s]>1&rage.lo[%s]>=settings.cleave_rage[%s])\", arg1, arg2, arg3 )"
+.Debug = "-- Fury 2H (wowsims.com):default:20 condition debug\010local prev_action = this_action\010this_action = \"cleave\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( rage.lo )\010local arg3 = debugformat( settings.cleave_rage )\010local arg4 = debugformat( action.whirlwind.known )\010local arg5 = debugformat( settings.group_cleave_rage )\010this_action = prev_action\010return format( \"(active_enemies[%s]>1&rage.lo[%s]>=settings.cleave_rage[%s])&(active_enemies[%s]<3||!action.whirlwind.known[%s]||rage.lo[%s]>=settings.group_cleave_rage[%s])\", arg1, arg2, arg3, arg1, arg4, arg2, arg5 )"
+.Elements["action.whirlwind.known"] = <function>
 .Elements.active_enemies = <function>
 .Elements["rage.lo"] = <function>
 .Elements["settings.cleave_rage"] = <function>
-.EmuPreSim = "(active_enemies>1&rage.lo>=settings.cleave_rage)"
-.Emulated = "(active_enemies>1 and rage.lo>=settings.cleave_rage)"
+.Elements["settings.group_cleave_rage"] = <function>
+.EmuPreSim = "(active_enemies>1&rage.lo>=settings.cleave_rage)&(active_enemies<3||!action.whirlwind.known||rage.lo>=settings.group_cleave_rage)"
+.Emulated = "(active_enemies>1 and rage.lo>=settings.cleave_rage) and (active_enemies<3 or not (action.whirlwind.known) or rage.lo>=settings.group_cleave_rage)"
 .ID = "Fury 2H (wowsims.com):default:20"
-.Lua = "(active_enemies>1 and rage.lo>=settings.cleave_rage)"
+.Lua = "(active_enemies>1 and rage.lo>=settings.cleave_rage) and (active_enemies<3 or not (action.whirlwind.known) or rage.lo>=settings.group_cleave_rage)"
 .ModElements = {}
 .ModEmulates.use_off_gcd = 1
 .ModSimC = {}
@@ -5955,12 +5964,17 @@ warnings = "Imported 8 action lists."
 .RecheckElements.active_enemies = <function>
 .RecheckElements["rage.timeToLo"] = <function>
 .RecheckElements["settings.cleave_rage"] = <function>
+.RecheckElements["settings.group_cleave_rage"] = <function>
 .RecheckParts[1] = "0.01+active_enemies-1"
 .RecheckParts[2] = "rage.timeToLo(settings.cleave_rage)"
+.RecheckParts[3] = "0.01+active_enemies-3"
+.RecheckParts[4] = "rage.timeToLo(settings.group_cleave_rage)"
 .RecheckParts["0.01+active_enemies-1"] = true
+.RecheckParts["0.01+active_enemies-3"] = true
 .RecheckParts["rage.timeToLo(settings.cleave_rage)"] = true
-.RecheckScript = "0.01+active_enemies-1, rage.timeToLo(settings.cleave_rage)"
-.SimC = "(active_enemies>1&rage.lo>=settings.cleave_rage)"
+.RecheckParts["rage.timeToLo(settings.group_cleave_rage)"] = true
+.RecheckScript = "0.01+active_enemies-1, rage.timeToLo(settings.cleave_rage), 0.01+active_enemies-3, rage.timeToLo(settings.group_cleave_rage)"
+.SimC = "(active_enemies>1&rage.lo>=settings.cleave_rage)&(active_enemies<3||!action.whirlwind.known||rage.lo>=settings.group_cleave_rage)"
 .SpecialMods = " - use_off_gcd : 1"
 .action = "cleave"
 [script "Fury 2H (wowsims.com):default:21"]
@@ -7112,7 +7126,7 @@ import.default[19].action = "execute"
 import.default[19].criteria = "execute_phase"
 import.default[19].enabled = true
 import.default[20].action = "cleave"
-import.default[20].criteria = "( active_enemies > 1 & rage.lo >= settings.cleave_rage )"
+import.default[20].criteria = "( active_enemies > 1 & rage.lo >= settings.cleave_rage ) & ( active_enemies < 3 || ! action.whirlwind.known || rage.lo >= settings.group_cleave_rage )"
 import.default[20].enabled = true
 import.default[20].focus = 2
 import.default[20].use_off_gcd = 1

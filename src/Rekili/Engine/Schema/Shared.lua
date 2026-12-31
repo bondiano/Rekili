@@ -20,6 +20,11 @@ ns.ttdLines = {}
 local Shared = {}
 Shared.__index = Shared
 
+-- Shared item readers run in both the engine and the belief. Give them only
+-- the lifetime of this inventory scan, without a reference to simulation state.
+ns.bagScan = { current = false }
+Shared.BagScan = ns.bagScan
+
 function Shared:RegisterAbility(key, def)
     all():RegisterAbility(key, def)
 end

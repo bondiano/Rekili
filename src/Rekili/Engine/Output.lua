@@ -60,6 +60,7 @@ local function display()
         -- held; `acts` the Output.Acted count and `facts` the belief's fact count (Facade.FactCount) this display last
         -- published at
         rawName = filled(false),
+        rawPrimary = { pack = false, listName = false, action = false, script = false },
         streak = filled(0),
         held = filled(false),
         -- per slot the icon a hold kept shown, the publish its held change came through (else false)
@@ -222,7 +223,16 @@ local function steady(o, built, count)
             then
                 keep = sameQueue(o, built, count, i)
             end
+            -- Slots timed as one forecast must never mix casts from two updates.
+            -- This also covers a held lead-in when the next cast is a cooldown.
+            keep = keep and not new.exactQueue and not old.exactQueue
             if keep then
+                -- A renderer can run after Begin has reused the raw record. Keep
+                -- the held first action's rule with the published queue.
+                if i == 1 and o == Displays.Primary then
+                    local raw = o.rawPrimary
+                    raw.pack, raw.listName, raw.action, raw.script = new.pack, new.listName, new.action, new.script
+                end
                 built[i], recs[i] = old, new
             elseif i <= last and old.actionName ~= name and not cast then
                 -- the shown icon changed (not by our own cast: its change is a fact, not a guess): a return to `old`

@@ -141,8 +141,8 @@ local queueLance = fingers
     .. ".stack=1&action.frostbolt.executing&buff.casting.up&buff.casting.remains<=spell_queue_window"
 
 -- A requested rank is only a separate key below the highest trained rank.
-local function withExplosion(actions, nearby)
-    local cast = nearby and arcaneTargets or arcaneTargets .. "&" .. near
+local function withExplosion(actions)
+    local cast = arcaneTargets .. "&" .. near
     for rank = 1, 5 do
         actions[#actions + 1] = line("arcane_explosion_rank" .. rank, cast .. "&mage_explosion_rank=" .. rank)
     end
@@ -384,22 +384,25 @@ end
 -- can be switched on or off without editing a saved priority.
 local pyroProc = "buff.heating_up.stack=3&buff.heating_up.remains>1&!action.pyroblast.executing"
 local barrage = "buff.missile_barrage.remains>1&!action.arcane_missiles.executing"
-local pull = "mage_opening&buff.arcane_blast.down"
+local pull = "mage_opening&mage_long_opener&buff.arcane_blast.down"
 local saveBlast =
     "action.arcane_blast.known&!action.arcane_blast.disabled&!mage_arcane_avoid&!mage_can_spend_arcane_blast"
 local fireReady = "!mage_opening&action.fire_blast.in_range"
-local function nearbyArea(when)
-    return line("call_action_list", when, { list_name = "frontier_aoe" })
-end
-
-local function frontierArcane(pure)
-    local actions = {
-        nearbyArea(arcaneTargets),
-        line("arcane_wrath", "buff.presence_of_mind.up&" .. wrathReady),
+-- Only these rotations have a Frontier area icon. Replace mode can take
+-- the first slot when the group is ready, leaving later slots single-target.
+local function frontierArea()
+    return {
+        line("flamestrike", "mage_replace_aoe"),
+        line("arcane_explosion_rank1", "mage_replace_aoe", { label = "R1" }), -- l10n: verbatim
+        line("arcane_explosion", "mage_replace_aoe"),
     }
+end
+local function frontierArcane(pure)
+    local actions = frontierArea()
+    actions[#actions + 1] = line("arcane_wrath", "buff.presence_of_mind.up&" .. wrathReady)
     if pure then
         actions[#actions + 1] = line("arcane_missiles", barrage, { focus = 1 })
-        actions[#actions + 1] = line("arcane_wrath", wrathReady)
+        actions[#actions + 1] = line("arcane_wrath", "(!mage_opening||mage_long_opener)&" .. wrathReady)
         actions[#actions + 1] = line("fire_blast", fireReady)
         actions[#actions + 1] = line("arcane_blast", buildStacks(arcaneStacks .. "<mage_pure_cap"))
         actions[#actions + 1] = line("arcane_blast", "mage_burn||mage_fill_blast")
@@ -416,7 +419,7 @@ local function frontierArcane(pure)
         actions[#actions + 1] = line("arcane_blast", pyroBuild)
         actions[#actions + 1] = line(
             "arcane_wrath",
-            "!mage_hold_wrath&mage_can_spend_arcane_wrath&"
+            "(!mage_opening||mage_long_opener)&!mage_hold_wrath&mage_can_spend_arcane_wrath&"
                 .. "(buff.arcane_blast.down||(buff.arcane_blast.remains>1.5&"
                 .. stableStacks
                 .. "))"
@@ -433,38 +436,21 @@ local function frontierArcane(pure)
     actions[#actions + 1] = line("fireball", "!action.fireball_rank1.known")
     actions[#actions + 1] = line("arcane_blast", "mage_fire_avoid")
     actions[#actions + 1] = line("frostbolt", "mage_fire_avoid")
-    return actions, withExplosion({}, true)
+    return actions
 end
 
 local function frontierFire(style)
     local deep, hybrid = style == "fireball", style == "frostfire"
     local blast = deep or style == "scorch"
-    local actions, area = {}, nil
-    if style ~= "scorch_aoe" then
-        actions[1] = nearbyArea(anyMageTargets)
-        area = {}
-        if not hybrid then
-            area[1] = line("blast_wave", fireTargets)
-        end
-        area[#area + 1] = line(
-            "flamestrike",
-            fireTargets
-                .. "&(action.flamestrike.time_since>=8||mage_fresh_pack)&!action.flamestrike.executing&"
-                .. stationary
-        )
-        if hybrid then
-            area[#area + 1] = line("blizzard", frostTargets .. "&" .. stationary)
-        else
-            withExplosion(area, true)
-        end
-    end
+    local actions = blast and frontierArea() or {}
     -- Do not start a fresh six-second Pyroblast after someone else pulled.
     actions[#actions + 1] = line("pyroblast", "mage_opening&" .. pyroProc, { focus = 1 })
     if blast then
         actions[#actions + 1] = line("arcane_missiles", "mage_opening&" .. barrage, { focus = 1 })
     end
     actions[#actions + 1] =
-        line("pyroblast", "mage_before_pull&mage_opening&!action.pyroblast.executing&" .. stationary)
+        line("pyroblast", "mage_before_pull&mage_opening&mage_long_opener&!action.pyroblast.executing&" .. stationary)
+    actions[#actions + 1] = line("scorch", "mage_before_pull&mage_opening&!mage_long_opener")
     if hybrid then
         actions[#actions + 1] = line("scorch", markDue, { focus = 2 })
     end
@@ -503,34 +489,38 @@ local function frontierFire(style)
         actions[#actions + 1] = line("arcane_blast", "mage_fire_avoid")
     end
     actions[#actions + 1] = line("frostbolt", "mage_fire_avoid")
-    return actions, area
+    return actions
 end
 
 local function frontierFrost(cone)
-    local actions = { nearbyArea(frostTargets) }
+    local actions = {
+        line("ice_barrier", "mage_before_pull&mage_barrier_due", { focus = 2 }),
+    }
     if cone then
         actions[#actions + 1] =
             line("cone_of_cold", "talent.winters_chill_talent.enabled&" .. fullChill .. "&" .. coneRange, { focus = 1 })
     end
-    actions[#actions + 1] = line("ice_lance", "!" .. frostTargets .. "&" .. queueLance, {
+    actions[#actions + 1] = line("ice_lance", queueLance, {
         use_while_casting = 1,
         label = "Queue", -- l10n: verbatim
         focus = 1,
     })
+    -- Cover the update just after CAST_FINISH when the casting aura has already gone.
+    actions[#actions + 1] = line(
+        "ice_lance",
+        fingers .. ".stack=1&!buff.casting.up&action.frostbolt.time_since<=spell_queue_window",
+        { focus = 1 }
+    )
     actions[#actions + 1] = line("ice_barrier", "mage_barrier_due", { focus = 2 })
     actions[#actions + 1] = line("ice_lance", fingers .. ".up&buff.movement.up", { focus = 1 })
     actions[#actions + 1] = line("frostbolt")
     actions[#actions + 1] = line("fireball", "mage_frost_avoid")
     actions[#actions + 1] = line("arcane_blast", "mage_frost_avoid")
-    return actions,
-        {
-            line("cone_of_cold", "mage_after_blizzard||action.blizzard.executing", { focus = 1 }),
-            line("blizzard", stationary),
-        }
+    return actions
 end
 
-local function dual(lists, frontier, area)
-    lists.frontier, lists.frontier_aoe = frontier, area
+local function dual(lists, frontier)
+    lists.frontier = frontier
     for _, action in ipairs(lists.precombat) do
         action.criteria = action.criteria and "!mage_frontier&(" .. action.criteria .. ")" or "!mage_frontier"
     end

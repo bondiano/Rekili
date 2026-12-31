@@ -45,7 +45,7 @@ actions+=/elemental_mastery,use_off_gcd=1,if=(!(active_enemies=1)|(action.flame_
 actions+=/blood_fury,use_off_gcd=1,if=(!(active_enemies=1)|(action.flame_shock.known&debuff.flame_shock.up))
 actions+=/berserking,use_off_gcd=1,if=(!(active_enemies=1)|(action.flame_shock.known&debuff.flame_shock.up))
 actions+=/chain_lightning,if=(!(active_enemies=1)|(action.elemental_mastery.known&!buff.elemental_mastery.up))
-actions+=/fire_nova,if=!(active_enemies=1)
+actions+=/fire_nova,if=!(active_enemies=1)&(active_enemies>3|!action.chain_lightning.known|!fight_remains_known|fight_remains<=30|mana.pct_hi>=60|(talent.elemental_focus.enabled&buff.clearcasting.up))
 actions+=/flame_shock,cycle_targets=1,max_cycle_targets=3,focus=2,if=debuff.flame_shock.remains<=0
 actions+=/lightning_bolt,if=mana.pct_lo<20
 actions+=/lightning_bolt

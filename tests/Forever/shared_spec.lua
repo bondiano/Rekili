@@ -1063,6 +1063,83 @@ describe("shared content", function()
         assert.are.same({ { 500, "mana", 125 }, { 500, "mana" } }, got)
     end)
 
+    local function bagWorld()
+        local headless = require("Game.harness.headless")
+        local warrior = require("Forever.helpers.warrior_world")
+        local H = headless.new({ character = warrior.character(), pack = warrior.PACK })
+        H.ctl.inRange.target, H.ctl.level.target = true, 60
+        H.Fire("PLAYER_TARGET_CHANGED")
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        return H, H.Rekili.Class.abilities.healthstone
+    end
+
+    it("scans each defensive item's ranks once per Update and reads bags live between updates", function()
+        local H, stone = bagWorld()
+        local counts = { [19013] = 0, [13446] = 0 }
+        local bags = H.ctl.itemCount
+        setmetatable(bags, {
+            __index = function(_, id)
+                if counts[id] then
+                    counts[id] = counts[id] + 1
+                end
+            end,
+        })
+        H.Rekili.Update()
+        assert.are.same({ [19013] = 1, [13446] = 1 }, counts)
+        bags[5509] = 1
+        H.Rekili.Update()
+        assert.are.same({ [19013] = 2, [13446] = 2 }, counts)
+        assert.are.equal(5509, stone.item)
+        bags[5509] = SECRET
+        assert.are.equal(5512, stone.item)
+        assert.are.same({}, H.errors)
+    end)
+
+    it("refreshes the selected rank when the recommendation thread resumes", function()
+        local H, stone = bagWorld()
+        local hk = H.Rekili
+        local before, after
+        local yield = hk.Yield
+        hk.Yield = function(self)
+            hk.Yield = yield
+            before = stone.item
+            yield(self, nil, math.huge)
+            after = stone.item
+        end
+        local frame = H.ns.EngineFrame
+        frame.refreshTimer = 10
+        frame.__scripts.OnUpdate(frame, 0.01)
+        assert.is_true(frame:IsThreadActive())
+        assert.are.equal(5512, before)
+        H.ctl.itemCount[5509] = 1
+        assert.are.equal(5509, stone.item)
+        H.ctl.itemCount[19013] = 1
+        frame.__scripts.OnUpdate(frame, 0.01)
+        assert.are.equal(19013, after)
+        assert.are.same({}, H.errors)
+    end)
+
+    it("discards the bag selection when a calculation aborts", function()
+        local H, stone = bagWorld()
+        local frame, before = H.ns.EngineFrame
+        H.Rekili.Yield = function()
+            before = stone.item
+            error("injected abort after reading bags")
+        end
+        frame.refreshTimer = 10
+        frame.__scripts.OnUpdate(frame, 0.01)
+        assert.are.equal(5512, before)
+        assert.matches("injected abort", H.errors[1])
+        H.ctl.itemCount[5509] = 1
+        assert.are.equal(5509, stone.item)
+        assert.has_error(function()
+            H.Rekili.Engine.Snapshot(false)
+        end, "injected abort after reading bags")
+        assert.are.equal(5509, before)
+        H.ctl.itemCount[19013] = 1
+        assert.are.equal(19013, stone.item)
+    end)
+
     it("uses the best Healthstone in the bags, and the Minor one when there is none", function()
         load({ "Consumables" })
         local item = all.abilities.healthstone.item

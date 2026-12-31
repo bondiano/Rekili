@@ -21,6 +21,7 @@ en.gemAP = "Another Arcane Power would fit in the last %d s. To have a gem ready
 en.sharedAP =
     "Another Arcane Power would fit in the last %d s. The shared gem and rune cooldown would need to start by %s."
 en.noAP = "No Arcane Power recorded. If ready, use it at four Arcane Blast stacks."
+en.blastRun = "Arcane Blast ×%d. %s"
 en.lateGem = "Mana Gem with %d s left. Try the first gem as soon as you are 1,200 mana short."
 en.lateShared = "Only %d s remained after the last gem or rune. Check whether you needed that mana earlier."
 en.ley = "Read Ley Line came after Evocation. If available, use it just before the channel."
@@ -64,6 +65,7 @@ if ru then
         "На второй Arcane Power оставалось %d с. Чтобы к нему закончился общий откат камней и рун, он должен начаться до %s."
     ru.noAP =
         "За бой не было Arcane Power. Если он готов, жми на четырёх стаках Arcane Blast."
+    ru.blastRun = "Чародейская вспышка ×%d. %s"
     ru.lateGem =
         "Камень за %d с до конца. Используй первый, как только потратишь 1200 маны."
     ru.lateShared =
@@ -205,6 +207,9 @@ function addon.Analyze(pull)
     local hasRunes = #refills > #pull.mana_gem
     if pull.dead >= 5 then
         add(pull.firstDeath, L.death, math.floor(pull.dead))
+    end
+    if pull.arcaneAt and pull.arcaneAdvice then
+        add(pull.arcaneAt, "%s", pull.arcaneAdvice)
     end
     -- A full 15 s window after the cooldown, with recorded damage casts
     -- during that time. A death, a phase change or an early wipe can remove it.

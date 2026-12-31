@@ -74,6 +74,9 @@ return {
     -- shown in the Defensives display only while the player's health is read (rule 23). The Healthstone and healing
     -- potion lines come from the shared settings (rule 25).
     extra = {
+        -- Let the shot recharge during Volley when there is time for another shot.
+        -- Keep the original order for short pulls and unknown lifetimes.
+        { before = "volley", line = "multi_shot,if=active_enemies>=4&fight_remains_known&fight_remains>=11" },
         { first = true, line = "deterrence,use_off_gcd=1,if=health.known&health.pct<=settings.deterrence_health" },
     },
     settings = {

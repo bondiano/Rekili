@@ -739,7 +739,7 @@ local function drawPress(f, rec, texture, spend, now, resolved)
     write(b.time, spend and clock(spend.left, f.raid and not spend.urgent) or "")
     tint(b.time, spend and spend.urgent and red or gold, b.time.SetTextColor)
     write(b.value, wait and wait > Rekili.Engine.READY and clock(wait) or "")
-    write(b.caption, rec and rec.caption or "")
+    write(b.caption, rec and (rec.caption or rec.exactQueue and rec.label) or "")
     show(b.light, spend ~= nil)
 end
 

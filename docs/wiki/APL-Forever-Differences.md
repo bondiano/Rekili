@@ -63,7 +63,7 @@ The importer converts these SimulationCraft forms, or drops them, and lists each
 | `wait_for_cooldown,name=<ability>` | Becomes `wait,sec=cooldown.<ability>.remains` |
 | `talent.<key>` | Becomes `talent.<key>.enabled` |
 | `toggle.essences` | Becomes `toggle.minor_cooldowns` |
-| `target_if=min:<expression>` or `max:<expression>` | The `min:` or `max:` is removed and the rest becomes the condition when the line has no `if=`; the target is not sorted |
+| `target_if=min:<expression>` or `max:<expression>` | Source imports preserve the ranking separately from `if=` on regular ability lines. See [Target swaps](APL-Line-Options#target-swaps) for supported comparisons. |
 | `cancel_if=` | Becomes `interrupt_if=` |
 | `use_item,name=<item>` | Becomes the item's ability key; an item the addon does not know switches the line off |
 | `%`, `%%` and `//` | `%` becomes `/` (division); `%%` and `//` become `%` (remainder) |

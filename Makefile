@@ -190,6 +190,7 @@ test-wowsims:
 # Load the packaged addon in the Forever profile of wow-ui-sim.
 WOW_SIM_BIN ?= wow-sim
 test-wow-ui-sim: package
+	sh scripts/test_frontier321.sh "$$(ls -t .release/Rekili-*.zip | head -1)" "$(WOW_SIM_BIN)"
 	sh scripts/test_wow_ui_sim.sh "$$(ls -t .release/Rekili-*.zip | head -1)" "$(WOW_SIM_BIN)"
 
 # PUC `luac -p` on purpose, never LuaJIT: the client is Lua 5.1 (goto is a syntax error there, and LuaJIT accepts it).

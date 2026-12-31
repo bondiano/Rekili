@@ -15,7 +15,15 @@ return {
         "log",
         "plan",
         "review",
+        "coach",
+        "ranks",
         "train",
+        "trainer",
+        "ready",
+        "preview",
+        "burst",
+        "archive",
+        "pin",
         "queue",
         "mage",
         "why",
@@ -31,8 +39,19 @@ return {
         "snapshot",
     },
     public = {
+        preview = {
+            does = "Shows the first three actions of the active rotation for one to three targets in short and long fights.",
+        },
+        burst = {
+            usage = "burst [on | off]",
+            does = "Toggles major cooldown recommendations for this fight or the next. Your saved settings stay unchanged.",
+        },
         plan = {
             does = "Previews the active specialization’s item timing using a chosen duration or recent boss kills.",
+        },
+        coach = { does = "Opens class timing, reserves, boss preparation, forecast and solo training settings." },
+        ranks = {
+            does = "Compares direct healing ranks outside combat. Add a minimum amount to highlight the cheapest eligible rank.",
         },
         review = { does = "Opens the last completed fight and its recorded casts and recommendations out of combat." },
         train = { does = "Arms or cancels an automatic report for the next practice fight." },
@@ -41,7 +60,20 @@ return {
             does = "Shows or changes the queue cue. Its lead in milliseconds cannot exceed the client window.",
         },
         mage = { does = "Opens the Mage controls on a Mage character." },
-        why = { does = "Prints the first Primary recommendation’s rule and estimated cost." },
+        trainer = {
+            usage = "trainer [task | free | campaign | diagnostic | resume | keys | book | heal]",
+            does = "Opens the personal trainer, campaign or a standalone simulation outside combat.",
+        },
+        ready = { does = "Checks character setup, rotation bindings and supplies before a pull and for the raid." },
+        archive = { does = "Browses the last three raid evenings, saved episodes and decision replays." },
+        pin = {
+            usage = "pin [action]",
+            does = "Toggles an automatic explanation for an ability, up to three at a time.",
+        },
+        why = {
+            usage = "why [action]",
+            does = "Prints the first Primary rule and cost. With an action key or spell ID, explains the decision and marks it while recording.",
+        },
         perf = {
             usage = "perf [on | off]",
             does = "Reports combat update times and proc latency. Turn the live readout on or off.",

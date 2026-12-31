@@ -240,7 +240,7 @@ local methods = {
         -- The race packs' cost modifiers in the simulation (Engine/Schema/Races.lua, event-facade spec §12b).
         ns.costMods.Wrap( a )
 
-        if ( a.velocity or a.flightTime ) and a.impact and a.isProjectile == nil then
+        if ( a.velocity or a.flightTime ) and ( a.impact or a.impactStack ) and a.isProjectile == nil then
             a.isProjectile = true
         end
 

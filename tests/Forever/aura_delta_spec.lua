@@ -35,6 +35,24 @@ describe("an own-cast aura and Rekili's scrape", function()
         assert.are.same({}, H.errors)
     end)
 
+    it("finds a hidden player buff by spell ID when the scrape has no entry for its key", function()
+        local H = headless.new({ character = ww.character(), pack = ww.PACK })
+        assert.are.same({}, H.loadErrors)
+        local auras = H.Rekili.Class.auras
+        local id, expires = auras.battle_shout.id, H.ctl.now + 120
+        H.ctl.auras.player.HELPFUL[1] = { spellId = id, expirationTime = expires, applications = 0 }
+        H.Fire("UNIT_AURA", "player")
+        assert(headless.cycle(H, H.ctl.now + 0.2))
+        H.Rekili.State.reset("Primary", true)
+
+        auras.test_hidden = { key = "test_hidden", id = id, hidden = true }
+        assert.is_nil(H.ns.auras.player.buff.test_hidden)
+        local buff = H.Rekili.State.buff.test_hidden
+        assert.is_true(buff.up)
+        assert.are.same({ id, 1, expires, "player" }, { buff.id, buff.count, buff.expires, buff.caster })
+        assert.are.same({}, H.errors)
+    end)
+
     -- Item 3: in combat the target's real UNIT_AURA is delivered to nobody (its payload is secret), so the believed
     -- delta is the only way an own-cast debuff reaches the APL; the real event must not be needed and must not break it.
     it("a target debuff is up at the next cycle's reset in combat, the real target event dropped", function()

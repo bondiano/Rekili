@@ -117,4 +117,10 @@ return {
     -- by role (docs/dev/wowsims-packs.md): Flame Shock upkeep, Earth Shock on Revelation; Chain Lightning, Lightning
     -- Bolt and the AoE lines rotational; the totems none (the user, 2026-10-21)
     focus = { flame_shock = 2, earth_shock = 1 },
+    -- Preserve Chain Lightning on small packs. Save the cost of Fire Nova only
+    -- when even the upper mana estimate is low and the fight has time to run.
+    guard = {
+        fire_nova = "active_enemies>3|!action.chain_lightning.known|!fight_remains_known|fight_remains<=30"
+            .. "|mana.pct_hi>=60|(talent.elemental_focus.enabled&buff.clearcasting.up)",
+    },
 }

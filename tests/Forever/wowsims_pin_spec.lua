@@ -537,7 +537,7 @@ describe("every pack line within the engine's limits (CN25) #slow", function()
     end)
 
     -- The pack text of spec `spec` at the target (`idols`: the kit's set gains the Druid lane's two idol auras).
-    local function target(spec, idols)
+    local function target(spec, idols, shipped)
         local set = engine.abilitySet
         engine.abilitySet = function(...)
             local s = set(...)
@@ -548,12 +548,10 @@ describe("every pack line within the engine's limits (CN25) #slow", function()
             return s
         end
         local fx = setmetatable({ OUT = FIX }, { __index = ex })
-        if spec == "druid_feral" then
-            fx.recipe = function()
-                return dofile(FIX .. "druid_feral.lua")
-            end
+        fx.recipe = function(name)
+            return dofile(FIX .. name .. ".lua")
         end
-        local ok, _, text = pcall(apl.render, spec, fx)
+        local ok, _, text = pcall(apl.render, spec, shipped and ex or fx)
         engine.abilitySet = set
         assert(ok, _)
         return text
@@ -565,6 +563,15 @@ describe("every pack line within the engine's limits (CN25) #slow", function()
             assert.is_true(worst("Feral", feral) > 40) -- hoisted: its variables hold the size
             assert.is_truthy(feral:find("\nactions=variable,name=v_", 1, true))
             worst("Guardian", target("druid_guardian", idols))
+            -- The live recipe expects a flat list. Check both the group and fallback
+            -- Lacerate lines with the same kit variants as the historical request.
+            local guardian = target("druid_guardian", idols, true)
+            worst("Guardian", guardian)
+            local grouped = {}
+            for condition in guardian:gmatch("\nactions%+=/lacerate,focus=2,if=([^\n]+)") do
+                grouped[#grouped + 1] = condition:find("settings.group_swipe", 1, true) ~= nil
+            end
+            assert.are.same({ true, false }, grouped)
         end)
     end
 

@@ -8,7 +8,7 @@ Rekili recommends abilities in WoW Forever and lets you edit rotations in game. 
 
 ## Class trackers
 
-All nine classes start with a compact Primary display. The left icon is the current action. The silver **Next** icon shows the second recommendation and its key binding, even when the same spell comes up twice. It disappears when the rotation has no second action. Discipline and Holy Priests, Holy Paladins, Restoration Druids and Restoration Shamans show effects, resources and cooldowns only.
+All nine classes support a compact Primary display. Mages start on the [Frontier Mage panel](#jasnah-mage-170) and can select the native display with `/rek mage panel rekili` followed by `/reload`. The left icon is the current action. The silver **Next** icon shows the second recommendation and its key binding, even when the same spell comes up twice. It disappears when the rotation has no second action. Discipline and Holy Priests, Holy Paladins, Restoration Druids and Restoration Shamans use this display for effects, resources and cooldowns. Their separate healing panel follows the assignment in `/rek trainer heal`. When ally health and range are observable, it can suggest a target and a direct healing rank.
 
 The effects strip shows active effects and stacks. Cooldowns move toward the left end of a 30-second scale. A gold ring and the matching action bar button light up together when the current recommendation can spend an observed proc. The countdown turns red at the warning threshold. A proc can stay visible while the rotation calls for a different spell.
 
@@ -64,21 +64,51 @@ Open `/rek plan` to compare fight lengths in 15-second steps and see the earlies
 
 With recording on, the planner keeps up to 64 boss kills per character. It uses the median of the last five comparable kills. **Use history** starts off. Enabling it lets item hints use that estimate after two matching kills when live time-to-die is unavailable. The match checks encounter, difficulty, specialization, supported priority and Arcane Power cooldown. Healers use their specialization’s item policy.
 
+## Class coach
+
+Open `/rek coach` out of combat to configure channel ticks, seal changes, Auto Shot timing, resource reserves, boss preparation and early lifetime estimates. Use `/rek review` to inspect class-specific moments and accept or clear a personal alternative. Accepting a suggestion leaves your action list intact. The optional early lifetime estimate can inform existing time-to-die rules until live data arrives.
+
+Priests can select a solo mode with `/rek coach level auto`, `smite`, `shadow`, `wand` or `off`. Priests, Druids, Shamans and Paladins can use `/rek ranks 500` to find the lowest mana cost for at least 500 direct healing. See the [Russian guide](docs/class-coach-ru.md) and [paired replay results](docs/research/2026-12-29-class-coach-results.md).
+
+## Rotation trainer
+
+Open `/rek trainer` outside combat for independent puzzles, free combat and a campaign. The [training guide in Russian](docs/trainer-ru.md) walks through a Fire Mage decision. All [28 specializations](docs/training-coverage.md) have practice scenarios. Mage has additional chapters. Try `/rek ready` for pre-pull checks and healer assignments, `/rek pin pyroblast` to toggle a live explanation and `/rek why pyroblast` to mark the current decision.
+
+Use `/rek trainer raids` to practice mechanics from 23 encounters. Start with `/rek trainer guide 3347` for a walkthrough of the Council of Thorns. The trainer uses models available in your game client and tactical markers when a model is unavailable. See the [raid guide in Russian](docs/raid-training-ru.md).
+
+Use `/rek archive` for three raid evenings and saved clips. Replay a recorded choice or practice a related scenario. Training uses simulated costs and cooldowns. The coach keeps combat evidence separate from practice results. **`/rek log clear` also deletes saved clips, raid history, combat assessments and suspended replays.** Campaign progress is kept.
+
 ## Compare recommendations with casts
 
 Rekili keeps the latest 24,000 events for each character locally. Recording is on by default. Use `/rek log` to see the status, `/rek log off` to pause recording, `/rek log on` to resume and `/rek log clear` to erase the history.
 
 Open `/rek review` after combat. Click the timeline to inspect the Primary icon at the time you sent a spell, its cost and your mana. Jump between changed recommendations, recently observed Mage procs and early channel stops. When available, **Previous fight** shows the last comparable attempt. Use `/rek train` before a practice pull to open its report automatically. Repeat the command to cancel.
 
+During combat, mark a decision with `/rek log mark`. In **Decisions** under `/rek review`, compare the first three calculated and displayed spells, inspect the matching rule and copy the surrounding decisions. Mages can also mark the current decision with `/rek mage why`.
+
 For offline analysis, use `/reload` or log out. The [comparison tool](docs/rotation-log.md) reads the character's SavedVariables and can attach matching mana samples from an advanced WoW combat log. It compares the first visible recommendation on a display when you sent a spell, even if the icon changed during the cast. Restricted readings stay separate from Rekili's estimates. The journal stores no character names, targets or game GUIDs.
 
 ## Mage and Priest rotations
 
-Open `/rek mage` for Jasnah's ten priorities, rotation-specific keys, Arcane stack targets, mana safeguards, AoE and school rules, and boss plans. Frontier priorities and closest-build selection are enabled by default. Use `/rek mage hints` to configure alerts on Rekili's main display, and `/rek trackers` to adjust the layout. Use `/rek mage frontier off` for standard priorities. Water offers in group trades are opt-in and always require you to confirm the trade. [Mage controls and macros (Russian)](docs/jasnah-mage-ru.md)
+### Jasnah Mage 1.7.0
 
-Use `/rek queue` to inspect the spell queue cue. Set a lead of 100–400 ms or turn it off. The cue respects the client's shorter queue window. Check observed gaps in `/rek review` and the last six attempts per boss and difficulty in `/rek mage grade`.
+Install all folders from the Rekili archive. A new Mage starts with the embedded **Frontier Mage 3.2.1** panel. Open it with **`/rek mage`**. The shortcuts `/fm` and `/frontier` are registered when free. If a standalone FrontierMage is already enabled, it owns the panel and its own version and settings apply. Disable the standalone addon to use the embedded version.
 
-The default **Closest build** setting compares individual talent ranks against eight builds. Use `/rek mage rotation closest` to re-enable it. Use `/rek mage rotation auto` to restore the usual class selectors. A manually selected priority keeps precedence.
+- **Autopilot** shows the next spell. **Self-pilot** shows the filler and the Arcane Blast target, which turns green when reached. Switch outside combat with `/rek mage pilot on` or `off`. Pick a side for Arcane Blast and optionally show Evocation and mana items.
+- **Adaptive** is for Arcane Fire. Both Arcane builds can use Self-pilot. Check support with `/rek mage mana` and the time estimate with `/rek mage adaptive status`. With Judgement of Wisdom, fights **under** 150 seconds skip Evocation. At 60 seconds remaining it stops contributing to the budget. Its low-mana alert disappears at 25 seconds. The boss window includes your kill time, Arcane Power rules and AoE controls.
+- **AoE** defaults to four nearby enemies, five seconds for the tank and a 75% threat limit. Choose `/rek mage aoe above`, `replace` or `word`. Rank 1 also accounts for the cost of the full spell. Clearcasting can show Flamestrike on Onyxia and Council of Thorns. Elder Tangleclaw starts with the extra icon off.
+- **Practice** opens with `/rek mage practice` outside combat. Choose a rotation, duration, Endless or Trial of the Archmage. Press your keys or click a spell. The simulation uses the same rotation, spell queue, casting, mana and proc rules. Spell and score sounds have separate switches. Real combat closes Practice. The general Rekili training center remains at `/rek trainer`.
+- **Waterboy** can put water into an open group trade. You confirm the trade yourself. Use `/rek mage water off` to opt out.
+
+[All settings and commands in the original guide](src/Rekili_JasnahMage/FrontierMage-3.2.1-README.txt) · [Russian guide](docs/jasnah-mage-ru.md)
+
+#### Choosing the Rekili panel
+
+`/rek mage panel rekili` selects Rekili's native tracker and settings. `/rek mage panel frontier` selects the embedded panel. Apply a panel change with `/reload`. The two views keep their own settings and history. The embedded panel uses the original English labels. Explicitly pinned non-Jasnah priorities stay on the native display.
+
+On the native panel use `/rek mage frontier off` for standard priorities and `/rek mage frontier on` for the Rekili Frontier priorities. Select the closest build with `/rek mage rotation closest`. The priority editor, custom bindings, review, water settings and class trackers are described in the [native guide](docs/jasnah-mage-ru.md#панель-rekili). The native `/rek mage practice` shortcut opens the general free training round.
+
+#### Native Mage priorities and review
 
 The bundled `Rekili_JasnahMage` module contains our [Frost](https://www.wowhead.com/forever/guide/classes/mage/frost/rotation-cooldowns-pve-dps) and [Arcane Fire](https://www.wowhead.com/forever/guide/classes/mage/arcane/rotation-cooldowns-pve-dps) priorities, plus the Pure Arcane and Fire packs. In `/rekili` → `Priorities`, look for packs named `Jasnah …`.
 
@@ -97,6 +127,10 @@ Edit `src/Rekili_JasnahMage/Priorities.lua` to change the recommendations. When 
 Run `make bootstrap` once. On macOS, run `MACOSX_DEPLOYMENT_TARGET="$(sw_vers -productVersion | cut -d. -f1-2)" make bootstrap`.
 
 Run `scripts/busted_lj.sh tests/Forever/jasnah_{mage,missiles,review}_spec.lua` to test the custom priorities, channel cue and boss review. `make package-check` builds and verifies the installable ZIP.
+
+Run `scripts/test_frontier321.sh <zip>` for the embedded Mage panel and Practice scenarios. `scripts/test_wow_ui_sim.sh <zip>` exercises the native Rekili panel and Priest openers.
+
+### Shadow Priest
 
 For Shadow Priest, select `Shadow (Wowhead)` in `/rekili` → `Priorities` for the single-target and AoE openers. Enable **Recommend Target Swaps** to see Shadow Word: Pain recommendations for secondary targets after the second Mind Blast. [Wowhead rotation guide](https://www.wowhead.com/forever/guide/classes/priest/shadow/rotation-cooldowns-pve-dps)
 
@@ -180,6 +214,8 @@ See [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Credits
 Rekili derives from [Hekili Forever](https://github.com/zmsl/hekili) by defzach, based on the original work by Hekili and its maintainers (https://github.com/Hekili/hekili). Defzach published Hekili Forever with the original author's explicit permission. Bundled libraries and translated priorities retain [their own licences](src/Rekili/Libs/CREDITS.md).
+
+Jasnah Mage includes an adaptation of the supplied Frontier Mage 3.2.1 source, including its original Practice simulation. The [range-check lists](src/Rekili_JasnahMage/LibRangeCheck-NOTICE.txt) and [boss identifiers](src/Rekili_JasnahMage/FrontierMage-ClassicDB-NOTICE.txt) retain the supplied notices.
 
 ## Licence
 [GNU General Public License version 3 or later](LICENSE). Modified for WoW Forever by defzach from October 2026. Modified for Rekili by bondiano in December 2026.

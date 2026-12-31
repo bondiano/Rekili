@@ -7,7 +7,7 @@ local Packs = ns.PackOptions
 local packControl = Packs.control
 local MenuIcon, MenuTag = ns.MenuIcon, ns.MenuTag
 local Status, scripts = Rekili.Engine.Output.status, Rekili.Scripts
-local format, wipe = string.format, table.wipe
+local format = string.format
 local BlizzBlue = "|cFF00B4FF"
 
 -- A resource key's name as the client shows it: its power token's global string ("RAGE": "Rage", "COMBO_POINTS"), a
@@ -304,26 +304,27 @@ function Packs.Source( pack, data )
                     local p = rawget( Rekili.DB.profile.packs, pack )
                     local profile = ( p.profile or "" ):gsub( '"', '' )
 
-                    local result, warnings, hasAction = Rekili:ImportSimcAPL( nil, nil, profile )
+                    local result, warnings, hasAction = Rekili:ImportSimcAPL( nil, nil, profile, pack )
                     if not hasAction then
                         p.warnings = L["No action lists were imported from this profile."]
                         return
                     end
 
-                    wipe( p.lists )
-                    p.rotationChanges, p.rotationEmpty = nil, nil
-
-                    for k, v in pairs( result ) do
-                        p.lists[ k ] = v
-                    end
-
                     p.warnings = warnings
+                    local old = rawget( p.lists, packControl.listName )
+                    local selected = old and old[ tonumber( packControl.actionID ) ]
+                    if not ns.RotationEditor.Reimport( pack, result ) then return end
                     p.date = tonumber( date("%Y%m%d.%H%M%S") )
 
                     if not p.lists[ packControl.listName ] then packControl.listName = "default" end
 
-                    local id = tonumber( packControl.actionID )
-                    if not p.lists[ packControl.listName ][ id ] then packControl.actionID = "zzzzzzzzzz" end
+                    local rows = p.lists[ packControl.listName ]
+                    if selected then
+                        for i, row in ipairs( rows ) do
+                            if row == selected then packControl.actionID = format( "%04d", i ) break end
+                        end
+                    end
+                    if not rows[ tonumber( packControl.actionID ) ] then packControl.actionID = "zzzzzzzzzz" end
 
                     Rekili:LoadScripts()
                     Rekili:ReviewPacks() -- the new lists and entries active now, not when the options close

@@ -99,8 +99,14 @@ return {
     -- settings (rule 25).
     extra = {
         { first = true, line = "barkskin,if=health.known&health.pct<=settings.barkskin_health" },
+        -- The original five-target and fully dotted four-target branches remain available.
+        {
+            before = "hurricane",
+            line = "hurricane,if=settings.finish_hurricane&active_enemies=4&fight_remains_known&fight_remains<=12",
+        },
     },
     settings = {
         barkskin_health = { default = 50, desc = "player health threshold, percent" },
+        finish_hurricane = { default = false, desc = "finish four enemies with Hurricane" },
     },
 }

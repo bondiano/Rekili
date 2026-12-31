@@ -193,6 +193,10 @@ function addon.DescribeDecision(out, options)
     local count = stacks and ((estimated and "~" or "") .. stacks) or "?"
     local format = T("%s · Arcane Blast %s/%d (%s s)", "%s · Чародейская вспышка %s/%d (%s с)")
     core:Print(string.format(format, name, count, options.cap, left))
+    local pack = addon.ByName[core:GetActivePack()]
+    if pack and pack.spec == "arcane" then
+        core:Print(core:ArcaneBlastGuide())
+    end
     local timers = {}
     for _, id in ipairs({ 2136, 1326079, 12042, 12043 }) do
         local known = F.KnownSpellID(id) or id
@@ -235,7 +239,7 @@ local function cooldowns(now, mana, capacity, limit, phase, cues, profile)
             image = F.C_Spell.GetSpellTexture(id)
             learned = F.IsPlayerSpell(F.KnownSpellID(id) or id)
             if id == 12051 then
-                ready = mana and mana <= addon.EvocationCutoff(spec, capacity)
+                ready = mana and mana <= addon.EvocationCutoff(spec, capacity) and addon.ShowEvocation()
             elseif pure and (id == 12042 or id == 12043) then
                 ready = cdLeft(F.KnownSpellID(1326079) or 1326079, now) == 0
             elseif id == 12042 then
@@ -243,7 +247,8 @@ local function cooldowns(now, mana, capacity, limit, phase, cues, profile)
             elseif id == 11129 then
                 ready = current and current >= 5
             elseif id == 12472 then
-                ready = cdLeft(F.KnownSpellID(120) or 120, now) >= (phase == "ready" and 5 or 7)
+                ready = cdLeft(F.KnownSpellID(120) or 120, now)
+                    >= (not addon.Options().frontier and phase == "ready" and 5 or 7)
             end
         elseif i == #list + 1 then
             local item
@@ -322,18 +327,100 @@ local function fallback(phase, unknown, now, pack)
         or usable(116, "frost")
 end
 
-local native, review, nextTick
+local native, review, nextTick, pilot
 local function clearNative()
     if native then
         native:Hide()
+    end
+    if pilot then
+        pilot:Hide()
     end
     if addon.DrawPrimaryThreat then
         addon.DrawPrimaryThreat(nil)
     end
 end
 
+local fillers = { fireball = 133, scorch = 2948, blast = 400574, frostbolt = 116 }
+local function numberOn(icon, size, role)
+    local label = ui.text(icon, role, "", 0, 0, size, size, "CENTER")
+    label:SetShadowOffset(1, -2)
+    label:SetShadowColor(0, 0, 0, 1)
+    return label
+end
+
+local function paintPilot(d, now)
+    local anchor = d.Buttons[1] or d
+    if not pilot then
+        pilot = F.CreateFrame("Frame", "RekiliMagePlan", d)
+        pilot:SetSize(116, 56)
+        pilot.fill, pilot.blast = badge(pilot, 56), badge(pilot, 56)
+        pilot.fill:SetPoint("LEFT")
+        pilot.blast:SetPoint("RIGHT")
+        pilot.blast.pic:SetTexture(F.C_Spell.GetSpellTexture(400574) or classIcon)
+        pilot.count = numberOn(pilot.blast, 56, "hero")
+    end
+    if pilot.anchor ~= anchor then
+        pilot.anchor = anchor
+        pilot:ClearAllPoints()
+        pilot:SetPoint("LEFT", anchor, "LEFT")
+    end
+    local size = anchor:GetWidth()
+    if size and size > 0 then
+        pilot:SetScale(size / 56 * anchor:GetEffectiveScale() / d:GetEffectiveScale())
+    end
+    local plan = addon.RotationPlan()
+    local cap, filler = plan.cap, plan.burn and "blast" or plan.filler
+    if
+        not plan.remaining
+        and not plan.burn
+        and plan.failsafe
+        and addon.fighting
+        and core:GetActivePack() == addon.arcaneFireName
+    then
+        local mana = addon.Mana()
+        if
+            mana
+            and mana < 40
+            and (not F.IsPlayerSpell(12051) or cdLeft(12051, now) > 0)
+            and not F.ObservedAura("player", 12536, false, now)
+            and not F.ObservedAura("player", 29166, false, now)
+            and not F.ObservedAura("player", 1293537, true, now)
+        then
+            cap, filler = min(2, cap), "fireball"
+        end
+    end
+    local have = stack(400573, false, now)
+    local done = have ~= nil and have >= cap
+    if pilot.filler ~= filler then
+        pilot.filler = filler
+        pilot.fill.pic:SetTexture(F.C_Spell.GetSpellTexture(fillers[filler]) or classIcon)
+    end
+    if pilot.cap ~= cap or pilot.done ~= done then
+        pilot.cap, pilot.done = cap, done
+        pilot.count:SetText(cap)
+        pilot.count:SetTextColor(unpack(done and green or ink.text))
+    end
+    pilot:Show()
+end
+
 -- Primary owns the recommendation, next action, crystals and resource meter.
 -- Attach only contextual cues. Never subscribe again or resize that display.
+local function aoeWord(parent, anchor)
+    local word = ui.text(parent, "number", "AoE", 0, 0, 84, 20, "CENTER")
+    word:ClearAllPoints()
+    word:SetPoint("CENTER", anchor, "CENTER")
+    word:SetShadowOffset(1, -1)
+    word:SetShadowColor(0, 0, 0, 1)
+    word:SetTextColor(unpack(red))
+    return word
+end
+
+function core:JasnahVisibleAoE()
+    if native and native.aoe:IsVisible() then
+        return native.aoePhase, native.aoeSpec
+    end
+end
+
 local function buildNative(d)
     native = F.CreateFrame("Frame", "RekiliMageHints", d)
     native:SetSize(30, 30)
@@ -342,6 +429,15 @@ local function buildNative(d)
         native.cds[i] = badge(native, 22)
     end
     native.phase = rect(native, "OVERLAY", green)
+    native.aoe = F.CreateFrame("Frame", nil, native)
+    native.aoe:SetSize(84, 20)
+    native.aoe.word = aoeWord(native.aoe, native.aoe)
+    native.area = badge(native, 36)
+    native.area:SetPoint("BOTTOM", native.aoe, "TOP", 0, 1)
+    native.area.rank = numberOn(native.area, 36, "label")
+    native.area.rank:SetText("R1") -- l10n: verbatim
+    native.area:Hide()
+    native.aoe:Hide()
     native.stock = ui.text(native, "small", "", 0, 0, 92, 18, "RIGHT")
     native.stock:ClearAllPoints()
     native.stock:SetPoint("RIGHT", native, "RIGHT")
@@ -350,6 +446,9 @@ local function buildNative(d)
     native:Hide()
 end
 local function activeHints()
+    if (core.JasnahOwnsDisplay and core.JasnahOwnsDisplay()) or addon.SelfPilot() then
+        return
+    end
     local pack = addon.ByName[core:GetActivePack()]
     if pack and addon.Character().display.hints then
         local opts = addon.Options()
@@ -360,7 +459,8 @@ local function activeHints()
 end
 
 function core:PaintMageCue(d, out, now)
-    if not d then
+    if not d or (core.JasnahOwnsDisplay and core.JasnahOwnsDisplay()) then
+        addon.PaintMageStyle(nil)
         clearNative()
         return
     end
@@ -368,6 +468,24 @@ function core:PaintMageCue(d, out, now)
         return
     end
     nextTick = now + 0.075
+    if addon.SelfPilot() and not d.editModePreview and not d.demoAlpha then
+        addon.PaintMageStyle(nil)
+        if native and native:IsShown() then
+            clearNative()
+        end
+        if core.Pause or not d.Active or d.alpha == 0 then
+            if pilot then
+                pilot:Hide()
+            end
+        else
+            paintPilot(d, now)
+        end
+        return
+    end
+    if pilot then
+        pilot:Hide()
+    end
+    addon.PaintMageStyle(d)
     local pack, opts = activeHints()
     if not pack or core.Pause or d.editModePreview or d.demoAlpha or not d.Active or d.alpha == 0 then
         if native and native:IsShown() then
@@ -398,16 +516,47 @@ function core:PaintMageCue(d, out, now)
         native.phase:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, 3)
         native.phase:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", 0, 3)
         native.phase:SetHeight(3)
+        native.aoe:ClearAllPoints()
+        native.aoe:SetPoint("BOTTOM", anchor, "TOP", 0, 2)
     end
     native:Show()
     local phase, _, _, unknown = addon.TargetStatus()
     local color = colors[phase]
-    native.phase:SetShown(first ~= nil and color ~= nil)
-    if first and color then
-        native.phase:SetColorTexture(unpack(color))
-        native.phase:SetAlpha(0.82 + 0.18 * math.sin(now * 6))
+    local visible = first ~= nil and color ~= nil
+    native.phase:SetShown(visible and not opts.frontier)
+    native.aoe:SetShown(visible and opts.frontier)
+    local areaSpell = visible and opts.frontier and opts.aoeDisplay == "above" and addon.AoESpell()
+    native.area:SetShown(areaSpell and true or false)
+    if opts.frontier then
+        local action = first and out.recs[1].actionName
+        if areaSpell then
+            local icon = native.area
+            icon.pic:SetTexture(F.C_Spell.GetSpellTexture(core.Class.abilities[areaSpell].id) or classIcon)
+            icon.edge:SetColorTexture(unpack(color))
+            icon.rank:SetShown(areaSpell == "arcane_explosion_rank1")
+            icon:SetAlpha(phase == "lead" and 0.5 or 1)
+            addon.DrawPrimaryThreat(icon)
+        elseif
+            visible
+            and opts.aoeDisplay == "replace"
+            and (action == "arcane_explosion" or action == "arcane_explosion_rank1" or action == "flamestrike")
+        then
+            addon.DrawPrimaryThreat(first, fallback(phase, unknown, now, pack))
+        else
+            addon.DrawPrimaryThreat(nil)
+        end
+        if visible then
+            native.aoePhase, native.aoeSpec = phase, pack.spec
+            native.aoe.word:SetTextColor(unpack(color))
+            addon.DrawAoEThreat(native.aoe, aoeWord)
+        end
+    else
+        if visible then
+            native.phase:SetColorTexture(unpack(color))
+            native.phase:SetAlpha(0.82 + 0.18 * math.sin(now * 6))
+        end
+        addon.DrawPrimaryThreat(first, fallback(phase, unknown, now, pack))
     end
-    addon.DrawPrimaryThreat(first, fallback(phase, unknown, now, pack))
     if (native.due or 0) > now then
         return
     end
@@ -425,7 +574,7 @@ function core:PaintMageCue(d, out, now)
         native.stock:Hide()
     end
     if opts.frontier and cfg.cooldowns and addon.fighting and first then
-        cooldowns(now, mana, capacity, opts.cap, phase, native, pack)
+        cooldowns(now, mana, capacity, addon.RotationPlan().cap, phase, native, pack)
     else
         for _, f in ipairs(native.cds) do
             f:Hide()
@@ -434,6 +583,7 @@ function core:PaintMageCue(d, out, now)
 end
 
 function addon.RefreshHUD()
+    addon.RefreshAppearance()
     nextTick = nil
     clearNative()
     local primary = core.DisplayPool and core.DisplayPool.Primary

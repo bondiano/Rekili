@@ -5,6 +5,7 @@ usage: vendor_libs.py --check  [--root DIR] [--lock FILE]
        vendor_libs.py --tagged [--root DIR] [--lock FILE]
        vendor_libs.py --update [--root DIR] [--lock FILE] [--only NAME [--tag TAG]]
        vendor_libs.py --latest [--root DIR]
+       vendor_libs.py --forever [--root DIR]
 
 The lock (vendor.lock, JSON) lists libraries: name, repository (a URL, or a path relative to the root), path (the folder
 in this tree and in the repository), tag ("untagged" before the first one), sha (the tag's commit) and digest ("sha256:"
@@ -26,6 +27,9 @@ like a version (v or V, then a digit) makes --latest and --update refuse: it is 
   4. that tag's commit is the lock's sha;
   5. the git tree of <path> in HEAD is the tree of <path> in that tag;
   6. the lock and the folder have no uncommitted, untracked, ignored or index-hidden change.
+
+--forever verifies the exact pins and Git trees against the current Hekili Forever branch.
+This independent check cannot establish which tags exist in the standalone repositories.
 
 --update takes the newest tag (or --tag) into the working tree and the lock, and commits nothing. Before it chooses, the
 lock's tag must be upstream at the lock's sha. It refuses an invalid or older tag, a folder that differs from the lock's
@@ -50,6 +54,7 @@ NAME = re.compile(r"[A-Za-z0-9_-]+\Z")
 ENTRY = re.compile(r"[A-Za-z0-9._ +/-]+\Z")
 MINOR = re.compile(r'^local MAJOR, MINOR = "[^"]*", *([0-9]+)', re.M)
 REDIRECTS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_NAMESPACE")
+FOREVER_REPO = "https://github.com/zmsl/hekili.git"
 
 
 class Refused(Exception):
@@ -235,15 +240,36 @@ def latest_entry(e, root, head, tmp):
     if e["tag"] != newest:
         raise Refused("%s is at %s, the newest is %s" % (e["name"], e["tag"], newest))
     theirs = git("rev-parse", "--verify", "%s:%s" % (tags[newest], e["path"]), cwd=tmp)
+    check_release_tree(e, root, head, theirs, newest)
+    print("ok: %s is at the newest tag (%s)" % (e["name"], newest))
+
+
+def check_release_tree(e, root, head, theirs, source):
     if git("rev-parse", "--verify", "%s:./%s" % (head, e["path"]), cwd=root) != theirs:
-        raise Refused("%s: %s in HEAD differs from the tree of %s" % (e["name"], e["path"], newest))
+        raise Refused("%s: %s in HEAD differs from the tree of %s" % (e["name"], e["path"], source))
     paths = ("--", "vendor.lock", e["path"])
     changed = git("status", "--porcelain", "--untracked-files=all", "--ignored", *paths, cwd=root)
     hidden = re.findall(rb"^[^H].*", git("ls-files", "-v", *paths, cwd=root), re.M)  # what status was told to skip
     if changed or hidden:
         shown = (changed.splitlines() + hidden)[:5]
         raise Refused("%s: an uncommitted, untracked, ignored or hidden change: %r" % (e["name"], shown))
-    print("ok: %s is at the newest tag (%s)" % (e["name"], newest))
+
+
+def check_forever(root, head, entries):
+    with tempfile.TemporaryDirectory() as tmp:
+        git("init", "-q", cwd=tmp)
+        git("fetch", "-q", "--depth=1", "--no-tags", "--", FOREVER_REPO, "refs/heads/forever", cwd=tmp)
+        ref = git("rev-parse", "--verify", "FETCH_HEAD^{commit}", cwd=tmp).decode().strip()
+        upstream = parse_lock(git("cat-file", "blob", ref + ":vendor.lock", cwd=tmp))["libraries"]
+        for e in entries:
+            check_name(e)
+            check_tagged(e)
+            if [lib for lib in upstream if lib["name"] == e["name"]] != [e]:
+                raise Refused("%s: pin differs from Hekili Forever %s" % (e["name"], ref))
+            check_folder(e, root)
+            tree = git("rev-parse", "--verify", "%s:%s" % (ref, e["path"]), cwd=tmp)
+            check_release_tree(e, root, head, tree, ref)
+            print("ok: %s pin and tree %s match Hekili Forever %s" % (e["name"], tree.decode().strip(), ref))
 
 
 def update_entry(e, root, tag, tmp):
@@ -303,7 +329,7 @@ def fail(x):
 
 def run(a):
     path = a.lock or os.path.join(a.root, "vendor.lock")
-    if a.latest:
+    if a.latest or a.forever:
         head = git("rev-parse", "--verify", "HEAD^{commit}", cwd=a.root).decode().strip()
         lock = parse_lock(git("cat-file", "blob", head + ":./vendor.lock", cwd=a.root))
     else:
@@ -312,6 +338,9 @@ def run(a):
     entries = [e for e in lock["libraries"] if a.only is None or e.get("name") == a.only]
     if not entries:
         raise Refused("%r is not in the lock" % a.only)
+    if a.forever:
+        check_forever(a.root, head, entries)
+        return 0
     before, bad = json.dumps(lock), 0
     for e in entries:
         try:
@@ -338,7 +367,7 @@ def run(a):
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     mode = ap.add_mutually_exclusive_group(required=True)
-    for m in ("check", "update", "tagged", "latest"):
+    for m in ("check", "update", "tagged", "latest", "forever"):
         mode.add_argument("--" + m, action="store_true")
     ap.add_argument("--root", default=".")
     ap.add_argument("--lock")
@@ -349,8 +378,8 @@ def main(argv):
         ap.error("--only goes with --update: a check looks at every entry")
     if a.tag is not None and a.only is None:
         ap.error("--tag goes with --update --only NAME")
-    if a.lock is not None and a.latest:
-        ap.error("--latest reads vendor.lock in HEAD")
+    if a.lock is not None and (a.latest or a.forever):
+        ap.error("--latest and --forever read vendor.lock in HEAD")
     try:
         return run(a)
     except Exception as x:

@@ -66,6 +66,10 @@ return {
     -- per-spec setting, shown in the Defensives display only while the player's health is read (rule 23). The
     -- Healthstone and healing potion lines come from the shared settings (rule 25).
     extra = {
+        {
+            before = "mind_blast",
+            line = "shadow_word_pain,other_target=1,cycle_aura=shadow_word_pain,if=active_enemies>1&active_dot.shadow_word_pain<settings.pain_targets",
+        },
         { first = true, line = "power_word_shield,if=health.known&health.pct<=settings.power_word_shield_health" },
         -- owner L1808: Desperate Prayer, Dwarf priests only (its `known`), 40% (the review's proposal)
         { first = true, line = "desperate_prayer,if=health.known&health.pct<=settings.desperate_prayer_health" },
@@ -105,6 +109,7 @@ return {
         },
     },
     settings = {
+        pain_targets = { default = 3, desc = "maximum simultaneous Shadow Word: Pain targets" },
         -- owner 2026-12-12 (L2234, MP): registered by hand in Priest.lua, off by default (the extra and seqSwap lines read them)
         use_vampiric_embrace = { default = false, desc = "Shadow recommends Vampiric Embrace, set by the player" },
         inner_focus_starshards = { default = false, desc = "Inner Focus goes with Starshards, set by the player" },

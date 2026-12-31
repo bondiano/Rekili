@@ -95,6 +95,13 @@ return {
             first = true,
             line = "death_coil_defensive,if=health.known&health.pct<=settings.death_coil_defensive_health",
         },
+        -- After the single-target DoT list, before cooldowns. Only extend the
+        -- original Immolate window when the remaining lifetime is measured.
+        {
+            before = "call_action_list",
+            last = true,
+            line = "immolate,focus=2,if=active_enemies=1&target.ttd_known&target.time_to_die>8&target.time_to_die<=debuff.immolate.duration&!debuff.immolate.up",
+        },
         { before = "life_tap", last = true, line = "shadow_bolt" }, -- the filler (header)
     },
     guard = {

@@ -17,6 +17,8 @@ local function pull(world, pack)
     })
     assert.are.same({}, H.loadErrors)
     assert.are.same({}, H.errors)
+    -- Exercise the opt-in automatic rules, including recovery after a successful hit.
+    assert(module.SetOption("manualSchools", false))
     H.world, H.ctl.combat = world, true
     H.Fire("PLAYER_REGEN_DISABLED")
     map.platesShown(H.ctl, true)
@@ -86,6 +88,34 @@ describe("Jasnah mage targets", function()
         H.Fire("ZONE_CHANGED_NEW_AREA")
         assert.is_false(addon.SchoolOff("frost"))
         assert.are.same({}, H.errors)
+    end)
+
+    it("uses only explicit school rules in manual mode, including area counts", function()
+        local H, addon, state = pull("A")
+        selectNPC(H, 12457, 1)
+        assert.equals(2, state.spell_targets.arcane_explosion)
+        H.Rekili:CmdLine("mage schools manual")
+        H.ctl.resistance[2], H.ctl.resistance[6] = 100, 25
+        H.ctl.now = H.ctl.now + 0.6
+        map.count(H)
+        assert.is_nil(addon.SchoolReason("arcane"))
+        assert.is_nil(addon.ResistanceReason("fire"))
+        assert.equals(3, state.spell_targets.arcane_explosion)
+        cast(H, "frostbolt")
+        H.Fire("UNIT_COMBAT", "target", "IMMUNE", "", 0, 16)
+        assert.is_nil(addon.SchoolReason("frost"))
+        assert.is_true(addon.SetSchool("arcane", "immune"))
+        assert.is_true(addon.SetSchool("fire", "resist"))
+        assert.is_true(addon.SetSchool("frost", "off"))
+        map.count(H)
+        assert.equals(2, state.spell_targets.arcane_explosion)
+        assert.equals("manual resistance", addon.ResistanceReason("fire"))
+        assert.is_true(state.mage_frost_immune)
+        H.Rekili:CmdLine("mage schools auto")
+        assert.is_false(addon.Options().manualSchools)
+        assert.equals(12457, addon.TargetNPC())
+        assert.is_true(addon.SetSchool(nil, "clear"))
+        assert.equals("ClassicDB", addon.SchoolReason("fire"))
     end)
 
     it("requires matching damage, skips control and resists, and forgets a boss phase after ten seconds", function()
@@ -284,12 +314,33 @@ describe("Jasnah mage targets", function()
         assert.is_false(overlay.hidden)
         assert.are.equal(allocated, created)
         assert.is_nil(addon.DrawThreat)
+        local labels = 0
+        local function paint(_, anchor)
+            assert.equals(one, anchor)
+            labels = labels + 1
+        end
+        local previous = #values
+        addon.DrawAoEThreat(one, paint)
+        assert.equals(1, labels)
+        assert.equals(previous + 1, #values)
+        assert.is_true(rawequal(map.SECRET, values[#values][2]))
+        local alarm = values[#values][1]
+        H.ctl.threatPercent.nameplate1 = 50
+        map.count(H)
+        addon.DrawAoEThreat(one, paint)
+        assert.is_true(alarm.hidden)
+        H.ctl.threatPercent.nameplate1 = map.SECRET
+        map.count(H)
+        addon.DrawAoEThreat(one, paint)
+        assert.equals(1, labels)
+        assert.is_false(alarm.hidden)
         assert.are.same({}, H.errors)
     end)
 
-    it("counts arcane immunity for Explosion only and suppresses Scorch AoE in Frontier", function()
+    it("counts nearby enemies independent of immunity but respects No Arcane and Scorch AoE", function()
         for pack, expected in pairs({
-            ["Jasnah Arcane/Pyroblast 32/16/3"] = 2,
+            ["Jasnah Arcane/Pyroblast 32/16/3"] = 0,
+            ["Jasnah Fireball/Arcane 16/32/3"] = 0,
             ["Jasnah Frostfire"] = 3,
             ["Jasnah Frost 18/0/33"] = 3,
             ["Jasnah Scorch AoE 17/31/3"] = 0,
@@ -300,7 +351,10 @@ describe("Jasnah mage targets", function()
             assert.is_true(addon.SetOption("smartAoe", true))
             selectNPC(H, 12457, 1)
             local _, count = addon.TargetStatus()
-            assert.are.equal(expected, count, pack)
+            assert.equals(pack:find("Scorch AoE", 1, true) and 0 or 3, count, pack)
+            assert(addon.SetSchool("arcane", "off"))
+            map.count(H)
+            assert.equals(expected, select(2, addon.TargetStatus()), pack)
             assert.are.same({}, H.errors)
         end
     end)

@@ -262,6 +262,10 @@ I.OnBuild(function(def)
             if samples then
                 samples[j] =
                     { serial = -1, unknown = -1, harmful = false, instance = 0, expires = 0, count = 0, since = 0 }
+                if u == 2 then
+                    local row = samples[j]
+                    row.ownSerial, row.ownExpires, row.ownUnknown, row.ownSeen = -1, 0, -1, false
+                end
             end
         end
         found[u], seen[u], upD[u] = f, s, ud
@@ -385,6 +389,16 @@ local function walk(api, u, unit, t)
                 local exp, apps = Plain(api, data.expirationTime), Plain(api, data.applications)
                 if samples then
                     local row = samples[j]
+                    -- A coaching sample must belong to this caster. Keep it
+                    -- separate from the shared aura used by prediction.
+                    if u == 2 and harmful then
+                        local source = Plain(api, data.sourceUnit)
+                        if source == "player" and type(exp) == "number" and exp > t then
+                            row.ownSerial, row.ownExpires, row.ownSeen = serial, exp, true
+                        elseif not source or source == "player" then
+                            row.ownUnknown = serial
+                        end
+                    end
                     local instance = Plain(api, data.auraInstanceID)
                     instance = type(instance) == "number" and instance > 0 and instance or nil
                     if instance and row.instance and row.instance > 0 and row.instance ~= instance then
@@ -476,6 +490,25 @@ local function walk(api, u, unit, t)
     return complete
 end
 I.WalkAuras = walk
+
+-- Require an observed application on this target in this fight before
+-- interpreting a subsequent complete, empty walk as an observed loss.
+function I.ObservedPersonalDebuff(spellID, now)
+    local j = I.built and I.auras.bySpell[spellID]
+    local samples = observed[2]
+    local row = j and samples[j]
+    if not row or not row.ownSeen or row.ownUnknown == samples.serial then
+        return nil
+    end
+    if row.ownSerial == samples.serial then
+        if row.ownExpires > now then
+            return true, 1, row.ownExpires
+        end
+    elseif targetPlain then
+        return false
+    end
+    return nil
+end
 
 -- A readable stack count wins even if a later aura stops the walk. Conversely, the
 -- client can reveal an aura and its expiry while hiding just its applications.
@@ -1116,6 +1149,7 @@ S.On("PLAYER_TARGET_CHANGED", nil, function(_, t)
     end
     for j = 1, I.auras.nAura do
         local k = I.AURA_UNIT + j
+        observed[2][j].ownSeen = false
         if I.auras.obj[j].personal then
             local samples = observed[2]
             samples[j].serial, samples[j].unknown, seen[2][j] = -1, samples.serial, false
@@ -1130,6 +1164,11 @@ S.On("PLAYER_TARGET_CHANGED", nil, function(_, t)
 end)
 
 S.On("PLAYER_REGEN_DISABLED", nil, function()
+    if I.built and I.auras.n >= 2 then
+        for j = 1, I.auras.nAura do
+            observed[2][j].ownSeen = false
+        end
+    end
     for k in pairs(facts) do
         closeRecord(k) -- out of combat the walk answered
         I.Reset(P, k)

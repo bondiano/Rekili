@@ -148,14 +148,14 @@ end
 local blockValues = {}
 local inTable = {}
 
-local function blockHelper( ... )
+local function blockHelper( _, ... )
     local n = select( "#", ... )
     twipe( inTable )
 
     for i = 1, n do
         local val = select( i, ... )
 
-        if val > 0 and val >= state.delayMin and not inTable[ val ] then
+        if type( val ) == "number" and val > 0 and val >= state.delayMin and not inTable[ val ] then
             blockValues[ #blockValues + 1 ] = val
             inTable[ val ] = true
         end
@@ -177,7 +177,7 @@ local function tuneMin( scriptID )
 
         if script.Recheck then
             if #blockValues > 0 then twipe( blockValues ) end
-            blockHelper( script.Recheck() )
+            scripts.RunRecheck( script, script.Recheck, blockHelper )
 
             if Rekili.ActiveDebug then Rekili:Debug( " - blocking script did not immediately block; will attempt to tune it." ) end
             for i, check in ipairs( blockValues ) do
@@ -498,7 +498,10 @@ function Rekili:CheckChannel( ability, prio )
         local act = state.this_action
         state.this_action = channel
         local val = state.safebool( modifiers.interrupt_global() ) and not modifiers.interrupt_if
-            and not ( modifiers.interrupt and state.safebool( modifiers.interrupt() ) )
+        if val and modifiers.interrupt then
+            local interrupt, failed = modifiers.interrupt()
+            val = not failed and not state.safebool( interrupt )
+        end
         state.this_action = act
         if val then
             if self.ActiveDebug then self:Debug( "CC: %s's interrupt_global is true; break it.", channel ) end
@@ -648,13 +651,25 @@ local Timer = {
 }
 
 
+-- Bag contents are stable only until the engine gives control back to the client.
+-- A fresh serial also separates synchronous Updates at the same client time.
+local bagScan = ns.bagScan
+local scanSerial = 0
+local function beginBagScan()
+    scanSerial = scanSerial + 1
+    -- Synchronous debug snapshots read live and can abort outside the driver's error handler.
+    bagScan.current = not Rekili.ActiveDebug and scanSerial
+end
+
 do
     local function DoYield( self, msg, time, force )
         if not coroutine.running() then return end
         time = time or debugprofilestop()
 
         if self.maxFrameTime > 0 and time - self.activeFrameStart > self.maxFrameTime then
+            bagScan.current = false
             coroutine.yield()
+            beginBagScan()
         end
     end
 
@@ -1045,6 +1060,22 @@ local function giveUp( self, d )
     state.seqBypass = 0
 end
 
+local function beforeStackImpact()
+    local event = state.queue[ 1 ]
+    local spell = event and event.type == "PROJECTILE_IMPACT" and class.abilities[ event.action ]
+    return spell and spell.impactStack
+end
+
+-- A pack can protect a priority pick near the end of the current cast/GCD.
+-- Only the comparison changes. The slot and the simulation keep the real wait.
+local priorityWindows, busyUntil
+local function readySoon( action, wait )
+    if not action then return wait <= EARLY_EXIT and not beforeStackImpact() end
+    local window = priorityWindows and priorityWindows[ action ]
+    if window then return state.offset + wait <= busyUntil + window + 1e-6 end
+    return wait <= EARLY_EXIT
+end
+
 function Rekili:GetPredictionFromAPL( dispName, packName, listName, slot, action, wait, depth, caller )
     local specID = state.spec.id
     local spec = rawget( Rekili.Engine.settings.specs, specID )
@@ -1098,8 +1129,9 @@ function Rekili:GetPredictionFromAPL( dispName, packName, listName, slot, action
             if walkRestart then
                 break
 
-            elseif rWait <= EARLY_EXIT then -- Forever: 0.2 s and a hair (EARLY_EXIT)
-                if debug then self:Debug( "The recommended action (%s) is ready in less than 0.2s; exiting list (%s).", rAction, listName ) end
+            -- A nearby stack landing limits this walk, but it does not bar an immediate cast.
+            elseif readySoon( rAction, rWait ) then
+                if debug then self:Debug( "Within the priority window (%s at +%.3fs); exiting list (%s).", rAction, rWait, listName ) end
                 break
 
             elseif state.delayMin > state.delayMax then
@@ -1119,12 +1151,14 @@ function Rekili:GetPredictionFromAPL( dispName, packName, listName, slot, action
             Timer:Reset()
 
             local entry = list[ actID ]
+            local trace = ns.DecisionTrace and ns.DecisionTrace.slot == slot and ns.DecisionTrace
 
             if hidden and seqStartStep > 0 and actID ~= seqStartStep then -- luacheck: ignore 542 (a start list walks its one start member)
             elseif hidden or self:IsActionActive( packName, listName, actID ) then
                 -- Check for commands before checking actual actions.
                 local scriptID = scriptIDs and scriptIDs[ actID ] or ( packName .. ":" .. listName .. ":" .. actID )
                 local action = entry.action
+                if trace then trace.Note( action, "skipped" ) end
 
                 state.this_action = action
                 state.this_list = listName
@@ -1153,6 +1187,9 @@ function Rekili:GetPredictionFromAPL( dispName, packName, listName, slot, action
                         Rekili:Error( "Priority '%s' uses action '%s' ( %s - %d ) that is not found in the abilities table.", packName, action or "unknown", listName, actID )
                         invalidActionWarnings[ scriptID ] = true
                     end
+
+                elseif slot.skipAction == action then
+                    if debug then self:Debug( "The preceding slot already uses %s; skipping...", action ) end
 
                 elseif state.whitelist and not state.whitelist[ action ] and ( ability.id < -99 or ability.id > 0 ) then
                     if debug then self:Debug( "[---] %s ( %s - %d) not castable while casting a spell; skipping...", action, listName, actID ) end
@@ -1250,6 +1287,7 @@ function Rekili:GetPredictionFromAPL( dispName, packName, listName, slot, action
                     end
 
                     Timer:Track( "Ability Known, Enabled" )
+                    if trace and not known then trace.Note( action, enabled and "unlearned" or "disabled" ) end
 
                     if ability and known and enabled then
                         local script = scripts:GetScript( scriptID )
@@ -1396,7 +1434,11 @@ function Rekili:GetPredictionFromAPL( dispName, packName, listName, slot, action
                                     -- We have to determine *here* whether the ability would be used on the current target or a different target.
                                     -- other_target=1: another target only (a forced cycle, option D), never the current one.
                                     local other = state.args.other_target == 1
-                                    if ( state.args.cycle_targets == 1 or other ) and state.settings.cycle and state.active_enemies > 1 then
+                                    local targetOK, swap = true, false
+                                    if entry.target_if and entry.target_if ~= "" then
+                                        state.ClearCycle()
+                                        targetOK, swap = ns.TargetChoice( entry, ability, scriptID, other )
+                                    elseif ( state.args.cycle_targets == 1 or other ) and state.settings.cycle and state.active_enemies > 1 then
                                         -- cycle_aura=X keys the swap on X; a keyed other_target line swaps only while the
                                         -- current target holds X (SetupCycle's unforced rule), never on the current one
                                         local key = state.args.cycle_aura
@@ -1413,9 +1455,11 @@ function Rekili:GetPredictionFromAPL( dispName, packName, listName, slot, action
                                     Timer:Track("Post Cycle")
 
                                     local usable, why = state:IsUsable()
-                                    if other and not state.IsCycling( nil, true ) then usable, why = false, "another target only" end
+                                    if not targetOK then usable, why = false, "target_if" end
+                                    if other and not swap and not state.IsCycling( nil, true ) then usable, why = false, "another target only" end
 
                                     Timer:Track("Post Usable")
+                                    if trace and not usable then trace.Note( action, "unusable" ) end
 
                                     if debug then
                                         if usable then
@@ -1436,6 +1480,7 @@ function Rekili:GetPredictionFromAPL( dispName, packName, listName, slot, action
                                     if usable then
                                         local waitValue = max( 0, rWait - state:ClashOffset( rAction ) )
                                         local readyFirst = state.delay - clash < waitValue
+                                        if trace and not readyFirst then trace.Note( action, "later" ) end
 
                                         if debug then self:Debug( " - the action is %sready before the current recommendation (at +%.2f vs. +%.2f).", readyFirst and "" or "NOT ", state.delay, waitValue ) end
 
@@ -1449,6 +1494,7 @@ function Rekili:GetPredictionFromAPL( dispName, packName, listName, slot, action
                                                 local aScriptPass = channelPass and self:CheckStack()
 
                                                 Timer:Track("Post Stack")
+                                                local blocked = not channelPass and "channel" or not aScriptPass and "path"
 
                                                 if not channelPass then
                                                     if debug then self:Debug( " - this entry cannot break the channeled spell." ) end
@@ -1571,6 +1617,7 @@ function Rekili:GetPredictionFromAPL( dispName, packName, listName, slot, action
                                                 end
 
                                                 Timer:Track("Post Recheck")
+                                                if trace then trace.Note( action, aScriptPass and "priority" or blocked or "condition", entry.criteria, state.buff, state.action ) end
 
                                                 if aScriptPass then
                                                     if action == "wait" then
@@ -1733,7 +1780,7 @@ function Rekili:GetPredictionFromAPL( dispName, packName, listName, slot, action
                                                             self:Debug( "Texture shown:  %s", slot.texture )
                                                         end
 
-                                                        if state.IsCycling( nil, true ) then
+                                                        if swap or state.IsCycling( nil, true ) then
                                                             slot.indicator = "cycle"
                                                         elseif module and module.cycle then
                                                             slot.indicator = module.cycle()
@@ -1759,6 +1806,7 @@ function Rekili:GetPredictionFromAPL( dispName, packName, listName, slot, action
                 end
             else
                 if debug then self:Debug( "\nEntry #%d in list ( %s ) is not set or not enabled.  Skipping.", actID, listName ) end
+                if trace and entry then trace.Note( entry.action, "inactive" ) end
             end
 
             actID = actID + 1
@@ -1945,7 +1993,7 @@ end
 local displayRules = {
     Interrupts = { function( p ) return p.toggles.interrupts.value and p.toggles.interrupts.separate end, "Defensives" },
     Defensives = { function( p ) return p.toggles.defensives.value and p.toggles.defensives.separate end, "Cooldowns"  },
-    Cooldowns  = { function( p ) return p.toggles.cooldowns.value  and p.toggles.cooldowns.separate  end, "Primary"    },
+    Cooldowns  = { function( p ) return ( p.toggles.cooldowns.value or Rekili.Engine.burst ) and p.toggles.cooldowns.separate  end, "Primary"    },
     Primary    = { function(   ) return true                                                         end, "AOE"        },
     AOE        = { aoeDisplayRule                                                                       , "Interrupts" },
 }
@@ -2097,7 +2145,8 @@ end
 
 local lastSnapshot = {}
 
-function Rekili.Update()
+-- A preview walks only Primary, in private records, without publishing or sending window operations.
+local function update( preview )
     if not Rekili:ScriptsLoaded() then
         Rekili:LoadScripts()
         return
@@ -2117,6 +2166,7 @@ function Rekili.Update()
 
     -- A tracker-only healer still needs fresh observations, without a rotation to simulate.
     if Rekili.Engine.observerSpecID == specID and class.specs[ specID ].unsupported then
+        if preview then return end
         ns.VirtualState.Drain( GetTime() )
         -- Combat visibility and supply hints still need pull/exit updates. No pack or target scan here.
         publishStatus( specID, nil, 0 )
@@ -2140,16 +2190,15 @@ function Rekili.Update()
 
     -- VirtualState: fold what was observed since the last cycle and apply our casts through the spec, after the guards
     -- above and before any reset (docs/superpowers/specs/2026-10-14-rekili-virtualstate-design.md §5.1).
-    ns.VirtualState.Drain( GetTime() )
+    beginBagScan()
+    if not preview then ns.VirtualState.Drain( GetTime() ) end
     -- (BEAR-HEALTH-112) this update's first reset is full: a separate display walked before Primary, or with Primary
     -- hidden, reads the health and pools just drained, not the last full reset's.
     state.fullNext = true
 
     local debug = Rekili.ActiveDebug
 
-    local numTargets = Rekili:GetNumTargets( true )
-
-    publishStatus( specID, packName, numTargets )
+    if not preview then publishStatus( specID, packName, Rekili:GetNumTargets( true ) ) end
 
     -- E-D6: the resource forecast's horizon, the longest window a display in use walks: the global forecast window
     -- (Primary, AOE), or a separate display's Forecast Period (it reuses this update's first reset's forecast). No allocation.
@@ -2166,10 +2215,10 @@ function Rekili.Update()
 
     local snaps
 
-    local dispName = "Interrupts"
+    local dispName = preview and "Primary" or "Interrupts"
     state.display = dispName
 
-    for round = 1, 5 do
+    for round = 1, preview and 1 or 5 do
         local rule, nextDisplay = unpack( displayRules[ dispName ] )
         local display = rawget( settings.displays, dispName )
 
@@ -2185,12 +2234,13 @@ function Rekili.Update()
             Rekili:Debug( "*** START OF NEW DISPLAY: %s ***", dispName )
         end
 
-        local wanted = Output.Wanted( dispName )
+        local wanted = preview or Output.Wanted( dispName )
         local out = Displays[ dispName ]
 
-        if wanted and rule( settings ) and packHasLine( dispName, pack, spec, settings ) then
+        if preview or wanted and rule( settings ) and packHasLine( dispName, pack, spec, settings ) then
             -- Only the scratch set is written until Publish: every yield below leaves out.recs the last complete set.
-            local Queue = Output.Begin( dispName )
+            local Queue = preview and preview.queue or Output.Begin( dispName )
+            if not preview and dispName == "Primary" and ns.DecisionTrace then ns.DecisionTrace.Begin( Queue[ 1 ] ) end
             local numFilled = 0
 
             for i = #Stack, 1, -1 do tinsert( StackPool, tremove( Stack, i ) ) end
@@ -2198,6 +2248,17 @@ function Rekili.Update()
 
             state.system.packName = packName -- before the reset: it reads the pack's info (use_while_casting)
             state.reset( dispName )
+            if preview then
+                local n, duration = preview.targets, preview.duration
+                state.previewTargets = n
+                state.min_targets, state.max_targets = n, n
+                state.active_enemies, state.true_active_enemies = n, n
+                state.my_enemies, state.true_my_enemies = n, n
+                state.target.adds, state.target.is_dummy = n - 1, false
+                state.longest_ttd, state.shortest_ttd = duration, duration
+                state.target.real_ttd, state.target.true_ttd, state.target.time_to_die = duration, duration, nil
+                state.rangefilter = false
+            end
 
             -- Clear the stack in case we interrupted ourselves.
             wipe( InUse )
@@ -2211,12 +2272,14 @@ function Rekili.Update()
             local actualStartTime = debugprofilestop()
 
             local numRecs = display.numIcons or 3
-            if dispName == "Primary" and not debug then numRecs = Output.PrimaryDepth( numRecs ) end
+            if preview then numRecs = 3
+            elseif dispName == "Primary" and not debug then numRecs = Output.PrimaryDepth( numRecs ) end
             -- Fix 34: off-GCD picks at 0.00 can fill every icon and hide the on-GCD plan, so records continue past
             -- numIcons (at most 2 more) until they hold two on-GCD picks (the one after an on-GCD record 1 too, as in
             -- the owner's Fury snapshot); a one-icon display (Interrupts, Defensives) asks for one pick.
-            local maxRecs, onGcd = numRecs > 1 and numRecs + 2 or numRecs, 0
+            local maxRecs, onGcd = not preview and numRecs > 1 and numRecs + 2 or numRecs, 0
             local abilityOpts = Rekili:GetActiveSpecOption( "abilities" )
+            priorityWindows = class.hooks.priorityWindow and callHook( "priorityWindow", false, packName )
 
             if debug then Rekili:Debug( "Combat Timer: %.2f", state.time ); windowsSection( dispName ) end
 
@@ -2225,8 +2288,9 @@ function Rekili.Update()
 
                 local slot = Queue[ i ]
                 slot.index = i
+                if i > 1 and Queue[ i - 1 ].noRepeat then slot.skipAction = Queue[ i - 1 ].actionName end
                 state.index = i
-                state.WindowSlot( i == 1 ) -- the per-slot marks cleared; slot 1 sends its changes at now (windows design v6 §4.3, §5.1)
+                state.WindowSlot( not preview and i == 1 ) -- the per-slot marks cleared; slot 1 sends its changes at now (windows design v6 §4.3, §5.1)
                 slotRestarts = 0
 
                 if debug then Rekili:Debug( 0, "\nRECOMMENDATION #%d ( Offset: %.2f, GCD: %.2f, %s: %.2f ).\n", i, state.offset, state.cooldown.global_cooldown.remains, ( state.buff.casting.v3 == 1 and "Channeling" or "Casting" ), state.buff.casting.remains ) end
@@ -2239,6 +2303,10 @@ function Rekili.Update()
 
                 state.delay = 0
                 state:SetConstraint( 0, defaultMax )
+                if priorityWindows then
+                    -- Capture before advance rounds the cast finish up to a millisecond.
+                    busyUntil = state.offset + max( state.cooldown.global_cooldown.remains, state:QueuedCastRemains() )
+                end
 
                 local hadProj = false
 
@@ -2530,6 +2598,7 @@ function Rekili.Update()
                     Rekili:Debug( "Recommendation #%d is %s at %.2fs (%.2fs); window restarts: %d.", i, action or "NO ACTION", wait or state.delayMax, state.offset + state.delay, slotRestarts )
                 end
 
+                if preview and ( not action or state.offset + wait >= preview.duration ) then break end
                 if action then
                     numFilled = i
                     slot.time = state.offset + wait
@@ -2594,6 +2663,7 @@ function Rekili.Update()
                     slot.cost = cost
                     slot.castTime = ability.cast or 0
                     slot.busy = max( ability.gcd ~= "off" and gcdLength( action ) or 0, slot.castTime )
+                    if class.hooks.recommendation then callHook( "recommendation", slot, packName ) end
 
                     for k,v in pairs( class.resources ) do
                         slot.resources[ k ] = state[ k ].current -- the estimate: the tooltip's number
@@ -2733,6 +2803,8 @@ function Rekili.Update()
 
             state.WindowSlot( false ) -- nothing after the slot loop sends (a one-icon display's slot 1 included)
 
+            if preview then return numFilled, packName end
+
             -- After passes, the next reset must be full: a full reset rebuilds the state whatever the passes left, as
             -- it would from the main loop's end (offset > 0). shortcut: skipped when the main loop ends at offset 0 (the
             -- next reset is partial and keeps that end state, which the passes would replace); no timeline queue does.
@@ -2740,6 +2812,7 @@ function Rekili.Update()
                 if altPasses( dispName, packName, Queue, numFilled, abilityOpts ) then state.fullNext = true end
             end
 
+            if dispName == "Primary" and ns.DecisionTrace then ns.DecisionTrace.Publish( out.version + 1 ) end
             Output.Publish( dispName, numFilled )
             if dispName == "Primary" and numFilled > 0 and not debug and ns.EngineFrame.procStarted then
                 ns.EngineFrame:MeasureProc()
@@ -2777,11 +2850,34 @@ function Rekili.Update()
         end
     end
 
+    bagScan.current = false
     if snaps then
         Rekili:Print( "Snapshots saved:  " .. snaps .. "." ) -- l10n: verbatim
     end
 end
+function Rekili.Update()
+    return update()
+end
 Rekili:ProfileCPU( "ThreadedUpdate", Rekili.Update )
+
+-- Like a snapshot, interrupt a yielded walk and force the next update to start clean.
+-- Never use the published display records as the editor's scratch buffer.
+function Rekili.Engine.Preview( targets, duration )
+    if Facade.InCombatLockdown() or Rekili.ActiveDebug or not Rekili:ScriptsLoaded() or
+        not Rekili:IsValidSpec() or not state.spec.id or not Rekili:GetActivePack() then return end
+
+    local queue = { {}, {}, {} }
+    ns.EngineFrame.activeThread = nil
+    local ok, count, name = pcall( update, { queue = queue, targets = targets, duration = duration } )
+    bagScan.current, state.previewTargets = false, false
+    state.WindowSlot( false )
+    state.reset( "Primary" )
+    Rekili:ForceUpdate( "PREVIEW" )
+    if not ok then error( count ) end
+    if not count then return end
+    for i = 3, count + 1, -1 do queue[i] = nil end
+    return queue, name
+end
 
 
 local usedCPU = {}

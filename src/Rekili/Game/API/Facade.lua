@@ -41,6 +41,50 @@ local function resolve(name)
     return _G[key]
 end
 
+-- Frontier's self-contained widgets use the client's secret-aware curves and
+-- spell slots. They must receive the original values and signatures, including
+-- unreadable values. Never feed their samples to the APL or virtual state.
+-- The trade UI and Blizzard frames can appear after login.
+function Facade.FrontierClient()
+    if not rawget(_G, "CreateFont") then
+        return
+    end
+    local api = {}
+    local names = [[
+        C_AddOns C_CVar C_ClassTalents C_Container C_CurveUtil
+        C_Item C_Spell C_SpellBook C_Traits C_UnitAuras
+        CastingBarFrame CheckInteractDistance ClickTradeButton CreateColor CreateFont
+        CreateFrame CreateMacro CursorHasItem CurveConstants ERR_TRADE_COMPLETE
+        GameFontHighlightSmall GameFontNormal GetActionInfo GetActionText GetBinding
+        GetBindingAction GetBindingKey GetBuildInfo GetCVar GetCursorPosition
+        GetLocale GetMacroBody GetMacroIndexByName GetNetStats GetNumBindings
+        GetPhysicalScreenSize GetServerTime GetSpellBaseCooldown GetSpellCritChance GetTime
+        GetTradePlayerItemInfo GetTradePlayerItemLink GetUnitSpeed InCombatLockdown IsAltKeyDown
+        IsControlKeyDown IsEncounterInProgress IsInGroup IsInInstance IsInRaid
+        IsShiftKeyDown NUM_BAG_SLOTS PickupMacro PlaySound PlaySoundFile
+        PlayerCastingBarFrame StopSound TradeFrame TradeFrameTradeButton UISpecialFrames
+        UnitAffectingCombat UnitCanAttack UnitCastingInfo UnitChannelInfo UnitClass
+        UnitClassification UnitDetailedThreatSituation UnitExists UnitGUID UnitHealthPercent
+        UnitIsDeadOrGhost UnitIsUnit UnitLevel UnitName UnitPower
+        UnitPowerMax UnitPowerPercent UnitSpellHaste
+    ]]
+    for name in names:gmatch("%S+") do
+        api[name] = resolve(name)
+    end
+    return setmetatable(api, {
+        __index = function(_, name)
+            if
+                name == "TradeFrame"
+                or name == "TradeFrameTradeButton"
+                or name == "PlayerCastingBarFrame"
+                or name == "CastingBarFrame"
+            then
+                return resolve(name)
+            end
+        end,
+    })
+end
+
 local GetTime = resolve("GetTime")
 local issecretvalue = resolve("issecretvalue") or function()
     return false
@@ -168,6 +212,15 @@ local realGetSpellInfo = resolve("C_Spell.GetSpellInfo")
 local realUnitCastingInfo = resolve("UnitCastingInfo")
 local realUnitChannelInfo = resolve("UnitChannelInfo")
 local realGetSpellCharges = resolve("C_Spell.GetSpellCharges")
+
+-- Practice input and audio are local UI operations. Keep them out of
+-- game-state traces. A client can omit these helpers.
+Facade.GetCurrentKeyBoardFocus = resolve("GetCurrentKeyBoardFocus")
+Facade.IsShiftKeyDown = resolve("IsShiftKeyDown")
+Facade.IsControlKeyDown = resolve("IsControlKeyDown")
+Facade.IsAltKeyDown = resolve("IsAltKeyDown")
+Facade.PlaySound = resolve("PlaySound")
+Facade.PlaySoundFile = resolve("PlaySoundFile")
 
 -- Do not put macro bodies in the API trace. Forever action slots can return
 -- the spell ID instead of the macro index, so resolve a slot by its title.
@@ -451,6 +504,36 @@ kept("UnitPartialPower", "virtual", zero, "secret always [W PR16]; no Forever us
 
 local realUnitHealthMax = resolve("UnitHealthMax")
 
+-- Friendly triage cannot use the virtual target's synthetic 0/100 scale.
+-- Only raw, readable observations may be compared, including in combat.
+do
+    local health, incoming = resolve("UnitHealth"), resolve("UnitGetIncomingHeals")
+    local roster = resolve("GetRaidRosterInfo")
+    local function number(fn, unit)
+        if fn then
+            local ok, value = pcall(fn, unit)
+            if ok and not issecretvalue(value) and type(value) == "number" and value >= 0 then
+                return value
+            end
+        end
+    end
+    function Facade.ObservedAlly(unit)
+        local current, capacity = number(health, unit), number(realUnitHealthMax, unit)
+        if current and capacity and capacity > 0 and current <= capacity then
+            return current, capacity, number(incoming, unit)
+        end
+    end
+
+    function Facade.RaidSubgroup(index)
+        if roster then
+            local ok, _, _, group = pcall(roster, index)
+            if ok and not issecretvalue(group) and type(group) == "number" and group > 0 then
+                return group
+            end
+        end
+    end
+end
+
 -- The player's maximum as UnitHealthMax answers it: the raw read while plain, the belief's when secret. No allocation.
 local function playerHealthMax()
     if realUnitHealthMax then
@@ -642,6 +725,11 @@ hybrid(
 
 -- After the client's six: the belief's next ranged shot and the ranged hand's speed (hand 3; Engine/Sim/State.lua's
 -- reset reads them into swings.ranged_*).
+-- The display needs the last confirmed swing as well as the estimated next one.
+function Facade.SwingDeadline(hand, t)
+    return VS.Swing(hand, t).est, VS.LastSwing(hand), VS.SwingSpeed(hand, t).est
+end
+
 local function rangedTail()
     local t = now()
     return VS.Swing(3, t).est, VS.SwingSpeed(3, t).est
@@ -1079,6 +1167,21 @@ end, "plain in combat [W PR14; gate spike]; for the pet, Pet() while our summon 
 ----------------------------------------------------------------------------------------------------------------------
 -- Cooldowns [W PR4, PR11]: times secret in combat, flags plain
 
+-- Only plain, observed spell timers belong in a historical snapshot.
+-- Ignore the GCD overlay, which the journal records separately.
+function Facade.ObservedSpellCooldown(spellID)
+    local info = realGetSpellCooldown and realGetSpellCooldown(VS.KnownID(spellID))
+    if not plainTimes(info, "startTime", "duration") or issecretvalue(info.isEnabled) or info.isEnabled == false then
+        return
+    end
+    if issecretvalue(info.isOnGCD) then
+        return
+    elseif info.isOnGCD then
+        return 0
+    end
+    return info.startTime + info.duration
+end
+
 -- The journal needs an observed GCD, never a simulation fallback.
 function Facade.ObservedGCD()
     local info = realGetSpellCooldown and realGetSpellCooldown(I.GCD_SPELL)
@@ -1120,6 +1223,12 @@ local function flags(spellID)
         enabled = true
     end
     return active, onGcd, enabled
+end
+
+-- For voluntary choices, a simulated zero or a hidden flag is insufficient.
+function Facade.ObservedSpellReady(id)
+    local active, _, enabled = flags(VS.KnownID(id))
+    return active == false and enabled ~= false
 end
 
 -- The client's held shape (isEnabled false: cooldown on event, plain in combat per FR-1; owner probe 2026-11-27):
@@ -1604,6 +1713,15 @@ function Facade.Window(name)
     return VS.Window(name)
 end
 
+-- target_if compares live intervals. A missing read must not look like 100% health.
+function Facade.WatchPlateHealth(unit)
+    return VS.WatchPlateHealth(unit)
+end
+
+function Facade.TargetHealthBand()
+    return VS.TargetHealthBand()
+end
+
 --- (option D, owner decision 2, 2026-11-11) How many enemies the belief holds aura `spellID` (any of its ranks) up on
 --- at `now`: the target and every remembered target slot (Families/Auras.lua VS.Count.WithAura; slots keyed by GUID,
 --- under Map by stable ID: Sources/Target.lua). nil when unknown: no target, a target no plate answered for at its
@@ -1653,6 +1771,10 @@ end
 
 --- HUD only. Presence, applications, expiry and native instance ID from the client, without cast predictions.
 --- Exact supply observations report presence and expiry for the requested ID only.
+function Facade.ObservedPersonalDebuff(spellID, now)
+    return I.ObservedPersonalDebuff(spellID, now)
+end
+
 function Facade.ObservedAura(unit, spellID, harmful, now, exact)
     return I.ObservedAura(unit, spellID, harmful, now, exact)
 end

@@ -43,6 +43,7 @@ local HUNTER = {
 local WARLOCK_DEMO = {
     "bane_of_doom=2",
     "searing_pain=2",
+    "immolate=2",
     "soul_fire=1",
     "curse_of_the_elements=2",
     "curse_of_recklessness=2",
@@ -75,7 +76,7 @@ local WARLOCK_SHADOW_BRAND = {
 local PACKS = {
     ["Rogue/APLs/Assassination"] = ROGUE,
     ["Rogue/APLs/Combat"] = { "riposte=1", "garrote=1", "rupture=1", "slice_and_dice=1" }, -- Riposte leads (owner R70)
-    ["Rogue/APLs/Subtlety"] = ROGUE,
+    ["Rogue/APLs/Subtlety"] = { "garrote=1", "rupture=1", "rupture=1", "slice_and_dice=1" },
     ["Hunter/APLs/Survival"] = HUNTER,
     -- the non-weave builds (ledger L661): the Turret list has no strikes; Survival Melee's Raptor Strike leads, its
     -- move arm follows the Mark, and the walk in's Serpent Sting is the group's (file order)
@@ -109,6 +110,7 @@ local PACKS = {
     -- the totems carry none (the user, 2026-10-21)
     ["Shaman/APLs/Enhancement"] = {
         "water_shield=2",
+        "lightning_bolt=1",
         "flame_shock=2",
         "lightning_bolt=1",
         "flame_shock=2",
@@ -126,7 +128,7 @@ local PACKS = {
     -- tier 2; Fable for the owner 2026-11-17, L1302), then the leveling Maul (2)
     -- re-pin a4bb3482df (RP-DRU dc388431f): the leveling Maul line dropped (upstream's Maul line reads
     -- `!action.primal_bite.known` itself)
-    ["Druid/APLs/Guardian"] = { "demoralizing_roar=2", "lacerate=2", "maul=2" },
+    ["Druid/APLs/Guardian"] = { "demoralizing_roar=2", "lacerate=2", "lacerate=2", "maul=2" },
     ["Mage/APLs/Arcane"] = { "arcane_missiles=1" },
     -- Frost (new pack): Cone of Cold on five Winter's Chill stacks and Ice Lance on a Fingers of Frost charge 1, Ice
     -- Barrier kept for Frigid Power 2 (the AoE list's too); Cold Snap a cooldown (none)

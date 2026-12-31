@@ -22,6 +22,8 @@ end
 -- L["Shadow only, and only when you know {spell:10797} (the Night Elf racial). When enabled, the priority shows {spell:10797} before {spell:15407} whenever {spell:8092} is 4 seconds or more from ready. Off: the priority never shows {spell:10797}."] = ""
 -- L["Rotation"] = ""
 -- L["Which abilities the priority recommends."] = ""
+L["{spell:589} target limit"] = "Максимум целей для {spell:589}"
+L["Includes your current target. With target swaps enabled, recommend {spell:589} on other enemies expected to live at least 6 seconds. Set to 1 to keep it on your current target only."] = "Текущая цель входит в лимит. При включённых подсказках о смене цели вы увидите {spell:589} для врагов, которым осталось жить не меньше 6 секунд. Выберите 1, чтобы заклинание предлагалось только для текущей цели."
 -- L["Use {spell:15286}"] = ""
 -- L["Recommends {spell:15286} in the rotation."] = ""
 -- L["{spell:14751} on {spell:10797}"] = ""

@@ -72,6 +72,31 @@ describe("the shared resolve", function()
         assert.are.same({}, H.errors)
     end)
 
+    it("renders a pack's range cue in gray and restores the normal icon on re-entry", function()
+        local H, d = boot()
+        local button = d.Buttons[1]
+        local color
+        function button.Texture:SetVertexColor(r, g, b)
+            color = { r, g, b }
+        end
+        local function draw(far)
+            local slot = H.ns.Output.Begin("Primary")[1]
+            slot.actionName, slot.actionID = "mortal_strike", H.Rekili.Class.abilities.mortal_strike.id
+            slot.texture, slot.time, slot.exact_time = "icon", 0, H.ctl.now
+            slot.outOfRange = far
+            H.ns.Output.Publish("Primary", 1)
+            frame(H, d, 0.3)
+            assert.equals(not far, d.resolved[1].inRange)
+            assert.equals(far, button.desaturated == true)
+        end
+        draw(true)
+        assert.same({ 0.58, 0.58, 0.58 }, color)
+        draw(true)
+        draw(false)
+        assert.same({ 1, 1, 1 }, color)
+        assert.same({}, H.errors)
+    end)
+
     -- range plan R2: the melee range check reads the facade's target bracket (LibRangeCheck through the belief);
     -- within 7 yd is in melee, and so is an unknown range (unknown never blocks)
     it("shows the target in melee within 7 yd and while its range is unknown, out of melee past it", function()

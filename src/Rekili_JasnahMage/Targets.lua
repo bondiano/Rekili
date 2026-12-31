@@ -188,12 +188,12 @@ function addon.RegisterTargets(core, kit)
         return rules and rules[school]
     end
 
-    local function profile(id, school, target)
+    local function profile(id, school, target, manualOnly)
         local setting = rule(id, school, target)
         if setting == "manual" then
             return text("manual", "вручную")
         end
-        if not id or setting == "resist" or setting == "normal" or hit[id] and hit[id][school] then
+        if manualOnly or not id or setting == "resist" or setting == "normal" or hit[id] and hit[id][school] then
             return
         end
         if setting == "learned" then
@@ -208,7 +208,7 @@ function addon.RegisterTargets(core, kit)
         local setting = rule(identity("target"), school, true)
         if setting == "resist" then
             return text("manual resistance", "сопротивление вручную")
-        elseif setting == "normal" then
+        elseif setting == "normal" or addon.Options().manualSchools then
             return nil
         end
         local t = now()
@@ -240,10 +240,11 @@ function addon.RegisterTargets(core, kit)
             return text("until zone change", "до смены зоны")
         end
         local mask = masks[school]
-        if recent(observed.target, mask) or recent(observed[targetPlate], mask) then
+        local manualOnly = addon.Options().manualSchools
+        if not manualOnly and (recent(observed.target, mask) or recent(observed[targetPlate], mask)) then
             return text("recent immunity", "недавний иммунитет")
         end
-        return profile(identity("target"), school, true)
+        return profile(identity("target"), school, true, manualOnly)
     end
 
     local function remember(id, school, source)
@@ -301,7 +302,7 @@ function addon.RegisterTargets(core, kit)
 
     local close, burned, excluded = {}, {}, {}
     local phase, count, threat, unknown, remaining = "single", 0, nil, false, 0
-    local since, last, burnedAt, fresh, options, grouped, useArcane, noArea
+    local since, last, burnedAt, fresh, options, grouped, noArea
     local hidden, visible, protected, revision = 0, 0, {}, 0
     local function clearThreat()
         hidden, visible, revision = 0, 0, revision + 1
@@ -356,7 +357,7 @@ function addon.RegisterTargets(core, kit)
     -- a different target, a phase change, or a duplicate report on two tokens.
     function scan.Immune(unit, mask, splash)
         local t, school = now(), names[mask]
-        if not school or (ignoreUntil and t < ignoreUntil) then
+        if addon.Options().manualSchools or not school or (ignoreUntil and t < ignoreUntil) then
             return false
         end
         local targeted = unit == "target" or client.UnitIsUnit("target", unit) == true
@@ -394,7 +395,7 @@ function addon.RegisterTargets(core, kit)
 
     function scan.Hit(unit, mask)
         local school = names[mask]
-        if not school then
+        if not school or addon.Options().manualSchools then
             return
         end
         local id = identity(unit)
@@ -411,9 +412,13 @@ function addon.RegisterTargets(core, kit)
 
     function scan.Begin()
         options = addon.Options()
+        -- The engine also subtracts observed immunities from its per-school AoE counts.
+        if options.manualSchools then
+            wipe(observed)
+        end
         local pack = core:GetActivePack() or ""
-        noArea = options.frontier and pack:find("Scorch AoE", 1, true)
-        useArcane = options.frontier and not pack:find("Frost", 1, true)
+        noArea = options.frontier
+            and (pack:find("Scorch AoE", 1, true) or off.arcane and not pack:find("Frost", 1, true))
         clearThreat()
         grouped = client.GetNumGroupMembers() > 0
         count, threat, unknown, remaining = 0, nil, false, 0
@@ -437,7 +442,7 @@ function addon.RegisterTargets(core, kit)
         end
         if id or target then
             for school, mask in pairs(masks) do
-                extra[mask] = profile(id, school, target)
+                extra[mask] = profile(id, school, target, options.manualSchools)
             end
         end
         if options.aoe and not noArea then
@@ -447,10 +452,7 @@ function addon.RegisterTargets(core, kit)
             end
             -- Smart mode is plate-based. The engine can also pass a fallback
             -- target, focus, damage source or boss token with no visible plate.
-            if
-                not unit:match("^nameplate%d+$")
-                or useArcane and (off.arcane or extra[64] or recent(live, 64) or recent(targetLive, 64))
-            then
+            if not unit:match("^nameplate%d+$") then
                 return next(extra) and extra
             end
             local fighting = plain(client.UnitAffectingCombat(unit))
@@ -535,6 +537,59 @@ function addon.RegisterTargets(core, kit)
         return visible, hidden
     end
 
+    -- The HUD reads live samples. The queue instead asks about the instant
+    -- the current cast ends, after its cost and any free cast are consumed.
+    function addon.AoESpell(projected)
+        local opts = addon.Options()
+        if
+            not opts.frontier
+            or not opts.aoe
+            or opts.aoeDisplay == "word"
+            or (phase ~= "ready" and not (phase == "lead" and opts.aoeDisplay == "above"))
+            or off.arcane
+            or addon.SelfPilot()
+        then
+            return
+        end
+        local pack = core:GetActivePack()
+        local boss = addon.boss
+        if
+            pack:find("Frost", 1, true)
+            or pack:find("Scorch AoE", 1, true)
+            or (boss and not addon.BossAoE(boss))
+            or not state:IsKnown("arcane_explosion")
+        then
+            return
+        end
+        local free, mana
+        if projected then
+            free, mana = state.buff.clearcasting.up, state.mana.pct_lo
+        else
+            free = client.ObservedAura("player", 12536, false, now()) and not client.UnitCastingInfo("player")
+            mana = addon.Mana()
+        end
+        if free then
+            if
+                boss
+                and (boss.base == "e3347" or boss.base == "e1084")
+                and not off.fire
+                and state:IsKnown("flamestrike")
+                and client.GetUnitSpeed("player") == 0
+                and not (projected and state.action.flamestrike.executing)
+            then
+                return "flamestrike"
+            end
+        elseif mana and mana < 10 and state:IsKnown("arcane_explosion_rank1") then
+            return "arcane_explosion_rank1"
+        end
+        return "arcane_explosion"
+    end
+    kit:RegisterStateExpr("mage_replace_aoe", function()
+        return state.index == 1
+            and addon.Options().aoeDisplay == "replace"
+            and state.this_action == addon.AoESpell(true)
+    end)
+
     -- Create the Primary overlay only for a protected percentage.
     -- The game fills these bars directly. Their values never return to Lua.
     local function surface(parent, frame)
@@ -611,6 +666,40 @@ function addon.RegisterTargets(core, kit)
             slots[i].frame:Hide()
         end
         used = #protected
+    end
+
+    -- Frontier clips a red copy of the word instead of covering the recommended spell.
+    -- The client alone compares protected threat values with the selected threshold.
+    local alarms, drawn, previousCount = {}, nil, 0
+    function addon.DrawAoEThreat(sign, paint)
+        if drawn == revision then
+            return
+        end
+        drawn = revision
+        local n = phase == "threat" and 0 or #protected
+        for i = 1, n do
+            local bars = alarms[i]
+            if not bars then
+                local bar = client.CreateFrame("StatusBar", nil, sign)
+                bar:SetAllPoints()
+                bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+                bar:SetStatusBarColor(1, 1, 1, 0)
+                local clip = client.CreateFrame("Frame", nil, bar)
+                -- Keep a nonzero clip width even at zero threat, well left of the text.
+                clip:SetPoint("TOPLEFT", bar, "TOPLEFT", -8, 0)
+                clip:SetPoint("BOTTOMRIGHT", bar:GetStatusBarTexture(), "BOTTOMRIGHT")
+                clip:SetClipsChildren(true)
+                paint(clip, sign)
+                bars = { bar }
+                alarms[i] = bars
+            end
+            bars[1]:Show()
+            client.DrawThreat(protected[i], bars, options.aoeThreat)
+        end
+        for i = n + 1, previousCount do
+            alarms[i][1]:Hide()
+        end
+        previousCount = n
     end
 
     observed = core:RegisterTargetObserver(scan)

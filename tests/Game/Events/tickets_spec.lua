@@ -174,6 +174,38 @@ describe("the ticket pool", function()
         assert.are.equal(1, open)
     end)
 
+    it("breaks equal spell matches by slot after a stopped cast, a swing and a new cast reuse it", function()
+        local a, g = I.ab.bySpell[fs.SPENDER_F], "Creature-1"
+        local function pick()
+            return { T.Pick(10.01, g, 1, "WOUND", "", 30, 4, false) }
+        end
+        local low = T.Commit(9, a, fs.SPENDER_F, g, "Cast-1")
+        local high = T.OpenCast(10, a, fs.SPENDER_F, g)
+        assert.are.same({ high, 1 }, pick())
+        T.Stop("Cast-1", 10)
+        assert.are.equal(low, T.OpenSwing(10, 1, g, 1.5))
+        assert.are.same({ high, 1 }, pick())
+        T.Close(low, 10, "expired")
+        assert.are.equal(low, T.OpenCast(10, a, fs.SPENDER_F, g))
+        assert.are.same({ low, 2 }, pick())
+        T.EndCombat(10)
+        assert.are.same({ 0, 0 }, pick())
+        assert.are.equal(low, T.OpenCast(10, a, fs.SPENDER_F, g))
+        assert.are.same({ low, 1 }, pick())
+    end)
+
+    it("counts each spell once through overflow and replacement of a middle slot", function()
+        local a, g = I.ab.bySpell[fs.SPENDER_F], "Creature-1"
+        for i = 1, T.CAP do
+            T.OpenCast(10, a, fs.SPENDER_F, g)
+        end
+        assert.are.equal(1, T.OpenSwing(10, 1, g, 1.5))
+        T.Close(3, 10, "expired")
+        assert.are.same({ 2, T.CAP - 2 }, { T.Pick(10.01, g, 1, "WOUND", "", 30, 4, false) })
+        assert.are.equal(3, T.OpenCast(10, a, fs.SPENDER_F, g))
+        assert.are.same({ 2, T.CAP - 1 }, { T.Pick(10.01, g, 1, "WOUND", "", 30, 4, false) })
+    end)
+
     it("refuses a WOUND of another school on a declared ticket", function()
         ctl.now = 10
         ctl.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", fs.SPENDER_F)

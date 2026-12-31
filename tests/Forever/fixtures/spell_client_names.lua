@@ -58,6 +58,14 @@ return {
         itIT = "Divine Protection",
         zhCN = "圣佑术",
     },
+    [589] = {
+        enUS = "Shadow Word: Pain",
+        deDE = "Schattenwort: Schmerz",
+        esES = "Palabra de las Sombras: dolor",
+        frFR = "Mot de l’ombre : Douleur",
+        itIT = "Shadow Word: Pain",
+        zhCN = "暗言术：痛",
+    },
     [603] = {
         enUS = "Bane of Doom",
         deDE = "Omen der Verdammnis",
@@ -690,6 +698,14 @@ return {
         frFR = "Lacérer",
         itIT = "Lacerate",
         zhCN = "割伤",
+    },
+    [16914] = {
+        enUS = "Hurricane",
+        deDE = "Hurrikan",
+        esES = "Huracán",
+        frFR = "Ouragan",
+        itIT = "Hurricane",
+        zhCN = "飓风",
     },
     [16958] = {
         enUS = "Blood Frenzy",

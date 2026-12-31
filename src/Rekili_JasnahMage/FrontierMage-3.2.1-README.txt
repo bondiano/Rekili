@@ -1,0 +1,286 @@
+Frontier Mage 3.2.1
+
+A rotation helper for level 60 mages in WoW Forever. It shows the next spell to cast.
+Eight rotations: Arcane Fire, Arcane, Deep Fire, Scorch, Scorch (AoE), Frostfire,
+Frost and Frost (No WC). It never casts anything for you.
+
+
+1. START HERE
+=============
+1. Close WoW. Extract the FrontierMage folder into _forever_\Interface\AddOns\ so that
+   FrontierMage.toc sits directly in AddOns\FrontierMage\.
+2. Log in on your mage. Your talents pick the rotation.
+3. Press the spell on the big icon. That is all.
+
+There is nothing to set up. Adaptive is on for a new character and picks your Arcane
+Blast stacks and filler on every boss. The settings that matter are already chosen.
+
+To get used to it:
+- Type /fm practice and play a few pretend fights with your own keys.
+- When the icon turns green, press the spell. It is queued and starts with no gap.
+- Type /fm unlock, drag the icon close to your character, then /fm lock.
+- Type /fm check. It lists rotation spells you have not learned.
+
+
+Autopilot or Self-pilot
+  At the top of the settings, or with /fm pilot, you choose who flies.
+  Autopilot shows the next spell to press. Everything below is about it.
+  Self-pilot shows only the plan, and you play the rotation yourself: one icon with your
+  filler, one of Arcane Blast with the number of stacks to build. The number turns green
+  when you have them. Arcane Blast as the filler means to cast nothing else. On bosses
+  Adaptive changes both during the fight (chapter 3). It is for Arcane Fire and Arcane.
+  Its settings are all on one page: boss settings, the mana items you use, where the
+  icons are and how they look. Tick "Show Evocation and mana items" to see when those
+  are due.
+
+
+2. WHAT YOU SEE
+===============
+Big icon           The next spell, with its key on it.
+  green edge       Press now: the game queues it behind the current cast.
+  gray             The target is out of range for that spell. Move in.
+  number           On Arcane Blast: the stack it will give you.
+Small icons below  The two spells after that. They can still change when a proc comes.
+Icons to the left  A cooldown or mana item to use now: Arcane Power, Evocation, mana gem,
+                   potion or rune, Presence of Mind. They are hidden when it is not time.
+AoE                Enough enemies are close. See chapter 4.
+Box                Cast bar, range, settings bar, mana, Arcane Blast stacks, cooldowns.
+                   Click the settings bar to open the settings.
+Water or curse     Above the box: your mana is low out of combat, or someone in your
+                   group has a curse.
+
+Cooldowns never take the big icon, so holding one back never blocks the rotation.
+
+
+3. ADAPTIVE (Arcane Fire)
+=========================
+On bosses it chooses between five steps by your mana and how long the boss will live:
+2, 3 or 4 stacks with Rank 1 Fireball, 4 stacks with Scorch, and 4 stacks with nothing
+but Arcane Blast. It shows the highest step your mana can pay for until the boss is dead.
+
+How it knows the time left: at first the time you typed for that boss, or the median of
+your own kills, or that of Warcraft Logs. From about 97% to 75% boss health it changes
+over to how fast this boss is really losing health.
+
+Evocation: a ready Evocation counts as mana, so it is normal that you run low before it
+lights up at 10%. It does not count in the last 60 seconds, and it does not light up
+in the last 25. With Judgement of Wisdom, fights expected to end within 2:30 are
+planned without it.
+
+Two ticks tell it what to count on. Without "Count on Evocation" it plans the whole fight
+without one, and Evocation still lights up if you get low. Untick "Count on mana items" if
+you will not use gems, potions or runes. It then spends less.
+
+Judgement of Wisdom: the most important mana buff there is, worth more than all the others
+together. Tick "My raid has Judgement of Wisdom" on the first page of the settings if a
+paladin keeps it on the boss, and untick it if not. It starts ticked.
+
+Other mana buffs: Blessing of Wisdom is read from your buffs before combat. Mana Spring counts
+if you have the buff or a shaman is in your own group. It spends less for each one you do
+not have. Mana Tide and Innervate are a bonus and never counted. /fm mana tells what counts.
+
+You always win: stacks or a filler you click during a fight stay until it ends.
+
+Boss rules
+- Well of Sorrow: spends freely while your spells cost nothing.
+- Nythus the Dreambound: spends before and during the Dream, and expects the end at 10%.
+- Onyxia: keeps about 28% mana for the whelps until the last 35 seconds.
+- Arcane Power waits for the adds on Bandalar and Council of Thorns, for free spells on
+  Well of Sorrow and for the end of the Dream on Nythus. If nothing comes, it stops
+  waiting after 45 to 82 seconds.
+- Two bosses at once, Gharalis and the Battalion: it goes by the kill time alone.
+
+Outside bosses your own stacks and filler count. A new character starts with 1 stack and
+Rank 1 Fireball, which lasts through chain pulls.
+
+
+4. AOE
+======
+With 4 or more enemies in combat within 10 yards the word AoE appears:
+  yellow   Wait. The tank is still gathering them.
+  green    Go ahead.
+  red      Your threat on one of them is too high.
+
+The AoE icon shows which spell, for all rotations but Frost, Frostfire and Scorch (AoE):
+- Arcane Explosion, your highest rank.
+- Rank 1 (marked R1) while your mana is below 10%. It keeps the full bonus from your spell
+  damage for a fifth of the mana.
+- With Clearcasting the free cast goes to the highest rank. On Council of Thorns and
+  Onyxia, where enemies live long, it goes to Flamestrike, unless you are moving.
+
+You decide whether to AoE. Choose in Advanced:
+  Above      Its own icon above the big one, which stays on single target. The default.
+  Replace    It takes the place of the big icon while AoE is green.
+  Word only  No icon.
+If the game hides your threat, the icon turns red when it is too high.
+
+Boss settings has a tick for each boss. Elder Tangleclaw starts without. With exactly 4
+enemies both are about equal by WoWSims. From 5 on AoE is clearly better.
+
+Enemy nameplates must be on (V key), as only enemies with a nameplate can be counted.
+
+
+5. THE SETTINGS
+===============
+Type /fm or click the settings bar. Everything is saved per character.
+
+Main window
+  1 to 4, filler     Your stacks and filler outside bosses, or everywhere without Adaptive.
+  Burn               Everything into Arcane Blast until combat ends. Leave it off:
+                     Adaptive does this at the end of a boss by itself.
+  Failsafe           Outside Adaptive: 2 stacks and Rank 1 Fireball below 40% mana while
+                     Evocation is on cooldown. For Deep Fire Rank 2 Fireball below 30%.
+                     For Frost this line is about renewing Ice Barrier. Leave it on.
+  Judgement of Wisdom   Tick it if your raid has it. See chapter 3.
+  Rotation           Choose one yourself, and the keys shown on the icons.
+  Move and resize    Drag, or scroll the mouse wheel over a part. Shift turns snapping off.
+  Practice           See chapter 6.
+
+Advanced
+  Adaptive           See chapter 3: on or off, the mana support it found, what to count on.
+  Greater Cryoblast  Shows the scroll on bosses once a minute, if you carry it.
+  Spell queue        How early the icon turns green. Not before your game allows it.
+  AoE mode           How many enemies, how long yellow lasts, the threat limit, the icon.
+  Potions            Mana potions, or Spellblasting with Arcane Power. They share a cooldown.
+  Runes              Dark and Demonic Runes. They cost health.
+  Elemental Purging  Comes first on Well of Sorrow, Ancient of Decay and Old Gloomlurker,
+                     also before the pull.
+  Fight feedback     A small + after a boss fight opens your grade.
+  Record why         Keeps a log of every suggestion for the Debug window.
+  Leave out a school For immune enemies. It ends when you change zones.
+  Opener             Start with the long cast on every pull, on bosses, or never.
+
+Boss settings
+  Stacks, filler     Only used without Adaptive. Auto chooses by kill time.
+  Median kill        Yours, or in gray that of Warcraft Logs.
+  Your time          The kill time you expect, such as 3:20. Leave it empty if unsure.
+  Hold Arcane Power  See chapter 3.
+  AoE icon           See chapter 4.
+  History            Your last 20 fights with that boss.
+
+Layout
+  Style              Current, Classic or Modern.
+  Compact, Extended  Extended is one box with everything. In Compact you choose the parts.
+  Icons, Legacy      Legacy turns the spells into wide tiles with their names.
+  GCD bar            The thin bar for the global cooldown.
+  Hide default cast bar   The game's own. The box has one.
+  Curse reminder, Water icon   See chapter 2. The slider is the mana for the water icon.
+  Key binds          Keys on the icons.
+  Next spells        How many, where, how large, and which way they move.
+  Cooldown alert     The icons to the left: which, where and how large.
+  Show the cue       Always, with a hostile target, in dungeons and raids, or off.
+
+Waterboy
+  Puts the right amount of water into the trade window when someone in your group trades
+  with you. You click Trade yourself. It keeps some for you.
+
+
+6. PRACTICE
+===========
+/fm practice opens a pretend fight with your own keys, or click the spells with the mouse.
+Nothing is really cast. It uses the same rules as a real fight, with made up procs.
+- Right casts in a row build a streak that multiplies your points.
+- Endless gets faster and faster. You have three lives.
+- Trial of the Archmage: 3 minutes without suggestions. The share of clean casts gives you
+  a title from Trainee to Archmage. All of them clean makes you Keeper of the Book.
+- If a press does not count, the window says why.
+- Spell sounds and Score sounds can be switched off.
+It is only for out of combat and closes when a real fight begins.
+
+
+7. IF SOMETHING LOOKS WRONG
+===========================
+No key on an icon, or a wrong one
+  Open Rotation in the settings and type it in. The addon finds keys on your action bars
+  and in macros, but not in /castsequence or /click macros. A red box around the menu
+  icon means a spell of your rotation has no key.
+Fireball shows the wrong key
+  The filler is Rank 1. Put Fireball (Rank 1) on your bars, not the highest rank.
+The wrong rotation
+  Open Rotation. Automatic goes by your talents.
+Adaptive runs you dry
+  Low mana before Evocation is planned, see chapter 3. If it happens at the end of a
+  fight, see if Judgement of Wisdom is ticked without a paladin judging it. Check that Your
+  time in Boss settings is not too short.
+AoE does not appear
+  Switch on enemy nameplates (V key).
+You want to know why it showed a spell
+  Type /fm why during the fight, then open Debug in Advanced.
+No cast bar
+  Untick Hide default cast bar, or tick Cast bar in Layout.
+Everything back to its place
+  /fm resetpos
+
+
+8. COMMANDS
+===========
+/fm                          settings
+/fm check, /fm mana          your spells and setup, the mana buffs that count
+/fm practice                 practice
+/fm unlock, /fm lock         move and resize
+/fm resetpos, /fm scale 120  default place, size in percent
+/fm test                     show a sample
+/fm on, /fm off              show or hide it
+/fm show always, hostile or instance
+/fm adaptive, /fm adaptive status
+/fm pilot                    Autopilot or Self-pilot
+/fm cap 1-4, /fm + and /fm -, /fm filler scorch or fireball, /fm burn, /fm failsafe
+/fm aoe, /fm aoe 5           on and off, number of enemies
+/fm aoe above, replace or word
+/fm aoe delay 3.5, /fm aoe threat 70, /fm threat
+/fm boss, /fm history, /fm grade
+/fm rotation, /fm keys, /fm key fireball S+2
+/fm layout compact or extended, /fm style, /fm legacy, /fm name, /fm number, /fm animate
+/fm next, /fm alert, /fm curse, /fm drink 60, /fm blizzard
+/fm glow, /fm window 100-400
+/fm opener always, boss or off, /fm noarcane, /fm nofire, /fm scroll, /fm barrier
+/fm water, /fm waterboy
+/fm why, /fm debug
+/fm maxmana 8000             only if /fm check says your mana is unknown
+/frontier works in place of /fm.
+
+
+9. THE ROTATIONS IN DETAIL
+==========================
+The orders are those of WoWSims Forever.
+
+Arcane Fire
+  1. Pyroblast at three Heating Up
+  2. Fire Blast
+  3. Arcane Missiles with Missile Barrage
+  4. Arcane Blast when the stacks are about to drop
+  5. Arcane Blast up to your stacks
+  6. Arcane Wrath
+  7. The filler: Rank 1 Fireball or Scorch
+Arcane: Missiles procs, Arcane Wrath, Fire Blast, Arcane Blast.
+Deep Fire: Pyroblast at three Heating Up, Fire Blast, Scorch up to 5 Fire Vulnerability and
+  again below 5 seconds, one Arcane Blast before its buff drops, Missiles procs, Fireball
+  if it is done before Fire Blast is ready, Scorch.
+Scorch: Deep Fire without Fireball.
+Scorch (AoE): Scorch without Arcane Blast and Missiles procs. No AoE mode.
+Frostfire: Scorch for Fire Vulnerability, Pyroblast at three Heating Up, Fire Blast unless
+  you have two Fingers of Frost, Frostfire Bolt.
+Frost: Cone of Cold at 5 Winter's Chill, Ice Lance for the last Fingers of Frost behind a
+  Frostbolt, Ice Barrier, Frostbolt.
+Frost (No WC): the same without Cone of Cold.
+
+Good to know
+- Arcane Fire and Deep Fire keep enough mana for one Fire Blast and one Pyroblast. A spell
+  that would leave less is replaced by a cheap Fireball.
+- Arcane Power lights up with at least one Heating Up and two Arcane Blast stacks.
+- Mana items light up when their highest roll would leave you at 95% mana or lower. Order:
+  gem, potion, rune.
+- Presence of Mind lights up when you have moved for half a second and Fire Blast is not
+  ready, as it lets you cast on the move.
+- While you move at the start of a fight, Fire Blast comes first.
+- After channels the icon only turns green once they have ended, as pressing early would
+  cut off the last tick.
+- The game hides mana, boss health and many auras from addons in combat. Where the addon
+  cannot read something, it lets the game itself show or hide the icon.
+
+Fight feedback
+  The letter is 40% matching casts, 40% active time and 20% Fire Blasts. A from 90%, B from
+  80%, C from 70%, D from 60%. A cast matches if it was shown when you pressed it or just
+  before. Cooldowns are not graded. AoE spells count as right while it says AoE.
+
+Boss kill times are Warcraft Logs medians from December 14 to 28, 2026.

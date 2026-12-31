@@ -79,6 +79,46 @@ local function session(damage, seconds)
 end
 
 describe("Jasnah boss review", function()
+    it("counts both ranks of Arcane Explosion and Flamestrike as attacks", function()
+        local H, seen = boot()
+        seen.start()
+        for i, id in ipairs({ 1449, 10202, 10216 }) do
+            seen.at(i * 2)
+            H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-" .. i, id)
+        end
+        seen.at(10)
+        seen.finish(1)
+        seen.command("boss")
+        assert.same({ 2, 4, 6 }, seen.result.attacks)
+        assert.same({}, H.errors)
+    end)
+
+    it("keeps a previous Arcane Blast run out of a repull and does not call a wipe a finishing burn", function()
+        local H, seen, addon = boot()
+        local start = H.ctl.now
+        local row = {
+            duration = 20,
+            won = false,
+            arcane = { casts = 9, longest = 9, known = 9, full = 5, beforeTail = 5, last = 9, tail = 4 },
+        }
+        seen.start()
+        seen.at(20)
+        seen.finish(0)
+        addon.AttachArcaneReview(99, start, row, start + 2)
+        seen.command("boss")
+        local tips = addon.Analyze(seen.result)
+        assert.equals(2, tips[1].at)
+        assert.matches("4–6", tips[1].text)
+        seen.at(40)
+        seen.start()
+        seen.at(60)
+        seen.finish(1)
+        addon.AttachArcaneReview(99, start, row, start + 2)
+        seen.command("boss")
+        assert.is_nil(seen.result.arcaneStats)
+        assert.same({}, addon.Analyze(seen.result))
+    end)
+
     it("waits for exit and only shows the player's damage for the matching pull, once", function()
         local H, seen = boot()
         seen.start()

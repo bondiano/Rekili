@@ -59,7 +59,7 @@ local function toggle(k, value)
     return addon.SetOption(k, value == "on" or not value and not current or false)
 end
 local function check(why)
-    local p = addon.Options()
+    local p = addon.RotationPlan()
     local name = core:GetActivePack() or "—"
     local on, limit, client = core:QueueSettings()
     local format =
@@ -80,7 +80,10 @@ local function check(why)
     if not max or max == 0 then
         max = addon.Character().maxMana
     end
-    local mode = p.frontier and "Frontier" or "Rekili"
+    local mode = addon.Options().frontier and "Frontier" or "Rekili"
+    if addon.ArcaneProfile() then
+        mode = mode .. (addon.SelfPilot() and " · Self-pilot" or " · Autopilot")
+    end
     core:Print(T("Priorities · ", "Приоритеты · ") .. mode)
     core:Print(
         T("Mana · ", "Мана · ")
@@ -110,8 +113,10 @@ local function check(why)
             end
         end
         core:Print(
-            T("Missing keys · ", "Нет клавиш · ")
-                .. missing
+            (
+                addon.Character().display.showKeys and (T("Missing keys · ", "Нет клавиш · ") .. missing)
+                or T("Labels off", "Подписи скрыты")
+            )
                 .. T("   Unlearned · ", "   Не изучено · ")
                 .. (#unknown > 0 and table.concat(unknown, ", ") or "—")
         )
@@ -148,12 +153,17 @@ local function check(why)
     end
 end
 local toggles = {
+    jow = "judgementWisdom",
+    evocation = "countEvocation",
+    items = "countManaItems",
     hints = "hints",
+    number = "blastNumber",
     cooldowns = "cooldowns",
     reserve = "reserve",
     failsafe = "failsafe",
     margin = "margin",
     wrath = "holdWrath",
+    barrier = "reshield",
     burn = "burn",
     curse = "curse",
     feedback = "feedback",
@@ -164,12 +174,55 @@ local function execute(cmd, v, n)
     local p = addon.Options()
     if not cmd or cmd == "menu" then
         addon.Open()
+    elseif cmd == "pilot" then
+        if addon.fighting or F.InCombatLockdown() then
+            core:Print(T("Change pilot mode after combat.", "Режим можно сменить после боя."))
+        elseif not addon.ArcaneProfile() then
+            core:Print(
+                T(
+                    "Self-pilot requires Jasnah Arcane Fire or Pure Arcane.",
+                    "Self-pilot доступен для Jasnah Arcane Fire и Pure Arcane."
+                )
+            )
+        else
+            local enabled = not addon.SelfPilot()
+            if v == "self" or v == "self-pilot" then
+                enabled = true
+            elseif v == "auto" or v == "automatic" or v == "autopilot" then
+                enabled = false
+            elseif v then
+                return false
+            end
+            addon.SetOption("selfPilot", enabled)
+            core:Print(enabled and "Self-pilot" or "Autopilot")
+        end
+    elseif cmd == "mana" or cmd == "adaptive" and v == "status" then
+        core:Print(addon.ManaReport())
+    elseif cmd == "adaptive" or cmd == "jow" or cmd == "evocation" or cmd == "items" then
+        if not p.frontier or not addon.ArcaneProfile() then
+            core:Print(
+                T(
+                    "Adaptive requires a Frontier Arcane rotation.",
+                    "Для Adaptive выберите ротацию Arcane в режиме Frontier."
+                )
+            )
+        elseif not toggle(toggles[cmd] or "adaptive", v) then
+            return false
+        else
+            core:Print(addon.ManaReport())
+        end
+    elseif cmd == "practice" then
+        core:CmdLine("trainer free")
     elseif cmd == "frontier" then
         if v and v ~= "on" and v ~= "off" then
             return false
         end
         local enable = v == "on" or not v and not p.frontier
         addon.Choose(enable and "frontier" or "standard")
+    elseif cmd == "opener" then
+        return addon.SetOption("opener", v)
+    elseif cmd == "schools" then
+        return (v == "manual" or v == "auto" or v == "automatic") and addon.SetOption("manualSchools", v == "manual")
     elseif cmd == "pack" or cmd == "rotation" or cmd == "spec" then
         if not v then
             addon.Open("rotation")
@@ -227,6 +280,11 @@ local function execute(cmd, v, n)
         else
             return false
         end
+    elseif cmd == "style" then
+        local classic = addon.Character().display.style == "classic"
+        return addon.SetOption("style", v or (classic and "current" or "classic"))
+    elseif cmd == "keys" and (v == "on" or v == "off") then
+        return addon.SetOption("showKeys", v == "on")
     elseif cmd == "keys" and not v then
         addon.Open("keys")
     elseif cmd == "keys" and v == "scan" then
@@ -236,9 +294,12 @@ local function execute(cmd, v, n)
     elseif cmd == "key" and v then
         return addon.SetKey(keyName(v), n or "")
     elseif cmd == "check" or cmd == "why" or cmd == "threat" then
+        if cmd == "why" and core.MarkRotationDecision then
+            core:MarkRotationDecision()
+        end
         check(cmd ~= "check")
     elseif cmd == "+" or cmd == "-" then
-        return addon.SetOption("cap", math.min(4, math.max(1, p.cap + (cmd == "+" and 1 or -1))))
+        return addon.SetOption("cap", math.min(4, math.max(1, addon.RotationPlan().cap + (cmd == "+" and 1 or -1))))
     elseif cmd == "cap" then
         return addon.SetOption("cap", tonumber(v))
     elseif cmd == "maxmana" then
@@ -272,6 +333,10 @@ local function execute(cmd, v, n)
     elseif cmd == "aoe" then
         if not v or v == "on" or v == "off" then
             return toggle("aoe", v)
+        elseif v == "above" or v == "replace" or v == "word" then
+            return addon.SetOption("aoeDisplay", v)
+        elseif v == "boss" and (n == "on" or n == "off") then
+            return addon.SetBossAoE(addon.boss or addon.Profile().last, n == "on")
         end
         local field = ({ delay = "aoeDelay", threat = "aoeThreat", rank = "explosionRank" })[v]
         if v == "smart" then
@@ -307,12 +372,40 @@ local function execute(cmd, v, n)
     end
     return true
 end
-function core:MageCommand(args)
+function core:MageCommand(args, input)
+    if addon.FrontierCommand(args, input) then
+        return true
+    end
     if not execute(args[2] and args[2]:lower(), args[3], args[4]) then
         local help =
-            "/rek mage [frontier | rotation | cap 1-4 | + | - | filler | burn | aoe | boss | grade | hints | keys | water | check | why]"
+            "/rek mage [pilot auto/self | adaptive | mana | jow | evocation | items | practice | frontier | rotation | cap 1-4 | + | - | filler | burn | aoe above/replace/word | boss | grade | hints | style | keys | water | check | why]"
         self:Print(help)
         return false
     end
     return true
 end
+
+-- Wait until all startup addons have claimed their slash commands.
+local aliases = F.CreateFrame("Frame")
+aliases:RegisterEvent("PLAYER_LOGIN")
+aliases:SetScript("OnEvent", function(self)
+    self:UnregisterAllEvents()
+    if F.C_AddOns.IsAddOnLoaded("FrontierMage") then
+        return
+    end
+    local names = { ["/fm"] = true, ["/frontier"] = true }
+    for key in pairs(_G.SlashCmdList) do
+        local prefix = "SLASH_" .. key
+        local i = 1
+        while type(rawget(_G, prefix .. i)) == "string" do
+            names[rawget(_G, prefix .. i):lower()] = nil
+            i = i + 1
+        end
+    end
+    local function route(input)
+        core:CmdLine("mage " .. (input or ""))
+    end
+    for name in pairs(names) do
+        core:RegisterChatCommand(name:sub(2), route)
+    end
+end)

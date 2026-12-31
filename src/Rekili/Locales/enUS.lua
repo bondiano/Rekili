@@ -135,7 +135,7 @@ L["\nExample command for setting numeric values:\n - Set to a value within range
 L["\nExample command for setting numeric values:\n - Set to a value within range: |cFFFFD100/rek set spec %s #|r ( %.1f-%.1f)\n"] = true
 L["Other available commands:\n - |cFFFFD100/rekili priority|r - View or change priority settings\n - |cFFFFD100/rekili profile|r - View or change profiles\n - |cFFFFD100/rekili move|r - Unlock or lock the UI for positioning\n - |cFFFFD100/rekili enable|r or |cFFFFD100/rekili disable|r - Enable or disable the addon\n"] = true
 L["Presets: |cFFFFD100/rek set preset name|r applies one of your specialization's presets (unsaved changes are discarded)."] = true
-L["Use /rek log, /rek log on, /rek log off or /rek log clear."] = true
+L["Use /rek log, /rek log on, /rek log mark, /rek log off or /rek log clear."] = true
 L["Use /rek shop to plan purchases and /rek raid to check your consumables."] = true
 L["/rek buffs [on|off|reset] toggles the food and elixir timers or resets the panel's position."] = true
 L["/rek queue [on|off|100-400] for the spell queue cue, /rek mage for Mage controls."] = true
@@ -1479,6 +1479,8 @@ L["Reset position"] = true
 L["A recommendation listener for the %s display was not registered: %d listeners with a display are registered already."] = true
 
 -- Rekili/Integrations/RotationLog.lua
+L["Decision marked."] = true
+L["Mark a decision in combat with the rotation log on."] = true
 L["Rotation log on. %d events saved on reload or logout."] = true
 L["Rotation log off. %d events retained."] = true
 
@@ -1498,8 +1500,20 @@ L["Request relative to the predicted time: %+d ms"] = true
 L["Request time recorded."] = true
 L["%s matched %d/%d (%d%%)"] = true
 L["Gap %d ms"] = true
-L["Practice"] = true
+L["Mana saving"] = true
+L["Before combat"] = true
+L["Build stacks"] = true
+L["Spend stacks"] = true
+L["Refresh shield"] = true
+L["Filler"] = true
+L["Ready by next cast"] = true
+L["Raw"] = true
+L["Marker"] = true
+L["Shown by Rekili"] = true
+L["Held"] = true
+L["Decisions"] = true
 L["Fight review"] = true
+L["Practice"] = true
 L["Enable /rek log on before your next fight."] = true
 L["No spell requests or casts were recorded in this fight."] = true
 L["Finish a fight with the rotation log on, then use /rek review."] = true
@@ -1518,7 +1532,6 @@ L["Matches"] = true
 L["Longest interval"] = true
 L["Longest time between successful requests, including cast time."] = true
 L["Other casts"] = true
-L["Shown by Rekili"] = true
 L["Your spell"] = true
 L["Early stops %d"] = true
 L["Recent procs %d"] = true

@@ -153,6 +153,8 @@ local function createWindow()
     brand:SetPoint("LEFT", mark, "RIGHT", 9, 0)
     local title = label(header, "body", L["Rotation Editor"])
     title:SetPoint("LEFT", brand, "RIGHT", 16, 0)
+    T.controls.button(header, ns.CoachText("Preview active", "Прогноз активной ротации"), 650, 8, 224, 29,
+        ns.RotationPreview.Open)
     T.Close(header, function() f:Hide() end):SetPoint("RIGHT", -8, 0)
 
     local navTitle = label(f, "title", L["Priorities"])

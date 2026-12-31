@@ -70,5 +70,17 @@ return {
             name = "{spell:845} Threshold",
             desc = "With more than one enemy, {spell:845} is queued once your rage is at or above this.",
         },
+        {
+            key = "group_cleave_rage",
+            section = "rage",
+            spell = "cleave",
+            advanced = true,
+            unit = "rage",
+            min = 0,
+            max = 100,
+            step = 1,
+            name = "{spell:845} Threshold (3+ enemies)",
+            desc = "Once you learn {spell:1680}, the Arms and Fury 2H priorities use the higher of the two {spell:845} thresholds against 3 or more enemies. Set this to 0 to use only the regular threshold.",
+        },
     },
 }

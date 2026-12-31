@@ -35,7 +35,8 @@ local calling = false
 local reported = setmetatable({}, { __mode = "k" })
 local wa = false -- WeakAuras was loaded when the player entered the world, as stock
 local subscribed = false
--- The permanent passive relay alone shouldn't force a third Primary prediction.
+-- The permanent relay and the internal now/next reader need no third Primary prediction.
+local fullPrimary = 0 -- listeners for all displays or for every Primary record
 local primaryNeeds = { pair = true }
 
 -- Per display, the payload's record tables, held strongly here: the stock payload is weak ("kv"), and these are
@@ -127,19 +128,18 @@ ns.RecommendationsOnPublish = OnPublish -- for specs: the one subscriber every l
 
 -- One more (d = 1) or one fewer (-1) listener hearing `f` (a display, or false for all); a display's first makes its
 -- subscription active, its last passive again.
-local function count(f, d)
+local function count(f, d, fn)
+    if not f or (f == "Primary" and fn ~= ns.PrimaryPairListener) then
+        fullPrimary = fullPrimary + d
+        primaryNeeds.pair = not wa and fullPrimary == 0
+    end
     if not f then
         all = all + d
-        primaryNeeds.pair = not wa and all == 0 and not wanted.Primary
         return
     end
     local n = (wanted[f] or 0) + d
     wanted[f] = n > 0 and n or nil
-    local needs
-    if f == "Primary" then
-        primaryNeeds.pair = not wa and all == 0 and n == 0
-        needs = primaryNeeds
-    end
+    local needs = f == "Primary" and primaryNeeds or nil
     if d == 1 and n == 1 then
         ns.Output.Subscribe(f, OnPublish, false, needs)
     elseif n == 0 then
@@ -195,9 +195,9 @@ function Rekili:RegisterRecommendationListener(fn, display)
     subscribe()
     if at then
         if filter[at] ~= f then
-            count(filter[at], -1)
+            count(filter[at], -1, fn)
             filter[at] = f
-            count(f, 1)
+            count(f, 1, fn)
         end
         return true
     end
@@ -207,7 +207,7 @@ function Rekili:RegisterRecommendationListener(fn, display)
     -- Appended even past MAX inside a callback (a blank there is compacted after the loop), so it is first called on
     -- the next publish.
     listeners[n + 1], filter[n + 1], listeners.n = fn, f, n + 1
-    count(f, 1)
+    count(f, 1, fn)
     return true
 end
 
@@ -215,7 +215,7 @@ end
 function Rekili:UnregisterRecommendationListener(fn)
     for i = 1, listeners.n do
         if listeners[i] == fn then
-            count(filter[i], -1)
+            count(filter[i], -1, fn)
             listeners[i] = false
             reported[fn] = nil
             if not calling then

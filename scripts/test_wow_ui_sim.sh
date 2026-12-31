@@ -34,7 +34,15 @@ run_suite() {
 
     tests="$root/AddOns/$addon/tests"
     mkdir "$tests"
-    cp tests/wow-ui-sim/"$suite"_*.lua "$tests/"
+    for file in tests/wow-ui-sim/"$suite"_*.lua; do
+        # The original Frontier panel owns the display on a fresh install.
+        # Test that installation separately, keeping these Rekili panel regressions.
+        case "$file" in */mage_frontier321.lua) continue ;; esac
+        cp "$file" "$tests/"
+    done
+    if [ "$class" = Mage ]; then
+        printf '\nRekiliJasnahDB = { frontierPanel = "rekili" }\n' >> "$core/RotationEnvironment.lua"
+    fi
     # A failed suite must not prevent the other class from being exercised.
     log="$root/run.log"
     if ! "$simulator" --addons-path "$root/AddOns" --session-wtf-path "$root/WTF" \
@@ -48,8 +56,8 @@ run_suite() {
         failed=1
     fi
     expected=$(awk '/^test\(/ { count++ } END { print count+0 }' "$tests"/*.lua)
-    if [ "$expected" -eq 0 ] || ! grep -Eq "^$expected tests?, " "$log"; then
-        echo "$class: missing or incomplete test results (expected $expected tests)" >&2
+    if [ "$expected" -eq 0 ] || ! sed "s/$(printf '\033')\\[[0-9;]*m//g" "$log" | grep -Eq "^$expected tests?, $expected passed, 0 failed"; then
+        echo "$class: missing or unsuccessful test results (expected $expected tests)" >&2
         failed=1
     fi
 }

@@ -441,7 +441,11 @@ An in-game answer that differs from the model is a gap. Record it in [docs/dev/g
   a beta. Jasnah Mage keeps its own version. The other modules use the release version.
 - **Embedded libraries.** `python3 -I tools/vendor_libs.py --update --only <Name> --tag vX.Y.Z` replaces a library's
   folder with that tag and records it in `vendor.lock`; `make api-check` fails when a folder differs from the lock.
-  Before a release tag, `python3 -I tools/vendor_libs.py --latest` on the release commit confirms each is the newest tag.
+  Before a release tag, run `python3 -I tools/vendor_libs.py --latest` on the release commit to check standalone tags.
+  If the standalone repositories are unavailable, verify the unchanged pins against the public parent project with
+  `python3 -I tools/vendor_libs.py --forever` and record the source commit. This checks the exact lock entries, local
+  digests and Git trees of the libraries in Hekili Forever. It cannot certify the latest standalone tags.
+  A moved or newer tag, mismatched tree or local edit still requires investigation.
 - **Releasing.** Attach the verified ZIP to the tagged GitHub release. The procedure is in [docs/publishing/README.md](docs/publishing/README.md).
 
 ## 8. Glossary

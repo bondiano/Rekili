@@ -1041,6 +1041,96 @@ describe("time to die with more than one enemy (lane B8)", function()
         return H.Rekili.State.cycle_enemies
     end
 
+    it("the measured DoT count ignores the current target, unknown adds and short-lived adds", function()
+        local H = boot()
+        fighting(H)
+        local hk, lib = H.Rekili, rawget(H.env, "LibStub").libs[MAJOR]
+        lib.h.est = 40
+        count(H, 4)
+        assert.are.equal(4, count(H, 4))
+        assert.are.equal(0, hk:GetNumDurableAdds(6))
+        plate(lib, "nameplate2", "live", 6, 2)
+        plate(lib, "nameplate3", "live", 5, 3)
+        plate(lib, "nameplate4", "live", 10, 4, "seed")
+        assert.are.equal(1, hk:GetNumDurableAdds(6))
+        assert.are.equal(0, hk:GetNumDurableAdds(6.1))
+        plate(lib, "nameplate4", "live", 10, 4)
+        assert.are.equal(2, hk:GetNumDurableAdds(6))
+        assert.are.equal(1, hk:GetNumDurableAdds(7.5))
+        H.ctl.dead.nameplate4 = true
+        assert.are.equal(0, hk:GetNumDurableAdds(7.5))
+    end)
+
+    it("target_if compares only live, counted plates in reach and releases its health watch", function()
+        local H = boot()
+        fighting(H)
+        local hk, st, lib = H.Rekili, H.Rekili.State, rawget(H.env, "LibStub").libs[MAJOR]
+        lib.h.est = 18
+        count(H, 2)
+        assert.are.equal(2, count(H, 2))
+        H.ctl.level.nameplate2 = 61
+        assert.are.equal(2, swaps(H))
+        st.index = 1
+        local row = { target_mode = "max", target_if = "target.level" }
+        local function swap()
+            local eligible, change = H.ns.TargetChoice(row, hk.Class.abilities.rend)
+            assert.is_true(eligible)
+            return change
+        end
+        assert.is_true(swap())
+        H.ctl.level.nameplate2 = 60
+        assert.is_false(swap())
+        H.ctl.level.nameplate2, H.ctl.distance.nameplate2 = 61, fake.SECRET
+        assert.is_false(swap())
+        H.ctl.distance.nameplate2, H.ctl.unitIs.target = 3, fake.SECRET
+        assert.is_false(swap())
+        H.ctl.unitIs.target = nil
+        row.target_if = "target.time_to_die"
+        assert.is_false(swap(), "an unknown lifetime is not a long lifetime")
+        plate(lib, "nameplate2", "live", 25, 2)
+        assert.is_true(swap())
+        row.criteria = "target.health.pct < 30"
+        assert.is_false(swap())
+        row.criteria, row.target_mode, row.target_if = nil, "min", "target.health.pct"
+        local watches, releases, lo, hi, status = 0, 0, 35, 40, "live"
+        H.ns.Facade.TargetHealthBand = function()
+            return 39, 40
+        end
+        H.ns.Facade.WatchPlateHealth = function(unit)
+            assert.equals("nameplate2", unit)
+            watches = watches + 1
+            return {
+                State = function()
+                    return status
+                end,
+                Get = function()
+                    return lo, hi
+                end,
+                Release = function()
+                    releases = releases + 1
+                end,
+            }
+        end
+        assert.is_false(swap(), "overlapping bands")
+        lo, hi = 30, 35
+        assert.is_true(swap())
+        local id = ww.PACK .. ":default:1"
+        local script = hk.Scripts.DB[id]
+        script.Modifiers.target_if = function()
+            return false
+        end
+        row.target_mode, row.target_if = "first", "target.health.pct <= 35"
+        assert.are.same({ true, true }, { H.ns.TargetChoice(row, hk.Class.abilities.rend, id) })
+        row.target_if = "target.health.pct < 35"
+        assert.are.same({ false, false }, { H.ns.TargetChoice(row, hk.Class.abilities.rend, id) })
+        row.target_mode, row.target_if = "min", "target.health.pct"
+        status = "priming"
+        assert.is_false(swap())
+        H.Fire("PLAYER_REGEN_ENABLED")
+        assert.are.same({ 1, 1 }, { watches, releases })
+        assert.are.same({}, H.errors)
+    end)
+
     it("X5 H-MT3: one enemy, no library or Rekili.bandOff: today's counts", function()
         local H = boot()
         local stub = rawget(H.env, "LibStub")

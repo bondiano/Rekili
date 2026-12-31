@@ -15,8 +15,12 @@ describe("Mage rotation key audit", function()
     end
     before_each(function()
         addon = {}
+        local character = mage.Frost.character()
+        for _, id in ipairs({ 1449, 10202, 10216 }) do
+            character.known[#character.known + 1] = id
+        end
         H = headless.new({
-            character = mage.Frost.character(),
+            character = character,
             pack = "Jasnah Frost 18/0/33",
             beforeLogin = function(base)
                 local env = getfenv(base.OnInitialize)
@@ -50,6 +54,28 @@ describe("Mage rotation key audit", function()
         addon.ClearKeys()
         assert.equals("", row("frostbolt").binding)
     end)
+    it("hides every primary icon label without changing the audit, stored keys or other rotations", function()
+        local primary = core.Engine.settings.displays.Primary
+        addon.SetKey("frostbolt", "F")
+        assert.is_true(core:MageCommand({ "mage", "keys", "off" }))
+        for i = 1, 3 do
+            assert.equals("", core:GetBindingForAction("frostbolt", primary, i))
+        end
+        assert.equals("F", row("frostbolt").binding)
+        assert.equals(0, addon.MissingKeys())
+        assert.equals("F", addon.Profile().keys.frostbolt)
+        assert.equals("F", core:GetBindingForAction("frostbolt", {}, 1))
+        local pack = core:GetActivePack()
+        core.currentSpecOpts.package = "Custom"
+        addon.Profile().keys.frostbolt = "K"
+        assert.equals("K", core:GetBindingForAction("frostbolt", primary, 1))
+        core.currentSpecOpts.package = pack
+        assert.is_true(core:MageCommand({ "mage", "keys", "on" }))
+        for i = 1, 3 do
+            assert.equals("F", core:GetBindingForAction("frostbolt", primary, i))
+        end
+    end)
+
     it("keeps labels local to the selected rotation", function()
         local original = core:GetActivePack()
         addon.SetKey("frostbolt", "F")
@@ -67,11 +93,29 @@ describe("Mage rotation key audit", function()
             end
             return active
         end
+        assert.is_true(addon.Options().frontier)
+        assert.is_nil(spells().blizzard) -- Frontier warns about groups but keeps a single-target queue.
+        assert.is_true(spells().cone_of_cold)
+        assert.is_true(addon.Activate("standard"))
+        addon.SetOption("aoe", true)
         assert.is_true(spells().blizzard)
         addon.SetOption("aoe", false)
         assert.is_nil(spells().blizzard)
-        assert.is_true(spells().cone_of_cold) -- also part of single-target Frost
+        assert.is_true(spells().cone_of_cold)
+        assert.is_true(addon.Activate("frontier"))
         core.currentSpecOpts.package = addon.arcaneFireName
+        assert.is_true(spells().arcane_explosion)
+        assert.is_true(spells().arcane_explosion_rank1)
+        assert.is_true(spells().flamestrike)
+        assert(addon.SetOption("aoeDisplay", "word"))
+        assert.is_nil(spells().arcane_explosion)
+        assert.is_nil(spells().arcane_explosion_rank1)
+        assert.is_nil(spells().flamestrike)
+        assert(addon.SetOption("aoeDisplay", "replace"))
+        assert.is_true(spells().arcane_explosion_rank1)
+        assert.is_true(spells().scorch)
+        assert.is_true(spells().fireball_rank1)
+        assert(addon.SetOption("adaptive", false))
         addon.SetOption("filler", "fireball")
         assert.is_true(spells().fireball_rank1)
         assert.is_nil(spells().fireball)

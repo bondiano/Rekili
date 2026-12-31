@@ -39,19 +39,37 @@ local function castKey(guid)
 end
 
 -- Same observed source as the HUD. Arcane Blast's two auras are already
--- normalized to 400573. A hidden count is distinct from a missing effect.
-local effects = { 400573, 400625, 400589, 12536, 1248808, 12042, 12043, 1270842, 1293537, 12051, 400669, 11129 }
+-- normalized to 400573. On non-mage requests, 0 records an observed absence,
+-- distinct from ? (hidden), + (present with hidden count), or no old sample.
+local effects
+local mageEffects = { 400573, 400625, 400589, 12536, 1248808, 12042, 12043, 1270842, 1293537, 12051, 400669, 11129 }
 local parts = {}
-local function auras(now)
-    if not mage then
+local function auras(now, event, requestedTarget)
+    if not effects or not mage and event ~= "SENT" then
         return ""
     end
     local n = 0
     for _, id in ipairs(effects) do
-        local up, count, expires = F.ObservedAura("player", id, id == 1293537, now)
-        if up ~= false then
+        local up, count, expires
+        if not mage and ns.ClassReview.targetDebuffs[id] then
+            -- A mouseover or focus macro can address another target.
+            -- Compare plain names locally only. Never log the name.
+            local name = F.UnitName("target")
+            if
+                not F.issecretvalue(requestedTarget)
+                and not F.issecretvalue(name)
+                and name
+                and name ~= ""
+                and requestedTarget == name
+            then
+                up, count, expires = F.ObservedPersonalDebuff(id, now)
+            end
+        else
+            up, count, expires = F.ObservedAura("player", id, id == 1293537, now)
+        end
+        if up ~= false or not mage then
             n = n + 1
-            local stacks = up == nil and "?" or count == nil and "+" or math.max(1, count)
+            local stacks = up == nil and "?" or up == false and 0 or count == nil and "+" or math.max(1, count)
             local untilTime = expires and expires > 0 and "@" .. ms(expires) or ""
             parts[n] = id .. "=" .. stacks .. untilTime
         end
@@ -66,21 +84,22 @@ end
 -- A report reads only completed fights on demand. No second ring or per-cast
 -- report objects in combat. Reader and recorder share the same capacity.
 function Log.Journal()
-    return store, CAPACITY, combat
+    return store, CAPACITY, combat, shown.Primary
 end
 
 -- RK1 | sequence | monotonic ms | local time | event | display | cast | spell |
 -- action | predicted cost | expected press ms | observed mana | max | estimate | lower bound | auras
 -- SHOW cast = 1 for an explicitly recommended mana-saving R1, otherwise empty.
+-- Frontier SENT/START actions identify an accepted alternative or the active mode.
 -- BEGIN action = world latency (ms). START/SUCCESS due = observed GCD end (ms),
 -- or empty if the client hid the timer. CHANNEL_* due is still the channel end.
 local fields = { "RK1" }
-local function write(event, now, display, cast, spell, action, cost, due)
+local function write(event, now, display, cast, spell, action, cost, due, pack, requestedTarget)
     local mana, maximum = F.ObservedMana()
     if event == "POWER" and mana == lastMana and maximum == lastMax then
         return
     end
-    local observed = auras(now)
+    local observed = auras(now, event, requestedTarget)
     if event == "AURA" and observed == lastAuras then
         return
     end
@@ -95,8 +114,16 @@ local function write(event, now, display, cast, spell, action, cost, due)
     fields[9], fields[10], fields[11] = action or "", cost or "", due or ""
     fields[12], fields[13] = mana or "", maximum or ""
     fields[14], fields[15], fields[16] = estimate and floor(estimate) or "", lower and floor(lower) or "", observed
-    store.rows[(seq - 1) % CAPACITY + 1] = table.concat(fields, "|")
+    local slot = (seq - 1) % CAPACITY + 1
+    store.rows[slot] = table.concat(fields, "|")
+    store.details[slot] = nil
     store.seq = seq
+    local healer
+    if event == "SENT" and combat and not mage and ns.HealerAdvice.Active() then
+        healer = ns.HealerAdvice.Capture(spell, requestedTarget)
+    end
+    ns.RaidArchive.Record(fields, mage, combat, pack, shown.Primary, healer, requestedTarget, shown)
+    return slot
 end
 
 function Log.Hide(name)
@@ -131,6 +158,93 @@ local function visible(d, out)
     end
 end
 
+-- A detail shares its RK1 slot and lifetime. Keep the 16-field wire format
+-- intact so exports and pre-existing journals stay readable. Slots 1..3
+-- are presented actions, 4..6 the engine choices, 7..9 the hold flags.
+local function queueChanged(prev, out, save)
+    local changed = false
+    for i = 1, 3 do
+        local rec = i <= out.count and out.recs[i]
+        local key = rec and rec.actionName or nil
+        local held = key and ns.Output.steady and out.held and out.held[i] or nil
+        local raw = held and out.rawName[i] or key
+        if prev[i] ~= key or prev[i + 3] ~= raw or prev[i + 6] ~= held then
+            changed = true
+            if save then
+                prev[i], prev[i + 3], prev[i + 6] = key, raw, held
+            end
+        end
+    end
+    return changed
+end
+
+local function condition(rec)
+    local pack = rec.pack and rawget(Rekili.Engine.settings.packs, rec.pack)
+    local list = pack and pack.lists and pack.lists[rec.listName]
+    local line = list and list[rec.action]
+    local value = line and line.criteria
+    if type(value) == "string" and value ~= "" then
+        -- Custom priorities can contain very long expressions and UI escapes.
+        if #value > 384 then
+            value = value:sub(1, 384) .. "…"
+        end
+        return (value:gsub("|", "｜"):gsub("%c", " "))
+    end
+end
+
+local function cooldown(id, now)
+    local deadline = F.ObservedSpellCooldown(id)
+    return deadline and math.max(0, ms(deadline - now))
+end
+
+local function snapshot(slot, now, entry)
+    local detail = { seq = store.seq }
+    if entry then
+        for i = 1, 9 do
+            detail[i] = entry[i]
+        end
+        detail.gray = entry.gray
+        detail.list, detail.line, detail.condition = entry.list, entry.line, entry.condition
+        detail.rawList, detail.rawLine, detail.rawCondition = entry.rawList, entry.rawLine, entry.rawCondition
+    end
+    local start, duration, free = F.ObservedGCD()
+    detail.gcd = start and math.max(0, ms(start + duration - now)) or free and 0 or nil
+    local _, _, _, _, finish, _, _, _, spell = F.UnitCastingInfo("player")
+    if not finish then
+        _, _, _, _, finish, _, _, spell = F.UnitChannelInfo("player")
+    end
+    detail.casting = spell
+    detail.castMS = finish and math.max(0, floor(finish + 0.5) - ms(now))
+    if mage then
+        detail.fire, detail.wrath = cooldown(2136, now), cooldown(1326079, now)
+    end
+    local out = Rekili.Engine.Output.Primary
+    if entry and out.count > 0 and out.recs[1].actionName == entry.key then
+        detail.trace = ns.DecisionTrace.Capture(out)
+    end
+    store.details[slot] = detail
+    ns.RaidArchive.Snapshot(detail)
+end
+
+function Rekili:MarkRotationDecision()
+    if not active() or not combat then
+        return false
+    end
+    local now, entry = F.GetTime(), shown.Primary
+    local slot = write(
+        "MARK",
+        now,
+        "Primary",
+        entry and entry.saving and 1 or nil,
+        entry and entry.id,
+        entry and entry.key,
+        entry and entry.cost,
+        entry and entry.due
+    )
+    snapshot(slot, now, entry)
+    return true
+end
+
 function Log.Display(d, out, now)
     if not active() then
         return
@@ -152,24 +266,47 @@ function Log.Display(d, out, now)
     local wait = due and due > ms(now) + 50 and due or 0
     local prev = shown[name]
     local saving = mage and key == "fireball_rank1" and rec.label == "R1 · Mana" or false -- l10n: verbatim
-    if
-        prev
+    local same = prev
         and prev.id == id
         and prev.key == key
+        and prev.pack == rec.pack
         and prev.cost == rec.cost
         and prev.saving == saving
         and abs(prev.wait - wait) < 100
+    local raw = ns.Output.steady and out.held and out.held[1] and out.rawPrimary
+    local gray = mage and rec.outOfRange == true or nil
+    if
+        same
+        and (
+            name ~= "Primary"
+            or (
+                prev.gray == gray
+                and prev.script == rec.script
+                and prev.rawScript == (raw and raw.script)
+                and not queueChanged(prev, out, false)
+            )
+        )
     then
         return
     end
     local entry = prev or {}
-    entry.id, entry.key, entry.cost, entry.wait = id, key, rec.cost, wait
-    entry.saving = saving
+    entry.id, entry.key, entry.cost, entry.wait = id, key, rec.cost, same and prev.wait or wait
+    entry.saving, entry.due, entry.pack = saving, due, rec.pack
     shown[name] = entry
-    write("SHOW", now, name, saving and 1 or nil, id, key, rec.cost, due)
+    local slot = write(same and "QUEUE" or "SHOW", now, name, saving and 1 or nil, id, key, rec.cost, due)
+    if name == "Primary" then
+        entry.gray = gray
+        queueChanged(entry, out, true)
+        entry.script, entry.rawScript = rec.script, raw and raw.script
+        entry.list, entry.line, entry.condition = rec.listName, rec.action, condition(rec)
+        entry.rawList, entry.rawLine, entry.rawCondition =
+            raw and raw.listName, raw and raw.action, raw and condition(raw)
+        snapshot(slot, now, entry)
+    end
 end
 
 local function reset()
+    ns.ClassReview.Boundary()
     Log.practice = nil
     wipe(shown)
     wipe(casts)
@@ -187,17 +324,40 @@ ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
         store = { schema = 1, enabled = true, seq = 0, rows = {} }
         _G[SAVED] = store
     end
+    if type(store.details) ~= "table" then
+        store.details = {}
+    end
     mage = registry.ClassFile() == "MAGE"
+    effects = mage and mageEffects or ns.ClassReview.effects[registry.ClassFile()]
     combat = F.UnitAffectingCombat("player")
     reset()
 end)
 
 local function combatEvent(event)
     combat = event == "PLAYER_REGEN_DISABLED"
+    local pack = combat and active() and Rekili:GetActivePack()
+    ns.ClassReview.Boundary(pack and store.seq + 1, pack)
     if active() then
         if combat then
             local _, _, _, latency = F.GetNetStats()
-            write("BEGIN", F.GetTime(), Log.practice and "practice", nil, Rekili.Engine.Output.status.specID, latency)
+            local slot = write(
+                "BEGIN",
+                F.GetTime(),
+                Log.practice and "practice",
+                nil,
+                Rekili.Engine.Output.status.specID,
+                latency,
+                nil,
+                nil,
+                pack
+            )
+            -- A recommendation drawn before combat need not change on the pull.
+            if shown.Primary then
+                snapshot(slot, F.GetTime(), shown.Primary)
+                store.details[slot].pack = pack
+            elseif pack then
+                store.details[slot] = { seq = store.seq, pack = pack }
+            end
         else
             write("END", F.GetTime())
         end
@@ -207,7 +367,7 @@ ns.RegisterEvent("PLAYER_REGEN_DISABLED", combatEvent)
 ns.RegisterEvent("PLAYER_REGEN_ENABLED", combatEvent)
 
 local function life(event)
-    if mage and combat and active() then
+    if combat and active() then
         if event == "PLAYER_ALIVE" then
             local ghost = F.UnitIsDeadOrGhost("player")
             if F.issecretvalue(ghost) or ghost then
@@ -270,7 +430,7 @@ local function spellcast(event, unit, a, b, c)
     if not combat and not next(shown) and not casts[guid] then
         return
     end
-    if mage and guid and event ~= "UNIT_SPELLCAST_SENT" and (F.issecretvalue(spell) or spell == nil) then
+    if guid and event ~= "UNIT_SPELLCAST_SENT" and (F.issecretvalue(spell) or spell == nil) then
         -- Only reuse a spell the player requested under this exact cast GUID.
         spell = requests[guid]
     end
@@ -296,10 +456,23 @@ local function spellcast(event, unit, a, b, c)
             end
         end
         local key = castKey(guid)
-        if mage and key and event == "UNIT_SPELLCAST_SENT" then
+        if key and event == "UNIT_SPELLCAST_SENT" then
             requests[guid] = spell
         end
-        write(phases[event], now, nil, key, spell, kind, nil, due)
+        local phase = phases[event]
+        if
+            mage
+            and Rekili.JasnahCueCredit
+            and shown.Primary
+            and not kind
+            and (phase == "SENT" or phase == "START" or phase == "CHANNEL_START")
+        then
+            kind = Rekili:JasnahCueCredit(spell, shown.Primary.gray)
+        end
+        if combat and key then
+            ns.ClassReview.Record(store, phase, key, spell, shown.Primary, kind, now)
+        end
+        write(phase, now, nil, key, spell, kind, nil, due, nil, a)
     elseif combat then
         write("UNKNOWN", F.GetTime())
     end
@@ -323,12 +496,25 @@ function Log.Command(arg)
     if not store then
         return
     end
-    if arg == "clear" then
+    if (arg == "off" or arg == "clear") and ns.TargetForecast then
+        ns.TargetForecast.Stop(arg == "clear")
+    end
+    if arg == "mark" then
+        Rekili:Print(
+            Rekili:MarkRotationDecision() and L["Decision marked."]
+                or L["Mark a decision in combat with the rotation log on."]
+        )
+        return
+    elseif arg == "clear" then
+        ns.RaidArchive.Clear()
         if Rekili.ClearMageHistory then
             Rekili:ClearMageHistory()
         end
         ns.Supplies.StopEncounter()
         wipe(store.rows)
+        wipe(store.details)
+        store.preferences = nil
+        ns.ClassReview.Boundary()
         store.seq = 0
         if type(store.strategies) == "table" then
             wipe(store.strategies)
@@ -342,11 +528,14 @@ function Log.Command(arg)
     elseif arg == "on" or arg == "off" then
         if store.enabled ~= (arg == "on") then
             ns.Supplies.StopEncounter()
+            if arg == "off" then
+                ns.RaidArchive.Stop()
+            end
             store.enabled = arg == "on"
             reset()
         end
     elseif arg and arg ~= "status" then
-        Rekili:Print(L["Use /rek log, /rek log on, /rek log off or /rek log clear."])
+        Rekili:Print(L["Use /rek log, /rek log on, /rek log mark, /rek log off or /rek log clear."])
         return
     end
     local text = store.enabled and L["Rotation log on. %d events saved on reload or logout."]

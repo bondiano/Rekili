@@ -26,19 +26,30 @@ local defaults = {
     failsafe = true,
     margin = true,
     holdWrath = false,
+    opener = "boss",
+    reshield = true,
+    manualSchools = false,
     explosionRank = 0,
     aoe = true,
+    aoeDisplay = "above",
     aoeCount = 3,
     aoeDelay = 5,
     aoeThreat = 80,
     smartAoe = false,
     threatGuard = true,
     presets = false,
+    adaptive = false,
+    judgementWisdom = true,
+    countEvocation = true,
+    countManaItems = true,
     history = true,
 }
 -- Only contextual hints are owned here. Layout and visibility belong to Rekili.
 local display = {
+    style = "current",
+    showKeys = true,
     hints = true,
+    blastNumber = true,
     cooldowns = true,
     curse = true,
     drink = true,
@@ -54,6 +65,9 @@ local ranges = {
     drinkAt = { 0, 100 },
 }
 local choices = {
+    aoeDisplay = { above = true, replace = true, word = true },
+    style = { current = true, classic = true },
+    opener = { always = true, boss = true, off = true },
     filler = { fireball = true, scorch = true, blast = true, frostbolt = true },
 }
 local function valid(k, v, default)
@@ -91,6 +105,7 @@ local db, current, profile, tuning, effective, overrides, selected
 function addon.Character()
     if db ~= _G.RekiliJasnahDB or not db then
         db = type(_G.RekiliJasnahDB) == "table" and _G.RekiliJasnahDB or {}
+        addon.upgrading = type(db.rotations) == "table" and next(db.rotations) ~= nil
         _G.RekiliJasnahDB = db
         -- Older saves had no mode flag until the player chose one. Explicit
         -- opt-outs and manually selected packs must survive an upgrade.
@@ -108,12 +123,64 @@ function addon.Character()
         end
         fill(hints, display)
         get(db, "rotations")
+        get(db, "aoeBosses")
+        db.selfPilot = db.selfPilot == true
         get(db, "mobSchools")
         get(db, "water")
         current = nil
     end
     return db
 end
+function addon.ArcaneProfile()
+    local pack = addon.ByName[core:GetActivePack()]
+    return pack ~= nil and pack.spec == "arcane"
+end
+function addon.SelfPilot()
+    return addon.Character().selfPilot and addon.ArcaneProfile()
+end
+core.JasnahSelfPilot = addon.SelfPilot
+
+-- This switch belongs to the encounter, independent of difficulty, rotation
+-- and the optional manual stack plan.
+function addon.BossAoE(boss)
+    if not boss then
+        return true
+    end
+    local choice = addon.Character().aoeBosses[boss.base]
+    if type(choice) == "boolean" then
+        return choice
+    end
+    return boss.base ~= "e3486"
+end
+function addon.SetBossAoE(boss, enabled)
+    if not boss or type(enabled) ~= "boolean" then
+        return false
+    end
+    addon.Character().aoeBosses[boss.base] = enabled
+    addon.Changed()
+    return true
+end
+function addon.BossPlan(boss)
+    local options = addon.Options()
+    local saved = profile.bosses[boss.key] or profile.bosses[boss.base]
+    if options.frontier and current == addon.arcaneFireName then
+        local modes = tuning.autoBosses or {}
+        local auto = modes[boss.key]
+        if auto == nil and not profile.bosses[boss.key] then
+            auto = modes[boss.base]
+        end
+        if auto == nil then
+            auto = not saved and options.presets
+        end
+        if auto then
+            return addon.StarterPlan(boss), true
+        end
+    elseif not saved and options.presets then
+        return addon.StarterPlan(boss), false
+    end
+    return saved, false
+end
+
 local function rebuild()
     for k in pairs(defaults) do
         effective[k] = tuning[k]
@@ -121,10 +188,7 @@ local function rebuild()
     effective.frontier = profile ~= tuning
     effective.burn = false
     if selected then
-        local preset = profile.bosses[selected.key] or profile.bosses[selected.base]
-        if not preset and effective.presets then
-            preset = addon.StarterPlan(selected)
-        end
+        local preset = addon.BossPlan(selected)
         if type(preset) == "table" then
             for _, k in ipairs({ "cap", "filler", "burn" }) do
                 if valid(k, preset[k], defaults[k]) then
@@ -136,6 +200,7 @@ local function rebuild()
     for k, v in pairs(overrides) do
         effective[k] = v
     end
+    effective.manualPlan = overrides.cap ~= nil or overrides.filler ~= nil or overrides.burn == true
     if effective.burn then
         effective.cap = 4
     end
@@ -157,11 +222,20 @@ function addon.Options()
         if db.frontier and addon.ByName[name] then
             tuning = get(saved, "frontierOptions")
             if not tuning.initialized then
-                tuning.initialized, tuning.smartAoe, tuning.aoeCount = true, true, 4
+                tuning.initialized, tuning.aoeCount = true, 4
                 tuning.aoe = not name:find("Scorch AoE", 1, true)
-                tuning.filler = name:find("Pure Arcane", 1, true) and "blast" or "scorch"
                 tuning.presets = addon.ByName[name].spec == "arcane"
-                tuning.holdWrath = name == addon.arcaneFireName
+                if tuning.presets then
+                    tuning.cap, tuning.filler, tuning.adaptive = 1, "fireball", true
+                else
+                    tuning.filler = "scorch"
+                end
+            end
+            -- The Frontier alert always uses nearby plates, tank delay and group threat.
+            -- An old all-target setting must not turn a distant pack green.
+            tuning.smartAoe = true
+            if tuning.manualSchools == nil then
+                tuning.manualSchools = true
             end
             fill(tuning, defaults)
         end
@@ -194,14 +268,38 @@ function addon.SetOption(k, v)
     if k == "frontier" and type(v) == "boolean" then
         return addon.Activate(v and "frontier" or "standard")
     end
-    if display[k] ~= nil and valid(k, v, display[k]) then
+    if k == "selfPilot" and type(v) == "boolean" then
+        if addon.fighting or F.InCombatLockdown() or v and not addon.ArcaneProfile() then
+            return false
+        end
+        db.selfPilot = v
+    elseif display[k] ~= nil and valid(k, v, display[k]) then
         db.display[k] = v
+        if k == "showKeys" then
+            local d = core.DisplayPool and core.DisplayPool.Primary
+            if d and d.Buttons and d.style and not d.buildFailed then
+                d.style.UpdateKeybindings(d)
+            end
+        end
     elseif (defaults[k] ~= nil or k == "burn") and valid(k, v, defaults[k]) then
+        if k == "smartAoe" and not v and effective.frontier then
+            return false
+        end
         if k == "filler" and v == "frostbolt" and not current:find("Pure Arcane", 1, true) then
             return false
         end
         local temporary = k == "burn" or ((k == "cap" or k == "filler") and (selected or addon.fighting))
         if k == "cap" or k == "filler" then
+            -- When the player takes over, keep the other half of the live plan.
+            if temporary and not effective.manualPlan and addon.RotationPlan then
+                local plan = addon.RotationPlan()
+                if plan ~= effective then
+                    -- An automatic burn has no ordinary filler. Lowering its
+                    -- cap must also end the continuous Blast recommendation.
+                    overrides.cap = plan.cap
+                    overrides.filler = plan.burn and "scorch" or plan.filler
+                end
+            end
             overrides.burn = false
         end
         if temporary then
@@ -224,6 +322,17 @@ function addon.SelectBoss(boss, reset)
     addon.boss = boss
     addon.Changed()
 end
+function addon.SetBossAuto(boss, enabled)
+    if not boss or not addon.Options().frontier or current ~= addon.arcaneFireName then
+        return false
+    end
+    get(tuning, "autoBosses")[boss.key] = enabled
+    if selected and (selected.key == boss.key or selected.base == boss.key) then
+        overrides = {}
+    end
+    addon.Changed()
+    return true
+end
 function addon.SetPreset(boss, settings)
     if not boss then
         return false
@@ -237,7 +346,10 @@ function addon.SetPreset(boss, settings)
     else
         saved[boss.key] = nil
     end
-    if selected and selected.key == boss.key then
+    if tuning.autoBosses then
+        tuning.autoBosses[boss.key] = nil
+    end
+    if selected and (selected.key == boss.key or selected.base == boss.key) then
         overrides = {}
     end
     addon.Changed()
@@ -362,6 +474,9 @@ function addon.Activate(name)
             end
         end
         character.frontier = enabled
+        if addon.PanelModeChanged then
+            addon.PanelModeChanged()
+        end
         character.previous = enabled and previous or nil
         current = nil
         core.PendingSpecializationChange = true

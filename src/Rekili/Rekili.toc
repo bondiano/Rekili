@@ -9,7 +9,7 @@
 ## Notes-zhCN: Rekili：WoW Forever 的输出优先级助手，基于 Hekili 原作，由 Hekili Forever 分支开发。
 ## X-Website: https://github.com/bondiano/Rekili
 ## SavedVariables: RekiliDB
-## SavedVariablesPerCharacter: RekiliCDMProof, RekiliCDMLayout, RekiliRotationLog
+## SavedVariablesPerCharacter: RekiliCDMProof, RekiliCDMLayout, RekiliRotationLog, RekiliRaidArchive, RekiliTrainingDB, RekiliPreparationDB, RekiliLearningDB
 ## OptionalDeps: ConsolePort, EllesmereUI, ElvUI, LibDualSpec-1.0, LibHiddenValues, LibTimeToDie, Masque, WeakAuras
 
 embeds.xml
@@ -194,9 +194,45 @@ Integrations\EllesmereUI.lua
 Options\BlizzardSettings.lua
 Options\BlizzardEditMode.lua
 Integrations\Recommendations.lua
+Integrations\ClassCoach.lua
+Integrations\ClassRanks.lua
+Integrations\ClassTiming.lua
+Integrations\ArcaneBlast.lua
+Integrations\TargetForecast.lua
+Integrations\DecisionTrace.lua
+Integrations\RotationComparison.lua
+Integrations\RaidArchive.lua
 Integrations\RotationLog.lua
+Integrations\ClassReview.lua
 Integrations\FightHistory.lua
 UI\FightReview.lua
+UI\ClassCoach.lua
+Integrations\Preparation.lua
+Integrations\PullCountdown.lua
+Integrations\Burst.lua
+UI\RotationPreview.lua
+Integrations\HealerAdvice.lua
+UI\HealerAdvice.lua
+Integrations\TrainingLessons.lua
+Integrations\RaidDrills.lua
+Integrations\RaidDrillsBarrow.lua
+Integrations\RaidDrillsHyjal.lua
+Integrations\RaidDisplays.lua
+Integrations\RaidStages.lua
+Integrations\Training.lua
+Integrations\RoleEvidence.lua
+Integrations\Learning.lua
+UI\TrainingAvatar.lua
+UI\TrainingBoard.lua
+UI\TrainingField.lua
+UI\TrainingStandins.lua
+UI\TrainingEffects.lua
+UI\TrainingMechanics.lua
+UI\TrainingLair.lua
+UI\TrainingArena.lua
+UI\TrainingRound.lua
+UI\TrainingGuide.lua
+UI\Trainer.lua
 Engine\Sim\AplThresholds.lua
 Engine\Sim\Scripts.lua
 Engine\Sim\Core.lua

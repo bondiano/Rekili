@@ -20,7 +20,7 @@ local function sample(line, reuse)
 end
 
 local function findPulls(rows, first, last, capacity)
-    local current, latest, boss, difficulty, lastBoss, prior, shown
+    local current, latest, boss, difficulty, lastBoss, prior, shown, queue
     local attempts = {}
     local boundary = first
     -- Read headers first, including across reloads. A missing row could hide
@@ -33,6 +33,7 @@ local function findPulls(rows, first, last, capacity)
         end
         if tonumber(seq) ~= i or event == "WORLD" then
             current, boss, difficulty, lastBoss, shown = nil, nil, nil, nil, nil
+            queue = nil
             boundary = i + 1
         elseif event == "BOSS" then
             boss, difficulty, lastBoss = tonumber(id), tonumber(level), nil
@@ -50,12 +51,15 @@ local function findPulls(rows, first, last, capacity)
                 boss, difficulty, lastBoss = nil, nil, nil
             end
         elseif display == "Primary" and (event == "SHOW" or event == "HIDE") then
-            shown = event == "SHOW" and i or nil
+            shown, queue = event == "SHOW" and i or nil, nil
+        elseif display == "Primary" and event == "QUEUE" and shown then
+            queue = i
         elseif event == "BEGIN" then
             current = {
                 first = i,
                 boundary = boundary,
                 shown = shown,
+                queue = queue,
                 spec = tonumber(id),
                 encounter = boss,
                 difficulty = difficulty,
@@ -104,6 +108,12 @@ end
 local decisions = { SENT = true, START = true, CHANNEL_START = true }
 local outcomes = { SUCCESS = true, FAILED = true, INTERRUPTED = true }
 
+local function cueCredit(row)
+    if row.action == "aoe" or row.action == "range" then
+        return row.action
+    end
+end
+
 local function decision(row, shown, start, proc, procTime)
     local cast = {
         seq = row.seq,
@@ -111,10 +121,13 @@ local function decision(row, shown, start, proc, procTime)
         at = (row.ms - start) / 1000,
         spell = row.spell,
         requested = row.spell,
+        effects = row.effects,
         mana = row.mana,
         max = row.max,
     }
     if decisions[row.event] and shown then
+        cast.credit = cueCredit(row)
+        cast.frontier = row.action == "frontier" or cast.credit ~= nil
         cast.shown, cast.cost = shown.spell, shown.cost
         cast.action = shown.action
         cast.saving = shown.cast == 1
@@ -194,9 +207,76 @@ local function activity(fight, m, abilities)
     m.aliveMS, m.activeMS = alive, math.min(alive, active)
 end
 
-local function mageSummary(fight)
+local function sameAttack(a, b)
+    return a and b and (a.variantOf or a.key) == (b.variantOf or b.key)
+end
+
+-- Walk back from the last four successful rotation attacks. These are
+-- observations, independent of the displayed spell and the Mage grade.
+local function arcaneRuns(casts, abilities, startMS, finalSegment)
+    local a = { casts = 0, longest = 0, over6 = 0, over8 = 0, last = 0, beforeTail = 0, known = 0, full = 0, tail = 0 }
+    local attacksSeen, run, following = 0, 0
+    for i = #casts, 1, -1 do
+        local c = casts[i]
+        local spell = abilities[c.spell]
+        if not c.offGCD and not (spell and spell.gcd == "off") then
+            local attack = c.event == "SENT"
+                and c.outcome == "SUCCESS"
+                and not c.interrupted
+                and c.requested == c.spell
+                and rotationAttack(spell)
+            if attack then
+                attacksSeen = attacksSeen + 1
+            end
+            if attack and (spell.variantOf or spell.key) == "arcane_blast" then
+                if following and (following.segment ~= c.segment or following.endMS - c.endMS >= 18000) then
+                    run = 0
+                end
+                following, run, a.casts = c, run + 1, a.casts + 1
+                if run >= a.longest then
+                    a.longest, a.index, a.requestTime = run, i, startMS / 1000 + c.at
+                end
+                if run == 7 then
+                    a.over6 = a.over6 + 1
+                elseif run == 9 then
+                    a.over8 = a.over8 + 1
+                end
+                if run == attacksSeen then
+                    a.last = run
+                end
+                -- At most attacksSeen - 4 of this run precede the tail.
+                a.beforeTail = math.max(a.beforeTail, math.min(run, attacksSeen - 4))
+                -- RK1 omits an absent Mage aura. '?' and '+' hide the count.
+                local value = ("," .. c.effects):match(",400573=([^,@]+)")
+                if not value or tonumber(value) then
+                    a.known = a.known + 1
+                    if value == "4" then
+                        a.full = a.full + 1
+                        -- Only a continuous full-stack finish is evidence.
+                        if
+                            c.segment == finalSegment
+                            and attacksSeen <= 4
+                            and run == attacksSeen
+                            and a.tail == run - 1
+                        then
+                            a.tail = a.tail + 1
+                        end
+                    end
+                end
+            else
+                run, following = 0, nil
+            end
+        end
+    end
+    if a.casts > 0 then
+        return a
+    end
+end
+
+local function mageSummary(fight, startMS, finalSegment)
     local abilities = Rekili.Engine.Registry.Abilities()
     local m = {
+        arcane = arcaneRuns(fight.casts, abilities, startMS, finalSegment),
         matches = 0,
         comparable = 0,
         casts = 0,
@@ -222,12 +302,15 @@ local function mageSummary(fight)
             and not cast.interrupted
             and not cast.early
             and (not cast.channel or cast.stopMS)
-            and cast.spell == cast.requested
+            and (cast.spell == cast.requested or cast.credit and sameAttack(
+                abilities[cast.spell],
+                abilities[cast.requested]
+            ))
             and rotationAttack(abilities[cast.spell])
             and (cast.startMatch or rotationAttack(abilities[cast.action]))
         then
             m.casts = m.casts + 1
-            local match = cast.match or cast.recentMatch or cast.startMatch
+            local match = cast.match or cast.recentMatch or cast.startMatch or cast.credit ~= nil
             local actual = abilities[cast.spell]
             if actual.key == "fire_blast" then
                 m.blasts = m.blasts + 1
@@ -271,9 +354,15 @@ local function mageSummary(fight)
                 m.timed = m.timed + 1
                 m.observedMS = m.observedMS + cast.startMS - previous.startMS
                 m.idleMS = m.idleMS + cast.gapMS
-                if cast.gapMS > fight.mageAllowanceMS then
+                -- Frontier queues after a channel tail (+100 ms) and gives
+                -- another 250 ms of grace. Keep the actual idle time above.
+                local tail = previous.frontier
+                    and previous.channel
+                    and previous.timer
+                    and math.abs(previous.timer - previous.busyMS) < 150
+                if cast.gapMS > fight.mageAllowanceMS + (tail and 350 or 0) then
                     m.late = m.late + 1
-                    m.lostMS = m.lostMS + cast.gapMS
+                    m.lostMS = m.lostMS + cast.gapMS - (tail and 100 or 0)
                 end
             end
             previous = cast.busyMS and cast or nil
@@ -313,7 +402,7 @@ local function beforePull(get, first, shown, now, recent)
     end
 end
 
-local function summarize(fight, get)
+local function summarize(fight, get, details, capacity)
     if not fight then
         return
     end
@@ -324,6 +413,38 @@ local function summarize(fight, get)
     end
     fight.duration = (finish.ms - begin.ms) / 1000
     local shown = fight.shown and get(fight.shown)
+    -- Build the decision browser only for /rek review. The encounter
+    -- summary has no need to retain these snapshots or allocate extra rows.
+    local function remember(row)
+        local list = fight.decisions
+        local detail = details[(row.seq - 1) % capacity + 1]
+        local record = {
+            seq = row.seq,
+            event = row.event,
+            action = row.action,
+            spell = row.spell,
+            saving = row.cast == 1,
+            cost = row.cost,
+            mana = row.mana,
+            effects = row.effects,
+            wait = row.due and row.due - row.ms,
+        }
+        record.at = (row.ms - begin.ms) / 1000
+        record.detail = type(detail) == "table" and detail.seq == row.seq and detail or nil
+        list[#list + 1] = record
+    end
+    if details then
+        fight.decisions = {}
+        if shown then
+            remember(shown)
+            if fight.queue then
+                local queue = get(fight.queue)
+                if queue then
+                    remember(queue)
+                end
+            end
+        end
+    end
     local casts, pending = {}, {}
     local mage = Rekili.Engine.Registry.ClassFile() == "MAGE"
     local recent, visibility = {}, 0
@@ -350,6 +471,13 @@ local function summarize(fight, get)
         end
         previousTime = row.ms
         local event = row.event
+        if
+            details
+            and row.display == "Primary"
+            and (event == "SHOW" or event == "QUEUE" or event == "MARK" or event == "HIDE")
+        then
+            remember(row)
+        end
         if row.mana and row.max and row.max > 0 then
             local at = (row.ms - begin.ms) / 1000
             fight.firstMana = fight.firstMana or { at = at, mana = row.mana, max = row.max }
@@ -357,7 +485,7 @@ local function summarize(fight, get)
             point.at, point.mana, point.max = at, row.mana, row.max
             fight.lastMana = point
         end
-        if row.effects ~= effects then
+        if mage and row.effects ~= effects then
             local gainedID = effects and gained(effects, row.effects)
             if gainedID then
                 proc, procTime = gainedID, row.ms
@@ -450,7 +578,11 @@ local function summarize(fight, get)
                 end
             end
             if mage and (event == "START" or event == "CHANNEL_START") and shown and cast.visibility == visibility then
-                cast.startMatch = shown.spell == cast.requested
+                if row.spell == cast.requested then
+                    cast.credit = cast.credit or cueCredit(row)
+                    cast.frontier = cast.frontier or row.action == "frontier" or cast.credit ~= nil
+                end
+                cast.startMatch = shown.spell == cast.requested or cast.credit ~= nil
             end
             if event == "START" or event == "SUCCESS" then
                 if row.action == "free" and cast.startMS and not cast.channel then
@@ -553,7 +685,15 @@ local function summarize(fight, get)
         windows[#windows + 1] = finish.ms
     end
     if mage then
-        fight.mage = mageSummary(fight)
+        fight.mage = mageSummary(fight, begin.ms, segment)
+    end
+    if details then
+        local header = details[(fight.first - 1) % capacity + 1]
+        if type(header) == "table" and header.seq == fight.first then
+            fight.pack = header.pack
+        end
+        local registry = Rekili.Engine.Registry
+        fight.classReport = ns.ClassReview.Summarize(registry.ClassFile(), fight, registry.Abilities())
     end
     return fight
 end
@@ -625,7 +765,8 @@ function History.Latest()
         local line = store.rows[(n - 1) % capacity + 1]
         return type(line) == "string" and sample(line, reuse) or nil
     end
-    return summarize(current, get), summarize(previous, get)
+    local details = type(store.details) == "table" and store.details or {}
+    return summarize(current, get, details, capacity), summarize(previous, get, details, capacity)
 end
 
 function Rekili:LatestFight()

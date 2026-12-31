@@ -74,3 +74,11 @@ debug/
 
 # make wiki-build output
 /build/
+
+# Source meshes, their projections and galleries are for local previews only.
+/models/wowfguides/
+/src/Rekili/Media/Raids/
+/src/Rekili/Integrations/TrainingTerrain.lua
+/docs/screenshots/raids/
+/docs/screenshots/raids-native/
+/docs/screenshots/trainer/

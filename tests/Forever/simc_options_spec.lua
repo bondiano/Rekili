@@ -142,6 +142,60 @@ describe("interrupt_global on a channel line", function()
         assert.is_true(math.abs(t - 0.5) < 0.1, tostring(t))
     end)
 
+    it("guards the first channel condition in the item list and still tries the second", function()
+        local H = rig({ line("cannibalize") })
+        local hk = H.Rekili
+        local broken = false
+        hk.Class.stateExprs.item_probe = function()
+            if broken then
+                error("item condition unavailable")
+            end
+            return true
+        end
+        hk.Class.itemPack.lists = {
+            default = { line("cannibalize", { interrupt = "item_probe" }) },
+        }
+        hk:LoadItemScripts()
+        local first = hk.Scripts.Channels.UseItems.cannibalize.interrupt
+        assert.is_true(first())
+        broken = true
+        local before = #H.errors
+        assert.is_false(first())
+        assert.is_false(first())
+        assert.are.equal(before + 1, #H.errors)
+        hk.Class.itemPack.lists.default[2] = line("cannibalize", { interrupt = "1" })
+        hk:LoadItemScripts()
+        assert.is_truthy(hk.Scripts.Channels.UseItems.cannibalize.interrupt())
+    end)
+
+    it("a failed interrupt is not interrupt=0 and cannot release the channel through interrupt_global", function()
+        local H, W, us, upTo = rig({ line("cannibalize", { interrupt_global = "1" }) })
+        W.t = 1
+        assert(W.press(us, "cannibalize", { spell = CANNIBALIZE, gcd = 1.5, channel = { length = 10, tick = 2 } }))
+        W.run(20)
+        upTo(5)
+        local hk = H.Rekili
+        local broken = false
+        hk.Class.stateExprs.interrupt_probe = function()
+            if broken then
+                error("unavailable interrupt")
+            end
+            return false
+        end
+        hk.DB.profile.packs[ww.PACK].lists.default[1].interrupt = "interrupt_probe"
+        hk:LoadScripts()
+        hk.State.reset("Primary", true)
+        assert.is_true(hk.State.channeling)
+        assert.is_true(hk:CheckChannel("bloodrage"))
+        local before = #H.errors
+        broken = true
+        assert.is_false(hk:CheckChannel("bloodrage"))
+        assert.is_false(hk:CheckChannel("bloodrage"))
+        assert.are.equal(before + 1, #H.errors)
+        broken = false
+        assert.is_true(hk:CheckChannel("bloodrage"))
+    end)
+
     it("=1 with interrupt=0: breaks as the flag alone", function()
         local name, t = firstMidChannel("1", false, { interrupt = "0" }, true)
         assert.are.equal("bloodrage", name)

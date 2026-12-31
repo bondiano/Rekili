@@ -235,52 +235,92 @@ function addon.BossHistory(boss)
     local level = not boss.difficulty and profile.recentLevel and profile.recentLevel[boss.base]
     return profile.fights[level and (boss.base .. "/" .. level) or boss.key] or {}
 end
--- Only Arcane Fire has measured boss presets and a kill-time chart.
--- Pure Arcane uses its regular four-stack Blast plan unless overridden.
-local pure = { cap = 4, filler = "blast" }
-function addon.StarterPlan(boss)
-    local pack = core:GetActivePack() or ""
-    if not boss or not boss.suggested then
-        return
-    end
-    if not addon.Character().frontier or pack == addon.arcaneFireName then
-        return boss.suggested
-    elseif pack:find("Jasnah Pure Arcane", 1, true) then
-        return pure
-    end
-end
+-- Warcraft Logs medians in seconds, Dec 14–28, from Frontier Mage 2.5.0.
+local raidTimes = {
+    e3491 = 141,
+    e3486 = 200,
+    e3489 = 205,
+    e3483 = 186,
+    e3484 = 181,
+    e3487 = 212,
+    e3485 = 191,
+    e3490 = 311,
+    e3488 = 492,
+    e3337 = 175,
+    e3344 = 135,
+    e3339 = 227,
+    e3340 = 221,
+    e3338 = 208,
+    e3345 = 194,
+    e3346 = 208,
+    e3341 = 149,
+    e3342 = 329,
+    e3343 = 197,
+    e3347 = 275,
+    e3348 = 242,
+    e3349 = 295,
+    e1084 = 544,
+}
 
-function addon.KillMedian(boss)
-    local times = {}
+function addon.KillMedian(boss, limit)
+    local times, last = {}, nil
     for _, v in ipairs(addon.BossHistory(boss)) do
-        if v.won and type(v.duration) == "number" then
+        if v.won and type(v.duration) == "number" and v.duration > 0 then
+            last = last or v
             times[#times + 1] = v.duration
-            if #times == 5 then
+            if #times == limit then
                 break
             end
         end
     end
-    if #times > 0 then
-        table.sort(times)
-        local mid = (#times + 1) / 2
-        return (times[math.floor(mid)] + times[math.ceil(mid)]) / 2
+    if #times == 0 then
+        return nil, 0
     end
+    table.sort(times)
+    local mid = (#times + 1) / 2
+    return (times[math.floor(mid)] + times[math.ceil(mid)]) / 2, #times, times[1], last
 end
-local function band(seconds)
-    if seconds < 90 then
-        return 4, 4
-    elseif seconds < 150 then
-        return 3, 4
-    elseif seconds < 210 then
-        return 4, 4
-    elseif seconds < 390 then
-        return 3, 3
+
+local function autoPlan(boss)
+    local median, _, _, last = addon.KillMedian(boss)
+    local sec = median or raidTimes[boss.base]
+    if not sec then
+        return boss.suggested, T("Starter", "Базовый")
     end
-    return 2, 2
+    local source = (median and T("Personal median", "Своя медиана") or "WCL") .. " · " .. addon.Clock(sec)
+    -- Preserve the measured three-stack plans at 200/242 s and two at 492/544 s.
+    local plan = {
+        cap = sec < 200 and 4 or sec < 390 and 3 or 2,
+        burn = boss.raid and sec < 75 or false,
+        filler = sec < 105 and "scorch" or "fireball",
+    }
+    if last and (last.forced or 0) >= 4 and last.forced >= 0.08 * (last.casts or 0) then
+        plan.burn, plan.filler = false, "fireball"
+        if not last.burn and last.cap then
+            plan.cap = math.min(plan.cap, math.max(1, last.cap - 1))
+        end
+        source = source .. T(" · Low mana", " · Мало маны") .. " R1 ×" .. last.forced
+    end
+    return plan, source
+end
+
+local pure = { cap = 4, filler = "blast" }
+function addon.StarterPlan(boss)
+    local pack = core:GetActivePack() or ""
+    if not boss then
+        return
+    end
+    if not addon.Character().frontier then
+        return boss.suggested
+    elseif pack == addon.arcaneFireName then
+        return autoPlan(boss)
+    elseif boss.suggested and pack:find("Jasnah Pure Arcane", 1, true) then
+        return pure
+    end
 end
 
 local function standardAdvice(boss)
-    local sec = addon.KillMedian(boss)
+    local sec = addon.KillMedian(boss, 5)
     local last
     for _, row in ipairs(addon.BossHistory(boss)) do
         if row.won and type(row.cap) == "number" then
@@ -319,43 +359,54 @@ function addon.Advice(boss)
         return nil,
             T("Stack advice is for Arcane Fire.", "Совет по стакам доступен для Arcane Fire.")
     end
-    local last = addon.BossHistory(boss)[1]
-    if not last or not last.won or type(last.duration) ~= "number" or type(last.cap) ~= "number" then
-        return nil,
-            T(
-                "A kill with a known plan is needed.",
-                "Для совета нужна победа с известным планом."
-            )
+    return autoPlan(boss)
+end
+
+-- Sample the HUD while the request is live. A later target, new pack,
+-- or changed range cannot establish what the player saw on this press.
+local schools = {
+    fireball = "fire",
+    scorch = "fire",
+    pyroblast = "fire",
+    fire_blast = "fire",
+    blast_wave = "fire",
+    flamestrike = "fire",
+    arcane_blast = "arcane",
+    arcane_wrath = "arcane",
+    arcane_missiles = "arcane",
+}
+
+function core:JasnahCueCredit(spell, gray)
+    if not addon.Options().frontier then
+        return
     end
-    local sec, cap = last.duration, last.cap
-    local min, max = band(sec)
-    local reason = T("Kill", "Победа") .. " · " .. addon.Clock(sec)
-    local filler = last.filler or "fireball"
-    if (last.forced or 0) >= 4 and last.forced >= 0.08 * (last.casts or 0) then
-        reason = T("Low mana", "Мало маны") .. " · R1 ×" .. last.forced
-        if last.burn then
-            return { cap = max, burn = false, filler = "fireball" }, reason
+    local pack = addon.ByName[self:GetActivePack()]
+    local ability = self.Class.abilities[spell]
+    if not pack or not ability then
+        return
+    end
+    local key = ability.variantOf or ability.key
+    local phase, spec = self:JasnahVisibleAoE()
+    if
+        phase
+        and (
+            key == "arcane_explosion"
+            or key == "flamestrike"
+            or key == "blizzard"
+            or key == "cone_of_cold" and spec == "frost"
+            or key == "blast_wave" and spec == "fire"
+        )
+    then
+        return "aoe"
+    end
+    if gray and self:JasnahSpellInRange(key, spell) == true then
+        local school = schools[key]
+        local usable = F.C_Spell.IsSpellUsable(spell)
+        if not (school and addon.SchoolReason(school)) and (F.issecretvalue(usable) or usable ~= false) then
+            return "range"
         end
-        if cap <= 1 then
-            return nil, reason .. T(" · Keep 1 stack", " · Оставьте 1 стак")
-        end
-        return { cap = math.min(max, cap - 1), burn = false, filler = filler }, reason
-    elseif last.burn then
-        return nil, reason .. T(" · Keep Burn", " · Оставьте Burn")
-    elseif sec < 90 and boss.raid then
-        return { cap = 4, burn = true, filler = filler }, reason
     end
-    -- At the edges accept both adjacent bands, but still correct a plan
-    -- outside both. Short dungeon fights use four stacks without Burn.
-    local earlyMin, earlyMax = band(sec - 10)
-    local lateMin, lateMax = band(sec + 10)
-    if sec < 90 then
-        lateMin = 4
-    end
-    if cap >= math.min(min, earlyMin, lateMin) and cap <= math.max(max, earlyMax, lateMax) then
-        return nil, reason .. T(" · Keep the plan", " · Оставьте план")
-    end
-    return { cap = cap < min and min or max, burn = false, filler = filler }, reason
+    return "frontier"
 end
 
 function addon.Grade(review)
@@ -446,6 +497,13 @@ function addon.FightDetails(v)
     if (v.forced or 0) > 0 then
         parts[#parts + 1] = T("Emergency R1", "Вынужденных R1") .. " · " .. v.forced
     end
+    if v.arcane then
+        local stats, advice = core:ArcaneBlastReview(v.arcane, v.won and not v.died)
+        parts[#parts + 1] = stats
+        if advice then
+            parts[#parts + 1] = advice
+        end
+    end
     if v.median then
         parts[#parts + 1] = T("Median kill", "Медиана побед") .. " · " .. addon.Clock(v.median)
     end
@@ -468,6 +526,9 @@ function addon.FightDetails(v)
 end
 
 local function logging()
+    if core.JasnahOwnsDisplay and core.JasnahOwnsDisplay() then
+        return false
+    end
     local log = _G.RekiliRotationLog
     return addon.Options().history and (not log or log.enabled ~= false)
 end
@@ -482,12 +543,11 @@ function core:ClearMageHistory()
         pull.logging = false
     end
     addon.feedback, addon.lastBoss, pending = nil, nil, nil
-    if addon.RefreshWindow then
-        addon.RefreshWindow()
-    end
-    if addon.RefreshHUD then
-        addon.RefreshHUD()
-    end
+    addon.Changed()
+end
+
+local function beginAdaptive(boss, now)
+    addon.BeginAdaptive(boss, addon.KillMedian(boss) or raidTimes[boss.base], now)
 end
 
 local function start(boss, guid, fallback)
@@ -505,15 +565,15 @@ local function start(boss, guid, fallback)
         start = F.GetTime(),
         name = pack,
         frontier = o.frontier,
-        cap = o.cap,
-        filler = o.filler,
-        burn = o.burn,
         first = log and log.seq + 1,
         latency = not F.issecretvalue(latency) and latency or nil,
         fireCD = trackBlast and 8 - math.min(2, core.State.talent.wake_of_fire.rank) or nil,
         profile = addon.Profile(),
         logging = logging(),
     }
+    beginAdaptive(boss, pull.start)
+    local plan = addon.RotationPlan()
+    pull.cap, pull.filler, pull.burn = plan.cap, plan.filler, plan.burn
 end
 local function save(p, row)
     local key = p.boss.key
@@ -524,7 +584,7 @@ local function save(p, row)
         p.profile.recentLevel[p.boss.base] = p.boss.difficulty
     end
     table.insert(list, 1, row)
-    list[7] = nil
+    list[21] = nil
     row.median = addon.KillMedian(p.boss)
     p.profile.last = {
         id = p.boss.id,
@@ -593,6 +653,24 @@ local function afterCombat()
     end
     if not metrics then
         metrics = core:MageEncounterReview(item.first, item.last, item.start, item.stopped, item.latency)
+    end
+    local a = metrics and metrics.arcane
+    if a then
+        -- The cast index and absolute game clock are only useful for the live report.
+        r.arcane = {
+            casts = a.casts,
+            longest = a.longest,
+            over6 = a.over6,
+            over8 = a.over8,
+            known = a.known,
+            full = a.full,
+            last = a.last,
+            tail = a.tail,
+            beforeTail = a.beforeTail,
+        }
+        if addon.AttachArcaneReview then
+            addon.AttachArcaneReview(item.boss.id, item.start, r, a.requestTime)
+        end
     end
     if item.frontier then
         if not metrics or metrics.casts == 0 or (metrics.aliveMS or metrics.visibleMS or 0) < 5000 then
@@ -671,16 +749,21 @@ local function killed()
     end
     return b and b.base == pull.boss.base or false
 end
-local function checkTarget()
+local function checkTarget(enteringCombat)
     local boss, guid = target()
     if not boss and addon.fighting then
         return
     end
-    if (boss and boss.key) ~= (addon.boss and addon.boss.key) then
+    local changed = (boss and boss.key) ~= (addon.boss and addon.boss.key)
+    if changed then
         addon.SelectBoss(boss)
     end
-    if boss and addon.fighting and boss.id == 0 then
-        start(boss, guid, true)
+    if boss and addon.fighting then
+        if boss.id == 0 then
+            start(addon.boss, guid, true)
+        elseif enteringCombat or changed then
+            beginAdaptive(addon.boss, F.GetTime())
+        end
     end
 end
 local frame = F.CreateFrame("Frame")
@@ -690,7 +773,9 @@ frame:SetScript("OnEvent", function(_, event, a, b, c, _, result)
         addon.CheckSpellBuild()
         addon.fighting = F.UnitAffectingCombat("player")
         addon.SelectBoss(target(), true)
-        if not addon.fighting and addon.pending then
+        if addon.fighting and addon.boss then
+            beginAdaptive(addon.boss, F.GetTime())
+        elseif not addon.fighting and addon.pending then
             C_Timer.After(0, settled)
         end
     elseif event == "PLAYER_TARGET_CHANGED" and not pull then
@@ -723,7 +808,7 @@ frame:SetScript("OnEvent", function(_, event, a, b, c, _, result)
         addon.fighting = true
         addon.feedback = nil
         if not pull then
-            checkTarget()
+            checkTarget(true)
         end
     elseif pull and pull.fallback and (event == "PLAYER_DEAD" or event == "UNIT_HEALTH" and a == "target") then
         if event == "PLAYER_DEAD" or killed() then

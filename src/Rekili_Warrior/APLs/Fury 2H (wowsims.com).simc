@@ -9,6 +9,7 @@
 # Setting wowsims_rend_weave (wowsims ON/OFF group), default true.
 # Setting overpower_weaving (group toggle), default true.
 # Setting sunder_armor (choice: none, help, maintain), default help.
+# Setting group_cleave_rage (Cleave minimum rage on three or more enemies), default 50.
 # Setting healing_potion_health (player health threshold, percent), default 25.
 # Setting healthstone_health (player health threshold, percent), default 30.
 # Setting shatter_curse_health (player health threshold, percent), default 50.
@@ -62,7 +63,7 @@ actions+=/call_action_list,name=overpower_weaving,if=settings.overpower_weaving
 actions+=/spearing_strike,if=(!action.battle_stance.known|buff.battle_stance.up)
 actions+=/whirlwind
 actions+=/execute,if=execute_phase
-actions+=/cleave,use_off_gcd=1,focus=2,if=(active_enemies>1&rage.lo>=settings.cleave_rage)
+actions+=/cleave,use_off_gcd=1,focus=2,if=(active_enemies>1&rage.lo>=settings.cleave_rage)&(active_enemies<3|!action.whirlwind.known|rage.lo>=settings.group_cleave_rage)
 actions+=/victory_rush,focus=1
 actions+=/bloodthirst
 actions+=/heroic_strike,use_off_gcd=1,focus=2,if=((active_enemies=1&!execute_phase&rage.lo>=settings.heroic_strike_rage)|((!(action.bloodthirst.known|action.whirlwind.known)|((!action.bloodthirst.known|cooldown.bloodthirst.remains>=action.bloodthirst.gcd)&(!action.whirlwind.known|cooldown.whirlwind.remains>=action.whirlwind.gcd)))&rage.lo>settings.heroic_strike_rage_cooldowns))

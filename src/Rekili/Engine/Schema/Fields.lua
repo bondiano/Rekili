@@ -540,6 +540,8 @@ row(
     "true: the simulation pays its cost at the swing it replaces (its swing entry's `strike`), not at the press"
 )
 row("ability", "rangedSwing", "bool", false, "true: the ranged auto-attack")
+row("ability", "impactStack", "aura", nil, "the target debuff that gains one stack when this projectile lands")
+row("ability", "impactStackTalent", "talent", nil, "the talent required to add the stack on impact")
 row("ability", "startsAtLanding", "bool", false, "true: the belief starts its target auras when the projectile lands")
 row("ability", "missable", "bool|aura", nil, "a missed cast leaves this debuff (true: its own key) off the target")
 row("ability", "ladder", "bool", true, "false: its short answers are no rungs of the belief's cost ladder")
@@ -559,6 +561,7 @@ row("aura", "copy", "key|list:key", nil, "other IDs or keys that name this aura"
 row("aura", "name", "string", "the spell's name", "the display name")
 row("aura", "duration", "number|fn", 30, "seconds it lasts", { min = 0 })
 row("aura", "max_stack", "number|fn", 1, "its most stacks", { min = 1 })
+row("aura", "cycle_known_min", "number", nil, "minimum measured lifetime of another target", { gt = 0 })
 row("aura", "track_stacks", "bool", false, "watch every stack count even if the priority checks only some of them")
 row("aura", "debuffMirror", "number", nil, "the player debuff ID that also reports this buff", { min = 1, int = true })
 row("aura", "tick_time", "number|fn", nil, "seconds between ticks, haste-scaled unless tick_fixed", { gt = 0 })

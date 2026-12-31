@@ -8,6 +8,8 @@ Open **Esc → Settings → AddOns → Rekili → Open Rotation Editor** to edit
 
 A built-in priority receives updates with the addon. Select **Edit a copy** to keep your changes in a separate priority, or **Start from scratch** for an empty priority in the same specialization. Both open in the editor immediately. Select Activate when you want the engine to use the new priority. For a worked example, see [Your first custom priority](APL-Tutorial-Your-First-Custom-Priority).
 
+Use **Preview active** or `/rek preview` outside combat to compare the first three recommendations for one, two and three enemies over six and 90 seconds. The preview always uses the active priority, even while you edit another copy. It keeps your current resources, auras and cooldowns. Hover over the first highlighted difference to see the rules behind both choices. Use “Refresh” to recalculate after changes.
+
 ## The tabs
 
 | Tab | What it holds |
@@ -53,7 +55,11 @@ Under **Rule options**, choose **Advanced entry options** to open the selected r
 
 ### Importing text
 
-**Import** on the **Source** tab clears the priority's lists and rebuilds them from the text in **Priority (SimulationCraft Action Priority List)**. It is available only while the character is in the priority's specialization. Every change the importer made, and every line it could not use, is listed in **Import Log**.
+**Import** on the **Source** tab updates the priority's lists from the text in **Priority (SimulationCraft Action Priority List)**. It is available only while the character is in the priority's specialization. Every change the importer made, and every line it could not use, is listed in **Import Log**.
+
+When you import again, an unchanged entry in the same list keeps its selection and its saved condition for **Restore original condition**, even if its position changes. Identical entries match in order, once each. A changed or removed entry loses its saved edit. Importing identical lists leaves the date alone. Text without actions leaves the priority intact.
+
+If a condition fails at runtime, Rekili skips that line, records the error once per operation and tries it again on the next evaluation. Other lines can still supply a recommendation.
 
 ## Fields that do nothing on Forever
 

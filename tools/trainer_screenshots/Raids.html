@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rekili · Рейды Forever</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffda91;--pale:#fff2da;--ink:#13161c;--rule:#fee6bf3d;
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{margin:0;color:var(--pale);background:#0b0e13}
+main{--pad:clamp(24px,4.35vw,94px);position:relative;isolation:isolate;overflow:hidden;height:100dvh;min-height:604px}
+canvas,.vignette{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+.vignette{pointer-events:none;z-index:-1;background:linear-gradient(180deg,#0a0c12e8 0%,#10111838 21%,transparent 42%,#0b0d1408 56%,#080b11b8 76%,#090b10f7 96%),linear-gradient(95deg,#0c101aec 0%,#12141c9c 26%,#13121b20 52%,transparent 70%),radial-gradient(ellipse at 63% 46%,transparent 35%,#07090e92 107%)}
+button{color:inherit;cursor:pointer;appearance:none;background:transparent;border:0;font:inherit;padding:0}
+button:hover,button:focus-visible{color:var(--gold)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button:disabled{opacity:.42;cursor:default}
+[hidden]{display:none!important}
+header,footer,.modes,.brand,.controls,.flex,.intro,.playbar,.choice,.topline{display:flex;align-items:center}
+header,footer,.intro,.topline{justify-content:space-between}
+header{height:clamp(68px,9vh,95px);margin:0 var(--pad);border-bottom:1px solid var(--rule);gap:20px;font-size:15px}
+.brand{font-size:clamp(17px,1.3vw,23px);font-weight:680;letter-spacing:.23em;color:var(--gold);gap:24px}
+#choose{border-left:1px solid var(--rule);padding:3px 0 3px 22px;display:flex;align-items:center;gap:12px;letter-spacing:0;font-size:15px;font-weight:450;color:#fff4e4}
+#choose:hover{color:var(--gold)}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;display:block}
+.modes{height:100%;gap:34px}
+.modes button{height:100%;color:#e1dcd3;border-bottom:2px solid transparent;padding:2px 6px 0}
+.modes button[aria-pressed=true]{color:var(--gold);border-bottom-color:currentColor}
+#test,.choice button{border:1px solid #f8cc828c;color:var(--gold);background:#221b177a;border-radius:4px;padding:10px 20px;font-size:15px;font-weight:500}
+#test:hover,.choice button:hover{background:#63492b88}
+.title{position:absolute;top:clamp(106px,18.3vh,205px);left:var(--pad);max-width:39%;pointer-events:none;text-shadow:0 2px 16px #0e0b0b99}
+.kicker{margin:0 0 14px;letter-spacing:.17em;font-size:clamp(11px,.82vw,15px);font-weight:620;text-transform:uppercase;color:var(--gold)}
+h1,h2{font-weight:400;margin:0;font-family:Georgia,"Times New Roman",serif;line-height:1.03;letter-spacing:-.032em}
+h1{font-size:clamp(44px,5.25vw,100px);text-wrap:balance}
+h1.long{font-size:clamp(38px,4.28vw,79px)}
+#number{opacity:.72;font-size:.95em}
+.controls{margin-top:24px;pointer-events:auto;gap:12px}
+.round{width:40px;height:40px;border-radius:50%;border:1px solid #f9ddb15e;display:grid;place-items:center;background:#12121248}
+.round:hover{border-color:var(--gold);background:#2924208c}
+.count{font-size:13px;color:#d9d4c9;font-variant-numeric:tabular-nums;letter-spacing:.1em}
+.panel{position:absolute;bottom:0;left:var(--pad);right:var(--pad);pointer-events:none}
+.stage{display:flex;align-items:flex-start;flex-direction:column;margin-bottom:clamp(16px,3.8vh,42px);max-width:min(79%,1020px)}
+.stage .kicker{display:flex;flex-wrap:wrap;align-items:center;gap:13px;margin:0 0 10px}
+#trigger{font-size:clamp(14px,1.1vw,20px);color:var(--pale);letter-spacing:0;text-transform:none;font-weight:450}
+#trigger:not(:empty):before{content:"";display:inline-block;width:4px;height:4px;background:var(--gold);border-radius:100%;vertical-align:middle;margin:0 15px 3px 0}
+h2{font-size:clamp(29px,2.7vw,50px);letter-spacing:-.013em}
+p{margin:10px 0 0;color:#f5eee4;max-width:49em;line-height:1.42;font-size:clamp(16px,1.28vw,24px);text-shadow:0 1px 5px #0c0c10}
+.playbar,.choice,footer{pointer-events:auto}
+.playbar{gap:6px;position:relative}
+.playbar button{height:18px;position:relative;flex:1}
+.playbar button:before,.playbar i{position:absolute;content:"";height:4px;left:0;top:7px;background:#d9e2e155;border-radius:3px;right:0}
+.playbar i{right:auto;width:0;background:var(--gold)}
+.playbar button:hover:before{background:#fffafa9c}
+#seek{width:100%;position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;height:100%}
+.playbar:focus-within{outline:1px solid var(--gold)}
+footer{padding:clamp(10px,1.5vh,20px) 0 clamp(16px,2.8vh,32px);font-size:15px;gap:18px}
+.flex{gap:19px}
+#play{background:var(--gold);border:none;color:#21170d;height:44px;width:44px}
+#play svg{stroke:none;fill:currentColor}
+#clock{font-variant-numeric:tabular-nums;color:#e3ddcf;font-size:14px;letter-spacing:.035em}
+#prev,#next{display:flex;align-items:center;gap:12px}
+#next{color:var(--gold);font-weight:500}
+#reset{color:#d8d1c6;gap:9px;display:flex;align-items:center;font-size:13px}
+#prev svg,#next svg,#reset svg{width:17px}
+#answer{margin-bottom:20px;gap:14px;flex-wrap:wrap}
+#answer button{font-size:17px;color:var(--pale);border-color:#cfbd9380}
+#answer b{color:var(--gold);margin-right:12px;font-size:.9em}
+#issue{position:absolute;inset:0;display:grid;place-items:center;background:#101420;pointer-events:none;color:var(--gold);font-size:20px;z-index:-1}
+dialog{background:#11151c;border:1px solid var(--rule);color:var(--pale);width:min(980px,94vw);max-height:88dvh;border-radius:7px;padding:26px 30px}
+dialog::backdrop{background:#05070bd9;backdrop-filter:blur(7px)}
+dialog h2{font-size:32px}
+#lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;margin-top:12px}
+.raid{margin-top:20px}
+.raid .kicker{margin:0 0 7px}
+.raid button{display:flex;align-items:center;gap:14px;padding:10px 9px;width:100%;text-align:left;border-bottom:1px solid #ffffff12;font-size:15px}
+.raid b{font-size:12px;letter-spacing:.1em;color:#a6a7ad}
+.raid button[aria-current]{background:#e8c1821f;color:var(--gold)}
+.raid button:hover{background:#ffffff0b}
+.raid button small{margin-left:auto;font-size:12px;white-space:nowrap;color:#c5c6cb}
+@media (max-width:950px){
+  header,.modes{gap:12px}.brand{gap:14px}#choose{padding-left:12px}#choose span{display:none}
+  #reset span{display:none}.stage{max-width:96%}h1.long{font-size:38px}#test{padding:8px 11px}
+}
+@media(max-width:680px){
+  main{min-height:685px;--pad:18px}
+  header{height:100px;flex-wrap:wrap;gap:0;align-content:space-evenly}
+  .brand{font-size:16px}.modes{order:3;height:36px;width:100%;justify-content:center;gap:35px}
+  .title{top:121px;max-width:92%}.title .kicker{margin-bottom:5px}
+  h1,h1.long{font-size:clamp(29px,7vw,39px);max-width:95%;text-wrap:balance}
+  .kicker{font-size:10px}.stage .kicker{gap:4px;margin-bottom:7px}
+  #trigger{font-size:12px}#trigger:not(:empty):before{margin:0 6px 2px 2px}
+  .controls{margin-top:10px;gap:6px}.round{width:32px;height:32px}.count{font-size:11px}
+  .stage{max-width:100%;margin-bottom:10px}p{font-size:15px;line-height:1.33;margin-top:7px}h2{font-size:24px}
+  #test,#choose{font-size:14px}#choose span{display:inline}
+  .vignette{background:linear-gradient(#0b0d13f7,#0b0e13a8 24%,transparent 40%,transparent 52%,#090b11db 73%,#090b11 100%)}
+  .flex{gap:10px}footer{gap:10px;font-size:14px}#clock{font-size:12px}#play{width:34px;height:34px}#next,#prev{gap:5px}#prev span,#reset{display:none}
+  #answer{gap:6px;margin-bottom:14px}#answer button{padding:8px 10px;font-size:14px}#lists{grid-template-columns:1fr;gap:0}
+  dialog{padding:20px}.raid button{font-size:14px}.raid button small{display:none}
+}
+@media(max-height:700px) and (min-width:681px){.title{top:14vh}h1.long{font-size:clamp(32px,3.9vw,54px)}h1{font-size:56px}.stage{margin-bottom:10px}h2{font-size:30px}.stage p{font-size:16px}.controls{margin-top:15px}}
+</style>
+<main>
+<canvas aria-label="Трёхмерная сцена боя"></canvas><div class="vignette"></div>
+<header>
+<div class="brand">REKILI<button id="choose" aria-label="Выбрать босса" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Все боссы</span></button></div>
+<div class="modes"><button id="fight">Ход боя</button><button id="mechanics">Механики</button></div>
+<button id="test">Проверить себя</button>
+</header>
+<section class="title">
+  <div class="kicker" id="raid"></div>
+  <h1 id="name"></h1>
+  <div class="controls">
+    <button class="round" id="before" aria-label="Предыдущий босс"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button>
+    <div id="number" class="count"></div>
+    <button class="round" id="after" aria-label="Следующий босс"><svg viewBox="0 0 24 24"><path d="m10 5 7 7-7 7"/></svg></button>
+  </div>
+</section>
+<div class="panel">
+  <div class="stage">
+    <div class="kicker"><span id="step"></span><span id="trigger"></span></div>
+    <h2 id="goal"></h2><p id="detail"></p>
+  </div>
+  <div class="choice" id="answer" hidden></div>
+  <div class="playbar"><input id="seek" type="range" min="0" max="27" step=".01" value="0" aria-label="Перемотка"></div>
+  <footer>
+    <div class="flex">
+      <button id="play" class="round" aria-label="Пауза"><svg viewBox="0 0 24 24"><path id="playIcon" d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button>
+      <button id="again" aria-label="Повторить этап" title="Повторить этап"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg></button>
+      <span id="clock"></span>
+    </div>
+    <button id="reset" title="Вернуть исходный ракурс"><svg viewBox="0 0 24 24"><path d="m4 8 4 4-4 4m16-8-4 4 4 4M8 5a8 8 0 0 1 8 0M8 19a8 8 0 0 0 8 0"/></svg><span>Сбросить ракурс</span></button>
+    <div class="flex">
+      <button id="prev" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg><span>Назад</span></button>
+      <button id="next"><span>Дальше</span><svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+</div>
+<dialog id="menu"><div class="topline"><h2>Выбери встречу</h2><button class="round" id="close" aria-label="Закрыть список"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div><div id="lists"></div></dialog>
+<div id="issue" role="status">Загружаю арену…</div>
+</main>
+<script>
+const source=/* DATA */;
+/* SCRIPT */
+</script>
+</html>

@@ -8,6 +8,7 @@
 # Setting wowsims_recklessness (wowsims ON/OFF group), default false.
 # Setting wowsims_stance_dance (wowsims ON/OFF group), default true.
 # Setting sunder_armor (choice: none, help, maintain), default help.
+# Setting group_cleave_rage (Cleave minimum rage on three or more enemies), default 50.
 # Setting healing_potion_health (player health threshold, percent), default 25.
 # Setting healthstone_health (player health threshold, percent), default 30.
 # Setting shatter_curse_health (player health threshold, percent), default 50.
@@ -70,7 +71,7 @@ actions+=/rend,focus=2,if=(!execute_phase&(!action.battle_stance.known|buff.batt
 actions+=/slam,if=(!execute_phase&!talent.improved_slam.enabled&mainhand_remains>=mainhand_speed-(0+0.3))
 actions+=/spearing_strike,if=(!action.battle_stance.known|buff.battle_stance.up)
 actions+=/battle_stance,use_off_gcd=1,if=(!buff.battle_stance.up&!(active_enemies>=2&(!action.whirlwind.known|cooldown.whirlwind.ready)))
-actions+=/cleave,use_off_gcd=1,focus=2,if=(active_enemies>1&rage.lo>=settings.cleave_rage)
+actions+=/cleave,use_off_gcd=1,focus=2,if=(active_enemies>1&rage.lo>=settings.cleave_rage)&(active_enemies<3|!action.whirlwind.known|rage.lo>=settings.group_cleave_rage)
 actions+=/heroic_strike,use_off_gcd=1,focus=2,if=(!execute_phase&rage.lo>=settings.heroic_strike_rage)
 actions+=/berserker_stance,use_off_gcd=1,if=((active_enemies>=2&(!action.whirlwind.known|cooldown.whirlwind.ready))&active_enemies>=2&!buff.berserker_stance.up&gcd.remains<=0)
 actions+=/bloodrage,use_off_gcd=1,if=rage.lo<90

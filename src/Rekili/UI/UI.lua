@@ -198,6 +198,10 @@ function ns.UI.SetKeybindingText( fs, b, text, anchor, x, y, g )
     fs:SetText( text )
 end
 
+local function jasnahOwnsDisplay()
+    return Rekili.JasnahOwnsDisplay and Rekili.JasnahOwnsDisplay()
+end
+
 local function showConfigurationMovers()
     local ccolor = RAID_CLASS_COLORS[ select( 2, UnitClass( "player" ) ) ]
 
@@ -258,6 +262,7 @@ local function showConfigurationMovers()
 
     Rekili:ProfileFrame( "NotificationFrame", RekiliNotification )
 
+    local frontier = jasnahOwnsDisplay()
     for i, v in pairs( ns.UI.Displays ) do
         if v.Backdrop then
             v.Backdrop:Hide()
@@ -267,7 +272,7 @@ local function showConfigurationMovers()
             v.Header:Hide()
         end
 
-        if ns.UI.Buttons[ i ] and ns.UI.Buttons[ i ][ 1 ] and Rekili.DB.profile.displays[ i ] then
+        if not frontier and ns.UI.Buttons[ i ] and ns.UI.Buttons[ i ][ 1 ] and Rekili.DB.profile.displays[ i ] then
 
             v.Backdrop = v.Backdrop or CreateFrame( "Frame", v:GetName().. "_Backdrop", UIParent, "BackdropTemplate" )
             v.Backdrop:ClearAllPoints()
@@ -372,7 +377,8 @@ function ns.StartConfiguration( external )
             self:SetScript( "OnHide", nil )
             self:SetParent( nil )
             if not InCombatLockdown() then
-                collectgarbage()
+                -- AceGUI is still releasing its widgets. Leave collection to the
+                -- client instead of scanning the entire UI heap inside OnHide.
                 Rekili:UpdateDisplayVisibility()
             else
                 C_Timer.After( 0, function() Rekili:UpdateDisplayVisibility() end )
@@ -873,14 +879,14 @@ function Rekili:CreateLaunchers()
             -- Don't show Minor CDs here if it's overridden by CDs anyway?
             return format( L["|c%s%s|r %sCD|r %sInt|r %sDef|r"], color,
                 m == "single" and L["ST"] or ( m == "aoe" and L["AOE"] or ( m == "dual" and L["Dual"] or ( m == "reactive" and L["React"] or L["Auto"] ) ) ),
-                p.toggles.cooldowns.value and "|cFF00FF00" or "|cFFFF0000",
+                Rekili.Engine.burst and "|cFFFFD100" or p.toggles.cooldowns.value and "|cFF00FF00" or "|cFFFF0000",
                 p.toggles.interrupts.value and "|cFF00FF00" or "|cFFFF0000",
                 p.toggles.defensives.value and "|cFF00FF00" or "|cFFFF0000" )
         else
             return format( L["|c%s%s|r %sCD|r %smCD|r %sInt|r"],
                 color,
                 m == "single" and L["ST"] or ( m == "aoe" and L["AOE"] or ( m == "dual" and L["Dual"] or ( m == "reactive" and L["React"] or L["Auto"] ) ) ),
-                p.toggles.cooldowns.value and "|cFF00FF00" or "|cFFFF0000",
+                Rekili.Engine.burst and "|cFFFFD100" or p.toggles.cooldowns.value and "|cFF00FF00" or "|cFFFF0000",
                 p.toggles.minor_cooldowns.value and "|cFF00FF00" or "|cFFFF0000",
                 p.toggles.interrupts.value and "|cFF00FF00" or "|cFFFF0000" )
         end
@@ -1095,6 +1101,7 @@ do
     -- No style named (a profile older than styles) draws classic; an unknown name draws classic and says so. A switch
     -- clears the old style first, so nothing it drew stays on screen.
     local function bindStyle( d, conf )
+        d.selfPilot = nil
         if d.id == "Primary" then ns.UI.QueueCue.Clear() end
         -- A per-spec overlay choice. Keep the saved Classic or Timeline setup intact.
         local style = d.id == "Primary" and ns.Trackers.Enabled() and ns.Trackers.Style or ns.UI.Styles[ conf.style ]
@@ -1181,6 +1188,28 @@ do
             end
 
             local style, now = self.style, GetTime()
+            -- Self-pilot owns only the two spell displays. Keep their subscriptions
+            -- and saved layout, but never log a hidden queue as shown to the player.
+            if ( self.id == "Primary" or self.id == "AOE" ) and Rekili.JasnahSelfPilot
+                and Rekili.JasnahSelfPilot() and not self.editModePreview and not self.demoAlpha then
+                if not self.selfPilot then
+                    self.selfPilot = true
+                    style.Clear( self )
+                    if self.truthOn then ns.UI.Truth.Clear( self ) end
+                    if self.supplyHint then self.supplyHint:Hide() end
+                    ns.RotationLog.Hide( self.id )
+                    if self.id == "Primary" then
+                        ns.UI.QueueCue.Clear()
+                        ns.ClassCoach.Clear()
+                        ns.UI.BarGlow.Apply()
+                    end
+                end
+                if self.id == "Primary" then Rekili:PaintMageCue( self, out, now ) end
+                return
+            elseif self.selfPilot then
+                self.selfPilot, self.NewRecommendations = nil, true
+                if self.id == "Primary" then ns.UI.BarGlow.Apply() end
+            end
             -- What to show (UI/Resolve.lua) is asked of the client only when the style is about to draw.
             local draw = self.NewRecommendations or self.timer < 0
             if draw then ns.UI.Resolve( self, conf, out, now ) end
@@ -1196,6 +1225,7 @@ do
             end
             if self.id == "Primary" then
                 ns.UI.QueueCue.Tick( self, out, now )
+                ns.ClassCoach.Tick( self, out, now )
                 if Rekili.PaintMageCue then Rekili:PaintMageCue( self, out, now ) end
             end
         end
@@ -1322,6 +1352,7 @@ do
 
 
         bindStyle( d, conf )
+        if jasnahOwnsDisplay() then d:Hide() end
     end
 
 
@@ -1373,9 +1404,16 @@ do
         -- A pinned supply panel can be the only consumer of healer observations.
         local observe = trackerOnly or current and current.trackerOnly and profile.supplies.buffPanel
         Rekili.Engine.observerSpecID = profile.enabled and observe and Status.specID or nil
+        -- The embedded Mage HUD owns the screen, not the engine. Deactivate only
+        -- our display subscribers so other consumers can keep requesting lists.
+        local frontier = jasnahOwnsDisplay()
+        if frontier then
+            ns.ClassCoach.Clear()
+            ns.UI.BarGlow.Apply()
+        end
         if profile.enabled and ( specEnabled or trackerOnly ) then
             for i, display in pairs( profile.displays ) do
-                if display.enabled and ( not trackerOnly or i == "Primary" ) then
+                if not frontier and display.enabled and ( not trackerOnly or i == "Primary" ) then
                     if i == 'AOE' then
                         dispActive[i] = ( profile.toggles.mode.value == 'dual' or profile.toggles.mode.value == "reactive" ) and 1 or nil
                     elseif i == 'Interrupts' then
@@ -1383,7 +1421,7 @@ do
                     elseif i == 'Defensives' then
                         dispActive[i] = ( profile.toggles.defensives.value and profile.toggles.defensives.separate ) and 1 or nil
                     elseif i == 'Cooldowns' then
-                        dispActive[i] = ( profile.toggles.cooldowns.value and profile.toggles.cooldowns.separate ) and 1 or nil
+                        dispActive[i] = ( ( profile.toggles.cooldowns.value or Rekili.Engine.burst ) and profile.toggles.cooldowns.separate ) and 1 or nil
                     else
                         dispActive[i] = 1
                     end
@@ -1426,6 +1464,8 @@ do
         end
 
         for i, d in pairs( displays ) do
+            -- The configuration backdrop belongs to UIParent, not the queue.
+            if frontier and d.Backdrop then d.Backdrop:Hide() end
             d:UpdateAlpha()
         end
     end

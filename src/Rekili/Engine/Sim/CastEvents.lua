@@ -234,7 +234,16 @@ for _, e in ipairs( { "SPELL_UPDATE_USABLE", "ACTION_USABLE_CHANGED", "SPELL_UPD
         if select( 8, ... ) then Rekili:ForceUpdate( event ) end
     end )
 end
-RegisterEvent( "PLAYER_SWING", function( event )
+-- Start the next interval even on a miss or queued strike. A later damage row only reports the outcome.
+RegisterEvent( "PLAYER_SWING", function( event, duration, hand )
+    if type( duration ) == "number" and duration > 0 and ( hand == 0 or hand == 1 ) then
+        local sw, at = state.swings, GetTime()
+        if hand == 0 then
+            sw.mh_actual, sw.mh_speed, sw.mh_projected = at, duration, at + duration
+        else
+            sw.oh_actual, sw.oh_speed, sw.oh_projected = at, duration, at + duration
+        end
+    end
     Rekili:ForceUpdate( event )
 end )
 
@@ -266,7 +275,7 @@ end
 
 local function queueCast( ability, destGUID, start, finish, delay )
     state:QueueEvent( ability.key, start, finish, "CAST_FINISH", destGUID, true )
-    if ability.isProjectile then queueImpact( ability, destGUID, finish, false, delay ) end
+    if ability.isProjectile and not ability.impactStack then queueImpact( ability, destGUID, finish, false, delay ) end
 end
 
 RegisterUnitEvent( "UNIT_SPELLCAST_DELAYED", "player", nil, function( event, unit, _, spellID )
@@ -277,7 +286,7 @@ RegisterUnitEvent( "UNIT_SPELLCAST_DELAYED", "player", nil, function( event, uni
     local _, _, _, start, finish = UnitCastingInfo( "player" )
     local target = select( 5, state:GetEventInfo( action, nil, nil, "CAST_FINISH", nil, true ) )
     state:RemoveSpellEvent( action, true, "CAST_FINISH" )
-    state:RemoveSpellEvent( action, true, "PROJECTILE_IMPACT", true )
+    if not ability.impactStack then state:RemoveSpellEvent( action, true, "PROJECTILE_IMPACT", true ) end
 
     if start and finish then
         target = target or Rekili:GetMacroCastTarget( action, start / 1000, "DELAYED" )
@@ -311,7 +320,7 @@ function ns.HandlePlayerCast( subtype, ability, destGUID, time, rank )
         destGUID = castTarget( ability, destGUID )
         if start then queueCast( ability, destGUID, start / 1000, finish / 1000, 0 ) end
     elseif subtype == "SPELL_CAST_FAILED" then
-        if state:RemoveSpellEvent( key, true, "CAST_FINISH" ) and ability.isProjectile then
+        if state:RemoveSpellEvent( key, true, "CAST_FINISH" ) and ability.isProjectile and not ability.impactStack then
             state:RemoveSpellEvent( key, true, "PROJECTILE_IMPACT", true )
         end
     elseif subtype == "SPELL_AURA_REMOVED" and ability.channeled then
@@ -323,13 +332,15 @@ function ns.HandlePlayerCast( subtype, ability, destGUID, time, rank )
             destGUID = castTarget( ability, destGUID )
             if start then queueChannel( ability, destGUID, start / 1000, finish / 1000 ) end
         end
-        if ability.isProjectile and not state:IsInFlight( key, true ) then
+        if ability.impactStack then
+            state:QueueEvent( key, time, nil, "PROJECTILE_IMPACT", destGUID, true )
+        elseif ability.isProjectile and not state:IsInFlight( key, true ) then
             queueImpact( ability, destGUID, time, true, 0 )
         end
         state:AddToHistory( key, destGUID )
     elseif subtype == "SPELL_EMPOWER_END" then
         state:AddToHistory( key, destGUID, rank )
-    elseif subtype == "SPELL_DAMAGE" and state:RemoveSpellEvent( key, true, "PROJECTILE_IMPACT" ) then
+    elseif subtype == "SPELL_DAMAGE" and not ability.impactStack and state:RemoveSpellEvent( key, true, "PROJECTILE_IMPACT" ) then
         Rekili:ForceUpdate( "PROJECTILE_IMPACT" )
     end
     return destGUID

@@ -86,6 +86,62 @@ describe("priority option callbacks #pin", function()
         assert.is_nil(p.rotationEmpty)
     end)
 
+    it("imports target_if separately from the line condition and remembers the ranking direction", function()
+        local p = hk.DB.profile.packs[warrior.PACK]
+        p.profile = "actions=rend,target_if=min:target.health.pct,if=rage>30\nactions+=/slam,target_if=!debuff.rend.up"
+        bySpec[warrior.PACK].args.profile.args.reimport.func()
+        local rows = p.lists.default
+        assert.equals("min", rows[1].target_mode)
+        assert.equals("target.health.pct", rows[1].target_if)
+        assert.matches("rage%s*>%s*30", rows[1].criteria)
+        assert.is_nil(rows[2].criteria)
+        assert.matches("!%s*debuff.rend.up", rows[2].target_if)
+    end)
+
+    it("keeps unchanged rows, selection and undo across repeated imports, including duplicates", function()
+        local E = H.ns.RotationEditor
+        local name = E.Copy(warrior.PACK)
+        local p = hk.DB.profile.packs[name]
+        local import = bySpec[name].args.profile.args.reimport.func
+        p.profile = "actions=slam,if=rage>30\nactions+=/slam,if=rage>40"
+        import()
+        assert(E.SetCriteria(name, "default", 1, "rage>40"))
+        local first, second = p.lists.default[1], p.lists.default[2]
+        E.Select(name, "default", 1)
+        p.profile = "actions=rend\nactions+=/slam,if=rage>40\nactions+=/slam,if=rage>40"
+        import()
+        assert.equals(first, p.lists.default[2])
+        assert.equals(second, p.lists.default[3])
+        assert.equals(2, select(3, E.Context(name)))
+        assert.equals("rage > 30", p.rotationChanges.default[2].original)
+        assert.is_nil(p.rotationChanges.default[3])
+        local rows = p.lists.default
+        p.date = 123
+        import()
+        assert.equals(123, p.date)
+        assert.equals(rows, p.lists.default)
+        assert(E.ResetCriteria(name, "default", 2))
+        assert.equals("rage > 30", first.criteria)
+        import()
+        assert.are_not.equal(first, p.lists.default[2])
+        assert.is_nil(p.rotationChanges)
+    end)
+
+    it("does not keep a changed step or reuse an entry from a removed list", function()
+        local E = H.ns.RotationEditor
+        local name = E.Copy(warrior.PACK)
+        local p = hk.DB.profile.packs[name]
+        local seq = { action = "sequence", steps = { { action = "slam" } } }
+        p.lists.default, p.lists.extra = { seq }, { { action = "rend" } }
+        local other = p.lists.extra[1]
+        local rows = { H.ns.tableCopy(seq), { action = "rend" } }
+        rows[1].steps[1].action = "overpower"
+        assert(E.Reimport(name, { default = rows }))
+        assert.equals("overpower", p.lists.default[1].steps[1].action)
+        assert.are_not.equal(other, p.lists.default[2])
+        assert.is_nil(rawget(p.lists, "extra"))
+    end)
+
     it("ignores an entry confirmation after a different row is picked or the row is replaced", function()
         local list = hk.DB.profile.packs[warrior.PACK].lists.default
         local delete = bySpec[warrior.PACK].args.lists.args.delActionBtn

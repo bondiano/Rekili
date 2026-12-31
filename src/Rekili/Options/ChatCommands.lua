@@ -80,14 +80,24 @@ local commandHandlers = {
     log      = function ( _, args ) ns.RotationLog.Command( args[2] ) end,
     plan     = function () ns.Supplies.OpenStrategy() end,
     review   = function () ns.FightReview.Open() end,
+    coach    = function ( _, args ) ns.ClassCoach.Command( args ) end,
+    ranks    = function ( _, args ) ns.ClassCoach.OpenRanks( tonumber( args[2] ) ) end,
     queue    = function ( _, args ) ns.UI.QueueCue.Command( args[2] ) end,
-    mage     = function ( self, args )
-        if self.MageCommand then self:MageCommand( args )
+    mage     = function ( self, args, input )
+        if self.MageCommand then self:MageCommand( args, input )
         else self:Print( L["Mage controls are unavailable for this character."] ) end
     end,
     train    = function () ns.FightReview.Train() end,
     perf     = function ( _, args ) ns.PerformanceCommand( args[2] ) end,
-    why      = function () ns.ExplainPress() end,
+    why      = function ( _, args )
+        if args[2] then ns.TrainerUI.Explain( args[2] ) else ns.ExplainPress() end
+    end,
+    pin      = function ( _, args ) ns.TrainerUI.Pin( args[2] ) end,
+    trainer  = function ( _, args ) ns.TrainerUI.Command( args ) end,
+    ready    = function () ns.TrainerUI.Open( "ready" ) end,
+    preview  = function () ns.RotationPreview.Open() end,
+    burst    = function ( self, args ) self:BurstOnce( args[2] ) end,
+    archive  = function () ns.TrainerUI.Open( "archive" ) end,
     uikit    = function () ns.UIKit.OpenGallery() end -- the UI kit's developer gallery (unlisted)
 }
 
@@ -590,12 +600,20 @@ function Rekili:DisplayChatCommandList( list )
         self:Print( getSpecializationChunk() )
         self:Print( L["Presets: |cFFFFD100/rek set preset name|r applies one of your specialization's presets (unsaved changes are discarded)."] )
         self:Print( getOtherCommandsChunk() )
-        self:Print( L["Use /rek log, /rek log on, /rek log off or /rek log clear."] )
+        self:Print( L["Use /rek log, /rek log on, /rek log mark, /rek log off or /rek log clear."] )
+        self:Print( ns.CoachText( "/rek preview compares openings. /rek burst [on|off] enables major cooldowns for one fight.",
+            "/rek preview — сравнение открытий. /rek burst [on|off] — сильные способности на один бой." ) )
         self:Print( L["Use /rek shop to plan purchases and /rek raid to check your consumables."] )
         self:Print( L["/rek buffs [on|off|reset] toggles the food and elixir timers or resets the panel's position."] )
         self:Print( L["/rek queue [on|off|100-400] for the spell queue cue, /rek mage for Mage controls."] )
         self:Print( L["/rek plan for encounter timing, /rek review for the last fight, /rek train for practice."] )
+        self:Print( ns.CoachText( "/rek coach for class tips, /rek ranks [amount] to compare healing ranks.",
+            "/rek coach — классовые подсказки, /rek ranks [число] — сравнение рангов лечения." ) )
         self:Print( L["/rek why explains the current pick. /rek perf [on/off] reports performance."] )
+        self:Print( ns.CoachText( "/rek trainer for lessons, /rek ready for checks, /rek archive for replays.",
+            "/rek trainer — тренировки, /rek ready — готовность, /rek archive — повторы." ) )
+        self:Print( ns.CoachText( "/rek why <action> explains a skip. /rek pin <action> toggles a live explanation.",
+            "/rek why <способность> — причина пропуска, /rek pin <способность> — закрепить или снять." ) )
     elseif list == "toggles" then
         self:Print( getTogglesChunk() )
     elseif list == "modes" then

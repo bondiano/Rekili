@@ -797,8 +797,23 @@ describe("Jasnah Frontier damage priorities", function()
         H.ctl.auras.player.HELPFUL = { { spellId = id, applications = n, expirationTime = H.ctl.now + duration } }
         H.Fire("UNIT_AURA", "player")
     end
+    it("limits long openers to bosses by default and preserves instant Wrath and procs", function()
+        local H = single(mage.ArcaneFire, ARCANE_FIRE)
+        assert.equals("arcane_blast", update(H))
+        H.ctl.level.target = -1
+        assert.equals("arcane_wrath", update(H))
+        H.Rekili:CmdLine("mage opener off")
+        assert.equals("arcane_blast", update(H))
+        aura(H, 12043, 1, 10)
+        assert.equals("arcane_wrath", update(H))
+        aura(H, 400625, 3, 10)
+        assert.equals("pyroblast", update(H))
+        assert.is_false(H.jasnah.SetOption("opener", "other"))
+        assert.equals("off", H.jasnah.Options().opener)
+    end)
     it("keeps Fire Blast off the opener until the first damaging spell and ignores utility casts", function()
         local H = single(mage.ArcaneFire, ARCANE_FIRE)
+        assert(H.jasnah.SetOption("opener", "always"))
         assert.equals("arcane_wrath", update(H))
         pull(H)
         assert.equals("arcane_wrath", update(H))
@@ -812,6 +827,7 @@ describe("Jasnah Frontier damage priorities", function()
     end)
     it("uses procs before the opener with a one second safety margin", function()
         local H = single(mage.ArcaneFire, ARCANE_FIRE)
+        assert(H.jasnah.SetOption("opener", "always"))
         aura(H, 400625, 3, 10)
         assert.equals("pyroblast", update(H))
         aura(H, 400589, 1, 10)
@@ -821,8 +837,101 @@ describe("Jasnah Frontier damage priorities", function()
         aura(H, 400625, 3, 1)
         assert.equals("arcane_wrath", update(H))
     end)
+    it("explains the published Frontier Pyroblast decision and replays its recorded mark", function()
+        local H = single(mage.Fire, fire)
+        local trace, archive, training = H.ns.DecisionTrace, H.ns.RaidArchive, H.ns.Training
+        local function markVisible()
+            local out = H.Rekili.Engine.Output.Primary
+            local button = {
+                recIndex = 1,
+                Action = out.recs[1].actionName,
+                IsShown = function()
+                    return true
+                end,
+            }
+            local display = { id = "Primary", Active = true, alpha = 1, Buttons = { button } }
+            H.ns.RotationLog.Display(display, out, H.ctl.now)
+            assert(H.Rekili:MarkRotationDecision())
+        end
+        assert(H.jasnah.SetOption("opener", "always"))
+        update(H)
+        local function startFight()
+            aura(H, 400625, 2, 4)
+            pull(H)
+            H.Rekili.State:AddToHistory(2948)
+        end
+        local function castAndFinish(id)
+            H.Fire("UNIT_SPELLCAST_SENT", "player", "Target", "Cast-" .. id, id)
+            H.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-" .. id, id)
+            H.ctl.auras.player.HELPFUL = {}
+            H.Fire("UNIT_AURA", "player")
+            H.ctl.combat = false
+            H.Fire("PLAYER_REGEN_ENABLED")
+        end
+        H.ns.Facade.ObservedGCD = function()
+            return nil, nil, true
+        end
+        H.ns.Facade.ObservedMana = function()
+            return 5000, 6663
+        end
+        startFight()
+        aura(H, 400625, 3, 2.6)
+        assert.equals("pyroblast", update(H))
+        assert.equals("chosen", trace.Explain("pyroblast"))
+        markVisible()
+        H.ctl.now = H.ctl.now + 1.4
+        assert.equals("fire_blast", update(H))
+        local code, reason = trace.Explain("pyroblast")
+        assert.equals("heatTime", code)
+        assert.matches("more than 1 s", reason)
+        markVisible()
+        castAndFinish(2136)
+        local marks = {}
+        for event in archive.Events(archive.Recent()) do
+            if event.event == "MARK" then
+                marks[#marks + 1] = event
+            end
+        end
+        assert.equals(2, #marks)
+        assert.equals("heatTime", trace.Explain("pyroblast", marks[2]))
+        local fight, learning = archive.Recent(), H.ns.Learning
+        local spec = learning.Spec(fight)
+        assert.equals("MAGE:fire", spec)
+        local report = learning.Report(spec)
+        assert.same({ 0, 1 }, { report.last.good, report.last.total })
+        assert.same({ 1, 1 }, { report.last.matched, report.last.compared })
+        local earlier = archive.At(fight, marks[2].ms - 1600)
+        assert.equals(marks[1].seq, earlier.seq)
+        assert.equals(2400, earlier.auras[400625].remainsMS)
+        assert.equals(800, marks[2].auras[400625].remainsMS)
+        local session = assert(training.Start("replay", spec, { episode = earlier }))
+        assert.equals("pyroblast", session.expected)
+        assert.is_true(training.Answer("pyroblast"))
+        local variant = assert(training.Start("replay", spec, { episode = earlier, branch = true }))
+        assert.equals(2, variant.charges)
+        assert.equals(3, marks[1].auras[400625].count)
+        assert.is_nil(report.before)
+        local run = assert(training.Start("practice", spec, { pack = fight.pack }))
+        for _ = 1, run.total do
+            assert(training.Answer(run.expected))
+            training.Next()
+        end
+        learning.Completed(run)
+        assert.equals(0, report.before.good)
+        assert.is_nil(report.after)
+        H.ctl.now = H.ctl.now + 5
+        startFight()
+        aura(H, 400625, 3, 2.6)
+        assert.equals("pyroblast", update(H))
+        markVisible()
+        castAndFinish(11366)
+        assert.same({ 1, 1 }, { report.after.good, report.after.total })
+        assert.same({}, H.errors)
+    end)
     it("uses Barrage, Wrath then Fire Blast for Pure Arcane, including at zero stacks", function()
         local H = single(mage.Arcane, pure)
+        assert.equals("arcane_blast", update(H))
+        H.ctl.level.target = -1
         assert.equals("arcane_wrath", update(H))
         aura(H, 400589, 1, 10)
         assert.equals("arcane_missiles", update(H))
@@ -834,6 +943,8 @@ describe("Jasnah Frontier damage priorities", function()
     it("opens Fire with a hardcast before the pull, then Scorch when pulled by another player", function()
         for _, name in ipairs({ fire, "Jasnah Scorch 17/31/3", "Jasnah Scorch AoE 17/31/3", "Jasnah Frostfire" }) do
             local H = single(name == "Jasnah Frostfire" and mage.Frostfire or mage.Fire, name)
+            assert.equals("scorch", update(H), name)
+            H.ctl.level.target = -1
             assert.equals("pyroblast", update(H), name)
             pull(H)
             assert.equals("scorch", update(H), name)
@@ -871,36 +982,186 @@ describe("Jasnah Frontier damage priorities", function()
     end)
     it("shows a cheap Fireball when an in-combat Wrath opener would exhaust the reserve", function()
         local H = frontier(supplies({}, 750, 4800))
+        assert(H.jasnah.SetOption("opener", "always"))
         assert.equals("fireball_rank1", update(H))
     end)
-    it("prefers the chosen Explosion rank on Arcane and Blast Wave on Fire", function()
-        for pack, expected in pairs({
-            [pure] = "arcane_explosion_rank2",
-            [fire] = "blast_wave",
-            ["Jasnah Frostfire"] = "flamestrike",
+    local function areaPull(pack)
+        local H = frontier(magePull("A", pack or ARCANE_FIRE, { 10202, 2120, 10216, 400574, 2948 }))
+        assert(H.jasnah.SetOption("aoeCount", 3))
+        map.count(H)
+        return H, H.jasnah
+    end
+    it("only replaces the first spell on a green AoE cue, including on Onyxia", function()
+        local H, m = areaPull()
+        H.Fire("ENCOUNTER_START", 1084, "Onyxia", 1, 40)
+        local singleTarget = update(H)
+        assert.equals("lead", m.TargetStatus())
+        assert.equals("arcane_explosion", m.AoESpell())
+        assert.is_not.equal("arcane_explosion", singleTarget)
+        assert(m.SetOption("aoeDisplay", "replace"))
+        assert.equals(singleTarget, update(H))
+        assert.is_nil(m.AoESpell())
+        assert(m.SetOption("aoeDelay", 0))
+        map.count(H)
+        assert.equals("arcane_explosion", update(H))
+        assert.is_not.equal("arcane_explosion", H.Rekili.Engine.Output.Primary.recs[2].actionName)
+        assert(m.SetOption("aoeDisplay", "word"))
+        assert.equals(singleTarget, update(H))
+        assert.is_nil(m.AoESpell())
+        assert(m.SetOption("aoeDisplay", "above"))
+        assert.equals(singleTarget, update(H))
+        assert.equals("arcane_explosion", m.AoESpell())
+        H.ctl.groupMembers, H.ctl.threatPercent.nameplate2 = 5, 85
+        map.count(H)
+        assert.equals("threat", m.TargetStatus())
+        assert.is_nil(m.AoESpell())
+    end)
+    it("uses Rank 1 below 10 percent and spends Clearcasting on the highest rank or stationary Flamestrike", function()
+        local H, m = areaPull()
+        assert(m.SetOption("aoeDelay", 0))
+        assert(m.SetOption("aoeDisplay", "replace"))
+        map.count(H)
+        update(H)
+        local function mana(amount)
+            H.ctl.power[0] = amount
+            H.Fire("UNIT_POWER_UPDATE", "player", "MANA")
+            H.Fire("UNIT_POWER_FREQUENT", "player", "MANA")
+        end
+        local _, capacity = m.Mana()
+        mana(math.ceil(capacity / 10))
+        assert.equals("arcane_explosion", update(H))
+        assert.equals("arcane_explosion", m.AoESpell())
+        mana(math.ceil(capacity / 10) - 1)
+        assert.equals("arcane_explosion_rank1", update(H))
+        assert.equals("R1", H.Rekili.Engine.Output.Primary.recs[1].label)
+        assert.equals("arcane_explosion_rank1", m.AoESpell())
+        aura(H, 12536, 1, 12)
+        assert.equals("arcane_explosion", update(H))
+        assert.equals("arcane_explosion", m.AoESpell())
+        for _, id in ipairs({ 1084, 3347 }) do
+            m.SelectBoss(m.Encounter(id, 1))
+            assert.equals("flamestrike", update(H))
+            assert.equals("flamestrike", m.AoESpell())
+        end
+        assert(m.SetSchool("fire", "off"))
+        assert.equals("arcane_explosion", update(H))
+        assert.equals("arcane_explosion", m.AoESpell())
+        assert(m.SetSchool("fire", "on"))
+        H.Rekili.Client.GetUnitSpeed = function()
+            return 7
+        end
+        assert.equals("arcane_explosion", update(H))
+        assert.equals("arcane_explosion", m.AoESpell())
+    end)
+    it("honours boss overrides and excludes Frost, Frostfire and Scorch AoE", function()
+        local H, m = areaPull()
+        local boss = m.Encounter(3486, 1)
+        m.SelectBoss(boss)
+        assert(m.SetOption("aoeDelay", 0))
+        assert(m.SetOption("aoeDisplay", "replace"))
+        map.count(H)
+        assert.is_not.equal("arcane_explosion", update(H))
+        assert.is_nil(m.AoESpell())
+        assert(m.SetBossAoE(boss, true))
+        assert.equals("arcane_explosion", update(H))
+        assert(m.SetBossAoE(boss, false))
+        assert.is_not.equal("arcane_explosion", update(H))
+        for _, pack in ipairs({ FROST, "Jasnah Frostfire", "Jasnah Scorch AoE 17/31/3" }) do
+            local other, opts = areaPull(pack)
+            assert(opts.SetOption("aoe", true))
+            assert(opts.SetOption("aoeDelay", 0))
+            map.count(other)
+            update(other)
+            assert.is_nil(opts.AoESpell(), pack)
+        end
+    end)
+    it("keeps every Frontier recommendation single-target through all AoE phases by default", function()
+        for pack, build in pairs({
+            [pure] = mage.Arcane,
+            [ARCANE_FIRE] = mage.ArcaneFire,
+            [fire] = mage.Fire,
+            ["Jasnah Frostfire"] = mage.Frostfire,
+            [FROST] = mage.Frost,
         }) do
-            local H = frontier(magePull("A", pack, { 8437, 8438, 10216, 11113 }))
+            local H = single(build, pack)
+            pull(H)
+            H.ctl.groupMembers = 5
+            map.platesShown(H.ctl, true)
+            for k = 1, 3 do
+                local unit = "nameplate" .. k
+                H.ctl.distance[unit], H.ctl.unitCombat[unit] = 8, true
+                map.plate(H, k)
+            end
+            local function actions(phase)
+                map.count(H)
+                update(H)
+                assert.equals(phase, H.jasnah.TargetStatus(), pack)
+                local out = H.Rekili.Engine.Output.Primary
+                local result = {}
+                assert.is_true(out.count >= 2, pack)
+                for i = 1, out.count do
+                    assert.equals("frontier", out.recs[i].listName, pack)
+                    result[i] = out.recs[i].actionName
+                end
+                return result
+            end
+            local expected = actions("single")
+            -- Forcing the host into AoE mode must not replace the pack's queue
+            -- or manufacture a green alert below the actual nearby threshold.
+            H.Rekili.DB.profile.toggles.mode.value = "aoe"
+            assert.same(expected, actions("single"), pack)
             assert(H.jasnah.SetOption("aoeCount", 3))
+            assert.same(expected, actions("lead"), pack)
             assert(H.jasnah.SetOption("aoeDelay", 0))
-            assert(H.jasnah.SetOption("explosionRank", 2))
-            assert.equals(expected, update(H), pack)
+            assert.same(expected, actions("ready"), pack)
+            H.ctl.threatPercent.nameplate2 = 80
+            assert.same(expected, actions("threat"), pack)
+            assert(H.jasnah.SetOption("aoe", false))
+            assert.same(expected, actions("off"), pack)
         end
     end)
     it("keeps the damage bonus after an early Barrier break and refreshes it at three seconds", function()
         local H = single(mage.Frost, FROST)
+        map.target(H, nil)
+        assert.equals("ice_barrier", update(H))
+        map.target(H, 1)
+        pull(H)
+        aura(H, 1326891, 1, 24)
+        assert.equals("frostbolt", update(H)) -- The shield is still unknown.
+        H.ctl.auras.player.HELPFUL = {
+            { spellId = 13033, applications = 1, expirationTime = H.ctl.now + 23 },
+            { spellId = 1326891, applications = 1, expirationTime = H.ctl.now + 23 },
+        }
+        H.Fire("UNIT_AURA", "player")
+        assert.equals("frostbolt", update(H))
         aura(H, 1326891, 1, 22)
+        assert.equals("ice_barrier", update(H))
+        H.Rekili:CmdLine("mage barrier off")
         assert.equals("frostbolt", update(H))
         aura(H, 1326891, 1, 3)
         assert.equals("ice_barrier", update(H))
     end)
-    it("follows Blizzard with Cone even without Fingers and returns to Blizzard", function()
+    it("covers the last-charge Ice Lance immediately after Frostbolt finishes", function()
+        local H = single(mage.Frost, FROST)
+        pull(H)
+        H.ctl.auras.player.HELPFUL = {
+            { spellId = 1326891, applications = 1, expirationTime = H.ctl.now + 23 },
+            { spellId = 400669, applications = 1, expirationTime = H.ctl.now + 12 },
+        }
+        H.Fire("UNIT_AURA", "player")
+        assert.equals("frostbolt", update(H))
+        H.Rekili.State:AddToHistory(10181)
+        assert.equals("ice_lance", update(H))
+        H.ctl.now = H.ctl.now + 0.5
+        assert.equals("frostbolt", update(H))
+    end)
+    it("returns to Frostbolt after a manual Blizzard with AoE lit", function()
         local H = frontier(magePull("A", FROST))
         assert(H.jasnah.SetOption("aoeCount", 3))
         assert(H.jasnah.SetOption("aoeDelay", 0))
-        assert.equals("blizzard", update(H))
+        assert.equals("frostbolt", update(H))
         H.Rekili.State:AddToHistory(10)
-        assert.equals("cone_of_cold", update(H))
-        H.Rekili.State:AddToHistory(120)
-        assert.equals("blizzard", update(H))
+        assert.equals("frostbolt", update(H))
+        assert.equals("ready", H.jasnah.TargetStatus())
     end)
 end)

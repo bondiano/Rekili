@@ -1,4 +1,4 @@
-# HUNTER: 5 priorities, 226 entries (sequence members included), 250 scripts
+# HUNTER: 5 priorities, 229 entries (sequence members included), 253 scripts
 [[pack "Survival (wowsims.com)"]]
 [script "Survival (wowsims.com):default:1"]
 .Conditions = <function>
@@ -2947,12 +2947,14 @@ warnings = "Imported 2 action lists."
 .action = "hunters_mark"
 [script "Beast Mastery Turret (wowsims.com):default:19"]
 .Conditions = <function>
-.Debug = "-- Beast Mastery Turret (wowsims.com):default:19 condition debug\010local prev_action = this_action\010this_action = \"volley\"\010\010local arg1 = debugformat( active_enemies )\010this_action = prev_action\010return format( \"active_enemies[%s]>=4\", arg1 )"
+.Debug = "-- Beast Mastery Turret (wowsims.com):default:19 condition debug\010local prev_action = this_action\010this_action = \"multi_shot\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( fight_remains_known )\010local arg3 = debugformat( fight_remains )\010this_action = prev_action\010return format( \"active_enemies[%s]>=4&fight_remains_known[%s]&fight_remains[%s]>=11\", arg1, arg2, arg3 )"
 .Elements.active_enemies = <function>
-.EmuPreSim = "active_enemies>=4"
-.Emulated = "active_enemies>=4"
+.Elements.fight_remains = <function>
+.Elements.fight_remains_known = <function>
+.EmuPreSim = "active_enemies>=4&fight_remains_known&fight_remains>=11"
+.Emulated = "active_enemies>=4 and fight_remains_known and fight_remains>=11"
 .ID = "Beast Mastery Turret (wowsims.com):default:19"
-.Lua = "active_enemies>=4"
+.Lua = "active_enemies>=4 and fight_remains_known and fight_remains>=11"
 .ModElements = {}
 .ModEmulates = {}
 .ModSimC = {}
@@ -2963,12 +2965,15 @@ warnings = "Imported 2 action lists."
 .ReadsWindow = false
 .Recheck = <function>
 .RecheckElements.active_enemies = <function>
+.RecheckElements.fight_remains = <function>
 .RecheckParts[1] = "0.01+active_enemies-4"
+.RecheckParts[2] = "0.01+fight_remains-11"
 .RecheckParts["0.01+active_enemies-4"] = true
-.RecheckScript = "0.01+active_enemies-4"
-.SimC = "active_enemies>=4"
+.RecheckParts["0.01+fight_remains-11"] = true
+.RecheckScript = "0.01+active_enemies-4, 0.01+fight_remains-11"
+.SimC = "active_enemies>=4&fight_remains_known&fight_remains>=11"
 .SpecialMods = ""
-.action = "volley"
+.action = "multi_shot"
 [script "Beast Mastery Turret (wowsims.com):default:2"]
 .Conditions = <function>
 .Debug = "-- Beast Mastery Turret (wowsims.com):default:2 condition debug\010local prev_action = this_action\010this_action = \"revive_pet\"\010\010local arg1 = debugformat( pet.dead )\010this_action = prev_action\010return format( \"pet.dead[%s]\", arg1 )"
@@ -2991,13 +2996,37 @@ warnings = "Imported 2 action lists."
 .action = "revive_pet"
 [script "Beast Mastery Turret (wowsims.com):default:20"]
 .Conditions = <function>
-.Debug = "-- Beast Mastery Turret (wowsims.com):default:20 condition debug\010local prev_action = this_action\010this_action = \"multi_shot\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( settings.use_multi_shot )\010local arg3 = debugformat( settings.use_aimed_shot )\010this_action = prev_action\010return format( \"(active_enemies[%s]>=2||(settings.use_multi_shot[%s]&!settings.use_aimed_shot[%s]))\", arg1, arg2, arg3 )"
+.Debug = "-- Beast Mastery Turret (wowsims.com):default:20 condition debug\010local prev_action = this_action\010this_action = \"volley\"\010\010local arg1 = debugformat( active_enemies )\010this_action = prev_action\010return format( \"active_enemies[%s]>=4\", arg1 )"
+.Elements.active_enemies = <function>
+.EmuPreSim = "active_enemies>=4"
+.Emulated = "active_enemies>=4"
+.ID = "Beast Mastery Turret (wowsims.com):default:20"
+.Lua = "active_enemies>=4"
+.ModElements = {}
+.ModEmulates = {}
+.ModSimC = {}
+.Modifiers = {}
+.NeedsCast = false
+.NeedsHealth = false
+.Print = <function>
+.ReadsWindow = false
+.Recheck = <function>
+.RecheckElements.active_enemies = <function>
+.RecheckParts[1] = "0.01+active_enemies-4"
+.RecheckParts["0.01+active_enemies-4"] = true
+.RecheckScript = "0.01+active_enemies-4"
+.SimC = "active_enemies>=4"
+.SpecialMods = ""
+.action = "volley"
+[script "Beast Mastery Turret (wowsims.com):default:21"]
+.Conditions = <function>
+.Debug = "-- Beast Mastery Turret (wowsims.com):default:21 condition debug\010local prev_action = this_action\010this_action = \"multi_shot\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( settings.use_multi_shot )\010local arg3 = debugformat( settings.use_aimed_shot )\010this_action = prev_action\010return format( \"(active_enemies[%s]>=2||(settings.use_multi_shot[%s]&!settings.use_aimed_shot[%s]))\", arg1, arg2, arg3 )"
 .Elements.active_enemies = <function>
 .Elements["settings.use_aimed_shot"] = <function>
 .Elements["settings.use_multi_shot"] = <function>
 .EmuPreSim = "(active_enemies>=2||(settings.use_multi_shot&!settings.use_aimed_shot))"
 .Emulated = "(active_enemies>=2 or (settings.use_multi_shot and not (settings.use_aimed_shot)))"
-.ID = "Beast Mastery Turret (wowsims.com):default:20"
+.ID = "Beast Mastery Turret (wowsims.com):default:21"
 .Lua = "(active_enemies>=2 or (settings.use_multi_shot and not (settings.use_aimed_shot)))"
 .ModElements = {}
 .ModEmulates = {}
@@ -3015,16 +3044,16 @@ warnings = "Imported 2 action lists."
 .SimC = "(active_enemies>=2||(settings.use_multi_shot&!settings.use_aimed_shot))"
 .SpecialMods = ""
 .action = "multi_shot"
-[script "Beast Mastery Turret (wowsims.com):default:21"]
+[script "Beast Mastery Turret (wowsims.com):default:22"]
 .Bands[1].key = "debuff.serpent_sting.remains"
 .Bands[1].kind = "aura"
 .Bands[1].n = 0
 .Conditions = <function>
-.Debug = "-- Beast Mastery Turret (wowsims.com):default:21 condition debug\010local prev_action = this_action\010this_action = \"serpent_sting\"\010\010local arg1 = debugformat( debuff.serpent_sting.remains )\010this_action = prev_action\010return format( \"debuff.serpent_sting.remains[%s]<=0\", arg1 )"
+.Debug = "-- Beast Mastery Turret (wowsims.com):default:22 condition debug\010local prev_action = this_action\010this_action = \"serpent_sting\"\010\010local arg1 = debugformat( debuff.serpent_sting.remains )\010this_action = prev_action\010return format( \"debuff.serpent_sting.remains[%s]<=0\", arg1 )"
 .Elements["debuff.serpent_sting.remains"] = <function>
 .EmuPreSim = "debuff.serpent_sting.remains<=0"
 .Emulated = "debuff.serpent_sting.remains<=0"
-.ID = "Beast Mastery Turret (wowsims.com):default:21"
+.ID = "Beast Mastery Turret (wowsims.com):default:22"
 .Lua = "debuff.serpent_sting.remains<=0"
 .ModElements = {}
 .ModEmulates.cycle_targets = 1
@@ -3044,14 +3073,14 @@ warnings = "Imported 2 action lists."
 .SimC = "debuff.serpent_sting.remains<=0"
 .SpecialMods = " - cycle_targets : 1 - max_cycle_targets : 3"
 .action = "serpent_sting"
-[script "Beast Mastery Turret (wowsims.com):default:22"]
+[script "Beast Mastery Turret (wowsims.com):default:23"]
 .Conditions = <function>
-.Debug = "-- Beast Mastery Turret (wowsims.com):default:22 condition debug\010local prev_action = this_action\010this_action = \"serpent_sting_rank4\"\010\010local arg1 = debugformat( action.serpent_sting.known )\010local arg2 = debugformat( debuff.serpent_sting.up )\010this_action = prev_action\010return format( \"(!action.serpent_sting.known[%s]||!debuff.serpent_sting.up[%s])\", arg1, arg2 )"
+.Debug = "-- Beast Mastery Turret (wowsims.com):default:23 condition debug\010local prev_action = this_action\010this_action = \"serpent_sting_rank4\"\010\010local arg1 = debugformat( action.serpent_sting.known )\010local arg2 = debugformat( debuff.serpent_sting.up )\010this_action = prev_action\010return format( \"(!action.serpent_sting.known[%s]||!debuff.serpent_sting.up[%s])\", arg1, arg2 )"
 .Elements["action.serpent_sting.known"] = <function>
 .Elements["debuff.serpent_sting.up"] = <function>
 .EmuPreSim = "(!action.serpent_sting.known||!debuff.serpent_sting.up)"
 .Emulated = "(not (action.serpent_sting.known) or not (debuff.serpent_sting.up))"
-.ID = "Beast Mastery Turret (wowsims.com):default:22"
+.ID = "Beast Mastery Turret (wowsims.com):default:23"
 .Lua = "(not (action.serpent_sting.known) or not (debuff.serpent_sting.up))"
 .ModElements = {}
 .ModEmulates = {}
@@ -3069,15 +3098,15 @@ warnings = "Imported 2 action lists."
 .SimC = "(!action.serpent_sting.known||!debuff.serpent_sting.up)"
 .SpecialMods = ""
 .action = "serpent_sting_rank4"
-[script "Beast Mastery Turret (wowsims.com):default:23"]
+[script "Beast Mastery Turret (wowsims.com):default:24"]
 .Conditions = <function>
-.Debug = "-- Beast Mastery Turret (wowsims.com):default:23 condition debug\010local prev_action = this_action\010this_action = \"restart_sequence\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010local arg3 = debugformat( window.hha.done )\010this_action = prev_action\010return format( \"((settings.use_summon_hawk[%s]&settings.use_arcane_shot[%s])&window.hha.done[%s])\", arg1, arg2, arg3 )"
+.Debug = "-- Beast Mastery Turret (wowsims.com):default:24 condition debug\010local prev_action = this_action\010this_action = \"restart_sequence\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010local arg3 = debugformat( window.hha.done )\010this_action = prev_action\010return format( \"((settings.use_summon_hawk[%s]&settings.use_arcane_shot[%s])&window.hha.done[%s])\", arg1, arg2, arg3 )"
 .Elements["settings.use_arcane_shot"] = <function>
 .Elements["settings.use_summon_hawk"] = <function>
 .Elements["window.hha.done"] = <function>
 .EmuPreSim = "((settings.use_summon_hawk&settings.use_arcane_shot)&window.hha.done)"
 .Emulated = "((settings.use_summon_hawk and settings.use_arcane_shot) and window.hha.done)"
-.ID = "Beast Mastery Turret (wowsims.com):default:23"
+.ID = "Beast Mastery Turret (wowsims.com):default:24"
 .Lua = "((settings.use_summon_hawk and settings.use_arcane_shot) and window.hha.done)"
 .ModElements.window_name["'hha'"] = <function>
 .ModEmulates.window_name = "'hha'"
@@ -3092,15 +3121,15 @@ warnings = "Imported 2 action lists."
 .SpecialMods = " - window_name : hha"
 .WindowReads.hha = true
 .action = "restart_sequence"
-[script "Beast Mastery Turret (wowsims.com):default:24"]
+[script "Beast Mastery Turret (wowsims.com):default:25"]
 .Conditions = <function>
-.Debug = "-- Beast Mastery Turret (wowsims.com):default:24 condition debug\010local prev_action = this_action\010this_action = \"sequence\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010local arg3 = debugformat( time )\010this_action = prev_action\010return format( \"(settings.use_summon_hawk[%s]&settings.use_arcane_shot[%s])&time[%s]>0\", arg1, arg2, arg3 )"
+.Debug = "-- Beast Mastery Turret (wowsims.com):default:25 condition debug\010local prev_action = this_action\010this_action = \"sequence\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010local arg3 = debugformat( time )\010this_action = prev_action\010return format( \"(settings.use_summon_hawk[%s]&settings.use_arcane_shot[%s])&time[%s]>0\", arg1, arg2, arg3 )"
 .Elements["settings.use_arcane_shot"] = <function>
 .Elements["settings.use_summon_hawk"] = <function>
 .Elements.time = <function>
 .EmuPreSim = "(settings.use_summon_hawk&settings.use_arcane_shot)&time>0"
 .Emulated = "(settings.use_summon_hawk and settings.use_arcane_shot) and time>0"
-.ID = "Beast Mastery Turret (wowsims.com):default:24"
+.ID = "Beast Mastery Turret (wowsims.com):default:25"
 .Lua = "(settings.use_summon_hawk and settings.use_arcane_shot) and time>0"
 .ModElements.window_name["'hha'"] = <function>
 .ModEmulates.window_name = "'hha'"
@@ -3118,35 +3147,35 @@ warnings = "Imported 2 action lists."
 .SimC = "(settings.use_summon_hawk&settings.use_arcane_shot)&time>0"
 .SpecialMods = " - window_name : hha"
 .action = "sequence"
-[script "Beast Mastery Turret (wowsims.com):default:24:1"]
-.ID = "Beast Mastery Turret (wowsims.com):default:24:1"
+[script "Beast Mastery Turret (wowsims.com):default:25:1"]
+.ID = "Beast Mastery Turret (wowsims.com):default:25:1"
 .ModElements = false
 .ModEmulates = false
 .ModSimC = false
 .Modifiers = false
 .SpecialMods = ""
-[script "Beast Mastery Turret (wowsims.com):default:24:2"]
-.ID = "Beast Mastery Turret (wowsims.com):default:24:2"
+[script "Beast Mastery Turret (wowsims.com):default:25:2"]
+.ID = "Beast Mastery Turret (wowsims.com):default:25:2"
 .ModElements = false
 .ModEmulates = false
 .ModSimC = false
 .Modifiers = false
 .SpecialMods = ""
-[script "Beast Mastery Turret (wowsims.com):default:24:3"]
-.ID = "Beast Mastery Turret (wowsims.com):default:24:3"
+[script "Beast Mastery Turret (wowsims.com):default:25:3"]
+.ID = "Beast Mastery Turret (wowsims.com):default:25:3"
 .ModElements = false
 .ModEmulates = false
 .ModSimC = false
 .Modifiers = false
 .SpecialMods = ""
-[script "Beast Mastery Turret (wowsims.com):default:25"]
+[script "Beast Mastery Turret (wowsims.com):default:26"]
 .Conditions = <function>
-.Debug = "-- Beast Mastery Turret (wowsims.com):default:25 condition debug\010local prev_action = this_action\010this_action = \"summon_hawk\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010this_action = prev_action\010return format( \"(settings.use_summon_hawk[%s]&!settings.use_arcane_shot[%s])\", arg1, arg2 )"
+.Debug = "-- Beast Mastery Turret (wowsims.com):default:26 condition debug\010local prev_action = this_action\010this_action = \"summon_hawk\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010this_action = prev_action\010return format( \"(settings.use_summon_hawk[%s]&!settings.use_arcane_shot[%s])\", arg1, arg2 )"
 .Elements["settings.use_arcane_shot"] = <function>
 .Elements["settings.use_summon_hawk"] = <function>
 .EmuPreSim = "(settings.use_summon_hawk&!settings.use_arcane_shot)"
 .Emulated = "(settings.use_summon_hawk and not (settings.use_arcane_shot))"
-.ID = "Beast Mastery Turret (wowsims.com):default:25"
+.ID = "Beast Mastery Turret (wowsims.com):default:26"
 .Lua = "(settings.use_summon_hawk and not (settings.use_arcane_shot))"
 .ModElements = {}
 .ModEmulates = {}
@@ -3160,14 +3189,14 @@ warnings = "Imported 2 action lists."
 .SimC = "(settings.use_summon_hawk&!settings.use_arcane_shot)"
 .SpecialMods = ""
 .action = "summon_hawk"
-[script "Beast Mastery Turret (wowsims.com):default:26"]
+[script "Beast Mastery Turret (wowsims.com):default:27"]
 .Conditions = <function>
-.Debug = "-- Beast Mastery Turret (wowsims.com):default:26 condition debug\010local prev_action = this_action\010this_action = \"arcane_shot\"\010\010local arg1 = debugformat( settings.use_arcane_shot )\010local arg2 = debugformat( settings.use_summon_hawk )\010this_action = prev_action\010return format( \"(settings.use_arcane_shot[%s]&!settings.use_summon_hawk[%s])\", arg1, arg2 )"
+.Debug = "-- Beast Mastery Turret (wowsims.com):default:27 condition debug\010local prev_action = this_action\010this_action = \"arcane_shot\"\010\010local arg1 = debugformat( settings.use_arcane_shot )\010local arg2 = debugformat( settings.use_summon_hawk )\010this_action = prev_action\010return format( \"(settings.use_arcane_shot[%s]&!settings.use_summon_hawk[%s])\", arg1, arg2 )"
 .Elements["settings.use_arcane_shot"] = <function>
 .Elements["settings.use_summon_hawk"] = <function>
 .EmuPreSim = "(settings.use_arcane_shot&!settings.use_summon_hawk)"
 .Emulated = "(settings.use_arcane_shot and not (settings.use_summon_hawk))"
-.ID = "Beast Mastery Turret (wowsims.com):default:26"
+.ID = "Beast Mastery Turret (wowsims.com):default:27"
 .Lua = "(settings.use_arcane_shot and not (settings.use_summon_hawk))"
 .ModElements = {}
 .ModEmulates = {}
@@ -3181,9 +3210,9 @@ warnings = "Imported 2 action lists."
 .SimC = "(settings.use_arcane_shot&!settings.use_summon_hawk)"
 .SpecialMods = ""
 .action = "arcane_shot"
-[script "Beast Mastery Turret (wowsims.com):default:27"]
+[script "Beast Mastery Turret (wowsims.com):default:28"]
 .Conditions = <function>
-.Debug = "-- Beast Mastery Turret (wowsims.com):default:27 condition debug\010local prev_action = this_action\010this_action = \"aimed_shot\"\010\010local arg1 = debugformat( settings.use_aimed_shot )\010local arg2 = debugformat( fight_remains_known )\010local arg3 = debugformat( mana.pct_lo )\010local arg4 = debugformat( fight_remains )\010local arg5 = debugformat( time )\010this_action = prev_action\010return format( \"(settings.use_aimed_shot[%s]&!(fight_remains_known[%s]&mana.pct_lo[%s]<(((fight_remains[%s]/(time[%s]+fight_remains[%s]))-0.2)*100)))\", arg1, arg2, arg3, arg4, arg5, arg4 )"
+.Debug = "-- Beast Mastery Turret (wowsims.com):default:28 condition debug\010local prev_action = this_action\010this_action = \"aimed_shot\"\010\010local arg1 = debugformat( settings.use_aimed_shot )\010local arg2 = debugformat( fight_remains_known )\010local arg3 = debugformat( mana.pct_lo )\010local arg4 = debugformat( fight_remains )\010local arg5 = debugformat( time )\010this_action = prev_action\010return format( \"(settings.use_aimed_shot[%s]&!(fight_remains_known[%s]&mana.pct_lo[%s]<(((fight_remains[%s]/(time[%s]+fight_remains[%s]))-0.2)*100)))\", arg1, arg2, arg3, arg4, arg5, arg4 )"
 .Elements.fight_remains = <function>
 .Elements.fight_remains_known = <function>
 .Elements["mana.pct_lo"] = <function>
@@ -3191,7 +3220,7 @@ warnings = "Imported 2 action lists."
 .Elements.time = <function>
 .EmuPreSim = "(settings.use_aimed_shot&!(fight_remains_known&mana.pct_lo<(((fight_remains/(time+fight_remains))-0.2)*100)))"
 .Emulated = "(settings.use_aimed_shot and not (fight_remains_known and mana.pct_lo<(((fight_remains/(time+fight_remains))-0.2)*100)))"
-.ID = "Beast Mastery Turret (wowsims.com):default:27"
+.ID = "Beast Mastery Turret (wowsims.com):default:28"
 .Lua = "(settings.use_aimed_shot and not (fight_remains_known and mana.pct_lo<(((fight_remains/(time+fight_remains))-0.2)*100)))"
 .ModElements = {}
 .ModEmulates = {}
@@ -3211,13 +3240,13 @@ warnings = "Imported 2 action lists."
 .SimC = "(settings.use_aimed_shot&!(fight_remains_known&mana.pct_lo<(((fight_remains/(time+fight_remains))-0.2)*100)))"
 .SpecialMods = ""
 .action = "aimed_shot"
-[script "Beast Mastery Turret (wowsims.com):default:28"]
+[script "Beast Mastery Turret (wowsims.com):default:29"]
 .Conditions = <function>
-.Debug = "-- Beast Mastery Turret (wowsims.com):default:28 condition debug\010local prev_action = this_action\010this_action = \"aimed_shot_rank1\"\010\010local arg1 = debugformat( settings.use_aimed_shot )\010this_action = prev_action\010return format( \"settings.use_aimed_shot[%s]\", arg1 )"
+.Debug = "-- Beast Mastery Turret (wowsims.com):default:29 condition debug\010local prev_action = this_action\010this_action = \"aimed_shot_rank1\"\010\010local arg1 = debugformat( settings.use_aimed_shot )\010this_action = prev_action\010return format( \"settings.use_aimed_shot[%s]\", arg1 )"
 .Elements["settings.use_aimed_shot"] = <function>
 .EmuPreSim = "settings.use_aimed_shot"
 .Emulated = "settings.use_aimed_shot"
-.ID = "Beast Mastery Turret (wowsims.com):default:28"
+.ID = "Beast Mastery Turret (wowsims.com):default:29"
 .Lua = "settings.use_aimed_shot"
 .ModElements = {}
 .ModEmulates = {}
@@ -3231,26 +3260,6 @@ warnings = "Imported 2 action lists."
 .SimC = "settings.use_aimed_shot"
 .SpecialMods = ""
 .action = "aimed_shot_rank1"
-[script "Beast Mastery Turret (wowsims.com):default:29"]
-.Conditions = <function>
-.Debug = "-- Beast Mastery Turret (wowsims.com):default:29 condition debug\010local prev_action = this_action\010this_action = \"sniper_shot\"\010\010local arg1 = debugformat( settings.use_sniper_shot )\010this_action = prev_action\010return format( \"settings.use_sniper_shot[%s]\", arg1 )"
-.Elements["settings.use_sniper_shot"] = <function>
-.EmuPreSim = "settings.use_sniper_shot"
-.Emulated = "settings.use_sniper_shot"
-.ID = "Beast Mastery Turret (wowsims.com):default:29"
-.Lua = "settings.use_sniper_shot"
-.ModElements = {}
-.ModEmulates = {}
-.ModSimC = {}
-.Modifiers = {}
-.NeedsCast = false
-.NeedsHealth = false
-.Print = <function>
-.ReadsWindow = false
-.RecheckParts = {}
-.SimC = "settings.use_sniper_shot"
-.SpecialMods = ""
-.action = "sniper_shot"
 [script "Beast Mastery Turret (wowsims.com):default:3"]
 .Conditions = <function>
 .Debug = "-- Beast Mastery Turret (wowsims.com):default:3 condition debug\010local prev_action = this_action\010this_action = \"deterrence\"\010\010local arg1 = debugformat( health.known )\010local arg2 = debugformat( health.pct )\010local arg3 = debugformat( settings.deterrence_health )\010this_action = prev_action\010return format( \"health.known[%s]&health.pct[%s]<=settings.deterrence_health[%s]\", arg1, arg2, arg3 )"
@@ -3280,12 +3289,32 @@ warnings = "Imported 2 action lists."
 .action = "deterrence"
 [script "Beast Mastery Turret (wowsims.com):default:30"]
 .Conditions = <function>
-.Debug = "-- Beast Mastery Turret (wowsims.com):default:30 condition debug\010local prev_action = this_action\010this_action = \"arcane_shot\"\010\010local arg1 = debugformat( action.summon_hawk.known )\010local arg2 = debugformat( target.outside8 )\010this_action = prev_action\010return format( \"!action.summon_hawk.known[%s]&target.outside8[%s]\", arg1, arg2 )"
+.Debug = "-- Beast Mastery Turret (wowsims.com):default:30 condition debug\010local prev_action = this_action\010this_action = \"sniper_shot\"\010\010local arg1 = debugformat( settings.use_sniper_shot )\010this_action = prev_action\010return format( \"settings.use_sniper_shot[%s]\", arg1 )"
+.Elements["settings.use_sniper_shot"] = <function>
+.EmuPreSim = "settings.use_sniper_shot"
+.Emulated = "settings.use_sniper_shot"
+.ID = "Beast Mastery Turret (wowsims.com):default:30"
+.Lua = "settings.use_sniper_shot"
+.ModElements = {}
+.ModEmulates = {}
+.ModSimC = {}
+.Modifiers = {}
+.NeedsCast = false
+.NeedsHealth = false
+.Print = <function>
+.ReadsWindow = false
+.RecheckParts = {}
+.SimC = "settings.use_sniper_shot"
+.SpecialMods = ""
+.action = "sniper_shot"
+[script "Beast Mastery Turret (wowsims.com):default:31"]
+.Conditions = <function>
+.Debug = "-- Beast Mastery Turret (wowsims.com):default:31 condition debug\010local prev_action = this_action\010this_action = \"arcane_shot\"\010\010local arg1 = debugformat( action.summon_hawk.known )\010local arg2 = debugformat( target.outside8 )\010this_action = prev_action\010return format( \"!action.summon_hawk.known[%s]&target.outside8[%s]\", arg1, arg2 )"
 .Elements["action.summon_hawk.known"] = <function>
 .Elements["target.outside8"] = <function>
 .EmuPreSim = "!action.summon_hawk.known&target.outside8"
 .Emulated = "not (action.summon_hawk.known) and target.outside8"
-.ID = "Beast Mastery Turret (wowsims.com):default:30"
+.ID = "Beast Mastery Turret (wowsims.com):default:31"
 .Lua = "not (action.summon_hawk.known) and target.outside8"
 .ModElements = {}
 .ModEmulates = {}
@@ -3694,6 +3723,7 @@ ids["default"][27] = "Beast Mastery Turret (wowsims.com):default:27"
 ids["default"][28] = "Beast Mastery Turret (wowsims.com):default:28"
 ids["default"][29] = "Beast Mastery Turret (wowsims.com):default:29"
 ids["default"][30] = "Beast Mastery Turret (wowsims.com):default:30"
+ids["default"][31] = "Beast Mastery Turret (wowsims.com):default:31"
 ids["precombat"][1] = "Beast Mastery Turret (wowsims.com):precombat:1"
 ids["precombat"][2] = "Beast Mastery Turret (wowsims.com):precombat:2"
 ids["precombat"][3] = "Beast Mastery Turret (wowsims.com):precombat:3"
@@ -3773,51 +3803,54 @@ import.default[18].action = "hunters_mark"
 import.default[18].criteria = "! debuff.hunters_mark.up"
 import.default[18].enabled = true
 import.default[18].focus = 2
-import.default[19].action = "volley"
-import.default[19].criteria = "active_enemies >= 4"
+import.default[19].action = "multi_shot"
+import.default[19].criteria = "active_enemies >= 4 & fight_remains_known & fight_remains >= 11"
 import.default[19].enabled = true
-import.default[20].action = "multi_shot"
-import.default[20].criteria = "( active_enemies >= 2 || ( settings.use_multi_shot & ! settings.use_aimed_shot ) )"
+import.default[20].action = "volley"
+import.default[20].criteria = "active_enemies >= 4"
 import.default[20].enabled = true
-import.default[21].action = "serpent_sting"
-import.default[21].criteria = "debuff.serpent_sting.remains <= 0"
-import.default[21].cycle_targets = 1
+import.default[21].action = "multi_shot"
+import.default[21].criteria = "( active_enemies >= 2 || ( settings.use_multi_shot & ! settings.use_aimed_shot ) )"
 import.default[21].enabled = true
-import.default[21].focus = 1
-import.default[21].max_cycle_targets = "3"
-import.default[22].action = "serpent_sting_rank4"
-import.default[22].criteria = "( ! action.serpent_sting.known || ! debuff.serpent_sting.up )"
+import.default[22].action = "serpent_sting"
+import.default[22].criteria = "debuff.serpent_sting.remains <= 0"
+import.default[22].cycle_targets = 1
 import.default[22].enabled = true
-import.default[23].action = "restart_sequence"
-import.default[23].criteria = "( ( settings.use_summon_hawk & settings.use_arcane_shot ) & window.hha.done )"
+import.default[22].focus = 1
+import.default[22].max_cycle_targets = "3"
+import.default[23].action = "serpent_sting_rank4"
+import.default[23].criteria = "( ! action.serpent_sting.known || ! debuff.serpent_sting.up )"
 import.default[23].enabled = true
-import.default[23].window_name = "hha"
-import.default[24].action = "sequence"
-import.default[24].criteria = "( settings.use_summon_hawk & settings.use_arcane_shot ) & time > 0"
+import.default[24].action = "restart_sequence"
+import.default[24].criteria = "( ( settings.use_summon_hawk & settings.use_arcane_shot ) & window.hha.done )"
 import.default[24].enabled = true
-import.default[24].mode = "continue"
-import.default[24].steps[1].action = "summon_hawk"
-import.default[24].steps[2].action = "summon_hawk"
-import.default[24].steps[3].action = "arcane_shot"
 import.default[24].window_name = "hha"
-import.default[25].action = "summon_hawk"
-import.default[25].criteria = "( settings.use_summon_hawk & ! settings.use_arcane_shot )"
+import.default[25].action = "sequence"
+import.default[25].criteria = "( settings.use_summon_hawk & settings.use_arcane_shot ) & time > 0"
 import.default[25].enabled = true
-import.default[26].action = "arcane_shot"
-import.default[26].criteria = "( settings.use_arcane_shot & ! settings.use_summon_hawk )"
+import.default[25].mode = "continue"
+import.default[25].steps[1].action = "summon_hawk"
+import.default[25].steps[2].action = "summon_hawk"
+import.default[25].steps[3].action = "arcane_shot"
+import.default[25].window_name = "hha"
+import.default[26].action = "summon_hawk"
+import.default[26].criteria = "( settings.use_summon_hawk & ! settings.use_arcane_shot )"
 import.default[26].enabled = true
-import.default[27].action = "aimed_shot"
-import.default[27].criteria = "( settings.use_aimed_shot & ! ( fight_remains_known & mana.pct_lo < ( ( ( fight_remains / ( time + fight_remains ) ) - 0.2 ) * 100 ) ) )"
+import.default[27].action = "arcane_shot"
+import.default[27].criteria = "( settings.use_arcane_shot & ! settings.use_summon_hawk )"
 import.default[27].enabled = true
-import.default[28].action = "aimed_shot_rank1"
-import.default[28].criteria = "settings.use_aimed_shot"
+import.default[28].action = "aimed_shot"
+import.default[28].criteria = "( settings.use_aimed_shot & ! ( fight_remains_known & mana.pct_lo < ( ( ( fight_remains / ( time + fight_remains ) ) - 0.2 ) * 100 ) ) )"
 import.default[28].enabled = true
-import.default[29].action = "sniper_shot"
-import.default[29].criteria = "settings.use_sniper_shot"
+import.default[29].action = "aimed_shot_rank1"
+import.default[29].criteria = "settings.use_aimed_shot"
 import.default[29].enabled = true
-import.default[30].action = "arcane_shot"
-import.default[30].criteria = "! action.summon_hawk.known & target.outside8"
+import.default[30].action = "sniper_shot"
+import.default[30].criteria = "settings.use_sniper_shot"
 import.default[30].enabled = true
+import.default[31].action = "arcane_shot"
+import.default[31].criteria = "! action.summon_hawk.known & target.outside8"
+import.default[31].enabled = true
 import.precombat[1].action = "call_pet"
 import.precombat[1].criteria = "! pet_out & ! pet.dead & ! talent.lone_wolf.enabled"
 import.precombat[1].enabled = true
@@ -4051,11 +4084,40 @@ warnings = "Imported 2 action lists."
 .action = "hunters_mark"
 [script "Marksmanship Turret (wowsims.com):default:18"]
 .Conditions = <function>
-.Debug = "-- Marksmanship Turret (wowsims.com):default:18 condition debug\010local prev_action = this_action\010this_action = \"volley\"\010\010local arg1 = debugformat( active_enemies )\010this_action = prev_action\010return format( \"active_enemies[%s]>=4\", arg1 )"
+.Debug = "-- Marksmanship Turret (wowsims.com):default:18 condition debug\010local prev_action = this_action\010this_action = \"multi_shot\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( fight_remains_known )\010local arg3 = debugformat( fight_remains )\010this_action = prev_action\010return format( \"active_enemies[%s]>=4&fight_remains_known[%s]&fight_remains[%s]>=11\", arg1, arg2, arg3 )"
+.Elements.active_enemies = <function>
+.Elements.fight_remains = <function>
+.Elements.fight_remains_known = <function>
+.EmuPreSim = "active_enemies>=4&fight_remains_known&fight_remains>=11"
+.Emulated = "active_enemies>=4 and fight_remains_known and fight_remains>=11"
+.ID = "Marksmanship Turret (wowsims.com):default:18"
+.Lua = "active_enemies>=4 and fight_remains_known and fight_remains>=11"
+.ModElements = {}
+.ModEmulates = {}
+.ModSimC = {}
+.Modifiers = {}
+.NeedsCast = false
+.NeedsHealth = false
+.Print = <function>
+.ReadsWindow = false
+.Recheck = <function>
+.RecheckElements.active_enemies = <function>
+.RecheckElements.fight_remains = <function>
+.RecheckParts[1] = "0.01+active_enemies-4"
+.RecheckParts[2] = "0.01+fight_remains-11"
+.RecheckParts["0.01+active_enemies-4"] = true
+.RecheckParts["0.01+fight_remains-11"] = true
+.RecheckScript = "0.01+active_enemies-4, 0.01+fight_remains-11"
+.SimC = "active_enemies>=4&fight_remains_known&fight_remains>=11"
+.SpecialMods = ""
+.action = "multi_shot"
+[script "Marksmanship Turret (wowsims.com):default:19"]
+.Conditions = <function>
+.Debug = "-- Marksmanship Turret (wowsims.com):default:19 condition debug\010local prev_action = this_action\010this_action = \"volley\"\010\010local arg1 = debugformat( active_enemies )\010this_action = prev_action\010return format( \"active_enemies[%s]>=4\", arg1 )"
 .Elements.active_enemies = <function>
 .EmuPreSim = "active_enemies>=4"
 .Emulated = "active_enemies>=4"
-.ID = "Marksmanship Turret (wowsims.com):default:18"
+.ID = "Marksmanship Turret (wowsims.com):default:19"
 .Lua = "active_enemies>=4"
 .ModElements = {}
 .ModEmulates = {}
@@ -4073,32 +4135,6 @@ warnings = "Imported 2 action lists."
 .SimC = "active_enemies>=4"
 .SpecialMods = ""
 .action = "volley"
-[script "Marksmanship Turret (wowsims.com):default:19"]
-.Conditions = <function>
-.Debug = "-- Marksmanship Turret (wowsims.com):default:19 condition debug\010local prev_action = this_action\010this_action = \"multi_shot\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( settings.use_multi_shot )\010local arg3 = debugformat( settings.use_aimed_shot )\010this_action = prev_action\010return format( \"(active_enemies[%s]>=2||(settings.use_multi_shot[%s]&!settings.use_aimed_shot[%s]))\", arg1, arg2, arg3 )"
-.Elements.active_enemies = <function>
-.Elements["settings.use_aimed_shot"] = <function>
-.Elements["settings.use_multi_shot"] = <function>
-.EmuPreSim = "(active_enemies>=2||(settings.use_multi_shot&!settings.use_aimed_shot))"
-.Emulated = "(active_enemies>=2 or (settings.use_multi_shot and not (settings.use_aimed_shot)))"
-.ID = "Marksmanship Turret (wowsims.com):default:19"
-.Lua = "(active_enemies>=2 or (settings.use_multi_shot and not (settings.use_aimed_shot)))"
-.ModElements = {}
-.ModEmulates = {}
-.ModSimC = {}
-.Modifiers = {}
-.NeedsCast = false
-.NeedsHealth = false
-.Print = <function>
-.ReadsWindow = false
-.Recheck = <function>
-.RecheckElements.active_enemies = <function>
-.RecheckParts[1] = "0.01+active_enemies-2"
-.RecheckParts["0.01+active_enemies-2"] = true
-.RecheckScript = "0.01+active_enemies-2"
-.SimC = "(active_enemies>=2||(settings.use_multi_shot&!settings.use_aimed_shot))"
-.SpecialMods = ""
-.action = "multi_shot"
 [script "Marksmanship Turret (wowsims.com):default:2"]
 .Conditions = <function>
 .Debug = "-- Marksmanship Turret (wowsims.com):default:2 condition debug\010local prev_action = this_action\010this_action = \"revive_pet\"\010\010local arg1 = debugformat( pet.dead )\010this_action = prev_action\010return format( \"pet.dead[%s]\", arg1 )"
@@ -4120,15 +4156,41 @@ warnings = "Imported 2 action lists."
 .SpecialMods = ""
 .action = "revive_pet"
 [script "Marksmanship Turret (wowsims.com):default:20"]
+.Conditions = <function>
+.Debug = "-- Marksmanship Turret (wowsims.com):default:20 condition debug\010local prev_action = this_action\010this_action = \"multi_shot\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( settings.use_multi_shot )\010local arg3 = debugformat( settings.use_aimed_shot )\010this_action = prev_action\010return format( \"(active_enemies[%s]>=2||(settings.use_multi_shot[%s]&!settings.use_aimed_shot[%s]))\", arg1, arg2, arg3 )"
+.Elements.active_enemies = <function>
+.Elements["settings.use_aimed_shot"] = <function>
+.Elements["settings.use_multi_shot"] = <function>
+.EmuPreSim = "(active_enemies>=2||(settings.use_multi_shot&!settings.use_aimed_shot))"
+.Emulated = "(active_enemies>=2 or (settings.use_multi_shot and not (settings.use_aimed_shot)))"
+.ID = "Marksmanship Turret (wowsims.com):default:20"
+.Lua = "(active_enemies>=2 or (settings.use_multi_shot and not (settings.use_aimed_shot)))"
+.ModElements = {}
+.ModEmulates = {}
+.ModSimC = {}
+.Modifiers = {}
+.NeedsCast = false
+.NeedsHealth = false
+.Print = <function>
+.ReadsWindow = false
+.Recheck = <function>
+.RecheckElements.active_enemies = <function>
+.RecheckParts[1] = "0.01+active_enemies-2"
+.RecheckParts["0.01+active_enemies-2"] = true
+.RecheckScript = "0.01+active_enemies-2"
+.SimC = "(active_enemies>=2||(settings.use_multi_shot&!settings.use_aimed_shot))"
+.SpecialMods = ""
+.action = "multi_shot"
+[script "Marksmanship Turret (wowsims.com):default:21"]
 .Bands[1].key = "debuff.serpent_sting.remains"
 .Bands[1].kind = "aura"
 .Bands[1].n = 0
 .Conditions = <function>
-.Debug = "-- Marksmanship Turret (wowsims.com):default:20 condition debug\010local prev_action = this_action\010this_action = \"serpent_sting\"\010\010local arg1 = debugformat( debuff.serpent_sting.remains )\010this_action = prev_action\010return format( \"debuff.serpent_sting.remains[%s]<=0\", arg1 )"
+.Debug = "-- Marksmanship Turret (wowsims.com):default:21 condition debug\010local prev_action = this_action\010this_action = \"serpent_sting\"\010\010local arg1 = debugformat( debuff.serpent_sting.remains )\010this_action = prev_action\010return format( \"debuff.serpent_sting.remains[%s]<=0\", arg1 )"
 .Elements["debuff.serpent_sting.remains"] = <function>
 .EmuPreSim = "debuff.serpent_sting.remains<=0"
 .Emulated = "debuff.serpent_sting.remains<=0"
-.ID = "Marksmanship Turret (wowsims.com):default:20"
+.ID = "Marksmanship Turret (wowsims.com):default:21"
 .Lua = "debuff.serpent_sting.remains<=0"
 .ModElements = {}
 .ModEmulates.cycle_targets = 1
@@ -4148,14 +4210,14 @@ warnings = "Imported 2 action lists."
 .SimC = "debuff.serpent_sting.remains<=0"
 .SpecialMods = " - cycle_targets : 1 - max_cycle_targets : 3"
 .action = "serpent_sting"
-[script "Marksmanship Turret (wowsims.com):default:21"]
+[script "Marksmanship Turret (wowsims.com):default:22"]
 .Conditions = <function>
-.Debug = "-- Marksmanship Turret (wowsims.com):default:21 condition debug\010local prev_action = this_action\010this_action = \"serpent_sting_rank4\"\010\010local arg1 = debugformat( action.serpent_sting.known )\010local arg2 = debugformat( debuff.serpent_sting.up )\010this_action = prev_action\010return format( \"(!action.serpent_sting.known[%s]||!debuff.serpent_sting.up[%s])\", arg1, arg2 )"
+.Debug = "-- Marksmanship Turret (wowsims.com):default:22 condition debug\010local prev_action = this_action\010this_action = \"serpent_sting_rank4\"\010\010local arg1 = debugformat( action.serpent_sting.known )\010local arg2 = debugformat( debuff.serpent_sting.up )\010this_action = prev_action\010return format( \"(!action.serpent_sting.known[%s]||!debuff.serpent_sting.up[%s])\", arg1, arg2 )"
 .Elements["action.serpent_sting.known"] = <function>
 .Elements["debuff.serpent_sting.up"] = <function>
 .EmuPreSim = "(!action.serpent_sting.known||!debuff.serpent_sting.up)"
 .Emulated = "(not (action.serpent_sting.known) or not (debuff.serpent_sting.up))"
-.ID = "Marksmanship Turret (wowsims.com):default:21"
+.ID = "Marksmanship Turret (wowsims.com):default:22"
 .Lua = "(not (action.serpent_sting.known) or not (debuff.serpent_sting.up))"
 .ModElements = {}
 .ModEmulates = {}
@@ -4173,15 +4235,15 @@ warnings = "Imported 2 action lists."
 .SimC = "(!action.serpent_sting.known||!debuff.serpent_sting.up)"
 .SpecialMods = ""
 .action = "serpent_sting_rank4"
-[script "Marksmanship Turret (wowsims.com):default:22"]
+[script "Marksmanship Turret (wowsims.com):default:23"]
 .Conditions = <function>
-.Debug = "-- Marksmanship Turret (wowsims.com):default:22 condition debug\010local prev_action = this_action\010this_action = \"restart_sequence\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010local arg3 = debugformat( window.hha.done )\010this_action = prev_action\010return format( \"((settings.use_summon_hawk[%s]&settings.use_arcane_shot[%s])&window.hha.done[%s])\", arg1, arg2, arg3 )"
+.Debug = "-- Marksmanship Turret (wowsims.com):default:23 condition debug\010local prev_action = this_action\010this_action = \"restart_sequence\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010local arg3 = debugformat( window.hha.done )\010this_action = prev_action\010return format( \"((settings.use_summon_hawk[%s]&settings.use_arcane_shot[%s])&window.hha.done[%s])\", arg1, arg2, arg3 )"
 .Elements["settings.use_arcane_shot"] = <function>
 .Elements["settings.use_summon_hawk"] = <function>
 .Elements["window.hha.done"] = <function>
 .EmuPreSim = "((settings.use_summon_hawk&settings.use_arcane_shot)&window.hha.done)"
 .Emulated = "((settings.use_summon_hawk and settings.use_arcane_shot) and window.hha.done)"
-.ID = "Marksmanship Turret (wowsims.com):default:22"
+.ID = "Marksmanship Turret (wowsims.com):default:23"
 .Lua = "((settings.use_summon_hawk and settings.use_arcane_shot) and window.hha.done)"
 .ModElements.window_name["'hha'"] = <function>
 .ModEmulates.window_name = "'hha'"
@@ -4196,15 +4258,15 @@ warnings = "Imported 2 action lists."
 .SpecialMods = " - window_name : hha"
 .WindowReads.hha = true
 .action = "restart_sequence"
-[script "Marksmanship Turret (wowsims.com):default:23"]
+[script "Marksmanship Turret (wowsims.com):default:24"]
 .Conditions = <function>
-.Debug = "-- Marksmanship Turret (wowsims.com):default:23 condition debug\010local prev_action = this_action\010this_action = \"sequence\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010local arg3 = debugformat( time )\010this_action = prev_action\010return format( \"(settings.use_summon_hawk[%s]&settings.use_arcane_shot[%s])&time[%s]>0\", arg1, arg2, arg3 )"
+.Debug = "-- Marksmanship Turret (wowsims.com):default:24 condition debug\010local prev_action = this_action\010this_action = \"sequence\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010local arg3 = debugformat( time )\010this_action = prev_action\010return format( \"(settings.use_summon_hawk[%s]&settings.use_arcane_shot[%s])&time[%s]>0\", arg1, arg2, arg3 )"
 .Elements["settings.use_arcane_shot"] = <function>
 .Elements["settings.use_summon_hawk"] = <function>
 .Elements.time = <function>
 .EmuPreSim = "(settings.use_summon_hawk&settings.use_arcane_shot)&time>0"
 .Emulated = "(settings.use_summon_hawk and settings.use_arcane_shot) and time>0"
-.ID = "Marksmanship Turret (wowsims.com):default:23"
+.ID = "Marksmanship Turret (wowsims.com):default:24"
 .Lua = "(settings.use_summon_hawk and settings.use_arcane_shot) and time>0"
 .ModElements.window_name["'hha'"] = <function>
 .ModEmulates.window_name = "'hha'"
@@ -4222,35 +4284,35 @@ warnings = "Imported 2 action lists."
 .SimC = "(settings.use_summon_hawk&settings.use_arcane_shot)&time>0"
 .SpecialMods = " - window_name : hha"
 .action = "sequence"
-[script "Marksmanship Turret (wowsims.com):default:23:1"]
-.ID = "Marksmanship Turret (wowsims.com):default:23:1"
+[script "Marksmanship Turret (wowsims.com):default:24:1"]
+.ID = "Marksmanship Turret (wowsims.com):default:24:1"
 .ModElements = false
 .ModEmulates = false
 .ModSimC = false
 .Modifiers = false
 .SpecialMods = ""
-[script "Marksmanship Turret (wowsims.com):default:23:2"]
-.ID = "Marksmanship Turret (wowsims.com):default:23:2"
+[script "Marksmanship Turret (wowsims.com):default:24:2"]
+.ID = "Marksmanship Turret (wowsims.com):default:24:2"
 .ModElements = false
 .ModEmulates = false
 .ModSimC = false
 .Modifiers = false
 .SpecialMods = ""
-[script "Marksmanship Turret (wowsims.com):default:23:3"]
-.ID = "Marksmanship Turret (wowsims.com):default:23:3"
+[script "Marksmanship Turret (wowsims.com):default:24:3"]
+.ID = "Marksmanship Turret (wowsims.com):default:24:3"
 .ModElements = false
 .ModEmulates = false
 .ModSimC = false
 .Modifiers = false
 .SpecialMods = ""
-[script "Marksmanship Turret (wowsims.com):default:24"]
+[script "Marksmanship Turret (wowsims.com):default:25"]
 .Conditions = <function>
-.Debug = "-- Marksmanship Turret (wowsims.com):default:24 condition debug\010local prev_action = this_action\010this_action = \"summon_hawk\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010this_action = prev_action\010return format( \"(settings.use_summon_hawk[%s]&!settings.use_arcane_shot[%s])\", arg1, arg2 )"
+.Debug = "-- Marksmanship Turret (wowsims.com):default:25 condition debug\010local prev_action = this_action\010this_action = \"summon_hawk\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010this_action = prev_action\010return format( \"(settings.use_summon_hawk[%s]&!settings.use_arcane_shot[%s])\", arg1, arg2 )"
 .Elements["settings.use_arcane_shot"] = <function>
 .Elements["settings.use_summon_hawk"] = <function>
 .EmuPreSim = "(settings.use_summon_hawk&!settings.use_arcane_shot)"
 .Emulated = "(settings.use_summon_hawk and not (settings.use_arcane_shot))"
-.ID = "Marksmanship Turret (wowsims.com):default:24"
+.ID = "Marksmanship Turret (wowsims.com):default:25"
 .Lua = "(settings.use_summon_hawk and not (settings.use_arcane_shot))"
 .ModElements = {}
 .ModEmulates = {}
@@ -4264,14 +4326,14 @@ warnings = "Imported 2 action lists."
 .SimC = "(settings.use_summon_hawk&!settings.use_arcane_shot)"
 .SpecialMods = ""
 .action = "summon_hawk"
-[script "Marksmanship Turret (wowsims.com):default:25"]
+[script "Marksmanship Turret (wowsims.com):default:26"]
 .Conditions = <function>
-.Debug = "-- Marksmanship Turret (wowsims.com):default:25 condition debug\010local prev_action = this_action\010this_action = \"arcane_shot\"\010\010local arg1 = debugformat( settings.use_arcane_shot )\010local arg2 = debugformat( settings.use_summon_hawk )\010this_action = prev_action\010return format( \"(settings.use_arcane_shot[%s]&!settings.use_summon_hawk[%s])\", arg1, arg2 )"
+.Debug = "-- Marksmanship Turret (wowsims.com):default:26 condition debug\010local prev_action = this_action\010this_action = \"arcane_shot\"\010\010local arg1 = debugformat( settings.use_arcane_shot )\010local arg2 = debugformat( settings.use_summon_hawk )\010this_action = prev_action\010return format( \"(settings.use_arcane_shot[%s]&!settings.use_summon_hawk[%s])\", arg1, arg2 )"
 .Elements["settings.use_arcane_shot"] = <function>
 .Elements["settings.use_summon_hawk"] = <function>
 .EmuPreSim = "(settings.use_arcane_shot&!settings.use_summon_hawk)"
 .Emulated = "(settings.use_arcane_shot and not (settings.use_summon_hawk))"
-.ID = "Marksmanship Turret (wowsims.com):default:25"
+.ID = "Marksmanship Turret (wowsims.com):default:26"
 .Lua = "(settings.use_arcane_shot and not (settings.use_summon_hawk))"
 .ModElements = {}
 .ModEmulates = {}
@@ -4285,9 +4347,9 @@ warnings = "Imported 2 action lists."
 .SimC = "(settings.use_arcane_shot&!settings.use_summon_hawk)"
 .SpecialMods = ""
 .action = "arcane_shot"
-[script "Marksmanship Turret (wowsims.com):default:26"]
+[script "Marksmanship Turret (wowsims.com):default:27"]
 .Conditions = <function>
-.Debug = "-- Marksmanship Turret (wowsims.com):default:26 condition debug\010local prev_action = this_action\010this_action = \"aimed_shot\"\010\010local arg1 = debugformat( settings.use_aimed_shot )\010local arg2 = debugformat( fight_remains_known )\010local arg3 = debugformat( mana.pct_lo )\010local arg4 = debugformat( fight_remains )\010local arg5 = debugformat( time )\010this_action = prev_action\010return format( \"(settings.use_aimed_shot[%s]&!(fight_remains_known[%s]&mana.pct_lo[%s]<(((fight_remains[%s]/(time[%s]+fight_remains[%s]))-0.2)*100)))\", arg1, arg2, arg3, arg4, arg5, arg4 )"
+.Debug = "-- Marksmanship Turret (wowsims.com):default:27 condition debug\010local prev_action = this_action\010this_action = \"aimed_shot\"\010\010local arg1 = debugformat( settings.use_aimed_shot )\010local arg2 = debugformat( fight_remains_known )\010local arg3 = debugformat( mana.pct_lo )\010local arg4 = debugformat( fight_remains )\010local arg5 = debugformat( time )\010this_action = prev_action\010return format( \"(settings.use_aimed_shot[%s]&!(fight_remains_known[%s]&mana.pct_lo[%s]<(((fight_remains[%s]/(time[%s]+fight_remains[%s]))-0.2)*100)))\", arg1, arg2, arg3, arg4, arg5, arg4 )"
 .Elements.fight_remains = <function>
 .Elements.fight_remains_known = <function>
 .Elements["mana.pct_lo"] = <function>
@@ -4295,7 +4357,7 @@ warnings = "Imported 2 action lists."
 .Elements.time = <function>
 .EmuPreSim = "(settings.use_aimed_shot&!(fight_remains_known&mana.pct_lo<(((fight_remains/(time+fight_remains))-0.2)*100)))"
 .Emulated = "(settings.use_aimed_shot and not (fight_remains_known and mana.pct_lo<(((fight_remains/(time+fight_remains))-0.2)*100)))"
-.ID = "Marksmanship Turret (wowsims.com):default:26"
+.ID = "Marksmanship Turret (wowsims.com):default:27"
 .Lua = "(settings.use_aimed_shot and not (fight_remains_known and mana.pct_lo<(((fight_remains/(time+fight_remains))-0.2)*100)))"
 .ModElements = {}
 .ModEmulates = {}
@@ -4315,13 +4377,13 @@ warnings = "Imported 2 action lists."
 .SimC = "(settings.use_aimed_shot&!(fight_remains_known&mana.pct_lo<(((fight_remains/(time+fight_remains))-0.2)*100)))"
 .SpecialMods = ""
 .action = "aimed_shot"
-[script "Marksmanship Turret (wowsims.com):default:27"]
+[script "Marksmanship Turret (wowsims.com):default:28"]
 .Conditions = <function>
-.Debug = "-- Marksmanship Turret (wowsims.com):default:27 condition debug\010local prev_action = this_action\010this_action = \"aimed_shot_rank1\"\010\010local arg1 = debugformat( settings.use_aimed_shot )\010this_action = prev_action\010return format( \"settings.use_aimed_shot[%s]\", arg1 )"
+.Debug = "-- Marksmanship Turret (wowsims.com):default:28 condition debug\010local prev_action = this_action\010this_action = \"aimed_shot_rank1\"\010\010local arg1 = debugformat( settings.use_aimed_shot )\010this_action = prev_action\010return format( \"settings.use_aimed_shot[%s]\", arg1 )"
 .Elements["settings.use_aimed_shot"] = <function>
 .EmuPreSim = "settings.use_aimed_shot"
 .Emulated = "settings.use_aimed_shot"
-.ID = "Marksmanship Turret (wowsims.com):default:27"
+.ID = "Marksmanship Turret (wowsims.com):default:28"
 .Lua = "settings.use_aimed_shot"
 .ModElements = {}
 .ModEmulates = {}
@@ -4335,13 +4397,13 @@ warnings = "Imported 2 action lists."
 .SimC = "settings.use_aimed_shot"
 .SpecialMods = ""
 .action = "aimed_shot_rank1"
-[script "Marksmanship Turret (wowsims.com):default:28"]
+[script "Marksmanship Turret (wowsims.com):default:29"]
 .Conditions = <function>
-.Debug = "-- Marksmanship Turret (wowsims.com):default:28 condition debug\010local prev_action = this_action\010this_action = \"sniper_shot\"\010\010local arg1 = debugformat( settings.use_sniper_shot )\010this_action = prev_action\010return format( \"settings.use_sniper_shot[%s]\", arg1 )"
+.Debug = "-- Marksmanship Turret (wowsims.com):default:29 condition debug\010local prev_action = this_action\010this_action = \"sniper_shot\"\010\010local arg1 = debugformat( settings.use_sniper_shot )\010this_action = prev_action\010return format( \"settings.use_sniper_shot[%s]\", arg1 )"
 .Elements["settings.use_sniper_shot"] = <function>
 .EmuPreSim = "settings.use_sniper_shot"
 .Emulated = "settings.use_sniper_shot"
-.ID = "Marksmanship Turret (wowsims.com):default:28"
+.ID = "Marksmanship Turret (wowsims.com):default:29"
 .Lua = "settings.use_sniper_shot"
 .ModElements = {}
 .ModEmulates = {}
@@ -4775,6 +4837,7 @@ ids["default"][25] = "Marksmanship Turret (wowsims.com):default:25"
 ids["default"][26] = "Marksmanship Turret (wowsims.com):default:26"
 ids["default"][27] = "Marksmanship Turret (wowsims.com):default:27"
 ids["default"][28] = "Marksmanship Turret (wowsims.com):default:28"
+ids["default"][29] = "Marksmanship Turret (wowsims.com):default:29"
 ids["precombat"][1] = "Marksmanship Turret (wowsims.com):precombat:1"
 ids["precombat"][2] = "Marksmanship Turret (wowsims.com):precombat:2"
 ids["precombat"][3] = "Marksmanship Turret (wowsims.com):precombat:3"
@@ -4850,48 +4913,51 @@ import.default[17].action = "hunters_mark"
 import.default[17].criteria = "! debuff.hunters_mark.up"
 import.default[17].enabled = true
 import.default[17].focus = 2
-import.default[18].action = "volley"
-import.default[18].criteria = "active_enemies >= 4"
+import.default[18].action = "multi_shot"
+import.default[18].criteria = "active_enemies >= 4 & fight_remains_known & fight_remains >= 11"
 import.default[18].enabled = true
-import.default[19].action = "multi_shot"
-import.default[19].criteria = "( active_enemies >= 2 || ( settings.use_multi_shot & ! settings.use_aimed_shot ) )"
+import.default[19].action = "volley"
+import.default[19].criteria = "active_enemies >= 4"
 import.default[19].enabled = true
-import.default[20].action = "serpent_sting"
-import.default[20].criteria = "debuff.serpent_sting.remains <= 0"
-import.default[20].cycle_targets = 1
+import.default[20].action = "multi_shot"
+import.default[20].criteria = "( active_enemies >= 2 || ( settings.use_multi_shot & ! settings.use_aimed_shot ) )"
 import.default[20].enabled = true
-import.default[20].focus = 1
-import.default[20].max_cycle_targets = "3"
-import.default[21].action = "serpent_sting_rank4"
-import.default[21].criteria = "( ! action.serpent_sting.known || ! debuff.serpent_sting.up )"
+import.default[21].action = "serpent_sting"
+import.default[21].criteria = "debuff.serpent_sting.remains <= 0"
+import.default[21].cycle_targets = 1
 import.default[21].enabled = true
-import.default[22].action = "restart_sequence"
-import.default[22].criteria = "( ( settings.use_summon_hawk & settings.use_arcane_shot ) & window.hha.done )"
+import.default[21].focus = 1
+import.default[21].max_cycle_targets = "3"
+import.default[22].action = "serpent_sting_rank4"
+import.default[22].criteria = "( ! action.serpent_sting.known || ! debuff.serpent_sting.up )"
 import.default[22].enabled = true
-import.default[22].window_name = "hha"
-import.default[23].action = "sequence"
-import.default[23].criteria = "( settings.use_summon_hawk & settings.use_arcane_shot ) & time > 0"
+import.default[23].action = "restart_sequence"
+import.default[23].criteria = "( ( settings.use_summon_hawk & settings.use_arcane_shot ) & window.hha.done )"
 import.default[23].enabled = true
-import.default[23].mode = "continue"
-import.default[23].steps[1].action = "summon_hawk"
-import.default[23].steps[2].action = "summon_hawk"
-import.default[23].steps[3].action = "arcane_shot"
 import.default[23].window_name = "hha"
-import.default[24].action = "summon_hawk"
-import.default[24].criteria = "( settings.use_summon_hawk & ! settings.use_arcane_shot )"
+import.default[24].action = "sequence"
+import.default[24].criteria = "( settings.use_summon_hawk & settings.use_arcane_shot ) & time > 0"
 import.default[24].enabled = true
-import.default[25].action = "arcane_shot"
-import.default[25].criteria = "( settings.use_arcane_shot & ! settings.use_summon_hawk )"
+import.default[24].mode = "continue"
+import.default[24].steps[1].action = "summon_hawk"
+import.default[24].steps[2].action = "summon_hawk"
+import.default[24].steps[3].action = "arcane_shot"
+import.default[24].window_name = "hha"
+import.default[25].action = "summon_hawk"
+import.default[25].criteria = "( settings.use_summon_hawk & ! settings.use_arcane_shot )"
 import.default[25].enabled = true
-import.default[26].action = "aimed_shot"
-import.default[26].criteria = "( settings.use_aimed_shot & ! ( fight_remains_known & mana.pct_lo < ( ( ( fight_remains / ( time + fight_remains ) ) - 0.2 ) * 100 ) ) )"
+import.default[26].action = "arcane_shot"
+import.default[26].criteria = "( settings.use_arcane_shot & ! settings.use_summon_hawk )"
 import.default[26].enabled = true
-import.default[27].action = "aimed_shot_rank1"
-import.default[27].criteria = "settings.use_aimed_shot"
+import.default[27].action = "aimed_shot"
+import.default[27].criteria = "( settings.use_aimed_shot & ! ( fight_remains_known & mana.pct_lo < ( ( ( fight_remains / ( time + fight_remains ) ) - 0.2 ) * 100 ) ) )"
 import.default[27].enabled = true
-import.default[28].action = "sniper_shot"
-import.default[28].criteria = "settings.use_sniper_shot"
+import.default[28].action = "aimed_shot_rank1"
+import.default[28].criteria = "settings.use_aimed_shot"
 import.default[28].enabled = true
+import.default[29].action = "sniper_shot"
+import.default[29].criteria = "settings.use_sniper_shot"
+import.default[29].enabled = true
 import.precombat[1].action = "call_pet"
 import.precombat[1].criteria = "! pet_out & ! pet.dead & ! talent.lone_wolf.enabled"
 import.precombat[1].enabled = true
@@ -5125,11 +5191,40 @@ warnings = "Imported 2 action lists."
 .action = "hunters_mark"
 [script "Survival Turret (wowsims.com):default:18"]
 .Conditions = <function>
-.Debug = "-- Survival Turret (wowsims.com):default:18 condition debug\010local prev_action = this_action\010this_action = \"volley\"\010\010local arg1 = debugformat( active_enemies )\010this_action = prev_action\010return format( \"active_enemies[%s]>=4\", arg1 )"
+.Debug = "-- Survival Turret (wowsims.com):default:18 condition debug\010local prev_action = this_action\010this_action = \"multi_shot\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( fight_remains_known )\010local arg3 = debugformat( fight_remains )\010this_action = prev_action\010return format( \"active_enemies[%s]>=4&fight_remains_known[%s]&fight_remains[%s]>=11\", arg1, arg2, arg3 )"
+.Elements.active_enemies = <function>
+.Elements.fight_remains = <function>
+.Elements.fight_remains_known = <function>
+.EmuPreSim = "active_enemies>=4&fight_remains_known&fight_remains>=11"
+.Emulated = "active_enemies>=4 and fight_remains_known and fight_remains>=11"
+.ID = "Survival Turret (wowsims.com):default:18"
+.Lua = "active_enemies>=4 and fight_remains_known and fight_remains>=11"
+.ModElements = {}
+.ModEmulates = {}
+.ModSimC = {}
+.Modifiers = {}
+.NeedsCast = false
+.NeedsHealth = false
+.Print = <function>
+.ReadsWindow = false
+.Recheck = <function>
+.RecheckElements.active_enemies = <function>
+.RecheckElements.fight_remains = <function>
+.RecheckParts[1] = "0.01+active_enemies-4"
+.RecheckParts[2] = "0.01+fight_remains-11"
+.RecheckParts["0.01+active_enemies-4"] = true
+.RecheckParts["0.01+fight_remains-11"] = true
+.RecheckScript = "0.01+active_enemies-4, 0.01+fight_remains-11"
+.SimC = "active_enemies>=4&fight_remains_known&fight_remains>=11"
+.SpecialMods = ""
+.action = "multi_shot"
+[script "Survival Turret (wowsims.com):default:19"]
+.Conditions = <function>
+.Debug = "-- Survival Turret (wowsims.com):default:19 condition debug\010local prev_action = this_action\010this_action = \"volley\"\010\010local arg1 = debugformat( active_enemies )\010this_action = prev_action\010return format( \"active_enemies[%s]>=4\", arg1 )"
 .Elements.active_enemies = <function>
 .EmuPreSim = "active_enemies>=4"
 .Emulated = "active_enemies>=4"
-.ID = "Survival Turret (wowsims.com):default:18"
+.ID = "Survival Turret (wowsims.com):default:19"
 .Lua = "active_enemies>=4"
 .ModElements = {}
 .ModEmulates = {}
@@ -5147,32 +5242,6 @@ warnings = "Imported 2 action lists."
 .SimC = "active_enemies>=4"
 .SpecialMods = ""
 .action = "volley"
-[script "Survival Turret (wowsims.com):default:19"]
-.Conditions = <function>
-.Debug = "-- Survival Turret (wowsims.com):default:19 condition debug\010local prev_action = this_action\010this_action = \"multi_shot\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( settings.use_multi_shot )\010local arg3 = debugformat( settings.use_aimed_shot )\010this_action = prev_action\010return format( \"(active_enemies[%s]>=2||(settings.use_multi_shot[%s]&!settings.use_aimed_shot[%s]))\", arg1, arg2, arg3 )"
-.Elements.active_enemies = <function>
-.Elements["settings.use_aimed_shot"] = <function>
-.Elements["settings.use_multi_shot"] = <function>
-.EmuPreSim = "(active_enemies>=2||(settings.use_multi_shot&!settings.use_aimed_shot))"
-.Emulated = "(active_enemies>=2 or (settings.use_multi_shot and not (settings.use_aimed_shot)))"
-.ID = "Survival Turret (wowsims.com):default:19"
-.Lua = "(active_enemies>=2 or (settings.use_multi_shot and not (settings.use_aimed_shot)))"
-.ModElements = {}
-.ModEmulates = {}
-.ModSimC = {}
-.Modifiers = {}
-.NeedsCast = false
-.NeedsHealth = false
-.Print = <function>
-.ReadsWindow = false
-.Recheck = <function>
-.RecheckElements.active_enemies = <function>
-.RecheckParts[1] = "0.01+active_enemies-2"
-.RecheckParts["0.01+active_enemies-2"] = true
-.RecheckScript = "0.01+active_enemies-2"
-.SimC = "(active_enemies>=2||(settings.use_multi_shot&!settings.use_aimed_shot))"
-.SpecialMods = ""
-.action = "multi_shot"
 [script "Survival Turret (wowsims.com):default:2"]
 .Conditions = <function>
 .Debug = "-- Survival Turret (wowsims.com):default:2 condition debug\010local prev_action = this_action\010this_action = \"revive_pet\"\010\010local arg1 = debugformat( pet.dead )\010this_action = prev_action\010return format( \"pet.dead[%s]\", arg1 )"
@@ -5194,15 +5263,41 @@ warnings = "Imported 2 action lists."
 .SpecialMods = ""
 .action = "revive_pet"
 [script "Survival Turret (wowsims.com):default:20"]
+.Conditions = <function>
+.Debug = "-- Survival Turret (wowsims.com):default:20 condition debug\010local prev_action = this_action\010this_action = \"multi_shot\"\010\010local arg1 = debugformat( active_enemies )\010local arg2 = debugformat( settings.use_multi_shot )\010local arg3 = debugformat( settings.use_aimed_shot )\010this_action = prev_action\010return format( \"(active_enemies[%s]>=2||(settings.use_multi_shot[%s]&!settings.use_aimed_shot[%s]))\", arg1, arg2, arg3 )"
+.Elements.active_enemies = <function>
+.Elements["settings.use_aimed_shot"] = <function>
+.Elements["settings.use_multi_shot"] = <function>
+.EmuPreSim = "(active_enemies>=2||(settings.use_multi_shot&!settings.use_aimed_shot))"
+.Emulated = "(active_enemies>=2 or (settings.use_multi_shot and not (settings.use_aimed_shot)))"
+.ID = "Survival Turret (wowsims.com):default:20"
+.Lua = "(active_enemies>=2 or (settings.use_multi_shot and not (settings.use_aimed_shot)))"
+.ModElements = {}
+.ModEmulates = {}
+.ModSimC = {}
+.Modifiers = {}
+.NeedsCast = false
+.NeedsHealth = false
+.Print = <function>
+.ReadsWindow = false
+.Recheck = <function>
+.RecheckElements.active_enemies = <function>
+.RecheckParts[1] = "0.01+active_enemies-2"
+.RecheckParts["0.01+active_enemies-2"] = true
+.RecheckScript = "0.01+active_enemies-2"
+.SimC = "(active_enemies>=2||(settings.use_multi_shot&!settings.use_aimed_shot))"
+.SpecialMods = ""
+.action = "multi_shot"
+[script "Survival Turret (wowsims.com):default:21"]
 .Bands[1].key = "debuff.serpent_sting.remains"
 .Bands[1].kind = "aura"
 .Bands[1].n = 0
 .Conditions = <function>
-.Debug = "-- Survival Turret (wowsims.com):default:20 condition debug\010local prev_action = this_action\010this_action = \"serpent_sting\"\010\010local arg1 = debugformat( debuff.serpent_sting.remains )\010this_action = prev_action\010return format( \"debuff.serpent_sting.remains[%s]<=0\", arg1 )"
+.Debug = "-- Survival Turret (wowsims.com):default:21 condition debug\010local prev_action = this_action\010this_action = \"serpent_sting\"\010\010local arg1 = debugformat( debuff.serpent_sting.remains )\010this_action = prev_action\010return format( \"debuff.serpent_sting.remains[%s]<=0\", arg1 )"
 .Elements["debuff.serpent_sting.remains"] = <function>
 .EmuPreSim = "debuff.serpent_sting.remains<=0"
 .Emulated = "debuff.serpent_sting.remains<=0"
-.ID = "Survival Turret (wowsims.com):default:20"
+.ID = "Survival Turret (wowsims.com):default:21"
 .Lua = "debuff.serpent_sting.remains<=0"
 .ModElements = {}
 .ModEmulates.cycle_targets = 1
@@ -5222,14 +5317,14 @@ warnings = "Imported 2 action lists."
 .SimC = "debuff.serpent_sting.remains<=0"
 .SpecialMods = " - cycle_targets : 1 - max_cycle_targets : 3"
 .action = "serpent_sting"
-[script "Survival Turret (wowsims.com):default:21"]
+[script "Survival Turret (wowsims.com):default:22"]
 .Conditions = <function>
-.Debug = "-- Survival Turret (wowsims.com):default:21 condition debug\010local prev_action = this_action\010this_action = \"serpent_sting_rank4\"\010\010local arg1 = debugformat( action.serpent_sting.known )\010local arg2 = debugformat( debuff.serpent_sting.up )\010this_action = prev_action\010return format( \"(!action.serpent_sting.known[%s]||!debuff.serpent_sting.up[%s])\", arg1, arg2 )"
+.Debug = "-- Survival Turret (wowsims.com):default:22 condition debug\010local prev_action = this_action\010this_action = \"serpent_sting_rank4\"\010\010local arg1 = debugformat( action.serpent_sting.known )\010local arg2 = debugformat( debuff.serpent_sting.up )\010this_action = prev_action\010return format( \"(!action.serpent_sting.known[%s]||!debuff.serpent_sting.up[%s])\", arg1, arg2 )"
 .Elements["action.serpent_sting.known"] = <function>
 .Elements["debuff.serpent_sting.up"] = <function>
 .EmuPreSim = "(!action.serpent_sting.known||!debuff.serpent_sting.up)"
 .Emulated = "(not (action.serpent_sting.known) or not (debuff.serpent_sting.up))"
-.ID = "Survival Turret (wowsims.com):default:21"
+.ID = "Survival Turret (wowsims.com):default:22"
 .Lua = "(not (action.serpent_sting.known) or not (debuff.serpent_sting.up))"
 .ModElements = {}
 .ModEmulates = {}
@@ -5247,15 +5342,15 @@ warnings = "Imported 2 action lists."
 .SimC = "(!action.serpent_sting.known||!debuff.serpent_sting.up)"
 .SpecialMods = ""
 .action = "serpent_sting_rank4"
-[script "Survival Turret (wowsims.com):default:22"]
+[script "Survival Turret (wowsims.com):default:23"]
 .Conditions = <function>
-.Debug = "-- Survival Turret (wowsims.com):default:22 condition debug\010local prev_action = this_action\010this_action = \"restart_sequence\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010local arg3 = debugformat( window.hha.done )\010this_action = prev_action\010return format( \"((settings.use_summon_hawk[%s]&settings.use_arcane_shot[%s])&window.hha.done[%s])\", arg1, arg2, arg3 )"
+.Debug = "-- Survival Turret (wowsims.com):default:23 condition debug\010local prev_action = this_action\010this_action = \"restart_sequence\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010local arg3 = debugformat( window.hha.done )\010this_action = prev_action\010return format( \"((settings.use_summon_hawk[%s]&settings.use_arcane_shot[%s])&window.hha.done[%s])\", arg1, arg2, arg3 )"
 .Elements["settings.use_arcane_shot"] = <function>
 .Elements["settings.use_summon_hawk"] = <function>
 .Elements["window.hha.done"] = <function>
 .EmuPreSim = "((settings.use_summon_hawk&settings.use_arcane_shot)&window.hha.done)"
 .Emulated = "((settings.use_summon_hawk and settings.use_arcane_shot) and window.hha.done)"
-.ID = "Survival Turret (wowsims.com):default:22"
+.ID = "Survival Turret (wowsims.com):default:23"
 .Lua = "((settings.use_summon_hawk and settings.use_arcane_shot) and window.hha.done)"
 .ModElements.window_name["'hha'"] = <function>
 .ModEmulates.window_name = "'hha'"
@@ -5270,15 +5365,15 @@ warnings = "Imported 2 action lists."
 .SpecialMods = " - window_name : hha"
 .WindowReads.hha = true
 .action = "restart_sequence"
-[script "Survival Turret (wowsims.com):default:23"]
+[script "Survival Turret (wowsims.com):default:24"]
 .Conditions = <function>
-.Debug = "-- Survival Turret (wowsims.com):default:23 condition debug\010local prev_action = this_action\010this_action = \"sequence\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010local arg3 = debugformat( time )\010this_action = prev_action\010return format( \"(settings.use_summon_hawk[%s]&settings.use_arcane_shot[%s])&time[%s]>0\", arg1, arg2, arg3 )"
+.Debug = "-- Survival Turret (wowsims.com):default:24 condition debug\010local prev_action = this_action\010this_action = \"sequence\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010local arg3 = debugformat( time )\010this_action = prev_action\010return format( \"(settings.use_summon_hawk[%s]&settings.use_arcane_shot[%s])&time[%s]>0\", arg1, arg2, arg3 )"
 .Elements["settings.use_arcane_shot"] = <function>
 .Elements["settings.use_summon_hawk"] = <function>
 .Elements.time = <function>
 .EmuPreSim = "(settings.use_summon_hawk&settings.use_arcane_shot)&time>0"
 .Emulated = "(settings.use_summon_hawk and settings.use_arcane_shot) and time>0"
-.ID = "Survival Turret (wowsims.com):default:23"
+.ID = "Survival Turret (wowsims.com):default:24"
 .Lua = "(settings.use_summon_hawk and settings.use_arcane_shot) and time>0"
 .ModElements.window_name["'hha'"] = <function>
 .ModEmulates.window_name = "'hha'"
@@ -5296,35 +5391,35 @@ warnings = "Imported 2 action lists."
 .SimC = "(settings.use_summon_hawk&settings.use_arcane_shot)&time>0"
 .SpecialMods = " - window_name : hha"
 .action = "sequence"
-[script "Survival Turret (wowsims.com):default:23:1"]
-.ID = "Survival Turret (wowsims.com):default:23:1"
+[script "Survival Turret (wowsims.com):default:24:1"]
+.ID = "Survival Turret (wowsims.com):default:24:1"
 .ModElements = false
 .ModEmulates = false
 .ModSimC = false
 .Modifiers = false
 .SpecialMods = ""
-[script "Survival Turret (wowsims.com):default:23:2"]
-.ID = "Survival Turret (wowsims.com):default:23:2"
+[script "Survival Turret (wowsims.com):default:24:2"]
+.ID = "Survival Turret (wowsims.com):default:24:2"
 .ModElements = false
 .ModEmulates = false
 .ModSimC = false
 .Modifiers = false
 .SpecialMods = ""
-[script "Survival Turret (wowsims.com):default:23:3"]
-.ID = "Survival Turret (wowsims.com):default:23:3"
+[script "Survival Turret (wowsims.com):default:24:3"]
+.ID = "Survival Turret (wowsims.com):default:24:3"
 .ModElements = false
 .ModEmulates = false
 .ModSimC = false
 .Modifiers = false
 .SpecialMods = ""
-[script "Survival Turret (wowsims.com):default:24"]
+[script "Survival Turret (wowsims.com):default:25"]
 .Conditions = <function>
-.Debug = "-- Survival Turret (wowsims.com):default:24 condition debug\010local prev_action = this_action\010this_action = \"summon_hawk\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010this_action = prev_action\010return format( \"(settings.use_summon_hawk[%s]&!settings.use_arcane_shot[%s])\", arg1, arg2 )"
+.Debug = "-- Survival Turret (wowsims.com):default:25 condition debug\010local prev_action = this_action\010this_action = \"summon_hawk\"\010\010local arg1 = debugformat( settings.use_summon_hawk )\010local arg2 = debugformat( settings.use_arcane_shot )\010this_action = prev_action\010return format( \"(settings.use_summon_hawk[%s]&!settings.use_arcane_shot[%s])\", arg1, arg2 )"
 .Elements["settings.use_arcane_shot"] = <function>
 .Elements["settings.use_summon_hawk"] = <function>
 .EmuPreSim = "(settings.use_summon_hawk&!settings.use_arcane_shot)"
 .Emulated = "(settings.use_summon_hawk and not (settings.use_arcane_shot))"
-.ID = "Survival Turret (wowsims.com):default:24"
+.ID = "Survival Turret (wowsims.com):default:25"
 .Lua = "(settings.use_summon_hawk and not (settings.use_arcane_shot))"
 .ModElements = {}
 .ModEmulates = {}
@@ -5338,14 +5433,14 @@ warnings = "Imported 2 action lists."
 .SimC = "(settings.use_summon_hawk&!settings.use_arcane_shot)"
 .SpecialMods = ""
 .action = "summon_hawk"
-[script "Survival Turret (wowsims.com):default:25"]
+[script "Survival Turret (wowsims.com):default:26"]
 .Conditions = <function>
-.Debug = "-- Survival Turret (wowsims.com):default:25 condition debug\010local prev_action = this_action\010this_action = \"arcane_shot\"\010\010local arg1 = debugformat( settings.use_arcane_shot )\010local arg2 = debugformat( settings.use_summon_hawk )\010this_action = prev_action\010return format( \"(settings.use_arcane_shot[%s]&!settings.use_summon_hawk[%s])\", arg1, arg2 )"
+.Debug = "-- Survival Turret (wowsims.com):default:26 condition debug\010local prev_action = this_action\010this_action = \"arcane_shot\"\010\010local arg1 = debugformat( settings.use_arcane_shot )\010local arg2 = debugformat( settings.use_summon_hawk )\010this_action = prev_action\010return format( \"(settings.use_arcane_shot[%s]&!settings.use_summon_hawk[%s])\", arg1, arg2 )"
 .Elements["settings.use_arcane_shot"] = <function>
 .Elements["settings.use_summon_hawk"] = <function>
 .EmuPreSim = "(settings.use_arcane_shot&!settings.use_summon_hawk)"
 .Emulated = "(settings.use_arcane_shot and not (settings.use_summon_hawk))"
-.ID = "Survival Turret (wowsims.com):default:25"
+.ID = "Survival Turret (wowsims.com):default:26"
 .Lua = "(settings.use_arcane_shot and not (settings.use_summon_hawk))"
 .ModElements = {}
 .ModEmulates = {}
@@ -5359,9 +5454,9 @@ warnings = "Imported 2 action lists."
 .SimC = "(settings.use_arcane_shot&!settings.use_summon_hawk)"
 .SpecialMods = ""
 .action = "arcane_shot"
-[script "Survival Turret (wowsims.com):default:26"]
+[script "Survival Turret (wowsims.com):default:27"]
 .Conditions = <function>
-.Debug = "-- Survival Turret (wowsims.com):default:26 condition debug\010local prev_action = this_action\010this_action = \"aimed_shot\"\010\010local arg1 = debugformat( settings.use_aimed_shot )\010local arg2 = debugformat( fight_remains_known )\010local arg3 = debugformat( mana.pct_lo )\010local arg4 = debugformat( fight_remains )\010local arg5 = debugformat( time )\010this_action = prev_action\010return format( \"(settings.use_aimed_shot[%s]&!(fight_remains_known[%s]&mana.pct_lo[%s]<(((fight_remains[%s]/(time[%s]+fight_remains[%s]))-0.2)*100)))\", arg1, arg2, arg3, arg4, arg5, arg4 )"
+.Debug = "-- Survival Turret (wowsims.com):default:27 condition debug\010local prev_action = this_action\010this_action = \"aimed_shot\"\010\010local arg1 = debugformat( settings.use_aimed_shot )\010local arg2 = debugformat( fight_remains_known )\010local arg3 = debugformat( mana.pct_lo )\010local arg4 = debugformat( fight_remains )\010local arg5 = debugformat( time )\010this_action = prev_action\010return format( \"(settings.use_aimed_shot[%s]&!(fight_remains_known[%s]&mana.pct_lo[%s]<(((fight_remains[%s]/(time[%s]+fight_remains[%s]))-0.2)*100)))\", arg1, arg2, arg3, arg4, arg5, arg4 )"
 .Elements.fight_remains = <function>
 .Elements.fight_remains_known = <function>
 .Elements["mana.pct_lo"] = <function>
@@ -5369,7 +5464,7 @@ warnings = "Imported 2 action lists."
 .Elements.time = <function>
 .EmuPreSim = "(settings.use_aimed_shot&!(fight_remains_known&mana.pct_lo<(((fight_remains/(time+fight_remains))-0.2)*100)))"
 .Emulated = "(settings.use_aimed_shot and not (fight_remains_known and mana.pct_lo<(((fight_remains/(time+fight_remains))-0.2)*100)))"
-.ID = "Survival Turret (wowsims.com):default:26"
+.ID = "Survival Turret (wowsims.com):default:27"
 .Lua = "(settings.use_aimed_shot and not (fight_remains_known and mana.pct_lo<(((fight_remains/(time+fight_remains))-0.2)*100)))"
 .ModElements = {}
 .ModEmulates = {}
@@ -5389,13 +5484,13 @@ warnings = "Imported 2 action lists."
 .SimC = "(settings.use_aimed_shot&!(fight_remains_known&mana.pct_lo<(((fight_remains/(time+fight_remains))-0.2)*100)))"
 .SpecialMods = ""
 .action = "aimed_shot"
-[script "Survival Turret (wowsims.com):default:27"]
+[script "Survival Turret (wowsims.com):default:28"]
 .Conditions = <function>
-.Debug = "-- Survival Turret (wowsims.com):default:27 condition debug\010local prev_action = this_action\010this_action = \"aimed_shot_rank1\"\010\010local arg1 = debugformat( settings.use_aimed_shot )\010this_action = prev_action\010return format( \"settings.use_aimed_shot[%s]\", arg1 )"
+.Debug = "-- Survival Turret (wowsims.com):default:28 condition debug\010local prev_action = this_action\010this_action = \"aimed_shot_rank1\"\010\010local arg1 = debugformat( settings.use_aimed_shot )\010this_action = prev_action\010return format( \"settings.use_aimed_shot[%s]\", arg1 )"
 .Elements["settings.use_aimed_shot"] = <function>
 .EmuPreSim = "settings.use_aimed_shot"
 .Emulated = "settings.use_aimed_shot"
-.ID = "Survival Turret (wowsims.com):default:27"
+.ID = "Survival Turret (wowsims.com):default:28"
 .Lua = "settings.use_aimed_shot"
 .ModElements = {}
 .ModEmulates = {}
@@ -5409,13 +5504,13 @@ warnings = "Imported 2 action lists."
 .SimC = "settings.use_aimed_shot"
 .SpecialMods = ""
 .action = "aimed_shot_rank1"
-[script "Survival Turret (wowsims.com):default:28"]
+[script "Survival Turret (wowsims.com):default:29"]
 .Conditions = <function>
-.Debug = "-- Survival Turret (wowsims.com):default:28 condition debug\010local prev_action = this_action\010this_action = \"sniper_shot\"\010\010local arg1 = debugformat( settings.use_sniper_shot )\010this_action = prev_action\010return format( \"settings.use_sniper_shot[%s]\", arg1 )"
+.Debug = "-- Survival Turret (wowsims.com):default:29 condition debug\010local prev_action = this_action\010this_action = \"sniper_shot\"\010\010local arg1 = debugformat( settings.use_sniper_shot )\010this_action = prev_action\010return format( \"settings.use_sniper_shot[%s]\", arg1 )"
 .Elements["settings.use_sniper_shot"] = <function>
 .EmuPreSim = "settings.use_sniper_shot"
 .Emulated = "settings.use_sniper_shot"
-.ID = "Survival Turret (wowsims.com):default:28"
+.ID = "Survival Turret (wowsims.com):default:29"
 .Lua = "settings.use_sniper_shot"
 .ModElements = {}
 .ModEmulates = {}
@@ -5849,6 +5944,7 @@ ids["default"][25] = "Survival Turret (wowsims.com):default:25"
 ids["default"][26] = "Survival Turret (wowsims.com):default:26"
 ids["default"][27] = "Survival Turret (wowsims.com):default:27"
 ids["default"][28] = "Survival Turret (wowsims.com):default:28"
+ids["default"][29] = "Survival Turret (wowsims.com):default:29"
 ids["precombat"][1] = "Survival Turret (wowsims.com):precombat:1"
 ids["precombat"][2] = "Survival Turret (wowsims.com):precombat:2"
 ids["precombat"][3] = "Survival Turret (wowsims.com):precombat:3"
@@ -5924,48 +6020,51 @@ import.default[17].action = "hunters_mark"
 import.default[17].criteria = "! debuff.hunters_mark.up"
 import.default[17].enabled = true
 import.default[17].focus = 2
-import.default[18].action = "volley"
-import.default[18].criteria = "active_enemies >= 4"
+import.default[18].action = "multi_shot"
+import.default[18].criteria = "active_enemies >= 4 & fight_remains_known & fight_remains >= 11"
 import.default[18].enabled = true
-import.default[19].action = "multi_shot"
-import.default[19].criteria = "( active_enemies >= 2 || ( settings.use_multi_shot & ! settings.use_aimed_shot ) )"
+import.default[19].action = "volley"
+import.default[19].criteria = "active_enemies >= 4"
 import.default[19].enabled = true
-import.default[20].action = "serpent_sting"
-import.default[20].criteria = "debuff.serpent_sting.remains <= 0"
-import.default[20].cycle_targets = 1
+import.default[20].action = "multi_shot"
+import.default[20].criteria = "( active_enemies >= 2 || ( settings.use_multi_shot & ! settings.use_aimed_shot ) )"
 import.default[20].enabled = true
-import.default[20].focus = 1
-import.default[20].max_cycle_targets = "3"
-import.default[21].action = "serpent_sting_rank4"
-import.default[21].criteria = "( ! action.serpent_sting.known || ! debuff.serpent_sting.up )"
+import.default[21].action = "serpent_sting"
+import.default[21].criteria = "debuff.serpent_sting.remains <= 0"
+import.default[21].cycle_targets = 1
 import.default[21].enabled = true
-import.default[22].action = "restart_sequence"
-import.default[22].criteria = "( ( settings.use_summon_hawk & settings.use_arcane_shot ) & window.hha.done )"
+import.default[21].focus = 1
+import.default[21].max_cycle_targets = "3"
+import.default[22].action = "serpent_sting_rank4"
+import.default[22].criteria = "( ! action.serpent_sting.known || ! debuff.serpent_sting.up )"
 import.default[22].enabled = true
-import.default[22].window_name = "hha"
-import.default[23].action = "sequence"
-import.default[23].criteria = "( settings.use_summon_hawk & settings.use_arcane_shot ) & time > 0"
+import.default[23].action = "restart_sequence"
+import.default[23].criteria = "( ( settings.use_summon_hawk & settings.use_arcane_shot ) & window.hha.done )"
 import.default[23].enabled = true
-import.default[23].mode = "continue"
-import.default[23].steps[1].action = "summon_hawk"
-import.default[23].steps[2].action = "summon_hawk"
-import.default[23].steps[3].action = "arcane_shot"
 import.default[23].window_name = "hha"
-import.default[24].action = "summon_hawk"
-import.default[24].criteria = "( settings.use_summon_hawk & ! settings.use_arcane_shot )"
+import.default[24].action = "sequence"
+import.default[24].criteria = "( settings.use_summon_hawk & settings.use_arcane_shot ) & time > 0"
 import.default[24].enabled = true
-import.default[25].action = "arcane_shot"
-import.default[25].criteria = "( settings.use_arcane_shot & ! settings.use_summon_hawk )"
+import.default[24].mode = "continue"
+import.default[24].steps[1].action = "summon_hawk"
+import.default[24].steps[2].action = "summon_hawk"
+import.default[24].steps[3].action = "arcane_shot"
+import.default[24].window_name = "hha"
+import.default[25].action = "summon_hawk"
+import.default[25].criteria = "( settings.use_summon_hawk & ! settings.use_arcane_shot )"
 import.default[25].enabled = true
-import.default[26].action = "aimed_shot"
-import.default[26].criteria = "( settings.use_aimed_shot & ! ( fight_remains_known & mana.pct_lo < ( ( ( fight_remains / ( time + fight_remains ) ) - 0.2 ) * 100 ) ) )"
+import.default[26].action = "arcane_shot"
+import.default[26].criteria = "( settings.use_arcane_shot & ! settings.use_summon_hawk )"
 import.default[26].enabled = true
-import.default[27].action = "aimed_shot_rank1"
-import.default[27].criteria = "settings.use_aimed_shot"
+import.default[27].action = "aimed_shot"
+import.default[27].criteria = "( settings.use_aimed_shot & ! ( fight_remains_known & mana.pct_lo < ( ( ( fight_remains / ( time + fight_remains ) ) - 0.2 ) * 100 ) ) )"
 import.default[27].enabled = true
-import.default[28].action = "sniper_shot"
-import.default[28].criteria = "settings.use_sniper_shot"
+import.default[28].action = "aimed_shot_rank1"
+import.default[28].criteria = "settings.use_aimed_shot"
 import.default[28].enabled = true
+import.default[29].action = "sniper_shot"
+import.default[29].criteria = "settings.use_sniper_shot"
+import.default[29].enabled = true
 import.precombat[1].action = "call_pet"
 import.precombat[1].criteria = "! pet_out & ! pet.dead & ! talent.lone_wolf.enabled"
 import.precombat[1].enabled = true

@@ -46,6 +46,12 @@ local attacks = {
 -- The simulation already books the cast in progress and applies cost modifiers.
 function addon.RegisterStrategy(core, kit)
     local state = core.State
+    kit:RegisterAura("jasnah_mana_spring", {
+        id = 10494,
+        copy = { 5677, 10491, 10493, 5678 },
+        shared = "player",
+        dot = "buff",
+    })
 
     -- Frontier leaves consumables out of the spell queue. Let the
     -- separate supplies display use the same live mode switch.
@@ -65,10 +71,22 @@ function addon.RegisterStrategy(core, kit)
         end
         return true
     end)
+    kit:RegisterStateExpr("mage_long_opener", function()
+        local mode = options().opener
+        return mode == "always" or mode == "boss" and (addon.boss ~= nil or state.target.is_boss)
+    end)
     kit:RegisterStateExpr("mage_before_pull", function()
         return not addon.fighting and state.combat == 0 and state.false_start == 0
     end)
     kit:RegisterStateExpr("mage_barrier_due", function()
+        local shield = state.buff.ice_barrier
+        if
+            options().reshield
+            and shield.down
+            and core.Client.ObservedAura("player", 11426, false, state.now) == false
+        then
+            return true
+        end
         local power = state.buff.frigid_power
         if power.up then
             return power.remains <= 3
@@ -78,21 +96,19 @@ function addon.RegisterStrategy(core, kit)
         local last = max(a.ice_barrier.lastCast, a.ice_barrier_defensive.lastCast)
         return last == 0 or state.query_time - last >= 57
     end)
-    kit:RegisterStateExpr("mage_after_blizzard", function()
-        local a = core.Class.abilities
-        local last = a.blizzard.lastCast
-        return last > a.cone_of_cold.lastCast and state.query_time - last < 15
-    end)
-
     local function evocationReady()
         local evo = state.action.evocation
-        return evo.known and not evo.disabled and state.cooldown.evocation.ready
+        return evo.known
+            and not evo.disabled
+            and state.cooldown.evocation.ready
+            and addon.RotationPlan().countsEvocation ~= false
     end
 
     local function saving(threshold)
         local opts = options()
         return opts.failsafe ~= false
             and not opts.burn
+            and not addon.RotationPlan().remaining
             and state.mana.pct_lo < threshold
             and not state.buff.clearcasting.up
             and not state.buff.innervate.up
@@ -102,12 +118,12 @@ function addon.RegisterStrategy(core, kit)
     end
 
     local function limit()
-        local opts = options()
+        local opts = addon.RotationPlan()
         return opts.burn and 4 or max(1, min(4, opts.cap or 4))
     end
 
     kit:RegisterStateExpr("mage_burn", function()
-        return options().burn == true
+        return addon.RotationPlan().burn == true
     end)
     kit:RegisterStateExpr("mage_low_arcane", function()
         return saving(40)
@@ -139,7 +155,7 @@ function addon.RegisterStrategy(core, kit)
 
     local function reserve()
         local opts = options()
-        if opts.reserve == false or opts.burn or state.mage_fire_immune then
+        if opts.reserve == false or addon.RotationPlan().burn or state.mage_fire_immune then
             return 0
         end
         local blast, pyro = state.action.fire_blast, state.action.pyroblast
@@ -153,7 +169,7 @@ function addon.RegisterStrategy(core, kit)
         kit:RegisterStateExpr("mage_can_spend_" .. key, function()
             local opts = options()
             local cost = state.action[key].cost
-            if cost == 0 or opts.reserve == false or opts.burn or state.mana.max <= 0 then
+            if cost == 0 or opts.reserve == false or addon.RotationPlan().burn or state.mana.max <= 0 then
                 return true
             end
             local needed = min(99, ceil((cost + reserve()) * 200 / state.mana.max) / 2)
@@ -169,7 +185,7 @@ function addon.RegisterStrategy(core, kit)
     end
     for _, key in ipairs({ "fireball", "frostbolt", "scorch", "blast" }) do
         kit:RegisterStateExpr("mage_fill_" .. key, function()
-            return (options().filler or "fireball") == key
+            return (addon.RotationPlan().filler or "fireball") == key
         end)
     end
     kit:RegisterStateExpr("mage_explosion_rank", function()

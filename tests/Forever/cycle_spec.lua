@@ -70,6 +70,35 @@ describe("target swaps (cycle_targets, option D)", function()
         H.Rekili.Engine.settings.specs[ww.SPEC].cycle_min = 6
     end)
 
+    it("target_if looks for a missing Rend only with evidence and the swap toggle", function()
+        boot({ cycle_targets = false, criteria = false, target_if = "!debuff.rend.up" })
+        assert.are.same({ "rend" }, { update() })
+        rendUp(10)
+        assert.are.same({ "rend", "cycle" }, { update() })
+        count = nil
+        assert.are.same({ "battle_shout" }, { update() })
+        count = 1
+        H.Rekili.Engine.settings.specs[ww.SPEC].cycle = false
+        assert.are.same({ "battle_shout" }, { update() })
+    end)
+
+    it("target_if min prefers an absent DoT but keeps the target when every enemy carries it", function()
+        boot({ cycle_targets = false, criteria = false, target_mode = "min", target_if = "dot.rend.remains" })
+        rendUp(10)
+        assert.are.same({ "rend", "cycle" }, { update() })
+        count = 3
+        assert.are.same({ "rend" }, { update() })
+    end)
+
+    it("target_if never bypasses if or an explicit target cap", function()
+        boot({ cycle_targets = false, criteria = "rage>110", target_if = "debuff.rend.down" })
+        rendUp(10)
+        assert.are.same({ "battle_shout" }, { update() })
+        boot({ cycle_targets = false, criteria = false, target_if = "debuff.rend.down", max_cycle_targets = 1 })
+        rendUp(10)
+        assert.are.same({ "battle_shout" }, { update() })
+    end)
+
     it("suggests Rend on another target while fewer enemies carry it than are in combat", function()
         boot()
         rendUp(10)

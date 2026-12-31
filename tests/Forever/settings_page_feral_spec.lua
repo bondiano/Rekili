@@ -148,6 +148,7 @@ describe("Feral's settings page (headless)", function()
                 "feral/section/bleed_immune_swipe_rage", -- the card's first registration (advanced: after the divider)
                 {
                     "maintain_demoralizing_roar:toggle",
+                    "group_swipe:toggle",
                     "barkskin_health:slider",
                     "frenzied_regeneration_health:slider",
                     "-:divider",
@@ -203,7 +204,7 @@ describe("Feral's settings page (headless)", function()
             { "{spell:29166}", "low_mana mana_cooldown_min_fight_left" },
             {
                 "{spell:5487} (Guardian)",
-                "maintain_demoralizing_roar barkskin_health frenzied_regeneration_health - bleed_immune_swipe_rage",
+                "maintain_demoralizing_roar group_swipe barkskin_health frenzied_regeneration_health - bleed_immune_swipe_rage",
             },
         }, t)
     end)

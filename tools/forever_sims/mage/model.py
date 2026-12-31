@@ -46,7 +46,7 @@ for _,p in ipairs(k.packs) do
     local band = area.opener or {}
     print("PACK",id,p.spec,p.name,policy.manaFrom or 0,policy.remaining or 0,policy.delay or 1,
         front.manaFrom or 0,area.manaFrom or 0,band[1] or 0,band[2] or 0)
-    for _,list in ipairs({"precombat","default","consumables","aoe","frontier","frontier_aoe"}) do
+    for _,list in ipairs({"precombat","default","consumables","aoe","frontier"}) do
         for i,x in ipairs(p.lists[list] or {}) do
             assert(x.enabled)
             print(list,x.action,x.criteria or "true",x.list_name or "",x.interrupt_if or "")
@@ -94,19 +94,17 @@ def variables(key, p, frontier, known):
     fire = p["spec"] == "fire"
     pure = key == "jasnah_pure_arcane"
     boolean = lambda x: str(x).lower()
-    area = "false" if frontier and key == "jasnah_scorch_aoe" else f"s.aoe({boolean(frontier)})"
+    area = "false" if frontier else "s.aoe(false)"
     table = {
         "true": "true", "time": "s.now()", "fight_remains": "s.remains()",
         "target.time_to_die": "s.remains()", "mana.lo": "s.mana()", "mana.deficit": "s.deficit()",
         "mana.pct_lo": "s.pct()", "target.within10": "(s.u.StartDistanceFromTarget<=10)",
         "target.outside10": "(s.u.StartDistanceFromTarget>10)",
         "mage_barrier_due": "(s.left(1326891)<=3)", "mage_opening": "s.opening()",
-        "mage_after_blizzard": "(s.since(10187)<15 && s.since(10187)<s.since(10161))",
         "mage_blast_margin": "0.2", "mage_stack_cap": "s.cap()", "mage_pure_cap": "4",
         "mage_explosion_rank": "0", "mage_low_arcane": "s.saving(40)", "mage_low_fire": "s.saving(30)",
         "mage_mana_reserve": "s.reserve()", "mage_prefer_rune": "s.preferRune()",
-        "mage_hold_wrath": ("(!s.up(12043) && s.cd(10199)>0 && s.cd(10199)<=1.5 && s.mana()>=s.cost(10199))"
-                            if frontier and key == "jasnah_arcane_pyroblast" else "false"),
+        "mage_hold_wrath": "false", "mage_long_opener": "true",
         "mage_elemental": "(s.u.CurrentTarget.MobType==proto.MobType_MobTypeElemental)",
         "buff.casting.up": "s.u.hardcastRuns(s.sim)",
         "buff.casting.remains": "(s.u.Hardcast.Expires-s.sim.CurrentTime).Seconds()",
@@ -165,7 +163,7 @@ def frontier_hud(key, p, style):
         window = "s.stacks(-22959)==5" if key == "jasnah_frostfire" else "s.up(11129)"
     else:
         if key != "jasnah_frost_no_wc":
-            rows.append(("cold_snap", "s.cd(10161)>=7 || (s.aoe(true) && s.cd(10161)>=5)"))
+            rows.append(("cold_snap", "s.cd(10161)>=7"))
         window = "s.up(400669)"
     length = "s.sim.Duration.Seconds()"
     short = f"s.remains()<={p['remaining']}" if p["remaining"] else f"{length}<{p.get('front', p['cutoff'])}"

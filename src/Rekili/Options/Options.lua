@@ -2696,7 +2696,7 @@ do
         local output = {}
 
         for name, list in pairs( lists ) do
-            local import, warnings = self:ParseActionList( list, true )
+            local import, warnings = self:ParseActionList( list, true, pack ~= nil )
 
             if warnings then
                 AddWarning( format( L["The import for '%s' required some automated changes."], name ) )
@@ -4299,7 +4299,6 @@ self:ForceUpdate( "SPEC_PACKAGE_CHANGED" )
             end
         end
 
-        collectgarbage()
         db.args.packs = packs
     end
 
@@ -5764,9 +5763,6 @@ function Rekili:RefreshOptions()
     self:EmbedItemOptions()
 
     Rekili.OptionsReady = true
-
-    -- Until I feel like making this better at managing memory.
-    collectgarbage()
 end
 
 function Rekili:GetOption( info, input )
@@ -6297,7 +6293,7 @@ do
     end
 
     -- One entry's text (after `actions...=/`) into its table; `line`: its line number for the warnings.
-    local function parseEntry( i, line, warnings, whole )
+    local function parseEntry( i, line, warnings, whole, keepTargets )
         local components, unclosed = splitOptions( i )
         local result = {}
 
@@ -6356,7 +6352,18 @@ do
             result.enabled = false
         end
 
-        if result.target_if then result.target_if = result.target_if:gsub( "min:", "" ):gsub( "max:", "" ) end
+        -- Profile imports keep the selector apart from if=. Standalone expressions
+        -- and sequence members use the original single-target translation.
+        if result.target_if then
+            if keepTargets then
+                local mode, selector = result.target_if:match( "^(%a+)%s*:%s*(.+)$" )
+                if mode == "min" or mode == "max" or mode == "first" then
+                    result.target_mode, result.target_if = mode, selector
+                end
+            else
+                result.target_if = result.target_if:gsub( "min:", "" ):gsub( "max:", "" )
+            end
+        end
 
         if result.for_next then result.for_next = tonumber( result.for_next ) end
         if result.cycle_targets then result.cycle_targets = tonumber( result.cycle_targets ) end
@@ -6382,7 +6389,7 @@ do
             result.moving = tonumber( result.moving )
         end
 
-        if result.target_if and not result.criteria then
+        if not keepTargets and result.target_if and not result.criteria then
             result.criteria = result.target_if
             result.target_if = nil
         end
@@ -6454,7 +6461,7 @@ do
 
     -- `whole`: the caller checks the whole priority's windows afterwards (Scripts.lua CheckWindows: a name the
     -- `windows` list declares is known there), so a window line's name is not checked against the class here.
-    function Rekili:ParseActionList( list, whole )
+    function Rekili:ParseActionList( list, whole, keepTargets )
         local line, times = 0, 0
         local output, warnings, missing = {}, parseData.warnings, parseData.missing
 
@@ -6524,7 +6531,7 @@ do
             end
 
             local tokens = splitSequence( i )
-            local result = parseEntry( tokens and tokens[ 1 ] or i, line, warnings, whole )
+            local result = parseEntry( tokens and tokens[ 1 ] or i, line, warnings, whole, keepTargets )
             if tokens then
                 -- the members: abilities only (an item, a potion, a trinket slot or `wait` is no step, §9)
                 result.steps = {}
@@ -6731,6 +6738,7 @@ do
                 return
             end
 
+            if name == "cooldowns" then Rekili.Engine.burst = false end
             if toggle.name then toggles[ name ] = customDefaults[ toggle.name ] or toggle.name end
 
             if self.DB.profile.notifications.enabled then

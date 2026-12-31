@@ -414,10 +414,8 @@ describe("a pending swing's forecast gain under the believed ceiling (L2318)", f
         assert.is_true(wait > loop.REACT, ("the floor's wait for 7: %.3f"):format(wait))
     end)
 
-    -- L2384 (open: its fix waits for L2363 + L2374; set-b-121-ruling.md): the walk's re-forecast after advancing past a
-    -- pending swing's forecast event adds that swing's gain again (base c3b311771: est 1.60 -> 10.50 after the advance ->
-    -- 19.40 after the re-forecast). Kept pending: the behaviour it states is the fix's, not today's.
-    pending("Protection: the walk's re-forecast past a pending swing's event adds its gain once (L2384)", function()
+    -- A later spend rebuilds the forecast from the pool state.advance has already updated.
+    it("Protection: the walk's re-forecast past a pending swing's event adds its gain once (L2384)", function()
         local _, st = boot(protection.content())
         fight(st, 1.60, 0.14, 30, 0.05, true)
         st.advance(0.3) -- past the pending swing's event at +0.15: the advance books it into actual

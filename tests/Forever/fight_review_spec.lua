@@ -50,6 +50,205 @@ describe("private fight review", function()
         assert.same({}, H.errors)
     end)
 
+    it("requires consent, freezes learning and resets a personal alternative for this pack", function()
+        local class, pack = H.ns.ClassReview, assert(H.Rekili:GetActivePack())
+        H.ctl.distance.target = 3
+        H.ctl.usable[10151], H.ctl.usable[10199] = { true, false }, { true, false }
+        out.count = 2
+        out.recs[2] = { actionName = "fire_blast", actionID = 2136, pack = pack }
+        d.Buttons[1].Action = "fireball"
+        local first = { actionName = "fireball", actionID = 133, pack = pack, listName = "default", action = 1 }
+        out.recs[1] = first
+        local function press(key)
+            advance(2)
+            first.exact_time = H.ctl.now
+            log.Display(d, out, H.ctl.now)
+            send(key, 10199)
+            done(key, 10199)
+        end
+        combat(true)
+        H.ctl.distance.target = SECRET
+        press("hidden")
+        H.ctl.distance.target = 3
+        H.ctl.cooldown[10199] = { isActive = true }
+        press("cooldown")
+        H.ctl.cooldown[10199] = nil
+        send("failed", 10199)
+        H.Fire("UNIT_SPELLCAST_FAILED", "player", "failed", 10199)
+        assert.is_nil(class.Suggestion(pack))
+        for i = 1, 19 do
+            press("first" .. i)
+        end
+        combat(false)
+        local best, _, ready = class.Suggestion(pack)
+        assert.equals(19, best.count)
+        assert.is_false(ready)
+        combat(true)
+        press("second")
+        assert.is_nil(class.Read(H.ctl.now, first))
+        combat(false)
+        review.Open()
+        local f = H.env.RekiliFightReview
+        click(f.classButton)
+        assert.equals("Fight review", f.classButton.label:GetText())
+        assert.matches("20/20", f.classPanel.choice:GetText())
+        click(f.classPanel.accept)
+        review.Close()
+        combat(true)
+        press("following")
+        assert.matches("My pick", (class.Read(H.ctl.now, first)))
+        assert.equals(20, best.count)
+        H.ctl.distance.target = SECRET
+        assert.is_nil(class.Read(H.ctl.now, first))
+        combat(false)
+        review.Open()
+        click(f.classButton)
+        click(f.classPanel.reset)
+        assert.is_nil(class.Suggestion(pack))
+        click(f.browse)
+        assert.is_false(f.classPanel:IsShown())
+        assert.equals(1, f.decisions.index)
+    end)
+
+    it("opens the longest Arcane Blast run and clears its panel on the next fight", function()
+        combat(true)
+        draw("fireball", 133, 395)
+        send("opener", 133)
+        done("opener", 133)
+        for i = 1, 9 do
+            advance(1.5)
+            send("ab" .. i, 400574)
+            done("ab" .. i, 400574)
+        end
+        combat(false)
+        review.Open()
+        local f = H.env.RekiliFightReview
+        local a = f.classPanel.arcane
+        -- Headless frames do not track visibility.
+        function a:SetShown(visible)
+            self.visible = visible
+        end
+        click(f.classButton)
+        assert.is_true(a.visible)
+        assert.matches("longest run 9", a.stats:GetText())
+        assert.matches("9 or more · 1", a.runs:GetText())
+        assert.matches("4–6", a.advice:GetText())
+        assert.equals("0:01.500", a.link.label:GetText())
+        click(a.link)
+        assert.equals(2, f.index)
+        review.Close()
+        combat(true)
+        send("other", 133)
+        done("other", 133)
+        combat(false)
+        review.Open()
+        click(f.classButton)
+        assert.is_false(a.visible)
+    end)
+
+    it("opens the exact cast with a visible mage proc from the new class panel", function()
+        combat(true)
+        draw("fireball", 133, 395)
+        send("a", 10151)
+        done("a", 10151)
+        advance(2)
+        H.ctl.auras.player.HELPFUL[1] = { spellId = 400589, applications = 1, expirationTime = H.ctl.now + 5 }
+        H.Fire("UNIT_AURA", "player")
+        draw("arcane_missiles", 5143, 0)
+        send("b", 10151)
+        done("b", 10151)
+        combat(false)
+        review.Open()
+        local f = H.env.RekiliFightReview
+        click(f.classButton)
+        assert.equals(2, f.fight.classReport[1].index)
+        assert.equals("0:02.000", f.classPanel.links[1].label:GetText())
+        click(f.classPanel.links[1])
+        assert.equals(2, f.index)
+        assert.equals("Class review", f.classButton.label:GetText())
+    end)
+
+    it("logs a queue-only change and a marker without resetting the age of the primary spell", function()
+        combat(true)
+        H.ns.Output.steady = true
+        local now = H.ctl.now
+        H.ctl.casting = { now * 1000, (now + 1.25) * 1000 }
+        assert.equals(10199, H.ns.Facade.KnownSpellID(2136))
+        H.ctl.cooldown[10199] = { startTime = now, duration = 1.4 }
+        H.ctl.cooldown[1326079] = { startTime = SECRET, duration = SECRET }
+        H.ctl.cooldown[H.Rekili.Engine.Registry.GCD_SPELL] = { startTime = now, duration = 1.5 }
+        out.count = 3
+        out.recs[2], out.recs[3] = { actionName = "fire_blast" }, { actionName = "arcane_wrath" }
+        out.rawName, out.held = {}, {}
+        draw("fireball", 133, 395)
+        advance(0.2)
+        out.rawName[2], out.held[2] = "scorch", true
+        draw("fireball", 133, 395)
+        draw("fireball", 133, 395)
+        H.Rekili:CmdLine("log mark")
+        advance(0.1)
+        send("PrivateGUID", 10151)
+        done("PrivateGUID", 10151)
+        combat(false)
+        local fight = history.Latest()
+        assert.equals(300, fight.casts[1].shownAge)
+        local list = fight.decisions
+        assert.equals(3, #list)
+        assert.equals("QUEUE", list[2].event)
+        local d2 = list[2].detail
+        assert.same({ "fire_blast", "scorch", "arcane_wrath", true }, { d2[2], d2[5], d2[3], d2[8] })
+        assert.same({ 1050, 1300, 1200 }, { d2.castMS, d2.gcd, d2.fire })
+        assert.is_nil(d2.wrath)
+        assert.equals("MARK", list[3].event)
+        review.Open()
+        local f = H.env.RekiliFightReview
+        click(f.browse)
+        click(f.decisions.prev)
+        assert.equals(2, f.decisions.index)
+        click(f.decisions.marker)
+        assert.equals(3, f.decisions.index)
+        function f.decisions.copyBox:HighlightText()
+            self.selected = true
+        end
+        click(f.decisions.copy)
+        assert.is_true(f.decisions.copyBox.selected)
+        local text = f.decisions.copyBox:GetText()
+        assert.matches("scorch", text)
+        assert.matches("1200 ms", text)
+        assert.is_nil(text:find("Private", 1, true))
+        click(f.browse)
+        assert.is_false(f.decisions:IsShown())
+    end)
+
+    it("keeps the original rule for an uncast recommendation and tolerates missing or stale details", function()
+        combat(true)
+        local packs = H.Rekili.Engine.settings.packs
+        packs.ReviewTest = { lists = { default = { { criteria = "buff.arcane_blast.stack<3" } } } }
+        out.recs[1] = {
+            actionName = "arcane_blast",
+            actionID = 400574,
+            listName = "default",
+            action = 1,
+            pack = "ReviewTest",
+            script = "ReviewTest:default:1",
+        }
+        d.Buttons[1].Action = "arcane_blast"
+        log.Display(d, out, H.ctl.now)
+        packs.ReviewTest.lists.default[1].criteria = "changed"
+        combat(false)
+        review.Open()
+        local f = H.env.RekiliFightReview
+        click(f.browse)
+        local row = f.fight.decisions[1]
+        assert.equals("buff.arcane_blast.stack<3", row.detail.condition)
+        assert.matches("Build stacks", f.decisions.lines[1]:GetText())
+        db.details[row.seq].seq = 0
+        assert.is_nil(history.Latest().decisions[1].detail)
+        db.details = nil
+        assert.equals("arcane_blast", history.Latest().decisions[1].action)
+        db.details = {}
+    end)
+
     it("keeps the raw choice and accepts the recently replaced or START recommendation for Mage", function()
         H.ctl.power[0] = 3000
         combat(true)

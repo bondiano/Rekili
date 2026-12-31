@@ -299,6 +299,15 @@ T.lastSwing, T.lastSwingT = { 0, 0 }, { 0, 0 }
 -- A strike whose success came before its swing: the open STRIKE ticket that swallows the next main-hand swing.
 local strikeWait, strikeWaitT = 0, 0
 
+-- Only mapped spell tickets can pass K.Accepts. Keep their slots in ascending order for ties in Pick and
+-- Replaceable, including when a lower slot is reused. Slot 0 links the ends, false means not in the list.
+-- A ticket keeps its kind from fill to Close, including through COMMITTED and TENT. Batch expiry unlinks in O(1)
+-- per ticket. DueElsewhere still scans the pool because it also needs recently paid (closed) tickets.
+local nextSpell, prevSpell = { [0] = 0 }, { [0] = 0 }
+for i = 1, CAP do
+    nextSpell[i], prevSpell[i] = false, 0
+end
+
 -- Ticket i's state becomes s, keeping T.nTent and T.nAssumed. Allocates nothing.
 local function move(i, s)
     local o = state[i]
@@ -323,6 +332,12 @@ function T.Close(i, t, why)
     -- (refactor lane 10, L1997 (1)) its claim ends with it: a later ticket in this slot at the same anchor (a firm
     -- verdict's re-open) held none, but read this one (R9 review I-2). A cast waiting for the avoid keeps none.
     claimRival[i] = 0
+    local right = nextSpell[i]
+    if right then
+        local left = prevSpell[i]
+        nextSpell[left], prevSpell[right] = right, left
+        nextSpell[i] = false
+    end
     move(i, 0)
     lr[i], avoid[i] = 0, ""
     paidAt[i] = 0
@@ -355,6 +370,15 @@ local function fill(i, k, a, xx, g, t)
     T.held[i], T.rec[i] = 0, 0
     T.retry[i], T.assumed[i], T.avoidSeen[i], T.told[i] = false, false, false, 0
     T.period[i], T.anchor[i], T.wide[i], T.link[i], T.speed[i], T.H[i], T.tickAmt[i] = 0, t, 0, 0, 0, 0, 0
+    if k ~= MELEE and k ~= UNMAPPED and k ~= NONE then
+        local left = prevSpell[0]
+        while left > i do
+            left = prevSpell[left]
+        end
+        local right = nextSpell[left]
+        nextSpell[left], prevSpell[right] = i, i
+        prevSpell[i], nextSpell[i] = left, right
+    end
     U.Hold(uid[i])
     T.opened = T.opened + 1
 end
@@ -561,10 +585,11 @@ end
 function T.Pick(t, g, p, act, flag, amount, sch, isAvoid)
     local K = I.Kinds
     local best, bestE, bestBanded, bestFar, n, refused = 0, math.huge, false, true, 0, false
-    for i = 1, CAP do
+    local i = nextSpell[0]
+    while i ~= 0 do
         local k = kind[i]
-        -- pass 4: K.Band is nil for MELEE, TICKS and CHANNEL (Kinds.lua K.Band), so they never match there
-        if state[i] >= OPEN and guid[i] == g and not (p == 4 and (k == MELEE or k == X.TICKS or k == X.CHANNEL)) then
+        -- pass 4: K.Band is nil for TICKS and CHANNEL (Kinds.lua K.Band), so they never match there
+        if state[i] >= OPEN and guid[i] == g and not (p == 4 and (k == X.TICKS or k == X.CHANNEL)) then
             local ok, banded = K.Accepts(i, act, flag, amount, sch, isAvoid)
             refused = refused or (not ok and banded == true)
             if ok then
@@ -581,6 +606,7 @@ function T.Pick(t, g, p, act, flag, amount, sch, isAvoid)
                 end
             end
         end
+        i = nextSpell[i]
     end
     if refused and p == 1 then -- once per row: every row starts at pass 1
         T.bandRejected = T.bandRejected + 1
@@ -770,8 +796,9 @@ function T.Replaceable(t, g, act, flag, amount, sch, isAvoid)
     if T.nTent == 0 then
         return 0
     end
-    for i = 1, CAP do
-        if state[i] == T.TENT and kind[i] ~= MELEE and guid[i] == g and t <= T.fin[i] then
+    local i = nextSpell[0]
+    while i ~= 0 do
+        if state[i] == T.TENT and guid[i] == g and t <= T.fin[i] then
             owed[i] = 1 -- K.Accepts reads `owed`: asked as if the row were still owed
             local ok = K.Accepts(i, act, flag, amount, sch, isAvoid)
             owed[i] = 0
@@ -780,6 +807,7 @@ function T.Replaceable(t, g, act, flag, amount, sch, isAvoid)
                 best = i
             end
         end
+        i = nextSpell[i]
     end
     return best
 end

@@ -111,6 +111,15 @@ return {
     -- settings (rule 25).
     extra = {
         { first = true, line = "evasion,use_off_gcd=1,if=health.known&health.pct<=settings.evasion_health" },
+        -- No-Slice Hemorrhage: apply the missing bleed before marking. Keep the original finishers
+        -- for the Slice build, armor duty, Eureka pooling, and when Rupture itself is unavailable.
+        {
+            before = "death_mark",
+            line = "rupture,focus=1,if=action.death_mark.known&!talent.improved_slice_and_dice.enabled"
+                .. "&talent.hemorrhage.enabled&talent.blood_splatter.enabled&!talent.flawless_execution.enabled"
+                .. "&!settings.use_expose_armor&!action.eureka.known&combo_points.current>=4"
+                .. "&!debuff.rupture.up&target.time_to_die>6",
+        },
     },
     settings = {
         evasion_health = { default = 50, desc = "player health threshold, percent" },

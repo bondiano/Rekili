@@ -109,6 +109,9 @@ return {
     -- (untiered); Arms casts no Revenge. Heroic Strike and Cleave always 2, Victory Rush 1 on its extra line (the owner's
     -- ruling, 2026-10-22)
     focus = { overpower = 1, heroic_strike = 2, cleave = 2, rend = 2 },
+    -- Reserve rage for Whirlwind on packs. Keep the two-target floor and any higher player threshold.
+    settings = { group_cleave_rage = { default = 50, desc = "Cleave minimum rage on three or more enemies" } },
+    guard = { cleave = "active_enemies<3|!action.whirlwind.known|rage.lo>=settings.group_cleave_rage" },
     -- Rule 15: Thunder Clap, a setting off in game and on in the harness (the user's ruling, 2026-10-21); its only
     -- line is the leveling line below (the slow missing: a need, R41). Fury casts no Thunder Clap, so its recipe names
     -- none (rule 15 errors on a key with no cast line) and the setting is registered for Arms only.

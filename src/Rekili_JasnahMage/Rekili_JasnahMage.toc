@@ -4,13 +4,15 @@
 ## Author: bondiano
 ## X-Website: https://github.com/bondiano/Rekili
 ## Group: Rekili
-## Version: 1.3.2
+## Version: 1.7.0
 ## Dependencies: Rekili
+## OptionalDeps: Blizzard_AuraContainer
 ## SavedVariablesPerCharacter: RekiliJasnahReviewDB, RekiliJasnahDB
 ## Category: Combat
 ## IconTexture: Interface\AddOns\Rekili\Textures\JasnahMage
 
 Settings.lua
+Appearance.lua
 Consumables.lua
 Priorities.lua
 ReviewData.lua
@@ -19,10 +21,13 @@ Review.lua
 Missiles.lua
 Targets.lua
 Strategy.lua
+Adaptive.lua
 Encounters.lua
 Keys.lua
 Water.lua
 HUD.lua
 Window.lua
+Frontier321.lua
+FrontierBridge.lua
 Commands.lua
 Register.lua

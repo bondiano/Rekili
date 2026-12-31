@@ -8,6 +8,13 @@ local Cue = {}
 ns.UI.QueueCue = Cue
 
 local lit, action, version, invalid, pending, timeout, channel, candidate
+local seenChannel, channelRelease
+local function endChannel(now)
+    if seenChannel then
+        channelRelease = math.min(seenChannel == true and now or seenChannel, now) + 0.1
+        seenChannel = nil
+    end
+end
 local function light(button, spell, slot, deadline)
     Rekili.Engine.QueueCountdown(slot, deadline)
     if lit ~= button then
@@ -62,7 +69,7 @@ end
 
 function Cue.Clear(event)
     if event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_REGEN_ENABLED" then
-        channel = nil
+        channel, seenChannel, channelRelease = nil, nil, nil
     end
     light()
     invalid, pending, timeout, candidate = version, nil, nil, nil
@@ -90,9 +97,11 @@ local function cast(event, unit, a, b, c)
     elseif event == "UNIT_SPELLCAST_CHANNEL_START" then
         -- UnitChannelInfo can be hidden even though the channel event arrived.
         channel = not F.issecretvalue(a) and a or true
+        seenChannel, channelRelease = true, nil
         Cue.Clear()
     elseif event == "UNIT_SPELLCAST_CHANNEL_STOP" or event == "UNIT_SPELLCAST_INTERRUPTED" then
-        if channel == true or F.issecretvalue(a) or not a or a == channel then
+        if not channel or channel == true or F.issecretvalue(a) or not a or a == channel then
+            endChannel(F.GetTime())
             channel = nil
         end
         Cue.Clear()
@@ -128,11 +137,21 @@ function Cue.Tick(d, out, now)
     end
     local res = d.resolved
     local channelEnd = res and res.channelEnd or 0
+    -- A press during a channel can cut the final tick. Frontier allows a
+    -- short tail after a natural finish or the actual stop of a clipped cast.
+    if channel or res and res.channel then
+        seenChannel = channelEnd > 0 and channelEnd or true
+        return light()
+    end
+    endChannel(now)
+    if channelRelease and now >= channelRelease then
+        channelRelease = nil
+    end
     if
         timeout
         or not res
         or res.untimed
-        or (channel or res.channel) and not (channelEnd > now and Rekili.MageQueueSpell and Rekili:MageQueueSpell())
+        or channelRelease and Rekili.MageQueueSpell and Rekili:MageQueueSpell()
         or not d.Active
         or d.alpha == 0
         or d.editModePreview

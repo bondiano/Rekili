@@ -34,6 +34,8 @@ end
 -- L["While neither {spell:23881} nor {spell:1680} is ready within one GCD, {spell:78} is queued once your rage is above this."] = ""
 -- L["{spell:845} Threshold"] = ""
 -- L["With more than one enemy, {spell:845} is queued once your rage is at or above this."] = ""
+L["{spell:845} Threshold (3+ enemies)"] = "Порог для {spell:845} (от 3 врагов)"
+L["Once you learn {spell:1680}, the Arms and Fury 2H priorities use the higher of the two {spell:845} thresholds against 3 or more enemies. Set this to 0 to use only the regular threshold."] = "После изучения {spell:1680} в «Оружии» и «Неистовстве» с двуручным оружием против трёх и более врагов действует больший из двух порогов для {spell:845}. Установите 0, чтобы использовать только обычный порог."
 -- L["Use {spell:1719}"] = ""
 -- L["Recommends {spell:1719} when another use still fits in the fight or the fight is about to end, and lines your racial and trinket cooldowns up with it. Only with Stance Dance on."] = ""
 -- L["Stance Dance"] = ""

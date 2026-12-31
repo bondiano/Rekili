@@ -592,6 +592,20 @@ S.Poll(1.6, function(api, t)
     end
 end)
 
+-- Only tracked enemy plates get a watch. The owner of the matching TTD
+-- slot also releases this handle on eviction, disable or combat end.
+function VS.WatchPlateHealth(unit)
+    if on and LHV then
+        return LHV:Watch(OWNER, { kind = "health", unit = unit, step = 5 })
+    end
+end
+
+function VS.TargetHealthBand()
+    if I.bandLive[TARGET] then
+        return I.bandLo[TARGET] * 100, I.bandHi[TARGET] * 100
+    end
+end
+
 --- (L1805; the core's fourth belief read, Facade.Known, owner "yes" 2026-11-23) Whether the hidden values of `kind`
 --- answer now, each kind on its own (one broken leaves the others): 1 the player's health (its estimate is a reading:
 --- a plain read, a live band or one held, Families/Player.lua; false means it reads full), 2 power type `powerType`

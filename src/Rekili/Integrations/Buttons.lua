@@ -128,29 +128,32 @@ local function resolve(kind, id, slot)
     end
 end
 
--- The keybind table (ns.hotkeys, Rekili.KeybindInfo): ability key -> { upper, lower, console, pad }, each page -> text.
+-- Keep keyboard chords before display abbreviation. Practice must never
+-- infer a physical key from a manual label, gamepad glyph or shortened text.
 local function entry(key)
     local k = keys[key]
     if not k then
-        k = { lower = {}, upper = {}, console = {}, pad = {} }
+        k = { lower = {}, upper = {}, console = {}, pad = {}, chord = {}, macro = {} }
         keys[key] = k
     end
     return k
 end
 
 local function copyPage(from, to, page)
+    to.chord[page], to.macro[page] = from.chord[page], from.macro[page]
     to.lower[page], to.upper[page] = from.lower[page], from.upper[page]
     to.console[page], to.pad[page] = from.console[page], from.pad[page]
 end
 
 -- Stores binding `binding` of key class `class` for ability `key` on `page`, and the page of each of its `bind` aliases.
-local function store(page, binding, class, key, ability)
+local function store(page, binding, class, key, ability, macro)
     local k = entry(key)
     if class == "console" then
         k.console[page] = binding:gsub(":%d+:%d+:0:0", ":0:0:0:0")
     elseif class == "pad" then
         k.pad[page] = ns.Gamepad.Text(binding)
     else
+        k.chord[page], k.macro[page] = binding, macro
         k.upper[page], k.lower[page] = ns.BindingText(binding)
     end
     local bind = ability and ability.bind
@@ -184,6 +187,10 @@ local function copyAliases()
             end
         end
     end
+end
+
+local function storeMacro(page, binding, class, key, ability)
+    store(page, binding, class, key, ability, true)
 end
 
 local CLASSES = { pad = true, console = true }
@@ -239,7 +246,7 @@ local function add(button, kind, id, binding, page, class)
         and binding
         and keybinds
         and class == nil
-        and labels.Macro(slot, id, binding, type(page) == "number" and page or 0, store)
+        and labels.Macro(slot, id, binding, type(page) == "number" and page or 0, storeMacro)
     then
         binding = nil
         if not button then
@@ -264,7 +271,7 @@ local function add(button, kind, id, binding, page, class)
     end
 
     if binding and keybinds then
-        store(type(page) == "number" and page or 0, binding, class, key, ability)
+        store(type(page) == "number" and page or 0, binding, class, key, ability, kind == "macro" or nil)
         if class == "console" then
             Buttons.consoleBy = current.name
         end
@@ -282,6 +289,8 @@ function Buttons.Rescan()
             wipe(v.pad)
             wipe(v.upper)
             wipe(v.lower)
+            wipe(v.chord)
+            wipe(v.macro)
         end
     end
     for _, list in pairs(map) do

@@ -68,7 +68,11 @@ function addon.EnableMissileCue(core, packName, onStop)
             stop()
             return
         end
-        if core.Engine.Output.status.packName ~= packName then
+        if
+            core.Engine.Output.status.packName ~= packName
+            or (core.JasnahOwnsDisplay and core.JasnahOwnsDisplay())
+            or (addon.SelfPilot and addon.SelfPilot())
+        then
             stop()
             return
         end

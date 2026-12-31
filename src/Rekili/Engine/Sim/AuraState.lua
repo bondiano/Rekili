@@ -187,39 +187,41 @@ end
 
 local mt_default_buff, mt_buffs
 do
+    -- Keep the 18 lookup results off the stack of ordinary recursive reads (up -> remains -> applied).
+    local function readHiddenBuff( t, aura )
+        local name, _, count, _, duration, expires, caster, _, _, spellID, _, _, _, _, timeMod, v1, v2, v3 = FindPlayerAuraByID( aura.id )
+
+        if name then
+            local buff = auras.player.buff[ t.key ] or {}
+
+            buff.key = t.key
+            buff.id = spellID
+            buff.name = name
+            buff.count = count > 0 and count or 1
+            buff.expires = expires
+            buff.caster = caster
+            buff.applied = expires - duration
+            buff.timeMod = timeMod
+            buff.v1 = v1
+            buff.v2 = v2
+            buff.v3 = v3
+
+            buff.last_application = buff.last_application or 0
+            buff.last_expiry      = buff.last_expiry or 0
+
+            buff.unit = "player"
+
+            auras.player.buff[ t.key ] = buff
+        end
+    end
+
     mt_default_buff = {
         mtID = "default_buff",
 
         __index = function( t, k )
             local aura = class.auras[ t.key ]
 
-            if aura and aura.hidden then
-                -- Hidden auras might be detectable with FindPlayerAuraByID.
-                local name, _, count, _, duration, expires, caster, _, _, spellID, _, _, _, _, timeMod, v1, v2, v3 = FindPlayerAuraByID( aura.id )
-
-                if name then
-                    local buff = auras.player.buff[ t.key ] or {}
-
-                    buff.key = t.key
-                    buff.id = spellID
-                    buff.name = name
-                    buff.count = count > 0 and count or 1
-                    buff.expires = expires
-                    buff.caster = caster
-                    buff.applied = expires - duration
-                    buff.timeMod = timeMod
-                    buff.v1 = v1
-                    buff.v2 = v2
-                    buff.v3 = v3
-
-                    buff.last_application = buff.last_application or 0
-                    buff.last_expiry      = buff.last_expiry or 0
-
-                    buff.unit = "player"
-
-                    auras.player.buff[ t.key ] = buff
-                end
-            end
+            if aura and aura.hidden then readHiddenBuff( t, aura ) end
 
             if aura and rawget( aura, "meta" ) and aura.meta[ k ] then
                 if not t.metastack[ k ] then

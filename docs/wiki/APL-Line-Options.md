@@ -37,7 +37,7 @@ An option written `=1` is on; `=0` or leaving it out is off. Options that hold a
 | `only_cwc` | 1 | Only while the player channels a spell, for an ability the class pack allows during a channel | **During Channel** |
 | `strict` | 1 | On a list call: test the condition now only, with no look ahead | **Test Conditions Immediately** |
 | `strict_if` | Condition | On a list call: a condition that must hold now before `if=` is tested | **Additional Immediate Criteria** |
-| `target_if` | Condition | Read by the importer as `if=` when the line has none; a leading `min:` or `max:` is removed | none |
+| `target_if` | Condition | On a Source import, filters the target or ranks enemies separately from `if=` ([Target swaps](#target-swaps)) | none |
 | `caption` | Text, 20 characters at most | Short text that can appear on the icon, when the display shows captions | **Caption** |
 | `description` | Text | Shown when the display is paused and the icon is hovered | **Description** |
 | `interrupt_if`, `interrupt_immediate`, `chain`, `early_chain_if` | Condition | On the line of a channeled ability: when the channel may be broken for another line, or recast at its last tick. `interrupt_if` is read at each tick but the last (the GCD ready, or more than the spell queue window from ready) and at the GCD's end; once true, the cut stays shown until the channel ends or the target changes | none |
@@ -62,6 +62,16 @@ actions+=/rip,focus=2,if=((!action.cat_form.known|buff.cat_form.up)&...
 ### Target swaps
 
 `cycle_targets=1` and `other_target=1` act only when target swaps are allowed for the specialization (`/rekili set cycle`) and more than one enemy is counted. With a single valid enemy the line is tested on the current target. A line that would be better on another target shows the target-swap indicator on its icon ([How targets are counted](How-Targets-Are-Counted)).
+
+On the **Source** tab, import a regular ability line with `target_if` to request a target hint on the first icon. The player chooses whether to switch. Rekili never changes the target. For example, with target swaps enabled, this line suggests another enemy when the current target already has Rend and the count shows an enemy without it. The rage check still applies.
+
+```simc
+actions+=/rend,target_if=!debuff.rend.up,if=rage>30
+```
+
+- A condition with or without `first:` checks the current enemy first. For the ability's own debuff, `!debuff.rend.up` and `debuff.rend.down` can suggest a swap. So can `min:dot.rend.remains` and `min:debuff.rend.remains` when another enemy lacks the effect. The count cannot distinguish two positive durations.
+- Use `min:` or `max:` with `target.health.pct`, `target.time_to_die` or `target.level` to compare counted enemies in range. Simple comparisons with a number (`<`, `<=`, `>`, `>=`) can also suggest a swap. A tie, overlapping health ranges or a missing measurement provides no reason to switch.
+- More complex rankings keep the current enemy. The same applies when a second condition depends on the target and Rekili cannot check it on the other enemy. Sequence steps keep their single-target translation. Import older profiles again to read the selector from the original text.
 
 ### Pooling
 

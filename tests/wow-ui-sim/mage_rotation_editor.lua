@@ -238,3 +238,27 @@ test("Rotation editor changes a copy, restores its condition, and builds a playa
     Rekili:EmbedPackOptions()
     assert(ok, err)
 end)
+
+test("Active rotation preview stays separate from the published recommendations", function()
+    Rekili:TestSettleSpec()
+    A_Admin.AdvanceTime(0.1)
+    local pack = Rekili:GetActivePack()
+    local primary, status = Rekili.Engine.Output.Primary, Rekili.Engine.Output.status
+    local version, observed = primary.version, status.version
+    Rekili:CmdLine("preview")
+    local view = assert(_G.RekiliRotationPreview)
+    assertTrue(view:IsVisible())
+    assertEquals(6, #view.rows)
+    assertEquals(3, #view.rows[6].cells)
+    assertEquals(pack, Rekili:GetActivePack())
+    assertEquals(version, primary.version)
+    assertEquals(observed, status.version)
+    view:Hide()
+    local saved = Rekili.DB.profile.toggles.cooldowns.value
+    Rekili:CmdLine("burst on")
+    assertTrue(Rekili.Engine.burst)
+    assertEquals(saved, Rekili.DB.profile.toggles.cooldowns.value)
+    Rekili:CmdLine("burst off")
+    assertTrue(not Rekili.Engine.burst)
+    assertEquals(saved, Rekili.DB.profile.toggles.cooldowns.value)
+end)

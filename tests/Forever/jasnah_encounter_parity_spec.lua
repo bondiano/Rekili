@@ -49,9 +49,9 @@ describe("Frontier fight feedback", function()
     local function advance(seconds)
         h.ctl.now = h.ctl.now + seconds
     end
-    local function cue(key, id, label)
+    local function cue(key, id, label, gray)
         primary.Buttons[1].Action = key
-        local rec = { actionName = key, actionID = id, label = label, exact_time = h.ctl.now }
+        local rec = { actionName = key, actionID = id, label = label, exact_time = h.ctl.now, outOfRange = gray }
         h.ns.RotationLog.Display(primary, { version = 1, count = 1, recs = { rec } }, h.ctl.now)
     end
     local serial = 0
@@ -72,36 +72,85 @@ describe("Frontier fight feedback", function()
         h.RunTimers(h.ctl.now + 0.1)
     end
 
-    it("uses the last kill and respects both sides of each 10-second tolerance band", function()
-        local result = { won = true, cap = 2, burn = false, filler = "scorch", casts = 50, forced = 0 }
-        local function advice(sec, cap, boss)
-            boss = boss or m.Encounter(1084, 1)
-            result.duration, result.cap = sec, cap
-            m.Profile().fights[boss.key] = { result }
+    it("starts from 23 WCL medians while retaining measured raid caps", function()
+        local count = 0
+        for _, group in ipairs(m.instances) do
+            if group.raid then
+                for _, boss in ipairs(group) do
+                    local plan, source = m.StarterPlan(boss)
+                    assert.matches("WCL", source)
+                    assert.equals(boss.suggested.cap, plan.cap)
+                    assert.equals("fireball", plan.filler)
+                    count = count + 1
+                end
+            end
+        end
+        assert.equals(23, count)
+        local dungeon = m.Encounter(3069, 1)
+        assert.same(dungeon.suggested, m.StarterPlan(dungeon))
+    end)
+
+    it("uses all wins from the same difficulty despite wipes, including even medians", function()
+        local boss = m.Encounter(1084, 1)
+        local list = { { duration = 7, won = false } }
+        for _, seconds in ipairs({ 80, 90, 100, 300, 400, 500 }) do
+            list[#list + 1] = { won = true, duration = seconds, cap = 4 }
+        end
+        m.Profile().fights[boss.key] = list
+        local median, count, best = m.KillMedian(boss)
+        assert.equals(200, median)
+        assert.equals(6, count)
+        assert.equals(80, best)
+        m.SelectBoss(boss)
+        assert.equals(3, m.Options().cap)
+        assert.equals(2, m.StarterPlan(m.Encounter(1084, 2)).cap)
+        h.Rekili:ClearMageHistory()
+        assert.equals(2, m.Options().cap)
+    end)
+
+    it("switches burn, filler and stacks at calibrated times and reacts to forced R1", function()
+        local result = { won = true, cap = 2, burn = false, casts = 50, forced = 0 }
+        local function advice(sec, id)
+            local boss = m.Encounter(id or 1084, 1)
+            result.duration = sec
+            m.Profile().fights[boss.key] = { { won = false, duration = 5 }, result }
             return m.Advice(boss)
         end
-        assert.is_true(advice(89, 4).burn)
-        assert.equals(4, advice(89, 2, m.Encounter(3069, 1)).cap)
-        assert.equals(3, advice(90, 2).cap)
-        assert.is_nil(advice(150, 3))
-        assert.equals(4, advice(150, 1).cap)
-        assert.equals(4, advice(160, 3).cap)
-        assert.is_nil(advice(200, 3))
-        assert.is_nil(advice(219, 4))
-        assert.equals(3, advice(220, 4).cap)
-        assert.equals(3, advice(379, 2).cap)
-        assert.is_nil(advice(380, 2))
-        assert.is_nil(advice(399, 3))
-        assert.equals(2, advice(400, 3).cap)
+        assert.is_true(advice(74).burn)
+        assert.is_false(advice(74, 3069).burn)
+        assert.is_false(advice(75).burn)
+        assert.equals("scorch", advice(104).filler)
+        assert.equals("fireball", advice(105).filler)
+        assert.equals(4, advice(199).cap)
+        assert.equals(3, advice(200).cap)
+        assert.equals(3, advice(389).cap)
+        assert.equals(2, advice(390).cap)
         result.forced = 4
-        assert.equals(2, advice(400, 4).cap)
+        assert.equals(1, advice(70).cap)
         result.burn = true
-        assert.equals("fireball", advice(300, 4).filler)
-        result.forced = 3
-        assert.is_nil(advice(300, 4))
-        result.won = false
-        assert.is_nil(advice(140, 1))
-        assert.is_nil(m.Advice(m.Encounter(3486, 1)))
+        assert.is_false(advice(70).burn)
+        assert.equals("fireball", advice(70).filler)
+        result.casts = 51
+        assert.is_true(advice(70).burn)
+    end)
+
+    it("preserves manual plans across Auto and gives pull overrides priority", function()
+        local boss = m.Encounter(1084, 1)
+        m.SelectBoss(boss)
+        assert.is_true(m.SetPreset(boss, { cap = 3, filler = "scorch" }))
+        assert.equals(3, m.Options().cap)
+        assert.is_true(m.SetBossAuto(boss, true))
+        assert.equals(2, m.Options().cap)
+        assert.is_true(m.SetOption("cap", 1))
+        assert.equals(1, m.Options().cap)
+        m.SelectBoss(boss, true)
+        assert.equals(2, m.Options().cap)
+        assert.is_true(m.SetBossAuto(boss, false))
+        assert.equals(3, m.Options().cap)
+        assert.equals("scorch", m.Options().filler)
+        m.SetBossAuto(boss, true)
+        m.SetPreset(boss, { cap = 4, filler = "scorch" })
+        assert.equals(4, m.Options().cap)
     end)
 
     it("does not export Arcane Fire defaults or advice to other specializations", function()
@@ -117,9 +166,11 @@ describe("Frontier fight feedback", function()
     end)
 
     it("grades visible casts across combat segments from the original boss plan, retaining per-spell rates", function()
+        m.SetPreset(m.Encounter(1084, 1), { cap = 1, filler = "scorch" })
         pull()
         local boss = m.boss
-        assert.equals(2, m.Options().cap)
+        assert.equals(1, m.Options().cap)
+        assert.equals(2, m.RotationPlan().cap)
         cue("fire_blast", 2136)
         cast(h.ns.Facade.KnownSpellID(2136), true)
         advance(1.5)
@@ -136,6 +187,7 @@ describe("Frontier fight feedback", function()
         stop()
         local v = assert(m.BossHistory(boss)[1])
         assert.equals(2, v.cap)
+        assert.equals("fireball", v.filler)
         assert.equals(4, v.matches)
         assert.equals("A", v.grade)
         assert.equals(100, v.score)
@@ -143,6 +195,186 @@ describe("Frontier fight feedback", function()
         assert.equals(3, v.rates[1].matches)
         assert.is_truthy(m.FightDetails(v):find("100%%"))
         assert.is_true(m.feedback)
+    end)
+    it("credits the visible AoE cue in all phases and freezes it before the UI changes", function()
+        local phase, spec
+        function h.Rekili:JasnahVisibleAoE()
+            return phase, spec
+        end
+        pull()
+        local boss = m.boss
+        cue("arcane_blast", 400574)
+        for _, color in ipairs({ "lead", "ready", "threat" }) do
+            phase, spec = color, "arcane"
+            cast(1449)
+            advance(1.5)
+        end
+        phase = nil
+        cast(1449)
+        advance(1.5)
+        phase, spec = "ready", "frost"
+        cast(10161)
+        advance(1.5)
+        cast(13021)
+        advance(1.5)
+        spec = "fire"
+        cast(13021)
+        advance(1.5)
+        cast(10161)
+        advance(1.5)
+        phase = nil
+        stop()
+        local v = assert(m.BossHistory(boss)[1])
+        assert.equals(8, v.comparable)
+        assert.equals(5, v.matches)
+        local fight = h.Rekili:LatestFight()
+        assert.equals(0, fight.matches)
+        assert.equals(5, fight.mage.matches)
+        assert.equals("aoe", fight.casts[1].credit)
+        assert.is_nil(fight.casts[4].credit)
+    end)
+
+    it("shares the measured Arcane Blast run with both reviews without changing the grade", function()
+        local presented
+        function m.CreateReviewPanel()
+            return {
+                Present = function(_, result)
+                    presented = result
+                end,
+                Hide = function() end,
+            }
+        end
+        pull()
+        local boss = m.boss
+        cue("fireball_rank1", 133)
+        cast(133)
+        advance(1.5)
+        cue("arcane_blast", 400574)
+        for _ = 1, 9 do
+            cast(h.ns.Facade.KnownSpellID(400574))
+            advance(1.5)
+        end
+        cue("fireball_rank1", 133)
+        for _ = 1, 4 do
+            cast(133)
+            advance(1.5)
+        end
+        stop()
+        local v = assert(m.BossHistory(boss)[1])
+        assert.equals(100, v.score)
+        assert.equals(9, v.arcane.longest)
+        assert.is_nil(v.arcane.index)
+        assert.is_nil(v.arcane.requestTime)
+        local stats, advice = h.Rekili:ArcaneBlastReview(v.arcane, true)
+        local details = m.FightDetails(v)
+        assert.is_truthy(details:find(stats, 1, true))
+        assert.is_truthy(details:find(advice, 1, true))
+        h.env.SlashCmdList.ACECONSOLE_JASNAH("boss")
+        local tips = m.Analyze(assert(presented))
+        assert.equals(1.5, tips[1].at)
+        assert.equals("Arcane Blast ×9. " .. advice, tips[1].text)
+    end)
+
+    it("keeps a queued alternative at SENT or START but never grants it after the cast", function()
+        local phase
+        function h.Rekili:JasnahVisibleAoE()
+            return phase, "arcane"
+        end
+        local function queue(key, atPress, atStart, atEnd)
+            phase = atPress
+            h.Fire("UNIT_SPELLCAST_SENT", "player", "", key, 1449)
+            phase = atStart
+            h.Fire("UNIT_SPELLCAST_START", "player", key, 1449)
+            phase = atEnd
+            h.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", key, 10202)
+            advance(2)
+        end
+        pull()
+        cue("arcane_blast", 400574)
+        queue("pressed", "ready", nil, nil)
+        queue("started", nil, "lead", nil)
+        queue("late", nil, nil, "threat")
+        stop()
+        local fight = h.Rekili:LatestFight()
+        assert.equals(2, fight.mage.matches)
+        assert.equals("aoe", fight.casts[1].credit)
+        assert.equals("aoe", fight.casts[2].credit)
+        assert.is_nil(fight.casts[3].credit)
+    end)
+    it("credits only usable in-range alternatives while the same recommendation is gray", function()
+        local reach = true
+        local checked
+        function h.Rekili:JasnahSpellInRange(key, spell)
+            checked = spell
+            return (key == "scorch" or key == "fireball") and reach
+        end
+        local id = h.ns.Facade.KnownSpellID(2948)
+        h.ctl.usable[id] = { true, false }
+        pull()
+        cue("arcane_blast", 400574, nil, true)
+        cast(id)
+        advance(1.5)
+        reach = false
+        cast(id)
+        advance(1.5)
+        reach = true
+        cue("arcane_blast", 400574, nil, false)
+        cast(id)
+        advance(1.5)
+        cue("arcane_blast", 400574, nil, true)
+        h.ctl.usable[id] = { false, false }
+        cast(id)
+        advance(1.5)
+        h.ctl.usable[10151] = { true, false }
+        cast(10151)
+        assert.equals(10151, checked)
+        advance(1.5)
+        h.ctl.usable[id] = { true, false }
+        m.SetSchool("fire", "off")
+        cast(id)
+        advance(1.5)
+        stop()
+        local fight = h.Rekili:LatestFight()
+        assert.equals(6, fight.mage.comparable)
+        assert.equals(2, fight.mage.matches)
+        assert.equals("range", fight.casts[1].credit)
+        assert.equals("range", fight.casts[5].credit)
+        assert.equals("QUEUE", fight.decisions[2].event)
+        assert.is_nil(fight.decisions[2].detail.gray)
+    end)
+    it("adds channel grace only to Frontier timing and keeps the measured gap", function()
+        local function round(frontier, delay)
+            if not frontier then
+                assert.is_true(m.Activate("standard"))
+            end
+            assert.equals(frontier, m.Options().frontier)
+            combat(true)
+            cue("arcane_missiles", 5143)
+            local now = h.ctl.now
+            h.ctl.channel = { now * 1000, now * 1000 + 5000, spell = 5143 }
+            h.Fire("UNIT_SPELLCAST_SENT", "player", "", "channel", 5143)
+            h.Fire("UNIT_SPELLCAST_CHANNEL_START", "player", "channel", 5143)
+            h.ctl.cooldown[h.Rekili.Engine.Registry.GCD_SPELL] = { startTime = now, duration = 1.5 }
+            h.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "channel", 5143)
+            advance(5)
+            h.ctl.channel = nil
+            h.Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "channel", 5143)
+            advance(delay)
+            cue("fireball_rank1", 133)
+            cast(133)
+            combat(false)
+            advance(2)
+            return h.Rekili:LatestFight().mage
+        end
+        local m1 = round(true, 0.6)
+        assert.equals(600, m1.idleMS)
+        assert.equals(0, m1.late)
+        local m2 = round(true, 1.5)
+        assert.equals(1, m2.late)
+        assert.equals(1400, m2.lostMS)
+        local m3 = round(false, 0.6)
+        assert.equals(1, m3.late)
+        assert.equals(600, m3.lostMS)
     end)
     it("distinguishes a mana fallback from the same planned rank, even between pulls", function()
         combat(true)

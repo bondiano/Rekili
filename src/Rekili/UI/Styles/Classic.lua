@@ -854,7 +854,9 @@ function Classic.Draw( d, conf, out, status )
                     local outOfRange = false
                     local desaturated = false
 
-                    if conf.classic.range.enabled then
+                    if a.outOfRange ~= nil then
+                        outOfRange = a.outOfRange
+                    elseif conf.classic.range.enabled then
                         if conf.classic.range.type == "melee" then
                             outOfRange = not r.inMelee
                         elseif conf.classic.range.type == "ability" then
@@ -862,7 +864,11 @@ function Classic.Draw( d, conf, out, status )
                         end
                     end
 
-                    if outOfRange and not b.outOfRange then
+                    if a.outOfRange then
+                        b.Texture:SetVertexColor(0.58, 0.58, 0.58, 1.0)
+                        b.outOfRange, b.unusable = true, false
+                        desaturated = true
+                    elseif outOfRange and (not b.outOfRange or b.grayRange) then
                         b.Texture:SetVertexColor(1.0, 0.0, 0.0, 1.0)
                         b.outOfRange = true
                         desaturated = true
@@ -872,6 +878,7 @@ function Classic.Draw( d, conf, out, status )
                         desaturated = false
                     end
 
+                    b.grayRange = a.outOfRange
                     if not b.outOfRange then
                         local unusable = not r.usable
 

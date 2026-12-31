@@ -112,6 +112,7 @@ local function refresh()
     local p = lastPayload -- records past the published count are blank
     local nowKey, nextKey
     if c and c.enabled and followed and p and ( not c.combatOnly or InCombatLockdown() )
+        and not ( ( followed == "Primary" or followed == "AOE" ) and Rekili.JasnahSelfPilot and Rekili.JasnahSelfPilot() )
         and not ( followed == "Primary" and ns.Trackers.Enabled() ) then
         nowKey = p[ 1 ].actionName
         if c.glowNext and nowKey and p[ 2 ] then
@@ -133,6 +134,7 @@ local function onPublish( display, payload )
     refresh()
 end
 BarGlow.OnPublish = onPublish
+ns.PrimaryPairListener = onPublish -- the relay need only request the now and next records for this listener
 
 local DISPLAYS = { Interrupts = true, Defensives = true, Cooldowns = true, Primary = true, AOE = true }
 
@@ -141,7 +143,7 @@ local DISPLAYS = { Interrupts = true, Defensives = true, Cooldowns = true, Prima
 function BarGlow.Apply()
     local c = Rekili.DB and Rekili.DB.profile.barGlow
     local want = c and c.enabled and ( c.follow or "Primary" ) or nil
-    if want and not DISPLAYS[ want ] then want = nil end
+    if want and ( not DISPLAYS[ want ] or Rekili.JasnahOwnsDisplay and Rekili.JasnahOwnsDisplay() ) then want = nil end
     if want ~= followed then
         if followed then Rekili:UnregisterRecommendationListener( onPublish ) end
         followed, lastPayload = nil, nil

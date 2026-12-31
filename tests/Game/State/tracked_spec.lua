@@ -383,7 +383,7 @@ describe("the tracked set", function()
         assert.are_not.equal(slots, got.totemSlots)
     end)
 
-    it("leaves the cast history, the real queue and the swing fields to the combat-log rows", function()
+    it("leaves the cast history, real queue and swing fields to the engine", function()
         ctl.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", fs.SPENDER_C)
         ctl.casting = { 1000, 2500 }
         ctl.Fire("UNIT_SPELLCAST_START", "player", "Cast-3", fs.SPENDER_C)
@@ -392,7 +392,7 @@ describe("the tracked set", function()
         assert.are.same({}, state.removed)
         assert.are.same({}, state.queue) -- the cycle is Rekili's own handlers' (border batch 2, E14)
         ctl.Fire("PLAYER_SWING", 2.6, 0)
-        assert.are.equal(0, state.swings.mh_actual) -- CLEU_HANDLER writes it from the swing row
+        assert.are.equal(0, state.swings.mh_actual) -- only the engine subscribes to write its own hand clock
     end)
 
     it(

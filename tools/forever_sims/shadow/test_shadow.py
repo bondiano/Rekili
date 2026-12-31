@@ -54,6 +54,15 @@ class Shadow(unittest.TestCase):
         self.assertEqual(self.ids[:10], OPEN + [10894, 10894, 18807])
         self.assertEqual(re.findall(r'\[Target (\d)\] Aura gained: \{SpellID: 10894\}', log)[:3], ['1', '2', '3'])
 
+    def test_spread_refresh(self):
+        log = self.trace(request(60, targets=5, seed=1, debug=True))
+        targets = re.findall(r'\[Target (\d)\] Aura gained: \{SpellID: 10894\}', log)
+        self.assertEqual(set(targets), {'1', '2', '3'})
+        self.assertGreaterEqual(targets.count('2'), 2)
+        self.assertGreaterEqual(targets.count('3'), 2)
+        short = self.trace(request(12, targets=3, seed=1, debug=True))
+        self.assertNotIn('[Target 2] Aura gained: {SpellID: 10894}', short)
+
     def test_miss(self):
         log = self.trace(request(45, targets=3, seed=12, debug=True))
         self.assertIn('[Target 1] {SpellID: 10894} Miss', log)

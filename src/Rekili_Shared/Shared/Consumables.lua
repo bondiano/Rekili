@@ -284,9 +284,27 @@ end
 explosive("goblin_sapper_charge", 10646, 13241, 0, 300, "saf_t_clever_dynamite")
 explosive("saf_t_clever_dynamite", 260814, 1269282, 1, 60, "goblin_sapper_charge")
 
-local function healthstone()
-    return inBags(HEALTHSTONES)
+-- Cache inventory-only selections, including an empty bag, until the engine yields
+-- or finishes this Update. A rank selected by usability must stay live.
+local bagScan = shared.BagScan
+local function bagReader(items, requireUsable)
+    if requireUsable then
+        return function()
+            return inBags(items, true)
+        end
+    end
+    local lastScan, id, found
+    return function()
+        local scan = bagScan and bagScan.current
+        if not scan or scan ~= lastScan then
+            id, found = inBags(items)
+            lastScan = scan
+        end
+        return id, found
+    end
 end
+
+local healthstone = bagReader(HEALTHSTONES)
 
 shared:RegisterAbility("healthstone", {
     name = itemName(5509, L["Healthstone"]),
@@ -339,9 +357,7 @@ shared:RegisterSetting("healthstone_health", 30, stoneOption)
 -- 1400 only above 4667 health; ordered by the typical pool, upgrade to a health-aware pick if a tank asks.
 local HEALING_POTIONS = { 13446, 282011, 3928, 18839, 1710, 929, 268883, 858, 268882, 118, 268881 }
 
-local function healingPotion()
-    return inBags(HEALING_POTIONS)
-end
+local healingPotion = bagReader(HEALING_POTIONS)
 
 shared:RegisterAbility("healing_potion", {
     name = itemName(929, L["Healing Potion"]),
@@ -399,9 +415,7 @@ shared:RegisterSetting("healing_potion_health", 25, potionOption)
 -- the ends, the `handler` gains the midpoint. `worn`: an equipped item (offered only while worn, the core's `equipped`
 -- test), also under Potions (owner L1235). `regenSeconds`: the seconds of casting regen the no-waste gate allows beside the top roll (wowsims `fits`: the potion and the rune, 5).
 local function consume(key, items, cooldown, name, spells, mids, spreads, worn, regenSeconds)
-    local function best()
-        return inBags(items, #items > 1)
-    end
+    local best = bagReader(items, #items > 1)
     if type(spells) == "number" then
         spells, mids, spreads = { spells }, { mids }, { spreads }
     end

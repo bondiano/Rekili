@@ -109,6 +109,28 @@ for _, P in ipairs(PACKS) do
             assert.are.same({}, H.errors)
         end)
 
+        it("reserves rage on groups only for Arms and Fury 2H, without lowering a player's higher floor", function()
+            local id = lines("cleave_rage")[1]
+            local usesReserve = world == ww or world == ww.Fury2H
+            enemies = 3
+            if not usesReserve then
+                assert.are.equal(0, #lines("group_cleave_rage"))
+                assert.is_true(fires(id, want.cleave_rage))
+                return
+            end
+            assert.are.same({ id }, lines("group_cleave_rage"))
+            assert.is_false(fires(id, 49))
+            assert.is_true(fires(id, 50))
+            enemies = 5
+            assert.is_true(H.ns.SetSpecSetting(st.spec.id, "cleave_rage", 65))
+            assert.is_false(fires(id, 64))
+            assert.is_true(fires(id, 65))
+            assert.is_true(H.ns.SetSpecSetting(st.spec.id, "cleave_rage", 30))
+            assert.is_true(H.ns.SetSpecSetting(st.spec.id, "group_cleave_rage", 0))
+            assert.is_true(fires(id, 30))
+            assert.are.same({}, H.errors)
+        end)
+
         if want.heroic_strike_rage_cooldowns then
             it("queues Heroic Strike above its second threshold while Whirlwind is away", function()
                 local d = want.heroic_strike_rage_cooldowns

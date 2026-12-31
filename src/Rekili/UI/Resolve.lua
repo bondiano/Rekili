@@ -99,7 +99,11 @@ function ns.UI.Resolve( d, conf, out, now )
 
         if def and exact_time then
             local name = def.rangeSpell or def.itemSpellName or def.actualName or def.name
-            r.inRange = not ( hostile and name and LSR.IsSpellInRange( name, "target" ) == 0 )
+            if rec.outOfRange ~= nil then
+                r.inRange = not rec.outOfRange
+            else
+                r.inRange = not ( hostile and name and LSR.IsSpellInRange( name, "target" ) == 0 )
+            end
 
             local _, unusable
             if def.itemCd or rec.item then

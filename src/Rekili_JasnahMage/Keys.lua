@@ -10,7 +10,16 @@ core.RotationBindings = labels
 local blank
 
 -- Overrides are display labels only. They never bind a key or edit a macro.
-function labels.Override(key)
+function labels.Override(key, index, display)
+    -- Auditing calls without an icon index must still see the actual labels.
+    if
+        index
+        and addon.ByName[core:GetActivePack()]
+        and not addon.Character().display.showKeys
+        and display == core.Engine.settings.displays.Primary
+    then
+        return ""
+    end
     local text = addon.Profile().keys[key]
     if type(text) == "string" and text ~= "" then
         return text
@@ -166,7 +175,7 @@ function labels.Macro(slot, id, binding, page, store)
 end
 
 local rows, missing, name, dirty = {}, 0, nil, true
-local rank, filler, aoe, frontier
+local rank, filler, aoe, frontier, aoeDisplay, adaptive
 local function audit()
     if F.InCombatLockdown() then
         dirty = true
@@ -182,6 +191,7 @@ local function audit()
     local abilities, seen, walked = core.Class.abilities, {}, {}
     local opts = addon.Options()
     rank, filler, aoe, frontier = opts.explosionRank, opts.filler, opts.aoe, opts.frontier
+    aoeDisplay, adaptive = opts.aoeDisplay, opts.adaptive
     local explosion = abilities["arcane_explosion_rank" .. rank]
     local selected = explosion and core.State:IsKnown(explosion.key) and explosion.key or "arcane_explosion"
     local jasnah = name:match("^Jasnah ")
@@ -197,7 +207,10 @@ local function audit()
         if not frontier and line.list_name == "frontier" then
             return false
         end
-        if not aoe and (line.list_name == "aoe" or line.list_name == "frontier_aoe" or key == "flamestrike") then
+        if frontier and (key == "flamestrike" or key == "arcane_explosion" or key == "arcane_explosion_rank1") then
+            return aoe and aoeDisplay ~= "word" and (key ~= "arcane_explosion_rank1" or core.State:IsKnown(key))
+        end
+        if not aoe and (line.list_name == "aoe" or key == "flamestrike") then
             return false
         end
         if key == "arcane_explosion" or key and key:match("^arcane_explosion_rank") then
@@ -205,13 +218,13 @@ local function audit()
         end
         if arcane then
             if key == "scorch" then
-                return filler == "scorch"
+                return filler == "scorch" or frontier and adaptive
             end
             if key == "frostbolt" then
                 return filler == "frostbolt"
             end
             if key == "fireball" or key == "fireball_rank1" then
-                return filler == "fireball" and key == fireball
+                return (filler == "fireball" or frontier and adaptive) and key == fireball
             end
         end
         -- Deep Fire also downranks when mana is low, independently of filler.
@@ -284,6 +297,8 @@ function addon.RefreshKeys()
         or rank ~= opts.explosionRank
         or filler ~= opts.filler
         or aoe ~= opts.aoe
+        or aoeDisplay ~= opts.aoeDisplay
+        or adaptive ~= opts.adaptive
         or frontier ~= opts.frontier
     then
         audit()
@@ -293,8 +308,9 @@ function addon.AuditKeys()
     addon.RefreshKeys()
     return rows, missing
 end
+labels.AuditKeys = addon.AuditKeys
 function addon.MissingKeys()
-    return missing
+    return addon.Character().display.showKeys and missing or 0
 end
 
 -- A visible queue cue also closes when the player chooses another rotation

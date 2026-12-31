@@ -33,13 +33,18 @@ ignore:
     - README.md
     - DEVELOPMENT.md
     - DESIGN.md
+    - PRODUCT.md
     - CHANGELOG.md
+    - src/Rekili/Media/Raids
+    - src/Rekili/Integrations/TrainingTerrain.lua
     - src/Rekili_Shared/README.md
     - src/LibHiddenValues/Testing
     - src/LibTimeToDie/Testing
     - tests
     - tools
     - docs
+    - models
+    - build
     - scripts
     - .superpowers
     - .github

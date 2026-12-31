@@ -88,6 +88,12 @@ return {
     -- shared with the rotation key) at or below 60%, then Mana Shield (physical damage only on Forever; a 40% mana floor read
     -- on the lower bound, its drain is unmodelled) at or below 35%.
     extra = {
+        -- One ground effect per fight. Keep the usual priority if the remaining lifetime
+        -- is unknown, the group is too small, or the mana reserve would be at risk.
+        {
+            before = "frostfire_bolt",
+            line = "flamestrike,if=spell_targets.flamestrike>=5&fight_remains_known&fight_remains>=9&mana.pct_lo>=50&action.flamestrike.time_since>time&!action.flamestrike.executing",
+        },
         { first = true, line = "ice_block,if=health.known&health.pct<=settings.ice_block_health" },
         {
             first = true,

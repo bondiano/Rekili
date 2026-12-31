@@ -229,6 +229,7 @@ describe("the form-following Druid packs", function()
                     "description These settings come from the Guardian priority. They apply only while you are in Spell 5487.",
                     "range bleed_immune_swipe_rage",
                     "toggle maintain_demoralizing_roar",
+                    "toggle group_swipe",
                     "range barkskin_health",
                     "range frenzied_regeneration_health",
                 },
@@ -243,6 +244,7 @@ describe("the form-following Druid packs", function()
                 "range use_defensive_items_health",
                 "toggle bleed_immune", -- its own Swipe line reads it too: with its own, not in the Cat Form card
                 "toggle maintain_demoralizing_roar",
+                "toggle group_swipe",
                 "range barkskin_health",
                 "range frenzied_regeneration_health",
                 "header Rage",
@@ -281,12 +283,13 @@ describe("the form-following Druid packs", function()
             }, page("guardian"))
         end)
 
-        it("leaves Balance's page without a section (its own Barkskin, L1808)", function()
+        it("keeps Barkskin and the Hurricane finisher on Balance's page without an imported section", function()
             assert.are.same({ -- no Balance line reads behind
                 "range healthstone_health",
                 "range healing_potion_health",
                 "range use_defensive_items_health",
                 "range barkskin_health",
+                "toggle finish_hurricane",
             }, page("balance"))
         end)
     end)

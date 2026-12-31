@@ -896,6 +896,7 @@ function M.new(o)
         "GameTooltip_AddNormalLine",
         "ChatFrame_AddMessageEventFilter",
         "PlaySound",
+        "PlaySoundFile",
         "GetMouseFocus",
         "RegisterAddonMessagePrefix",
         "SendChatMessage",

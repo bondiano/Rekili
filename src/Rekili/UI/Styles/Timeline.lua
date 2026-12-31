@@ -723,6 +723,13 @@ local function assign( d, T, tl, conf, out, now, combat )
             end
 
             if c >= 3 then
+                -- The range pulse below only visits the two large cells.
+                if r.outOfRange or b.grayRange then
+                    local shade = r.outOfRange and 0.58 or 1
+                    b.Texture:SetVertexColor( shade, shade, shade, 1 )
+                    b.Texture:SetDesaturated( r.outOfRange == true )
+                    b.grayRange = r.outOfRange
+                end
                 -- the gap to the lane's previous pick (not r.since: the focus record between them is not on the lane)
                 T.row[ c ] = ( tl.rows >= 2 and c > 3 and T.row[ c - 1 ] == 1 and ( key - cells[ c - 1 ].Key ) * px < tl.rowGap ) and 2 or 1
                 if reset or not T.want[ c ] or not b.Action then T.at[ c ] = key end -- newly on the lane: no glide
@@ -865,16 +872,18 @@ function Timeline.Draw( d, conf, out, status )
         local b, r = T.cells[ c ], d.resolved[ T.rec[ c ] ]
         local i = c == press and 1 or 2 -- record 1, or a queued one
         if b.Ability then
-            local far = range.enabled and ( range.type == "melee" and not r.inMelee or range.type == "ability" and not r.inRange )
+            local gray = b.Ability.outOfRange
+            local far = gray == nil and range.enabled and ( range.type == "melee" and not r.inMelee or range.type == "ability" and not r.inRange )
             local unusable, desat = not r.usable, false
             if i == 1 and r.desaturate then
                 if delays.fade then unusable = true end
                 if delays.desaturate then desat = true end
             end
-            if far then b.Texture:SetVertexColor( 1, 0, 0, 1 )
+            if gray then b.Texture:SetVertexColor( 0.58, 0.58, 0.58, 1 )
+            elseif far then b.Texture:SetVertexColor( 1, 0, 0, 1 )
             elseif unusable then b.Texture:SetVertexColor( 0.4, 0.4, 0.4, 1 )
             else b.Texture:SetVertexColor( 1, 1, 1, 1 ) end
-            b.Texture:SetDesaturated( desat or far or false )
+            b.Texture:SetDesaturated( gray or desat or far or false )
 
             if glow.enabled and ( i == 1 or glow.queued ) and r.glow then
                 if not b.glowing then glowOn( b, glow ) end

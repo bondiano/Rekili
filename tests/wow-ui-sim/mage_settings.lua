@@ -33,6 +33,9 @@ test("WoW AddOns settings opens Rekili's rotation editor and configuration", fun
             assertTrue(shell:IsVisible())
             dialog:Close("Rekili")
             A_Admin.AdvanceTime(0.05)
+            assertEquals(false, Rekili.Config)
+            assertEquals(nil, dialog.OpenFrames.Rekili)
+            assertEquals(false, window.frame:IsShown())
             assertEquals(false, shell:IsShown())
             assertEquals(nil, window.RekiliWindowUndo)
         end
